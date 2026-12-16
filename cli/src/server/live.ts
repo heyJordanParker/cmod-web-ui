@@ -1,6 +1,7 @@
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
 import { connection, providerHere } from './cmod.js'
+import { forgetMods } from './mods.js'
 
 type Listener = (event: ServerEvent) => void
 
@@ -93,8 +94,12 @@ export async function follow(): Promise<void> {
     const { session, title, text } = payload as UiEvent
     tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })
   })
-  cmod.listen('cmod/Store', 'Change', () => tell({ type: 'mods' }))
+  cmod.listen('cmod/Store', 'Change', () => {
+    forgetMods()
+    tell({ type: 'mods' })
+  })
   cmod.listen('cmod/Providers', 'Change', (payload) => {
+    forgetMods()
     tell({ type: 'mods' })
     const changed = followedHere[(payload as { readonly interface?: string }).interface ?? '']
     if (changed !== undefined) void followHere((payload as { readonly interface: string }).interface, changed)

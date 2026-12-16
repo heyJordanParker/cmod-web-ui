@@ -94,12 +94,33 @@ export async function sectionsOn(mods: readonly ModRow[]): Promise<Section[]> {
   return sections.filter((section) => section !== undefined)
 }
 
+export type ModsNow = { readonly mods: readonly ModRow[]; readonly sections: readonly Section[] }
+
+let current: Promise<ModsNow> | undefined
+
+export function modsNow(): Promise<ModsNow> {
+  current ??= (async () => {
+    const mods = await listMods()
+    return { mods, sections: await sectionsOn(mods) }
+  })().catch((error: unknown) => {
+    current = undefined
+    throw error
+  })
+  return current
+}
+
+export function forgetMods(): void {
+  current = undefined
+}
+
 export async function turnMod(name: OurMod, isOn: boolean): Promise<void> {
   await runCmod([isOn ? 'enable' : 'disable', name])
+  forgetMods()
 }
 
 export async function removeMod(name: OurMod): Promise<void> {
   await runCmod(['remove', name])
+  forgetMods()
 }
 
 export async function optionsOf(name: OurMod) {

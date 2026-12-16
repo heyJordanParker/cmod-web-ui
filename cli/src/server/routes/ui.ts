@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { pressInputSchema, surface, uiPartSchema } from '../../shared/schemas.js'
 import { call, providerMods } from '../cmod.js'
-import { ourMods } from '../mods.js'
+import { modsNow, ourMods, type Section } from '../mods.js'
 
 const computer = 'computer:'
 
@@ -11,7 +11,13 @@ const isOurs = (mod: string) => (ourMods as readonly string[]).includes(mod)
 
 const replaced: ReadonlySet<string> = new Set(['cmod/history', 'cmod/settings', 'inbox/tasks', 'rulebook/results'])
 
-const isShown = (part: { readonly mod: string; readonly id: string }) => isOurs(part.mod) && !replaced.has(`${part.mod}/${part.id}`)
+const replacedBySection: Readonly<Record<string, Section>> = { 'anyhost/machines': 'machines', 'oneclaude/accounts': 'usage', 'cmod-claude-code/accounts': 'usage' }
+
+const isShown = (sections: readonly Section[]) => (part: { readonly mod: string; readonly id: string }) => {
+  const key = `${part.mod}/${part.id}`
+  const section = replacedBySection[key]
+  return isOurs(part.mod) && !replaced.has(key) && (section === undefined || !sections.includes(section))
+}
 
 const partQuery = z.object({ mod: z.string(), id: z.string() })
 
@@ -25,11 +31,13 @@ export const ui = new Hono()
   })
   .get('/:place/parts', async (c) => {
     const place = c.req.param('place')
-    const [views, pages] = await Promise.all([
+    const [views, pages, { sections }] = await Promise.all([
       call(z.array(uiPartSchema), 'cmod/UI', 'views', [place]),
       place.startsWith(computer) ? Promise.resolve([]) : call(z.array(uiPartSchema), 'cmod/UI', 'pages', [place]),
+      modsNow(),
     ])
-    return c.json({ views: views.filter(isShown), pages: pages.filter(isShown) })
+    const shown = isShown(sections)
+    return c.json({ views: views.filter(shown), pages: pages.filter(shown) })
   })
   .get('/:place/draw', zValidator('query', partQuery.extend({ columns: z.coerce.number().int().min(20).max(400).default(100) })), async (c) => {
     const { mod, id, columns } = c.req.valid('query')

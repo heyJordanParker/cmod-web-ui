@@ -28,6 +28,7 @@ function Modal({ trigger, title, children, open, onOpenChange }: { readonly trig
 
 function AddMachine() {
   const [open, setOpen] = useState(false)
+  const [target, setTarget] = useState('')
   const candidates = useQuery({ ...queries.candidates(), enabled: open })
   const machines = useQuery(queries.machines())
   const add = useMutation({ mutationFn: (target: string) => read(api.machines.$post({ json: { target } })), onSettled: refresh })
@@ -67,6 +68,18 @@ function AddMachine() {
           </li>
         ))}
       </ul>
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (target.trim() !== '') add.mutate(target.trim(), { onSuccess: () => setTarget('') })
+        }}
+      >
+        <input value={target} onChange={(event) => setTarget(event.target.value)} placeholder="how ssh reaches it: devbox, me@10.0.0.7" className="flex-1 rounded-md border border-line bg-panel px-2.5 py-1.5 text-[13px] focus:border-accent focus:outline-none" />
+        <button type="submit" disabled={target.trim() === '' || add.isPending} className="rounded-md border border-line px-2.5 py-1 text-[13px] hover:bg-hover disabled:opacity-40">
+          Add
+        </button>
+      </form>
       <div className="flex flex-col gap-2 border-t border-line pt-4">
         <p className="text-[13px] text-muted">A machine outside your tailnet joins with an invite link.</p>
         {invite.data === undefined ? (

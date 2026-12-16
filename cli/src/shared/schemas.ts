@@ -138,6 +138,7 @@ const familyCounts = z.record(z.string(), z.number())
 
 export const accountSchema = z.looseObject({
   name: z.string(),
+  auth_index: z.string().optional(),
   plan: z.string().optional(),
   known: z.boolean(),
   used: z.number(),
@@ -169,6 +170,7 @@ export const poolViewSchema = z.looseObject({
         codex: z.array(codexSchema),
         log: z.array(z.object({ at: z.string(), level: z.string(), text: z.string() })),
       }),
+      blocks: z.record(z.string(), z.array(z.object({ model: z.string().optional(), until: z.string(), reason: z.string() }))),
     })
     .nullable(),
   problem: z.enum(['proxy-down', 'plugin-off', 'unreadable']).nullable(),

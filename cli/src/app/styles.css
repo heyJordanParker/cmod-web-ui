@@ -19,6 +19,7 @@
   --color-idle: var(--idle);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
+  --color-claude: var(--claude);
 }
 
 :root {

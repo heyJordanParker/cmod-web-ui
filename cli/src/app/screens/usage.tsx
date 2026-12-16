@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Account, Codex, Tokens } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
 import { api, read } from '../lib/api.js'
@@ -75,43 +75,224 @@ const agentsLine = (agents: Readonly<Record<string, number>>) =>
     .map(([family, count]) => `${count} ${family}`)
     .join(', ')
 
-function AccountRow({ account, now }: { readonly account: Account; readonly now: string }) {
+type Blocks = Readonly<Record<string, readonly { readonly model?: string | undefined; readonly until: string; readonly reason: string }[]>>
+
+const unexplained = ['quota', 'credential_quota', 'unauthorized', 'invalid_grant']
+
+const lastBlock = (account: Account, blocks: Blocks, now: string) =>
+  (account.auth_index === undefined ? [] : (blocks[account.auth_index] ?? []))
+    .filter((block) => Date.parse(block.until) > Date.parse(now) && !unexplained.includes(block.reason))
+    .map((block) => block.until)
+    .sort()
+    .at(-1)
+
+function moment(at: string, now: string): string {
+  const date = new Date(at)
+  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return date.toDateString() === new Date(now).toDateString() ? time : `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`
+}
+
+const ago = (at: string, now: string) => {
+  const passed = until(now, at)
+  return passed === 'now' ? 'just now' : `${passed} ago`
+}
+
+const smallButton = 'rounded-md border border-line px-2.5 py-1 text-[13px] hover:bg-hover disabled:opacity-40'
+
+function usePanel() {
+  return useMutation({ mutationFn: (page: 'dashboard' | 'sign-in') => read(api.usage.panel.$post({ json: { page } })) })
+}
+
+function PanelButton({ page, label }: { readonly page: 'dashboard' | 'sign-in'; readonly label: string }) {
+  const panel = usePanel()
+  return (
+    <span className="flex items-center gap-2">
+      <button type="button" disabled={panel.isPending} onClick={() => panel.mutate(page)} className={smallButton}>
+        {label}
+      </button>
+      {panel.isSuccess && <span className="text-xs text-faint">Opened in the browser on {panel.data.device}</span>}
+      {panel.isError && <span className="text-xs text-danger">{panel.error.message}</span>}
+    </span>
+  )
+}
+
+function Trouble({ text, children }: { readonly text: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-warning">{text}</span>
+      {children}
+    </div>
+  )
+}
+
+function RetryButton({ account }: { readonly account: Account }) {
+  const retry = useMutation({ mutationFn: () => read(api.usage.retry.$post({ json: { account: account.name } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['usage'] }) })
+  return (
+    <span className="flex items-center gap-2">
+      <button type="button" disabled={retry.isPending} onClick={() => retry.mutate()} className={smallButton}>
+        Retry
+      </button>
+      {retry.isError && <span className="text-danger">{retry.error.message}</span>}
+    </span>
+  )
+}
+
+function ResetOffer({ account, now }: { readonly account: Account; readonly now: string }) {
+  const [isAsking, setAsking] = useState(false)
+  const reset = useMutation({ mutationFn: () => read(api.usage.reset.$post({ json: { account: account.name } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['usage'] }) })
+  const offer = account.reset
+  if (offer === undefined) return null
+  if (!isAsking)
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span>
+          {offer.left} {offer.left === 1 ? 'reset' : 'resets'} until {moment(offer.expires, now)}
+        </span>
+        <button type="button" onClick={() => setAsking(true)} className={smallButton}>
+          Reset
+        </button>
+      </div>
+    )
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-line p-3 text-[13px]">
+      <span className="font-medium">
+        Use {offer.label} on {account.name}?
+      </span>
+      <span className="text-muted">
+        It refills {account.name}'s week now. {offer.left} {offer.left === 1 ? 'reset' : 'resets'} left.
+      </span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={reset.isPending}
+          onClick={() => reset.mutate(undefined, { onSuccess: () => setAsking(false) })}
+          className="rounded-md bg-accent px-2.5 py-1 text-[13px] text-white disabled:opacity-40"
+        >
+          Reset
+        </button>
+        <button type="button" onClick={() => setAsking(false)} className={smallButton}>
+          Keep it
+        </button>
+      </div>
+      {reset.isError && <span className="text-danger">{reset.error.message}</span>}
+    </div>
+  )
+}
+
+function AccountRow({ account, blocks, now }: { readonly account: Account; readonly blocks: Blocks; readonly now: string }) {
   const even = evenOf(account.resets_at, now)
   const ahead = even === undefined || account.empty ? undefined : account.used - even
-  const retry = useMutation({ mutationFn: () => read(api.usage.retry.$post({ json: { account: account.name } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['usage'] }) })
-  const reset = useMutation({ mutationFn: () => read(api.usage.reset.$post({ json: { account: account.name } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['usage'] }) })
+  const blockedUntil = lastBlock(account, blocks, now)
+  const agents = agentsLine(account.agents)
+  const isBroken = account.refused !== undefined || account.signed_out
   return (
-    <li className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+    <li className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-start sm:gap-4">
       <div className="flex min-w-0 flex-col sm:w-44">
         <span className="truncate font-medium">{account.name}</span>
         {account.plan !== undefined && <span className="truncate text-xs text-faint">{account.plan.replace(/^default_claude_/, '').replaceAll('_', ' ')}</span>}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {account.known ? <Bar used={account.used} even={even} tone={toneOf(account.used, ahead)} /> : <span className="text-xs text-faint">Usage not read yet</span>}
-        <div className="flex flex-wrap gap-x-3 text-xs text-muted">
-          {account.known && <span className="text-fg tabular-nums">{percent(account.used)}</span>}
-          {ahead !== undefined && <span className={paceColor(ahead)}>{paceText(ahead)}</span>}
-          {account.resets_at !== undefined && <span>refills in {until(account.resets_at, now)}</span>}
-          {agentsLine(account.agents) !== '' && <span>{agentsLine(account.agents)}</span>}
-        </div>
-        {account.signed_out && <span className="text-xs text-danger">Signed out. Sign in again from /accounts in Claude Code.</span>}
-        {account.refused !== undefined && <span className="text-xs text-danger">{account.refused}</span>}
-        {account.throttled_at !== undefined && <span className="text-xs text-warning">Throttled since {new Date(account.throttled_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>}
-        {(retry.isError || reset.isError) && <span className="text-xs text-danger">{(retry.error ?? reset.error)?.message}</span>}
-      </div>
-      <div className="flex gap-2">
-        {(account.refused !== undefined || account.throttled_at !== undefined) && (
-          <button type="button" disabled={retry.isPending} onClick={() => retry.mutate()} className="rounded-md border border-line px-2.5 py-1 text-[13px] hover:bg-hover disabled:opacity-40">
-            Retry
-          </button>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        {account.refused !== undefined && (
+          <Trouble text="refused">
+            <RetryButton account={account} />
+          </Trouble>
         )}
-        {account.reset !== undefined && account.reset.left > 0 && (
-          <button type="button" disabled={reset.isPending} onClick={() => reset.mutate()} title={`${account.reset.left} left, until ${new Date(account.reset.expires).toLocaleDateString()}`} className="rounded-md border border-line px-2.5 py-1 text-[13px] hover:bg-hover disabled:opacity-40">
-            {account.reset.label}
-          </button>
+        {account.refused === undefined && account.signed_out && (
+          <Trouble text="signed out">
+            <PanelButton page="sign-in" label="Sign in" />
+          </Trouble>
         )}
+        {!isBroken && !account.known && <span className="text-xs text-faint">not read yet</span>}
+        {!isBroken && account.known && (
+          <>
+            <Bar used={account.used} even={even} tone={toneOf(account.used, ahead)} />
+            <div className="flex flex-wrap gap-x-3 text-xs text-muted">
+              <span className={account.empty ? 'text-danger' : 'text-fg tabular-nums'}>{account.empty ? 'empty' : percent(account.used)}</span>
+              {ahead !== undefined && <span className={paceColor(ahead)}>{paceText(ahead)}</span>}
+              <span>refills in {until(account.resets_at, now)}</span>
+              {account.throttled_at !== undefined && <span className="text-warning">throttled {ago(account.throttled_at, now)}</span>}
+              <span>{agents === '' ? 'idle' : agents}</span>
+              {account.projected && <span>refilled since its last reading</span>}
+            </div>
+          </>
+        )}
+        {!isBroken && account.signs_out_at !== undefined && (
+          <Trouble text={`signs out at ${moment(account.signs_out_at, now)}`}>
+            <PanelButton page="sign-in" label="Sign in" />
+          </Trouble>
+        )}
+        {!isBroken && account.signs_out_at === undefined && blockedUntil !== undefined && (
+          <Trouble text={`blocked until ${moment(blockedUntil, now)}`}>
+            <RetryButton account={account} />
+          </Trouble>
+        )}
+        {!isBroken && <ResetOffer account={account} now={now} />}
       </div>
     </li>
+  )
+}
+
+const dayMs = 24 * 60 * 60 * 1000
+
+const calendarDays = 8
+
+function WeeklyResets({ accounts, now }: { readonly accounts: readonly Account[]; readonly now: string }) {
+  const at = Date.parse(now)
+  const midnight = new Date(at)
+  midnight.setHours(0, 0, 0, 0)
+  const start = midnight.getTime() - dayMs
+  const span = calendarDays * dayMs
+  const place = (time: number) => Math.min(100, Math.max(0, ((time - start) / span) * 100))
+  const lanes = accounts
+    .flatMap((account) => (account.known && account.resets_at !== undefined ? [{ account, resets: Date.parse(account.resets_at) }] : []))
+    .sort((a, b) => a.resets - b.resets)
+  if (lanes.length === 0) return null
+  const nowAt = place(at)
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-xs font-medium text-faint uppercase">Weekly resets</h2>
+      <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel px-4 py-3 text-[13px]">
+        <div className="flex gap-3">
+          <span className="w-28 shrink-0 sm:w-40" />
+          <div className="flex flex-1 text-xs text-faint">
+            {Array.from({ length: calendarDays }, (_, day) => {
+              const date = new Date(start + day * dayMs + dayMs / 2)
+              return (
+                <span key={day} className="flex-1 truncate">
+                  {date.toLocaleDateString([], { weekday: 'short' })} <span className="hidden sm:inline">{date.getDate()}</span>
+                </span>
+              )
+            })}
+          </div>
+          <span className="w-24 shrink-0 sm:w-32" />
+        </div>
+        {lanes.map(({ account, resets }) => {
+          const opened = resets - weekMs
+          const pace = account.used / Math.max(at - opened, 60 * 60 * 1000)
+          const runsOut = account.empty ? at : pace === 0 ? Number.POSITIVE_INFINITY : at + (1 - account.used) / pace
+          const isNearlyEmpty = account.empty || account.used >= 0.95
+          const left = place(opened)
+          const right = place(resets)
+          const out = Math.min(right, Math.max(nowAt, place(runsOut)))
+          const resetIn = until(account.resets_at, now)
+          return (
+            <div key={account.name} className="flex items-center gap-3">
+              <span className="w-28 shrink-0 truncate sm:w-40">{account.name}</span>
+              <div className="relative h-3 flex-1">
+                <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
+                <div className="absolute top-0 h-full rounded-full bg-fg/25" style={{ left: `${left}%`, width: `${Math.max(0, nowAt - left)}%` }} />
+                <div className={cn('absolute top-0 h-full rounded-full', isNearlyEmpty ? 'bg-danger' : 'bg-fg/45')} style={{ left: `${Math.max(left, nowAt)}%`, width: `${Math.max(0, out - Math.max(left, nowAt))}%` }} />
+                <div className="absolute top-0 h-full rounded-full bg-fg/10" style={{ left: `${out}%`, width: `${Math.max(0, right - out)}%` }} />
+                <div className="absolute -top-1 h-5 w-px bg-fg" style={{ left: `${nowAt}%` }} />
+              </div>
+              <span className={cn('w-24 shrink-0 text-right text-xs tabular-nums sm:w-32', isNearlyEmpty ? 'text-danger' : 'text-muted')}>
+                {resetIn === 'now' ? 'now' : `in ${resetIn}`} · {account.empty ? 'empty' : `${percent(1 - account.used)} left`}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -145,6 +326,84 @@ const kinds: readonly (readonly [keyof Tokens, string])[] = [
 ]
 
 const sumOf = (counts: Tokens) => counts.input + counts.output + counts.cache_write + counts.cache_read
+
+function DailyChart({ days, units }: { readonly days: readonly { readonly day: string; readonly rows: readonly { readonly tokens: Tokens; readonly cost: Tokens }[] }[]; readonly units: Units }) {
+  const totals = days.map((day) => (day.rows.length === 0 ? undefined : day.rows.reduce((sum, row) => sum + sumOf(units === 'cost' ? row.cost : row.tokens), 0)))
+  const peak = Math.max(0, ...totals.map((total) => total ?? 0))
+  const label = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' })
+  const amount = (value: number) => (units === 'cost' ? dollars.format(value) : compact.format(value))
+  if (days.length === 0) return null
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel px-4 py-3">
+      <div className="flex items-baseline justify-between text-xs text-faint">
+        <span>Usage per day, last 30 days</span>
+        <span className="tabular-nums">peak {amount(peak)}</span>
+      </div>
+      <div className="flex h-24 items-end gap-[3px]">
+        {days.map((day, index) => {
+          const total = totals[index]
+          return (
+            <div
+              key={day.day}
+              title={`${label(day.day)}: ${total === undefined ? 'no requests' : amount(total)}`}
+              className={cn('flex-1 rounded-sm', total === undefined ? 'h-px bg-line' : 'bg-claude')}
+              style={total === undefined ? undefined : { height: `${peak === 0 ? 0 : Math.max(2, (total / peak) * 100)}%` }}
+            />
+          )
+        })}
+      </div>
+      <div className="flex justify-between text-xs text-faint">
+        <span>{label(days[0]?.day ?? '')}</span>
+        <span>{label(days.at(-1)?.day ?? '')}</span>
+      </div>
+    </div>
+  )
+}
+
+function Optimize() {
+  const [isAsking, setAsking] = useState(false)
+  const sessions = useQuery(queries.sessions())
+  const running = (sessions.data ?? []).filter((session) => session.isRunning)
+  const [chosen, setChosen] = useState('')
+  const target = chosen === '' ? running[0]?.id : chosen
+  const optimize = useMutation({ mutationFn: (session: string) => read(api.usage.optimize.$post({ json: { session } })) })
+  if (!isAsking)
+    return (
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => setAsking(true)} className={smallButton}>
+          Optimize usage
+        </button>
+        {optimize.isSuccess && <span className="text-xs text-faint">Sent. The session works on it now.</span>}
+      </div>
+    )
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-3 text-[13px]">
+      <span className="font-medium">Ask an agent to optimize your usage?</span>
+      <span className="text-muted">It gets your last 30 days of usage, by agent, project and model, as a prompt.</span>
+      <select value={target ?? ''} onChange={(event) => setChosen(event.target.value)} className="rounded-md border border-line bg-panel px-2 py-1">
+        {running.map((session) => (
+          <option key={session.id} value={session.id}>
+            {session.title || session.id.slice(0, 8)}
+          </option>
+        ))}
+      </select>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={target === undefined || optimize.isPending}
+          onClick={() => target !== undefined && optimize.mutate(target, { onSuccess: () => setAsking(false) })}
+          className="rounded-md bg-accent px-2.5 py-1 text-[13px] text-white disabled:opacity-40"
+        >
+          Ask the agent
+        </button>
+        <button type="button" onClick={() => setAsking(false)} className={smallButton}>
+          Cancel
+        </button>
+      </div>
+      {optimize.isError && <span className="text-danger">{optimize.error.message}</span>}
+    </div>
+  )
+}
 
 function UsageTable() {
   const [period, setPeriod] = useState<Period>('today')
@@ -222,6 +481,11 @@ function UsageTable() {
           </table>
         </div>
       )}
+      {data !== null && data !== undefined && <DailyChart days={data.days} units={units} />}
+      {data !== null && data !== undefined && (by === 'agent' || by === 'project') && data.rows.some((row) => row.key === '') && (
+        <p className="text-xs text-faint">Not recorded: requests from before oneclaude recorded agent types and projects, and from conversations whose record never reached the pool.</p>
+      )}
+      <Optimize />
     </section>
   )
 }
@@ -235,6 +499,10 @@ export function UsageScreen() {
       <Header>
         <h1 className="font-semibold">Usage</h1>
         {pool !== undefined && <span className="text-faint">{pool.accounts} accounts</span>}
+        <div className="ml-auto flex items-center gap-2">
+          <PanelButton page="dashboard" label="Open dashboard" />
+          <PanelButton page="sign-in" label="Add account" />
+        </div>
       </Header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6">
@@ -265,7 +533,7 @@ export function UsageScreen() {
                 <h2 className="text-xs font-medium text-faint uppercase">Claude accounts</h2>
                 <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
                   {status.accounts.map((account) => (
-                    <AccountRow key={account.name} account={account} now={status.now} />
+                    <AccountRow key={account.name} account={account} blocks={usage.data?.reading?.blocks ?? {}} now={status.now} />
                   ))}
                 </ul>
               </section>
@@ -279,6 +547,7 @@ export function UsageScreen() {
                   </ul>
                 </section>
               )}
+              <WeeklyResets accounts={status.accounts} now={status.now} />
               <UsageTable />
               {status.log.length > 0 && (
                 <section className="flex flex-col gap-2">
