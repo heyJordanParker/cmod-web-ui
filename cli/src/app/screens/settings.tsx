@@ -137,6 +137,12 @@ export function ModSettings() {
                 <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', row.isOn ? 'left-4.5' : 'left-0.5')} />
               </button>
             </div>
+            {row.unsatisfied.length > 0 && <p className="text-[13px] text-warning">{row.name} waits on {row.unsatisfied.join(', ')}.</p>}
+            {row.stopped.map((each) => (
+              <p key={each.program} className="text-[13px] text-danger">
+                {each.program} stopped: {each.reason}
+              </p>
+            ))}
             {turn.isError && <p className="text-xs text-danger">{turn.error.message}</p>}
           </div>
           {Object.keys(row.options).length > 0 && (

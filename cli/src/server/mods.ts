@@ -18,6 +18,8 @@ export type ModRow = {
   readonly isLinked: boolean
   readonly isRemoved: boolean
   readonly services: readonly string[]
+  readonly unsatisfied: readonly string[]
+  readonly stopped: readonly { readonly program: string; readonly reason: string }[]
   readonly options: Readonly<Record<string, OptionSpec>>
   readonly description: string
 }
@@ -54,6 +56,8 @@ export async function listMods(): Promise<ModRow[]> {
         isLinked: mod.state.startsWith('linked from'),
         isRemoved: mod.state.startsWith('removed'),
         services: mod.services ?? [],
+        unsatisfied: mod.unsatisfied,
+        stopped: mod.stopped ?? [],
         options: plugin.userConfig,
         description: plugin.description,
       } satisfies ModRow
