@@ -17,5 +17,8 @@ export const queries = {
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
   machines: () => queryOptions({ queryKey: ['machines'], queryFn: () => read(api.machines.$get()) }),
   candidates: () => queryOptions({ queryKey: ['machines', 'candidates'], queryFn: () => read(api.machines.candidates.$get()) }),
+  usage: () => queryOptions({ queryKey: ['usage'], queryFn: () => read(api.usage.$get()) }),
+  usageTable: (query: { readonly period: 'quarter' | 'month' | 'week' | 'yesterday' | 'today'; readonly by: 'account' | 'model' | 'agent' | 'project' | 'time'; readonly units: 'cost' | 'tokens' }) =>
+    queryOptions({ queryKey: ['usage', 'table', query], queryFn: () => read(api.usage.table.$get({ query })) }),
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
 }

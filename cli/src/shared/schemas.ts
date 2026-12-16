@@ -106,6 +106,8 @@ export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('notify'), place: z.string(), title: z.string(), text: z.string() }),
   z.object({ type: z.literal('mods') }),
   z.object({ type: z.literal('machines') }),
+  z.object({ type: z.literal('usage') }),
+  z.object({ type: z.literal('modes') }),
 ])
 
 export type ServerEvent = z.infer<typeof serverEventSchema>
@@ -121,3 +123,55 @@ export const addingSchema = z.looseObject({ target: z.string(), error: z.string(
 export const inviteSchema = z.looseObject({ link: z.string(), command: z.string(), expiresAt: z.string() })
 
 export const movedSchema = z.looseObject({ session: z.string(), to: z.string(), step: z.enum(['waiting', 'uploading', 'moving', 'moved', 'failed']), line: z.string() })
+
+const tokensSchema = z.object({ input: z.number(), output: z.number(), cache_write: z.number(), cache_read: z.number() })
+
+export type Tokens = z.infer<typeof tokensSchema>
+
+const usageRowSchema = z.looseObject({ key: z.string(), label: z.string(), tokens: tokensSchema, cost: tokensSchema })
+
+export type UsageRow = z.infer<typeof usageRowSchema>
+
+export const usageTableSchema = z.looseObject({ today: z.string(), rows: z.array(usageRowSchema), total: usageRowSchema, days: z.array(z.object({ day: z.string(), rows: z.array(usageRowSchema) })) }).nullable()
+
+const familyCounts = z.record(z.string(), z.number())
+
+export const accountSchema = z.looseObject({
+  name: z.string(),
+  plan: z.string().optional(),
+  known: z.boolean(),
+  used: z.number(),
+  resets_at: z.string().optional(),
+  projected: z.boolean(),
+  empty: z.boolean(),
+  signed_out: z.boolean(),
+  signs_out_at: z.string().optional(),
+  refused: z.string().optional(),
+  throttled_at: z.string().optional(),
+  reset: z.object({ label: z.string(), left: z.number(), expires: z.string() }).optional(),
+  agents: familyCounts,
+  limits: familyCounts,
+})
+
+export type Account = z.infer<typeof accountSchema>
+
+export const codexSchema = z.looseObject({ name: z.string(), known: z.boolean(), used: z.number(), resets_at: z.string().optional(), projected: z.boolean(), empty: z.boolean() })
+
+export type Codex = z.infer<typeof codexSchema>
+
+export const poolViewSchema = z.looseObject({
+  reading: z
+    .looseObject({
+      status: z.looseObject({
+        now: z.string(),
+        pool: z.looseObject({ used: z.number(), even: z.number(), pace: z.number().optional(), next_refill: z.string().optional(), refill_gain: z.number(), agents: z.number(), accounts: z.number(), known: z.number(), limit_reached: z.boolean() }),
+        accounts: z.array(accountSchema),
+        codex: z.array(codexSchema),
+        log: z.array(z.object({ at: z.string(), level: z.string(), text: z.string() })),
+      }),
+    })
+    .nullable(),
+  problem: z.enum(['proxy-down', 'plugin-off', 'unreadable']).nullable(),
+})
+
+export type PoolView = z.infer<typeof poolViewSchema>

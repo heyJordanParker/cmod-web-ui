@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useEffect } from 'react'
+import type { Section } from '../../server/mods.js'
 import { rowOf } from '../../shared/rows.js'
 import { MenuButton } from '../components/shell.js'
 import { PartView } from '../drawn/part.js'
@@ -13,6 +14,8 @@ import { Conversation } from './conversation.js'
 import { History } from './history.js'
 import { MoveSession } from './move.js'
 import { useVisit } from './sessions.js'
+
+const replacedBy: Readonly<Record<string, Section>> = { 'anyhost/machines': 'machines', 'oneclaude/accounts': 'usage' }
 
 const conversationTab = 'conversation'
 
@@ -31,7 +34,10 @@ export function SessionScreen() {
   const parts = useQuery({ ...queries.parts(id), enabled: session?.isRunning === true })
   const meta = useQuery(queries.meta())
   const sections = new Set(meta.data?.sections ?? [])
-  const isReplaced = (part: { readonly mod: string; readonly id: string }) => sections.has('machines') && part.mod === 'anyhost' && part.id === 'machines'
+  const isReplaced = (part: { readonly mod: string; readonly id: string }) => {
+    const section = replacedBy[`${part.mod}/${part.id}`]
+    return section !== undefined && sections.has(section)
+  }
   const visit = useVisit()
   const row = session === undefined ? undefined : rowOf(session)
   const isUnread = row?.isUnread === true

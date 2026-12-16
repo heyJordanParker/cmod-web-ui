@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
-import { Bell, Cpu, Layers, Menu, Monitor, ScrollText, Search, Settings2, X } from 'lucide-react'
+import { Bell, Cpu, Gauge, Layers, Menu, Monitor, ScrollText, Search, Settings2, X } from 'lucide-react'
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { cn } from '../lib/cn.js'
@@ -51,6 +51,11 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
         {sections.has('machines') && (
           <NavLink to="/machines" icon={<Cpu className="size-4" />} onNavigate={onNavigate}>
             Machines
+          </NavLink>
+        )}
+        {sections.has('usage') && (
+          <NavLink to="/usage" icon={<Gauge className="size-4" />} onNavigate={onNavigate}>
+            Usage
           </NavLink>
         )}
       </div>

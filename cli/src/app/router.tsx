@@ -4,6 +4,7 @@ import { Shell } from './components/shell.js'
 import { ComputerScreen } from './screens/computer.js'
 import { LogScreen } from './screens/log.js'
 import { MachinesScreen } from './screens/machines.js'
+import { UsageScreen } from './screens/usage.js'
 import { SessionScreen } from './screens/session.js'
 import { SessionsScreen, SessionsEmpty } from './screens/sessions.js'
 import { SettingsScreen, SettingsEmpty, ModSettings } from './screens/settings.js'
@@ -35,7 +36,9 @@ export const logRoute = createRoute({ getParentRoute: () => rootRoute, path: '/l
 
 const machinesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/machines', component: MachinesScreen })
 
-const routeTree = rootRoute.addChildren([indexRoute, sessionsRoute.addChildren([sessionsIndexRoute, sessionRoute]), computerRoute, machinesRoute, settingsRoute.addChildren([settingsIndexRoute, modSettingsRoute]), logRoute])
+const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage', component: UsageScreen })
+
+const routeTree = rootRoute.addChildren([indexRoute, sessionsRoute.addChildren([sessionsIndexRoute, sessionRoute]), computerRoute, machinesRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modSettingsRoute]), logRoute])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 

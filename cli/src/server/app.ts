@@ -7,6 +7,7 @@ import { hear } from './live.js'
 import { machinesRoute } from './routes/machines.js'
 import { log, meta, mods } from './routes/mods.js'
 import { sessions } from './routes/sessions.js'
+import { usageRoute } from './routes/usage.js'
 import { ui } from './routes/ui.js'
 
 const isOwnTailnet = (request: Request, hostName: string) => {
@@ -21,6 +22,7 @@ const api = new Hono()
   .route('/mods', mods)
   .route('/log', log)
   .route('/machines', machinesRoute)
+  .route('/usage', usageRoute)
   .get('/events', (c) =>
     streamSSE(c, async (stream) => {
       let open = true

@@ -59,6 +59,12 @@ function apply(event: ServerEvent) {
     case 'machines':
       void queryClient.invalidateQueries({ queryKey: ['machines'] })
       return
+    case 'usage':
+      void queryClient.invalidateQueries({ queryKey: ['usage'] })
+      return
+    case 'modes':
+      void queryClient.invalidateQueries({ queryKey: ['modes'] })
+      return
     case 'mods':
       void queryClient.invalidateQueries({ queryKey: ['meta'] })
       void queryClient.invalidateQueries({ queryKey: ['computer'] })

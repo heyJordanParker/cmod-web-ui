@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
-import { Cpu, Layers, Monitor, ScrollText, Settings2 } from 'lucide-react'
+import { Cpu, Gauge, Layers, Monitor, ScrollText, Settings2 } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 import { groupTitles, rowsOf } from '../../shared/rows.js'
 import { queries } from '../lib/query.js'
@@ -72,6 +72,11 @@ export function CommandMenu() {
                 {meta.data?.sections.includes('machines') === true && (
                   <Command.Item onSelect={() => go('/machines')} className={itemClass}>
                     <Cpu className="size-4" /> Machines
+                  </Command.Item>
+                )}
+                {meta.data?.sections.includes('usage') === true && (
+                  <Command.Item onSelect={() => go('/usage')} className={itemClass}>
+                    <Gauge className="size-4" /> Usage
                   </Command.Item>
                 )}
                 {computer.data?.map((view) => (

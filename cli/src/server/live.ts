@@ -96,22 +96,25 @@ export async function follow(): Promise<void> {
   cmod.listen('cmod/Store', 'Change', () => tell({ type: 'mods' }))
   cmod.listen('cmod/Providers', 'Change', (payload) => {
     tell({ type: 'mods' })
-    if ((payload as { readonly interface?: string }).interface === 'anyhost/Machines') void followMachines()
+    const changed = followedHere[(payload as { readonly interface?: string }).interface ?? '']
+    if (changed !== undefined) void followHere((payload as { readonly interface: string }).interface, changed)
   })
-  await followMachines()
+  await Promise.all(Object.entries(followedHere).map(([name, event]) => followHere(name, event)))
 }
 
-let machinesFollowed: Subscription | undefined
+const followed = new Map<string, Subscription>()
 
-async function followMachines(): Promise<void> {
-  machinesFollowed?.remove()
-  machinesFollowed = undefined
-  const provider = await providerHere('anyhost/Machines').catch((error: unknown) => {
-    console.error(`cmod-web-ui follows no machine changes: ${error instanceof Error ? error.message : String(error)}`)
+async function followHere(name: string, event: ServerEvent): Promise<void> {
+  followed.get(name)?.remove()
+  followed.delete(name)
+  const provider = await providerHere(name).catch((error: unknown) => {
+    console.error(`cmod-web-ui follows no ${name} changes: ${error instanceof Error ? error.message : String(error)}`)
     return undefined
   })
   const onChange = provider?.['onChange']
   if (typeof onChange !== 'function') return
-  machinesFollowed = (onChange as (listener: () => void) => Subscription)(() => tell({ type: 'machines' }))
-  tell({ type: 'machines' })
+  followed.set(name, (onChange as (listener: () => void) => Subscription)(() => tell(event)))
+  tell(event)
 }
+
+const followedHere: Readonly<Record<string, ServerEvent>> = { 'anyhost/Machines': { type: 'machines' }, 'oneclaude/Pool': { type: 'usage' }, 'modes/Modes': { type: 'modes' } }
