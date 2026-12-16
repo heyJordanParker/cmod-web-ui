@@ -18,9 +18,9 @@ export async function call<Schema extends z.ZodType>(schema: Schema, name: strin
   return schema.parse(answer)
 }
 
-type Provider = { readonly mod: string; readonly device: { readonly id: string; readonly name: string } } & Readonly<Record<string, unknown>>
+export type Provider = { readonly mod: string; readonly device: { readonly id: string; readonly name: string } } & Readonly<Record<string, unknown>>
 
-const providersOf = async (name: string) => {
+export const providersOf = async (name: string) => {
   await connection()
   return (providers as (name: string) => Promise<readonly Provider[]>)(name)
 }
@@ -31,7 +31,7 @@ export async function providerMods(name: string): Promise<string[]> {
 
 let hereDevice: Promise<string> | undefined
 
-const hereId = () => (hereDevice ??= runCmod(['device', '--json']).then((printed) => z.object({ id: z.string() }).parse(JSON.parse(printed)).id))
+export const hereId = () => (hereDevice ??= runCmod(['device', '--json']).then((printed) => z.object({ id: z.string() }).parse(JSON.parse(printed)).id))
 
 export async function providerHere(name: string): Promise<Provider> {
   const [listed, here] = await Promise.all([providersOf(name), hereId()])

@@ -129,7 +129,7 @@ export function ModSettings() {
                 role="switch"
                 aria-checked={row.isOn}
                 aria-label={row.isOn ? `Turn ${row.name} off` : `Turn ${row.name} on`}
-                disabled={turn.isPending || isSelf}
+                disabled={turn.isPending || isSelf || row.isLinked}
                 onClick={() => turn.mutate(!row.isOn)}
                 title={isSelf ? `This page runs on ${row.name}, so it cannot turn ${row.name} off. Run cmod disable ${row.name}.` : undefined}
                 className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50', row.isOn ? 'bg-accent' : 'bg-line')}
@@ -137,6 +137,7 @@ export function ModSettings() {
                 <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', row.isOn ? 'left-4.5' : 'left-0.5')} />
               </button>
             </div>
+            {row.isLinked && !isSelf && <p className="text-[13px] text-muted">Claude Code loads a linked mod in every session, so it stays on. cmod unlink {row.name} stops loading it.</p>}
             {row.unsatisfied.length > 0 && <p className="text-[13px] text-warning">{row.name} waits on {row.unsatisfied.join(', ')}.</p>}
             {row.stopped.map((each) => (
               <p key={each.program} className="text-[13px] text-danger">

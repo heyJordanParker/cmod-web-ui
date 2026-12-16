@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { Cpu, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Machine } from '../../shared/schemas.js'
@@ -105,11 +106,13 @@ function NewSession({ machine }: { readonly machine: Machine }) {
   const [open, setOpen] = useState(false)
   const [folder, setFolder] = useState('')
   const [prompt, setPrompt] = useState('')
+  const navigate = useNavigate()
   const start = useMutation({
     mutationFn: () => read(api.machines[':machine'].sessions.$post({ param: { machine: machine.id }, json: { folder, prompt } })),
-    onSuccess: () => {
+    onSuccess: (started) => {
       setOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      void navigate({ to: '/sessions/$id', params: { id: started.session } })
     },
   })
   return (
