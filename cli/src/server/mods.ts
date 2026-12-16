@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { logEntrySchema, modSchema, optionSpecSchema, optionsSchema, type InstalledMod, type OptionSpec } from '../shared/schemas.js'
 import { providerMods, runCmod } from './cmod.js'
 
-export const ourMods = ['cmod', 'inbox', 'anyhost', 'modes', 'oneclaude', 'totalrecall', 'rulebook', 'cmod-web-ui', 'cmod-herdr-ui', 'cmod-claude-code'] as const
+export const ourMods = ['cmod', 'inbox', 'anyhost', 'roles', 'oneclaude', 'totalrecall', 'rulebook', 'cmod-web-ui', 'cmod-herdr-ui', 'cmod-claude-code'] as const
 
 export type OurMod = (typeof ourMods)[number]
 
@@ -66,14 +66,14 @@ export async function listMods(): Promise<ModRow[]> {
   return rows.sort((a, b) => ourMods.indexOf(a.name) - ourMods.indexOf(b.name))
 }
 
-export type Section = 'sessions' | 'inbox' | 'machines' | 'usage' | 'modes' | 'settings' | 'log'
+export type Section = 'sessions' | 'inbox' | 'machines' | 'usage' | 'roles' | 'settings' | 'log'
 
 const sectionNeeds: Readonly<Record<Section, { readonly mod: OurMod; readonly provider?: string }>> = {
   sessions: { mod: 'cmod' },
   inbox: { mod: 'inbox', provider: 'inbox/Inbox' },
   machines: { mod: 'anyhost', provider: 'anyhost/Machines' },
   usage: { mod: 'oneclaude', provider: 'oneclaude/Pool' },
-  modes: { mod: 'modes', provider: 'modes/Modes' },
+  roles: { mod: 'roles', provider: 'roles/Roles' },
   settings: { mod: 'cmod' },
   log: { mod: 'cmod' },
 }

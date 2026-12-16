@@ -117,4 +117,4 @@ async function followHere(name: string, event: ServerEvent): Promise<void> {
   tell(event)
 }
 
-const followedHere: Readonly<Record<string, ServerEvent>> = { 'anyhost/Machines': { type: 'machines' }, 'oneclaude/Pool': { type: 'usage' }, 'modes/Modes': { type: 'modes' } }
+const followedHere: Readonly<Record<string, ServerEvent>> = { 'anyhost/Machines': { type: 'machines' }, 'oneclaude/Pool': { type: 'usage' }, 'roles/Roles': { type: 'roles' } }
