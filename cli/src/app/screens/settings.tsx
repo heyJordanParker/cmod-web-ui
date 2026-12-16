@@ -1,0 +1,180 @@
+import * as Dialog from '@radix-ui/react-dialog'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
+import { ChevronLeft, Settings2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { OptionSpec } from '../../shared/schemas.js'
+import { Header } from '../components/shell.js'
+import { api, read } from '../lib/api.js'
+import { cn } from '../lib/cn.js'
+import { queries, queryClient } from '../lib/query.js'
+import { modSettingsRoute } from '../router.js'
+
+type ModName = Parameters<typeof api.mods[':name']['on']['$post']>[0]['param']['name']
+
+const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['meta'] }), queryClient.invalidateQueries({ queryKey: ['options'] })])
+
+export function SettingsScreen() {
+  const meta = useQuery(queries.meta())
+  const { mod } = useParams({ strict: false }) as { readonly mod?: string }
+  return (
+    <div className="flex min-h-0 flex-1">
+      <section className={cn('flex min-h-0 w-full flex-col border-line md:w-72 md:shrink-0 md:border-r', mod !== undefined && 'hidden md:flex')}>
+        <Header>
+          <h1 className="font-semibold">Settings</h1>
+        </Header>
+        <div className="flex-1 overflow-y-auto p-2">
+          {meta.isPending && <p className="px-3 py-4 text-muted">Reading your mods…</p>}
+          {meta.isError && <p className="px-3 py-4 text-danger">{meta.error.message}</p>}
+          {meta.data?.mods.map((each) => (
+            <Link key={each.name} to="/settings/$mod" params={{ mod: each.name }} className="flex items-center gap-2.5 rounded-md px-3 py-2 hover:bg-hover" activeProps={{ className: 'bg-hover' }}>
+              <span className={cn('size-2 rounded-full', each.isOn ? 'bg-working' : 'bg-faint')} />
+              <span className="flex-1">{each.name}</span>
+              <span className="text-xs text-faint">{each.version}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+      <section className={cn('min-h-0 min-w-0 flex-1 flex-col', mod === undefined ? 'hidden md:flex' : 'flex')}>
+        <Outlet />
+      </section>
+    </div>
+  )
+}
+
+export function SettingsEmpty() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted">
+      <Settings2 className="size-6 text-faint" />
+      <p>Pick a mod to see its options.</p>
+    </div>
+  )
+}
+
+function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly name: string; readonly spec: OptionSpec; readonly value: unknown }) {
+  const shown = value === undefined ? (spec.default === undefined ? '' : String(spec.default)) : String(value)
+  const [draft, setDraft] = useState(spec.sensitive === true ? '' : shown)
+  useEffect(() => setDraft(spec.sensitive === true ? '' : shown), [shown, spec.sensitive])
+  const save = useMutation({ mutationFn: (next: string) => read(api.mods[':name'].options.$put({ param: { name: mod }, json: { key: name, value: next } })), onSettled: refresh })
+  const commit = (next: string) => {
+    if (next !== shown || spec.sensitive === true) save.mutate(next)
+  }
+  return (
+    <div className="flex flex-col gap-1.5 border-b border-line py-4 last:border-0 sm:flex-row sm:items-start sm:gap-6">
+      <div className="flex flex-col gap-0.5 sm:w-1/2">
+        <span className="font-medium">{spec.title ?? name}</span>
+        {spec.description !== undefined && <span className="text-[13px] text-muted">{spec.description}</span>}
+        {save.isError && <span className="text-xs text-danger">{save.error.message}</span>}
+      </div>
+      <div className="flex items-center gap-2 sm:w-1/2">
+        {spec.type === 'boolean' ? (
+          <button type="button" role="switch" aria-checked={shown === 'true'} onClick={() => save.mutate(shown === 'true' ? 'false' : 'true')} className={cn('relative h-5 w-9 rounded-full transition-colors', shown === 'true' ? 'bg-accent' : 'bg-line')}>
+            <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', shown === 'true' ? 'left-4.5' : 'left-0.5')} />
+          </button>
+        ) : (
+          <input
+            type={spec.sensitive === true ? 'password' : spec.type === 'number' ? 'number' : 'text'}
+            value={draft}
+            placeholder={spec.sensitive === true ? 'Kept secret; type a new value' : spec.default === undefined || spec.default === '' ? '' : String(spec.default)}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={() => commit(draft)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commit(draft)
+            }}
+            className="w-full rounded-md border border-line bg-raised px-2.5 py-1.5 focus:border-accent focus:outline-none"
+          />
+        )}
+        {save.isPending && <span className="text-xs text-faint">Saving</span>}
+      </div>
+    </div>
+  )
+}
+
+export function ModSettings() {
+  const { mod } = modSettingsRoute.useParams()
+  const navigate = useNavigate()
+  const meta = useQuery(queries.meta())
+  const row = meta.data?.mods.find((each) => each.name === mod)
+  const options = useQuery({ ...queries.options(mod), enabled: row !== undefined && Object.keys(row.options).length > 0 })
+  const name = mod as ModName
+  const turn = useMutation({ mutationFn: (isOn: boolean) => read(isOn ? api.mods[':name'].on.$post({ param: { name } }) : api.mods[':name'].off.$post({ param: { name } })), onSettled: refresh })
+  const remove = useMutation({
+    mutationFn: () => read(api.mods[':name'].remove.$post({ param: { name } })),
+    onSuccess: () => void navigate({ to: '/settings' }),
+    onSettled: refresh,
+  })
+  const [isRemoving, setRemoving] = useState(false)
+  if (row === undefined) return <div className="flex flex-1 items-center justify-center text-muted">{meta.isPending ? 'Reading your mods…' : `${mod} is not installed.`}</div>
+  const isSelf = row.name === 'cmod' || row.name === 'cmod-web-ui'
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Header>
+        <Link to="/settings" className="-ml-1 rounded-md p-1 text-muted hover:bg-hover md:hidden" aria-label="Back to Settings">
+          <ChevronLeft className="size-5" />
+        </Link>
+        <h1 className="font-semibold">{row.name}</h1>
+        <span className="text-xs text-faint">{row.version}</span>
+      </Header>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+          {row.description !== '' && <p className="text-muted">{row.description}</p>}
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex flex-1 flex-col">
+                <span className="font-medium">{row.isOn ? 'On' : 'Off'}</span>
+                <span className="text-[13px] text-muted">{row.state}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={row.isOn}
+                aria-label={row.isOn ? `Turn ${row.name} off` : `Turn ${row.name} on`}
+                disabled={turn.isPending || isSelf}
+                onClick={() => turn.mutate(!row.isOn)}
+                title={isSelf ? `This page runs on ${row.name}, so it cannot turn ${row.name} off. Run cmod disable ${row.name}.` : undefined}
+                className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50', row.isOn ? 'bg-accent' : 'bg-line')}
+              >
+                <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', row.isOn ? 'left-4.5' : 'left-0.5')} />
+              </button>
+            </div>
+            {turn.isError && <p className="text-xs text-danger">{turn.error.message}</p>}
+          </div>
+          {Object.keys(row.options).length > 0 && (
+            <section className="flex flex-col">
+              <h2 className="mb-1 text-xs font-medium text-faint uppercase">Options</h2>
+              {options.isError && <p className="text-danger">{options.error.message}</p>}
+              {Object.entries(row.options).map(([key, spec]) => (
+                <OptionRow key={key} mod={name} name={key} spec={spec} value={options.data?.person[key]} />
+              ))}
+            </section>
+          )}
+          {!isSelf && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-xs font-medium text-faint uppercase">Remove</h2>
+              <Dialog.Root open={isRemoving} onOpenChange={setRemoving}>
+                <Dialog.Trigger className="self-start rounded-md border border-danger/40 px-3 py-1.5 text-danger hover:bg-danger/10">Remove {row.name}</Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+                  <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-line bg-raised p-5">
+                    <Dialog.Title className="font-semibold">Remove {row.name}?</Dialog.Title>
+                    <Dialog.Description className="text-muted">Claude Code uninstalls {row.name} and cmod runs its uninstall step, which deletes its data and secrets on this computer.</Dialog.Description>
+                    {remove.isError && <p className="text-xs text-danger">{remove.error.message}</p>}
+                    <div className="flex justify-end gap-2">
+                      <Dialog.Close className="rounded-md border border-line px-3 py-1.5 hover:bg-hover">Keep it</Dialog.Close>
+                      <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="rounded-md bg-danger px-3 py-1.5 text-white disabled:opacity-50">
+                        {remove.isPending ? 'Removing…' : `Remove ${row.name}`}
+                      </button>
+                    </div>
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+            </section>
+          )}
+          <Link to="/log" search={{ mod: row.name }} className="self-start text-[13px] text-accent hover:underline">
+            {row.name}'s failures in the Log
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}

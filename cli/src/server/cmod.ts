@@ -1,0 +1,59 @@
+import { homedir } from 'node:os'
+import { providers } from '@cmodjs/core/mod.js'
+import { connect, type Connection } from '@cmodjs/core/rpc.js'
+import { z } from 'zod'
+
+export const cmodStore = `${process.env['XDG_DATA_HOME'] || `${homedir()}/.local/share`}/cmod`
+
+export const cmodProgram = `${cmodStore}/programs/cmod`
+
+export const person = 'person'
+
+let connecting: Promise<Connection> | undefined
+
+export const connection = (): Promise<Connection> => (connecting ??= connect())
+
+export async function call<Schema extends z.ZodType>(schema: Schema, name: string, method: string, params: readonly unknown[]): Promise<z.infer<Schema>> {
+  const answer = await (await connection()).call(name, method, params)
+  return schema.parse(answer)
+}
+
+type Provider = { readonly mod: string; readonly device: { readonly id: string; readonly name: string } } & Readonly<Record<string, unknown>>
+
+const providersOf = async (name: string) => {
+  await connection()
+  return (providers as (name: string) => Promise<readonly Provider[]>)(name)
+}
+
+export async function providerMods(name: string): Promise<string[]> {
+  return [...new Set((await providersOf(name)).map(({ mod }) => mod))]
+}
+
+let hereDevice: Promise<string> | undefined
+
+const hereId = () => (hereDevice ??= runCmod(['device', '--json']).then((printed) => z.object({ id: z.string() }).parse(JSON.parse(printed)).id))
+
+export async function providerHere(name: string): Promise<Provider> {
+  const [listed, here] = await Promise.all([providersOf(name), hereId()])
+  const found = listed.find((provider) => provider.device.id === here)
+  if (found === undefined) throw new NotProvided(`No program on this computer provides ${name}.`)
+  return found
+}
+
+export async function callHere<Schema extends z.ZodType>(schema: Schema, name: string, method: string, params: readonly unknown[]): Promise<z.infer<Schema>> {
+  const provider = await providerHere(name)
+  const run = provider[method]
+  if (typeof run !== 'function') throw new NotProvided(`${provider.mod}'s ${name} answers no ${method}.`)
+  return schema.parse(await (run as (...args: readonly unknown[]) => Promise<unknown>)(...params))
+}
+
+export class NotProvided extends Error {}
+
+export class CommandFailed extends Error {}
+
+export async function runCmod(args: readonly string[]): Promise<string> {
+  const child = Bun.spawn([cmodProgram, ...args], { stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' })
+  const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+  if (exitCode !== 0) throw new CommandFailed(`cmod ${args.join(' ')} exited with ${exitCode}: ${stderr.trim() || stdout.trim()}`)
+  return stdout
+}
