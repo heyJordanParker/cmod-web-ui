@@ -36,6 +36,8 @@ const sides = [
 
 const linkSchemes = /^(https?:|mailto:)/i
 
+const cellText = /[\u2500-\u259f\ue0b0-\ue0d4]| {2,}/
+
 const base64 = /^[A-Za-z0-9+/]*={0,2}$/
 
 const tones: ReadonlySet<unknown> = new Set(['neutral', 'info', 'success', 'warning', 'critical', 'off'])
@@ -282,7 +284,7 @@ function PlainText({ tree }: { readonly tree: unknown }): string {
 const elements: Readonly<Record<string, (input: { readonly props: Props }) => ReactNode>> = {
   Box: ({ props }) => <div className={cn('d-box', typeof props['borderStyle'] === 'string' && 'd-bordered')} style={boxStyle(props)}>{children(props)}</div>,
   Text: ({ props }) => (
-    <span className={cn(typeof props['wrap'] === 'string' && props['wrap'] !== 'wrap' && 'd-cut', props['size'] === 'heading' && 'text-base font-semibold', props['size'] === 'title' && 'text-lg font-semibold', (props['size'] === 'caption' || props['size'] === 'footnote') && 'text-xs')} style={textStyle(props)}>
+    <span className={cn(cellText.test(PlainText({ tree: props['children'] })) && 'font-mono whitespace-pre', typeof props['wrap'] === 'string' && props['wrap'] !== 'wrap' && 'd-cut', props['size'] === 'heading' && 'text-base font-semibold', props['size'] === 'title' && 'text-lg font-semibold', (props['size'] === 'caption' || props['size'] === 'footnote') && 'text-xs')} style={textStyle(props)}>
       {children(props)}
     </span>
   ),

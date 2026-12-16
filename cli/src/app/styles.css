@@ -18,6 +18,7 @@
   --color-working: var(--working);
   --color-idle: var(--idle);
   --color-danger: var(--danger);
+  --color-warning: var(--warning);
 }
 
 :root {
