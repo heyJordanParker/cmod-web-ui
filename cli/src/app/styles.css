@@ -262,8 +262,7 @@ body {
   vertical-align: middle;
 }
 .callout {
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--callout, var(--info));
+  border: 1px solid color-mix(in srgb, var(--callout, var(--info)) 40%, transparent);
   border-radius: 8px;
   padding: 0.6em 0.9em;
   background: color-mix(in srgb, var(--callout, var(--info)) 7%, transparent);
