@@ -22,6 +22,7 @@ export const queries = {
   threads: (channels: readonly string[], labels: readonly string[]) =>
     queryOptions({ queryKey: ['board', 'threads', channels, labels], queryFn: () => read(api.board.threads.$get({ query: { ...(channels.length === 0 ? {} : { channel: [...channels] }), ...(labels.length === 0 ? {} : { label: [...labels] }) } })) }),
   filters: () => queryOptions({ queryKey: ['filters'], queryFn: () => read(api.board.filters.$get()) }),
+  sidebar: () => queryOptions({ queryKey: ['sidebar'], queryFn: () => read(api.board.sidebar.$get()) }),
   readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: () => read(api.board.inbox.$get()) }),
   thread: (id: string) => queryOptions({ queryKey: ['board', 'thread', id], queryFn: () => read(api.board.threads[':id'].$get({ param: { id } })) }),
 }

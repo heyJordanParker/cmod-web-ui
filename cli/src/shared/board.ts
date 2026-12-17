@@ -72,3 +72,11 @@ export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), 
 export const readMarkSchema = z.object({ thread: z.string(), channel: z.string(), unread: z.number(), snoozed: z.string().nullable() })
 
 export type ReadMark = z.infer<typeof readMarkSchema>
+
+export const sectionSchema = z.object({ id: z.string().min(1), name: z.string().trim().min(1), channels: z.array(z.string().min(1)) })
+
+export type Section = z.infer<typeof sectionSchema>
+
+export const sidebarSchema = z.object({ sections: z.array(sectionSchema) })
+
+export type Sidebar = z.infer<typeof sidebarSchema>

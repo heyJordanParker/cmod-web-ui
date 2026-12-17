@@ -10,7 +10,7 @@ import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
 import { Textarea } from '../components/ui/textarea.js'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
@@ -180,12 +180,14 @@ function MessageActions({ message, thread, isOwn, onReply, onEdit }: { readonly 
           <TooltipPopup>Remind me about this</TooltipPopup>
         </Tooltip>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Remind me about this</DropdownMenuLabel>
-          {reminders.map((each) => (
-            <DropdownMenuItem key={each.label} onClick={() => remind.mutate(each.at().toISOString())}>
-              {each.label}
-            </DropdownMenuItem>
-          ))}
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Remind me about this</DropdownMenuLabel>
+            {reminders.map((each) => (
+              <DropdownMenuItem key={each.label} onClick={() => remind.mutate(each.at().toISOString())}>
+                {each.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
       {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copy)}
@@ -906,7 +908,7 @@ export function BoardScreen() {
               </button>
             </div>
           )}
-          <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto py-2">
+          <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto pt-5 pb-2">
             {listing.isPending && listing.threads.length === 0 && <p className="px-4 py-3 text-muted-foreground/70">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-destructive">{listing.error.message}</p>}
             {days.map(({ day, threads }) => (

@@ -1,17 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Bell, Bot, ChevronRight, Gauge, Hash, ListFilter, Loader2, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
+import { Bell, Bot, ChevronRight, Ellipsis, Gauge, Hash, ListFilter, Loader2, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf, type Row } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
-import type { Filter } from '../../shared/board.js'
+import type { Filter, Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
+import { Button } from './ui/button.js'
+import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
+import { Input } from './ui/input.js'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from './ui/menu.js'
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 
 const collapsedKey = 'cmod-web-ui:collapsed-projects'
@@ -155,28 +159,136 @@ function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavi
 
 const blankRule = [{ channels: [], labels: [] }]
 
-function ChannelLink({ channel, isHere, isUnread, onNavigate }: { readonly channel: string; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void }) {
+const baseSection = 'channels'
+
+function sectionsOf(saved: readonly Section[], names: readonly string[]): Section[] {
+  const known = new Set(names)
+  const placed = new Set(saved.flatMap((section) => section.channels))
+  const base = saved.find((section) => section.id === baseSection) ?? { id: baseSection, name: 'Channels', channels: [] }
+  return [
+    ...saved.filter((section) => section.id !== baseSection).map((section) => ({ ...section, channels: section.channels.filter((channel) => known.has(channel)) })),
+    { ...base, channels: [...base.channels.filter((channel) => known.has(channel)), ...names.filter((channel) => !placed.has(channel))] },
+  ]
+}
+
+function moved(sections: readonly Section[], channel: string, to: string, before: string | null): Section[] {
+  return sections.map((section) => {
+    const rest = section.channels.filter((each) => each !== channel)
+    if (section.id !== to) return { ...section, channels: rest }
+    const at = before === null ? -1 : rest.indexOf(before)
+    return { ...section, channels: at === -1 ? [...rest, channel] : [...rest.slice(0, at), channel, ...rest.slice(at)] }
+  })
+}
+
+function useSidebarSections() {
+  const sidebar = useQuery(queries.sidebar())
+  const save = useMutation({
+    mutationFn: (sections: readonly Section[]) => read(api.board.sidebar.$put({ json: { sections: [...sections] } })),
+    onMutate: (sections) => queryClient.setQueryData(queries.sidebar().queryKey, { sections: [...sections] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
+  })
+  return { saved: sidebar.data?.sections ?? [], save: (sections: readonly Section[]) => save.mutate(sections), error: save.error ?? sidebar.error }
+}
+
+const foldedKey = 'cmod-web-ui:folded-sections'
+
+function useFolded(): readonly [ReadonlySet<string>, (id: string) => void] {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set(JSON.parse(localStorage.getItem(foldedKey) ?? '[]') as string[]))
+  useEffect(() => localStorage.setItem(foldedKey, JSON.stringify([...folded])), [folded])
+  return [folded, (id) => setFolded((before) => (before.has(id) ? new Set([...before].filter((each) => each !== id)) : new Set([...before, id])))]
+}
+
+const dragType = 'text/x-cmod-channel'
+
+function ChannelLink({ channel, section, sections, isHere, isUnread, onNavigate, onMove, onDropBefore }: { readonly channel: string; readonly section: string; readonly sections: readonly Section[]; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void; readonly onMove: (to: string) => void; readonly onDropBefore: (dragged: string) => void }) {
+  const [isOver, setOver] = useState(false)
   return (
-    <Link to="/board" search={{ rules: [{ channels: [channel], labels: [] }] }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
-      <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />
-      <span className={cn('min-w-0 flex-1 truncate', isUnread && 'font-semibold text-foreground')}>{channel}</span>
-    </Link>
+    <div
+      draggable
+      onDragStart={(event) => event.dataTransfer.setData(dragType, channel)}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes(dragType)) return
+        event.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        setOver(false)
+        const dragged = event.dataTransfer.getData(dragType)
+        if (dragged === '' || dragged === channel) return
+        event.preventDefault()
+        onDropBefore(dragged)
+      }}
+      className={cn('group/channel relative flex items-center rounded-control', isOver && 'shadow-[inset_0_2px_0_var(--color-primary)]')}
+    >
+      <Link to="/board" search={{ rules: [{ channels: [channel], labels: [] }] }} onClick={onNavigate} className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
+        <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />
+        <span className={cn('min-w-0 flex-1 truncate', isUnread && 'font-semibold text-foreground')}>{channel}</span>
+      </Link>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<button type="button" aria-label={`${channel} options`} className="absolute right-1 rounded p-0.5 text-muted-foreground opacity-0 group-hover/channel:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
+          <Ellipsis className="size-3.5" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Move to</DropdownMenuLabel>
+            {sections.map((each) => (
+              <DropdownMenuItem key={each.id} disabled={each.id === section} onClick={() => onMove(each.id)}>
+                {each.name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }
 
-const week = 7 * 86_400_000
+function SectionName({ title, initial, onDone }: { readonly title: string; readonly initial: string; readonly onDone: (name: string | null) => void }) {
+  const [name, setName] = useState(initial)
+  return (
+    <Dialog open onOpenChange={(open) => !open && onDone(null)}>
+      <DialogPopup className="max-w-sm">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (name.trim() !== '') onDone(name.trim())
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          <DialogPanel>
+            <Input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Section name" />
+          </DialogPanel>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onDone(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={name.trim() === ''}>
+              Save
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogPopup>
+    </Dialog>
+  )
+}
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const filters = useQuery(queries.filters())
   const channels = useQuery(queries.channels())
-  const [isMore, setMore] = useState(false)
+  const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
+  const [folded, fold] = useFolded()
+  const { saved, save, error } = useSidebarSections()
   const marks = useQuery(queries.readMarks())
   const unread = new Set((marks.data ?? []).filter((mark) => mark.unread > 0 && mark.snoozed === null).map((mark) => mark.channel))
   const named = (channels.data ?? []).filter((each) => !each.channel.includes(':')).toSorted((a, b) => a.channel.localeCompare(b.channel))
-  const active = named.filter((each) => Date.now() - Date.parse(each.at) < week)
-  const idle = named.filter((each) => Date.now() - Date.parse(each.at) >= week)
+  const sections = sectionsOf(saved, named.map((each) => each.channel))
+  const move = (channel: string, to: string, before: string | null) => save(moved(sections, channel, to, before))
   const search = useRouterState({ select: (state) => state.location.search as { readonly filter?: string; readonly rules?: readonly { readonly channels: readonly string[]; readonly labels: readonly string[] }[] } })
   const openChannel = search.filter === undefined && search.rules?.length === 1 && search.rules[0]?.labels.length === 0 && search.rules[0].channels.length === 1 ? search.rules[0].channels[0] : undefined
+  const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel)} onNavigate={onNavigate} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} />
   return (
     <>
       <section className="mb-3">
@@ -190,22 +302,56 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
           <FilterLink key={filter.id} filter={filter} onNavigate={onNavigate} />
         ))}
       </section>
-      <section className="mb-3">
-        <h2 className="px-2.5 py-1 text-xs font-medium text-muted-foreground/70">Channels</h2>
-        {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
-        {active.map((each) => (
-          <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} isUnread={unread.has(each.channel)} onNavigate={onNavigate} />
-        ))}
-        {idle.length > 0 && (
-          <>
-            <button type="button" onClick={() => setMore(!isMore)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs text-muted-foreground/70 hover:text-muted-foreground">
-              <ChevronRight className={cn('size-3.5 transition-transform', isMore && 'rotate-90')} />
-              More channels <span>{idle.length}</span>
-            </button>
-            {isMore && idle.map((each) => <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} isUnread={unread.has(each.channel)} onNavigate={onNavigate} />)}
-          </>
-        )}
-      </section>
+      {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
+      {error !== null && <p className="px-2.5 py-1 text-xs text-destructive">{error.message}</p>}
+      {sections.map((section) => {
+        const isFolded = folded.has(section.id)
+        const isBase = section.id === baseSection
+        return (
+          <section
+            key={section.id}
+            className="group/section mb-3"
+            onDragOver={(event) => event.dataTransfer.types.includes(dragType) && event.preventDefault()}
+            onDrop={(event) => {
+              const dragged = event.dataTransfer.getData(dragType)
+              if (dragged !== '' && !event.defaultPrevented) move(dragged, section.id, null)
+            }}
+          >
+            <h2 className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
+              <button type="button" onClick={() => fold(section.id)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
+                <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !isFolded && 'rotate-90')} />
+                <span className="truncate">{section.name}</span>
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<button type="button" aria-label={`${section.name} options`} className="rounded p-0.5 opacity-0 group-hover/section:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
+                  {isBase ? <Plus className="size-3.5" /> : <Ellipsis className="size-3.5" />}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setNaming({ id: null, name: '' })}>Create a section</DropdownMenuItem>
+                  {!isBase && <DropdownMenuItem onClick={() => setNaming({ id: section.id, name: section.name })}>Rename section</DropdownMenuItem>}
+                  {!isBase && (
+                    <DropdownMenuItem variant="destructive" onClick={() => save(sections.filter((each) => each.id !== section.id))}>
+                      Delete section
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </h2>
+            {!isFolded && section.channels.map((channel) => row(channel, section.id))}
+            {!isFolded && section.channels.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a channel here</p>}
+          </section>
+        )
+      })}
+      {naming !== null && (
+        <SectionName
+          title={naming.id === null ? 'Create a section' : 'Rename section'}
+          initial={naming.name}
+          onDone={(name) => {
+            if (name !== null) save(naming.id === null ? [{ id: `section-${Date.now().toString(36)}`, name, channels: [] }, ...sections] : sections.map((each) => (each.id === naming.id ? { ...each, name } : each)))
+            setNaming(null)
+          }}
+        />
+      )}
     </>
   )
 }

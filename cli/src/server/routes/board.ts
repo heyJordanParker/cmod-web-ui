@@ -1,9 +1,9 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { boardMessageSchema, downloadSchema, filtersSchema, inboxPageSchema, tasksSchema, threadSchema, threadsSchema, type Channel, type ReadMark, type Task } from '../../shared/board.js'
+import { boardMessageSchema, downloadSchema, filtersSchema, inboxPageSchema, sidebarSchema, tasksSchema, threadSchema, threadsSchema, type Channel, type ReadMark, type Task } from '../../shared/board.js'
 import { conditionOf, isTaskWord, taskPrefix } from '../../shared/filter.js'
-import { call } from '../cmod.js'
+import { call, callHere } from '../cmod.js'
 import { saveFilters, savedFilters } from '../filters.js'
 import { tell } from '../live.js'
 
@@ -74,7 +74,16 @@ async function readMarks(): Promise<ReadMark[]> {
 
 const readMark = z.looseObject({ id: z.string() })
 
+const keyValue = 'anyhost/KeyValue'
+
+const store = 'cmod-web-ui'
+
 export const boardRoute = new Hono()
+  .get('/sidebar', async (c) => c.json(sidebarSchema.parse((await callHere(z.unknown(), keyValue, 'get', [store, 'sidebar'])) ?? { sections: [] })))
+  .put('/sidebar', zValidator('json', sidebarSchema), async (c) => {
+    await callHere(z.unknown(), keyValue, 'set', [store, 'sidebar', c.req.valid('json')])
+    return c.json({ ok: true })
+  })
   .get('/inbox', async (c) => c.json(await readMarks()))
   .post('/inbox/:id/read', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id])))
   .post('/inbox/:id/unread', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id, { unread: true }])))
