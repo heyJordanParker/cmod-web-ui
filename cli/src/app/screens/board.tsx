@@ -11,6 +11,7 @@ import { Header } from '../components/shell.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/cn.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
+import { revisionOf } from '../lib/inbox.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { boardRoute } from '../router.js'
@@ -79,16 +80,18 @@ function useAuthor(message: BoardMessage): string {
 
 const shownLabel = (name: string, value: string) => name !== 'unread' && !name.includes('.') && value.length <= 32 && !sessionId.test(value)
 
-function ThreadRow({ each, isSelected, onOpen }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void }) {
+function ThreadRow({ each, isSelected, onOpen, pick }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void; readonly pick?: { readonly isPicked: boolean; readonly isPicking: boolean; readonly toggle: () => void } | undefined }) {
   const { message, replies, last } = each
   const waiting = isWaitingOnYou(message.task)
   const labels = Object.entries(message.labels).filter(([name, value]) => shownLabel(name, value))
   const author = useAuthor(message)
   const isUnread = message.labels['unread'] !== undefined
-  return (
+  const row = (
     <button type="button" data-thread={message.id} onClick={onOpen} className={cn('flex w-full flex-col gap-1 border-b border-line px-4 py-2.5 text-left transition-colors hover:bg-hover', isSelected && 'bg-hover')}>
       <span className="flex items-center gap-2">
-        <StateIcon task={message.task} />
+        <span className={cn(pick !== undefined && (pick.isPicking ? 'invisible' : 'group-hover:invisible'))}>
+          <StateIcon task={message.task} />
+        </span>
         <span className={cn('min-w-0 flex-1 truncate', isDone(message.task) ? 'text-muted' : 'text-fg', isUnread && 'font-semibold')}>{titleOf(message.text) || '(no text)'}</span>
         {isUnread && <span className="size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
         <span className="shrink-0 text-xs text-faint tabular-nums">{ago(last?.createdAt ?? message.createdAt)}</span>
@@ -103,6 +106,19 @@ function ThreadRow({ each, isSelected, onOpen }: { readonly each: Listed; readon
         {replies > 0 && <span>{replies} {replies === 1 ? 'reply' : 'replies'}</span>}
       </span>
     </button>
+  )
+  if (pick === undefined) return row
+  return (
+    <div className="group relative">
+      {row}
+      <input
+        type="checkbox"
+        aria-label="Select"
+        checked={pick.isPicked}
+        onChange={pick.toggle}
+        className={cn('absolute top-3.5 left-4 size-3.5 cursor-pointer accent-accent', !pick.isPicking && 'opacity-0 group-hover:opacity-100')}
+      />
+    </div>
   )
 }
 
@@ -578,6 +594,8 @@ export function BoardScreen() {
   const rules = search.rules ?? saved?.rules ?? blankRules
   const listing = useFilterThreads(rules)
   const [isEditing, setEditing] = useState(false)
+  const [picked, setPicked] = useState<readonly string[]>([])
+  const inbox = useQuery(queries.inbox())
   const [typed, setTyped] = useState('')
   const words = typed.trim().toLowerCase()
   const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
@@ -605,6 +623,24 @@ export function BoardScreen() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+  const pickedItems = (inbox.data?.items ?? []).filter((item) => picked.includes(`inbox:${item.id}`))
+  const reports = pickedItems.filter((item) => item.kind === 'report')
+  const bulk = useMutation({
+    mutationFn: (does: 'read' | 'done') =>
+      Promise.all(
+        (does === 'read' ? pickedItems : reports).map((item) =>
+          does === 'read'
+            ? read(api.inbox.items[':id'].read.$post({ param: { id: item.id }, json: { seen: revisionOf(item) } }))
+            : read(api.inbox.items[':id'].answer.$post({ param: { id: item.id }, json: { seen: revisionOf(item), given: { kind: 'acknowledge' } } })),
+        ),
+      ),
+    onSettled: () => {
+      setPicked([])
+      void queryClient.invalidateQueries({ queryKey: ['inbox'] })
+      void queryClient.invalidateQueries({ queryKey: ['board'] })
+    },
+  })
+  const pickable = shown.filter((each) => inboxIdOf(each.message.id) !== undefined).map((each) => each.message.id)
   const onlyChannel = rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
   const inboxId = search.thread === undefined ? undefined : inboxIdOf(search.thread)
   return (
@@ -652,11 +688,41 @@ export function BoardScreen() {
               )}
             </label>
           </div>
+          {picked.length > 0 && (
+            <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-1.5 text-[13px]">
+              <span className="flex-1 text-muted">{picked.length} selected</span>
+              {reports.length > 0 && (
+                <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('done')} title="Close the reports among them" className="rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
+                  Done
+                </button>
+              )}
+              <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('read')} className="rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
+                Mark read
+              </button>
+              <button type="button" onClick={() => setPicked(pickable)} className="rounded-md px-2.5 py-1 text-muted hover:bg-hover hover:text-fg">
+                All
+              </button>
+              <button type="button" aria-label="Clear the selection" onClick={() => setPicked([])} className="rounded-md p-1 text-faint hover:bg-hover hover:text-fg">
+                <X className="size-3.5" />
+              </button>
+            </div>
+          )}
+          {bulk.isError && <p className="px-4 py-2 text-[13px] text-danger">{bulk.error.message}</p>}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {listing.isPending && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-danger">{listing.error.message}</p>}
             {shown.map((each) => (
-              <ThreadRow key={each.message.id} each={each} isSelected={each.message.id === search.thread} onOpen={() => open(each.message.id)} />
+              <ThreadRow
+                key={each.message.id}
+                each={each}
+                isSelected={each.message.id === search.thread}
+                onOpen={() => open(each.message.id)}
+                pick={
+                  inboxIdOf(each.message.id) === undefined
+                    ? undefined
+                    : { isPicked: picked.includes(each.message.id), isPicking: picked.length > 0, toggle: () => setPicked((before) => (before.includes(each.message.id) ? before.filter((id) => id !== each.message.id) : [...before, each.message.id])) }
+                }
+              />
             ))}
             {!listing.isPending && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-faint">No thread matches this filter.</p>}
           </div>
