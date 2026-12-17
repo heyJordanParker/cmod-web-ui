@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, Cpu, Puzzle, ScrollText } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Cpu, Drama, Puzzle, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { OptionSpec } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
@@ -17,6 +17,7 @@ const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['m
 const sections = [
   { to: '/settings/mods', label: 'Mods', icon: Puzzle, needs: undefined },
   { to: '/settings/machines', label: 'Machines', icon: Cpu, needs: 'machines' },
+  { to: '/settings/roles', label: 'Roles', icon: Drama, needs: 'roles' },
   { to: '/settings/log', label: 'Log', icon: ScrollText, needs: undefined },
 ] as const
 

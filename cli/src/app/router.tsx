@@ -6,6 +6,7 @@ import { BoardScreen } from './screens/board.js'
 import { LogScreen } from './screens/log.js'
 import { MachinesScreen } from './screens/machines.js'
 import { NewSessionScreen } from './screens/new.js'
+import { RolesScreen } from './screens/roles.js'
 import { SessionScreen } from './screens/session.js'
 import { ModSettings, ModsList, SettingsLayout } from './screens/settings.js'
 import { UsageScreen } from './screens/usage.js'
@@ -35,11 +36,13 @@ const modsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'mods
 
 export const modSettingsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'mods/$mod', component: ModSettings })
 
+const rolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'roles', component: RolesScreen })
+
 const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'machines', component: MachinesScreen })
 
 export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), component: LogScreen })
 
-const routeTree = rootRoute.addChildren([newRoute, sessionRoute, inboxRoute, boardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, machinesRoute, logRoute])])
+const routeTree = rootRoute.addChildren([newRoute, sessionRoute, inboxRoute, boardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, machinesRoute, rolesRoute, logRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 

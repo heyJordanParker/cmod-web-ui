@@ -11,6 +11,7 @@ export const queries = {
   waiting: (id: string) => queryOptions({ queryKey: ['waiting', id], queryFn: () => read(api.sessions[':id'].waiting.$get({ param: { id } })) }),
   role: (id: string) => queryOptions({ queryKey: ['role', id], queryFn: () => read(api.sessions[':id'].role.$get({ param: { id } })) }),
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
+  roles: () => queryOptions({ queryKey: ['role', 'all'], queryFn: () => read(api.roles.$get()) }),
   machines: () => queryOptions({ queryKey: ['machines'], queryFn: () => read(api.machines.$get()) }),
   candidates: () => queryOptions({ queryKey: ['machines', 'candidates'], queryFn: () => read(api.machines.candidates.$get()) }),
   usage: () => queryOptions({ queryKey: ['usage'], queryFn: () => read(api.usage.$get()) }),

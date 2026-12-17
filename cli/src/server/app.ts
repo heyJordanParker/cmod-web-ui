@@ -8,6 +8,7 @@ import { boardRoute } from './routes/board.js'
 import { inboxRoute } from './routes/inbox.js'
 import { machinesRoute } from './routes/machines.js'
 import { log, meta, mods } from './routes/mods.js'
+import { rolesRoute } from './routes/roles.js'
 import { sessions } from './routes/sessions.js'
 import { usageRoute } from './routes/usage.js'
 
@@ -25,6 +26,7 @@ const api = new Hono()
   .route('/usage', usageRoute)
   .route('/board', boardRoute)
   .route('/inbox', inboxRoute)
+  .route('/roles', rolesRoute)
   .get('/events', (c) =>
     streamSSE(c, async (stream) => {
       let open = true
