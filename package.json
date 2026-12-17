@@ -2,6 +2,10 @@
   "name": "cmod-web-ui",
   "private": true,
   "type": "module",
+  "files": [
+    "hooks",
+    "src"
+  ],
   "scripts": {
     "test": "bun test"
   },
