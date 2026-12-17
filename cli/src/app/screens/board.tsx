@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Loader2, Pencil, Plus, SmilePlus, SquarePen, X } from 'lucide-react'
+import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, ListFilter, Loader2, Pencil, Plus, Search, SmilePlus, SquarePen, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
 import { InboxThread, inboxIdOf } from '../components/inbox-thread.js'
@@ -68,12 +68,22 @@ function LabelChip({ name, value, onRemove }: { readonly name: string; readonly 
   )
 }
 
-const shownLabel = (name: string, value: string) => !name.includes('.') && value.length <= 32 && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(value)
+const sessionId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/
+
+function useAuthor(message: BoardMessage): string {
+  const sessions = useQuery(queries.sessions())
+  const { name } = message.author
+  if (!sessionId.test(name)) return name
+  return sessions.data?.find((session) => session.id === name)?.title || name.slice(0, 8)
+}
+
+const shownLabel = (name: string, value: string) => !name.includes('.') && value.length <= 32 && !sessionId.test(value)
 
 function ThreadRow({ each, isSelected, onOpen }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void }) {
   const { message, replies, last } = each
   const waiting = isWaitingOnYou(message.task)
   const labels = Object.entries(message.labels).filter(([name, value]) => shownLabel(name, value))
+  const author = useAuthor(message)
   return (
     <button type="button" data-thread={message.id} onClick={onOpen} className={cn('flex w-full flex-col gap-1 border-b border-line px-4 py-2.5 text-left transition-colors hover:bg-hover', isSelected && 'bg-hover')}>
       <span className="flex items-center gap-2">
@@ -84,7 +94,7 @@ function ThreadRow({ each, isSelected, onOpen }: { readonly each: Listed; readon
       {waiting && message.task?.blocked != null && <span className="line-clamp-2 pl-5.5 text-[13px] text-needs">{message.task.blocked.reason}</span>}
       <span className="flex flex-wrap items-center gap-1.5 pl-5.5 text-xs text-faint">
         <span className="text-muted">{message.channel}</span>
-        <span>{message.author.name}</span>
+        <span>{author}</span>
         {labels.map(([name, value]) => (
           <LabelChip key={name} name={name} value={value} />
         ))}
@@ -145,12 +155,13 @@ function MessageView({ message, isRoot }: { readonly message: BoardMessage; read
     onSettled: refresh,
   })
   const isOwn = message.by.actor === 'person'
+  const author = useAuthor(message)
   const labels = Object.entries(message.labels)
   return (
     <div className="group/message flex flex-col gap-1.5">
       <div className="flex items-center gap-2 text-[13px]">
-        <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold uppercase', message.author.kind === 'person' ? 'bg-accent text-accent-fg' : 'bg-raised text-muted')}>{message.author.name.slice(0, 1)}</span>
-        <span className="font-medium text-fg">{message.author.name}</span>
+        <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold uppercase', message.author.kind === 'person' ? 'bg-accent text-accent-fg' : 'bg-raised text-muted')}>{author.slice(0, 1)}</span>
+        <span className="font-medium text-fg">{author}</span>
         <span className="text-faint" title={message.createdAt}>
           {ago(message.createdAt)}
           {message.editedAt !== null && ' · edited'}
@@ -488,7 +499,7 @@ function SaveFilter({ filters, saved, rules, onSaved }: { readonly filters: read
   const [naming, setNaming] = useState<{ readonly name: string; readonly isRename: boolean } | null>(null)
   const save = useMutation({
     mutationFn: (next: readonly Filter[]) => read(api.board.filters.$put({ json: [...next] })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['filters'] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['filters'] }),
   })
   const isChanged = saved !== undefined && !sameRules(saved.rules, rules)
   const saveAs = (name: string) => {
@@ -564,46 +575,88 @@ export function BoardScreen() {
   const saved = filters.data?.find((each) => each.id === search.filter)
   const rules = search.rules ?? saved?.rules ?? blankRules
   const listing = useFilterThreads(rules)
+  const [isEditing, setEditing] = useState(false)
+  const [typed, setTyped] = useState('')
+  const words = typed.trim().toLowerCase()
+  const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.text}`.toLowerCase().includes(words))
+  const isFolded = saved !== undefined && search.rules === undefined && !isEditing
   const known = (channels.data ?? []).map((each) => each.channel)
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: saved !== undefined && sameRules(saved.rules, next) ? undefined : [...next] }) })
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
   const next = () => {
-    const index = listing.threads.findIndex((each) => each.message.id === search.thread)
-    open(listing.threads.find((each, at) => each.message.id !== search.thread && at > index)?.message.id ?? listing.threads.find((each) => each.message.id !== search.thread)?.message.id)
+    const index = shown.findIndex((each) => each.message.id === search.thread)
+    open(shown.find((each, at) => each.message.id !== search.thread && at > index)?.message.id ?? shown.find((each) => each.message.id !== search.thread)?.message.id)
   }
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
+      const index = shown.findIndex((each) => each.message.id === search.thread)
+      const step = event.key === 'j' || event.key === 'ArrowDown' ? 1 : event.key === 'k' || event.key === 'ArrowUp' ? -1 : 0
+      if (step === 0) return
+      const found = shown[Math.min(Math.max(index + step, 0), shown.length - 1)]
+      if (found === undefined) return
+      event.preventDefault()
+      open(found.message.id)
+      document.querySelector(`[data-thread="${CSS.escape(found.message.id)}"]`)?.scrollIntoView({ block: 'nearest' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
   const onlyChannel = rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
   const inboxId = search.thread === undefined ? undefined : inboxIdOf(search.thread)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header actions={onlyChannel !== undefined && !onlyChannel.includes(':') ? <NewThread channel={onlyChannel} onPosted={(id) => open(id)} /> : undefined}>
         <h1 className="truncate font-semibold">{saved?.name ?? 'Board'}</h1>
-        {listing.threads.length > 0 && <span className="text-xs text-faint tabular-nums">{listing.threads.length}</span>}
+        {shown.length > 0 && <span className="text-xs text-faint tabular-nums">{shown.length}</span>}
       </Header>
       <div className="flex min-h-0 flex-1">
         <div className={cn('flex min-h-0 w-full flex-col border-r border-line lg:w-[420px] lg:shrink-0', search.thread !== undefined && 'max-lg:hidden')}>
           <div className="flex shrink-0 flex-col gap-1.5 border-b border-line px-3 py-2">
-            {rules.map((rule, index) => (
-              <div key={index} className="flex flex-col gap-1.5">
-                {index > 0 && <span className="text-[11px] font-medium text-faint uppercase">or</span>}
-                <RuleRow rule={rule} known={known} onChange={(changed) => setRules(rules.map((each, at) => (at === index ? changed : each)))} onRemove={rules.length > 1 ? () => setRules(rules.filter((_, at) => at !== index)) : undefined} />
-              </div>
-            ))}
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setRules([...rules, { channels: [], labels: [] }])} className="text-[11px] text-faint hover:text-fg">
-                + Or
+            {isFolded ? (
+              <button type="button" onClick={() => setEditing(true)} title="Edit the filter" className="group flex items-center gap-2 text-left">
+                <ListFilter className="size-3.5 shrink-0 text-faint" />
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted group-hover:text-fg">
+                  {rules.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')}
+                </span>
+                <Pencil className="size-3.5 shrink-0 text-faint group-hover:text-fg" />
               </button>
-              <span className="ml-auto">
-                <SaveFilter filters={filters.data ?? []} saved={saved} rules={rules} onSaved={(id) => void navigate({ search: { ...(id === undefined ? {} : { filter: id }) } })} />
-              </span>
-            </div>
+            ) : (
+              <>
+                {rules.map((rule, index) => (
+                  <div key={index} className="flex flex-col gap-1.5">
+                    {index > 0 && <span className="text-[11px] font-medium text-faint uppercase">or</span>}
+                    <RuleRow rule={rule} known={known} onChange={(changed) => setRules(rules.map((each, at) => (at === index ? changed : each)))} onRemove={rules.length > 1 ? () => setRules(rules.filter((_, at) => at !== index)) : undefined} />
+                  </div>
+                ))}
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setRules([...rules, { channels: [], labels: [] }])} className="text-[11px] text-faint hover:text-fg">
+                    + Or
+                  </button>
+                  <span className="ml-auto">
+                    <SaveFilter filters={filters.data ?? []} saved={saved} rules={rules} onSaved={(id) => (setEditing(false), void navigate({ search: { ...(id === undefined ? {} : { filter: id }) } }))} />
+                  </span>
+                </div>
+              </>
+            )}
+            <label className="flex items-center gap-2 rounded-md border border-line bg-panel px-2 py-1 focus-within:border-accent/60">
+              <Search className="size-3.5 shrink-0 text-faint" />
+              <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search these threads" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint" />
+              {typed !== '' && (
+                <button type="button" aria-label="Clear the search" onClick={() => setTyped('')} className="text-faint hover:text-fg">
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </label>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {listing.isPending && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-danger">{listing.error.message}</p>}
-            {listing.threads.map((each) => (
+            {shown.map((each) => (
               <ThreadRow key={each.message.id} each={each} isSelected={each.message.id === search.thread} onOpen={() => open(each.message.id)} />
             ))}
-            {!listing.isPending && listing.error === null && listing.threads.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-faint">No thread matches this filter.</p>}
+            {!listing.isPending && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-faint">No thread matches this filter.</p>}
           </div>
         </div>
         <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread === undefined && 'max-lg:hidden')}>

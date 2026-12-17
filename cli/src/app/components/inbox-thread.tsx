@@ -1,6 +1,5 @@
-import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { AlarmClock, ArrowLeft, CircleDot, Trash2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Given, Item, Listed, Note, Person } from '../../shared/inbox.js'
 import { api, read } from '../lib/api.js'
@@ -51,16 +50,7 @@ function useNotes(item: Item | undefined): NoteActions {
   )
 }
 
-const menuItem = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-hover'
-
-function tomorrowAtNine(): string {
-  const at = new Date()
-  at.setDate(at.getDate() + 1)
-  at.setHours(9, 0, 0, 0)
-  return at.toISOString()
-}
-
-function Composer({ item, person, notes, onAnswered, onLeave }: { readonly item: Item; readonly person: Person; readonly notes: NoteActions; readonly onAnswered: () => void; readonly onLeave: () => void }) {
+function Composer({ item, person, notes, onAnswered }: { readonly item: Item; readonly person: Person; readonly notes: NoteActions; readonly onAnswered: () => void }) {
   const [words, setWords] = useState('')
   const [comment, setComment] = useState<string | null>(null)
   const actions = actionsOf(item, person)
@@ -70,14 +60,6 @@ function Composer({ item, person, notes, onAnswered, onLeave }: { readonly item:
       setPerson(item.id, answered)
       if (isUnheard === true) window.alert('No running session follows this item, so the answer reaches its agent when its session resumes.')
       onAnswered()
-    },
-  })
-  const change = useMutation({
-    mutationFn: (change: 'unread' | 'remove' | { readonly until: string | null }) =>
-      change === 'unread' ? read(api.inbox.items[':id'].unread.$post({ param: { id: item.id } })) : change === 'remove' ? read(api.inbox.items[':id'].remove.$post({ param: { id: item.id } })) : read(api.inbox.items[':id'].snooze.$post({ param: { id: item.id }, json: change })),
-    onSuccess: ({ person: changed }) => {
-      setPerson(item.id, changed)
-      onLeave()
     },
   })
   const whole = noteOn(item, person, '')
@@ -102,6 +84,7 @@ function Composer({ item, person, notes, onAnswered, onLeave }: { readonly item:
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  if (!isOpen) return null
   return (
     <div className="shrink-0 border-t border-line bg-bg px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8">
       <div className="mx-auto flex max-w-3xl flex-col gap-2">
@@ -153,7 +136,6 @@ function Composer({ item, person, notes, onAnswered, onLeave }: { readonly item:
           </button>
         )}
         {answer.isError && <p className="text-[13px] text-danger">{answer.error.message}</p>}
-        {change.isError && <p className="text-[13px] text-danger">{change.error.message}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {actions
             .filter((action) => action.does !== 'answer')
@@ -174,40 +156,6 @@ function Composer({ item, person, notes, onAnswered, onLeave }: { readonly item:
               Comment <kbd className="font-sans text-[11px] text-faint">m</kbd>
             </button>
           )}
-          <span className="ml-auto flex items-center gap-1">
-            <button type="button" title="Mark unread" aria-label="Mark unread" onClick={() => change.mutate('unread')} className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg">
-              <CircleDot className="size-4" />
-            </button>
-            <Menu.Root>
-              <Menu.Trigger title="Snooze" aria-label="Snooze" className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg">
-                <AlarmClock className="size-4" />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Content align="end" side="top" sideOffset={6} className="z-50 min-w-44 rounded-xl border border-line bg-panel p-1 shadow-xl">
-                  <Menu.Label className="px-2.5 py-1 text-xs text-faint">Snooze until</Menu.Label>
-                  <Menu.Item className={menuItem} onSelect={() => change.mutate({ until: new Date(Date.now() + 3_600_000).toISOString() })}>
-                    In an hour
-                  </Menu.Item>
-                  <Menu.Item className={menuItem} onSelect={() => change.mutate({ until: tomorrowAtNine() })}>
-                    Tomorrow, 9:00
-                  </Menu.Item>
-                  <Menu.Item className={menuItem} onSelect={() => change.mutate({ until: new Date(Date.now() + 7 * 86_400_000).toISOString() })}>
-                    Next week
-                  </Menu.Item>
-                  {person.snoozedUntil !== undefined && (
-                    <Menu.Item className={menuItem} onSelect={() => change.mutate({ until: null })}>
-                      Unsnooze
-                    </Menu.Item>
-                  )}
-                </Menu.Content>
-              </Menu.Portal>
-            </Menu.Root>
-            {person.removedAt === undefined && (
-              <button type="button" title="Remove from the Inbox" aria-label="Remove from the Inbox" onClick={() => change.mutate('remove')} className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-danger">
-                <Trash2 className="size-4" />
-              </button>
-            )}
-          </span>
         </div>
       </div>
     </div>
@@ -244,7 +192,7 @@ function ItemPane({ id, listed, onOpen, onNext, onBack }: { readonly id: string;
           <ItemBody item={item.data} listed={listed} deliveries={deliveries} notes={notes} onOpen={onOpen} />
         </div>
       </div>
-      <Composer key={`${item.data.id}:${revisionOf(item.data)}`} item={item.data} person={person} notes={notes} onAnswered={onNext} onLeave={onNext} />
+      <Composer key={`${item.data.id}:${revisionOf(item.data)}`} item={item.data} person={person} notes={notes} onAnswered={onNext} />
     </div>
   )
 }
