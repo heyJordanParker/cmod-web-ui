@@ -3,7 +3,7 @@ import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
 import { call, hereId, providersOf, type Provider } from './cmod.js'
 
-type Device = { readonly sessions: Provider; listed: readonly Session[]; readonly subscriptions: Subscription[]; relist?: ReturnType<typeof setTimeout> }
+type Device = { readonly sessions: Provider; listed: readonly Session[]; isReached: boolean; readonly subscriptions: Subscription[]; relist?: ReturnType<typeof setTimeout> }
 
 const devices = new Map<string, Device>()
 
@@ -19,11 +19,15 @@ type Listen = (matcher: unknown, listener: (payload: unknown) => void) => Subscr
 
 const listen = (provider: Provider, event: string): Listen => provider[`on${event}`] as Listen
 
-const failed = (device: Device) => (error: unknown) => console.error(`cmod-web-ui could not list the sessions of ${device.sessions.device.name}: ${error instanceof Error ? error.message : String(error)}`)
+const failed = (device: Device) => (error: unknown) => {
+  device.isReached = false
+  console.error(`cmod-web-ui could not list the sessions of ${device.sessions.device.name}: ${error instanceof Error ? error.message : String(error)}`)
+}
 
 async function list(device: Device): Promise<void> {
   const answer = await (device.sessions['sessions'] as (scope: typeof listScope) => Promise<unknown>)(listScope)
   device.listed = z.array(sessionSchema).parse(answer).filter((session) => session.isRunning)
+  device.isReached = true
 }
 
 function relist(id: string, tell: Tell): void {
@@ -52,7 +56,7 @@ export async function followDevices(tell: Tell): Promise<void> {
       .filter((provider) => !devices.has(provider.device.id))
       .map(async (provider) => {
         const id = provider.device.id
-        const device: Device = { sessions: provider, listed: [], subscriptions: [] }
+        const device: Device = { sessions: provider, listed: [], isReached: false, subscriptions: [] }
         devices.set(id, device)
         device.subscriptions.push(listen(provider, 'Change')({ part: sessionParts }, () => relist(id, tell)))
         device.subscriptions.push(listen(provider, 'Change')({ part: 'messages' }, (payload) => tell({ type: 'messages', session: (payload as { readonly session: string }).session })))
@@ -61,6 +65,8 @@ export async function followDevices(tell: Tell): Promise<void> {
   )
   tell({ type: 'sessions' })
 }
+
+export const unreachedDevices = (): string[] => [...devices.values()].filter((device) => !device.isReached).map((device) => device.sessions.device.name)
 
 export const deviceSessions = (): Session[] => [...devices.values()].flatMap((device) => device.listed)
 

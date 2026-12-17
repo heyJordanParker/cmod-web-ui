@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
+### Added
+- Each project's page, opened from its heading in the Agents sidebar, with Overview as its first tab and the project's running sessions after it. The Overview shows agents running, tokens in the last hour and today, open tasks, tokens per minute and per hour as charts, the project's goals, its current work, and the newest commits across its checkouts, counted as Herdr's Overview counts them.
+- A machine that does not answer never holds the Overview: its numbers draw without it within 2 seconds, and the machine is named.
+
 ## [1.1.1] - 2026-12-17
 
 ### Fixed

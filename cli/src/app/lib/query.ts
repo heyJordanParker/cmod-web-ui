@@ -38,6 +38,11 @@ export const queries = {
       },
     }),
   sidebar: () => queryOptions({ queryKey: ['sidebar'], queryFn: () => read(api.board.sidebar.$get()) }),
+  project: (owner: string, name: string) => queryOptions({ queryKey: ['project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].$get({ param: { owner, name } })) }),
+  projectAgents: (owner: string, name: string) => queryOptions({ queryKey: ['sessions', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].agents.$get({ param: { owner, name } })) }),
+  projectTokens: (owner: string, name: string) => queryOptions({ queryKey: ['usage', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].tokens.$get({ param: { owner, name } })), refetchInterval: 60_000 }),
+  projectCommits: (owner: string, name: string) => queryOptions({ queryKey: ['project', owner, name, 'commits'], queryFn: () => read(api.projects[':owner'][':name'].commits.$get({ param: { owner, name } })), refetchInterval: 60_000 }),
+  projectWork: (owner: string, name: string) => queryOptions({ queryKey: ['board', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].work.$get({ param: { owner, name } })) }),
   readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: () => read(api.board.inbox.$get()) }),
   thread: (id: string) =>
     queryOptions({

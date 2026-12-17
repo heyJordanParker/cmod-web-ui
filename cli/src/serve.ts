@@ -1,6 +1,7 @@
 import { webApp } from './server/app.js'
 import { serveAssets, type Assets } from './server/assets.js'
 import { follow } from './server/live.js'
+import { knowProjects } from './server/routes/projects.js'
 
 export const version = '0.1.0'
 
@@ -28,5 +29,6 @@ export async function run(assets: Assets): Promise<void> {
   })()
   if (portFile !== undefined && server.port !== savedPort) await Bun.write(portFile, `${server.port}\n`)
   console.log(`127.0.0.1:${server.port}`)
+  void knowProjects()
   await follow()
 }

@@ -1,0 +1,119 @@
+import { zValidator } from '@hono/zod-validator'
+import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
+import { existsSync } from 'node:fs'
+import { z } from 'zod'
+import { tasksSchema, threadsSchema } from '../../shared/board.js'
+import { checkoutsOf, commitCount, commitsOf, isIn, keyOf, nameOf, summed, type AgentRow } from '../../shared/project.js'
+import { usageTableSchema } from '../../shared/schemas.js'
+import { call, callHere } from '../cmod.js'
+import { unreachedDevices } from '../devices.js'
+import { liveSessions } from '../live.js'
+
+const pool = 'oneclaude/Pool'
+
+const waitMs = 2_000
+
+const keptMs = 30_000
+
+const anyhostList = z.looseObject({ here: z.string(), machines: z.array(z.looseObject({ id: z.string(), name: z.string() })), agents: z.array(z.looseObject({ repo: z.string().nullable().optional(), repoFolder: z.string().nullable().optional(), cwd: z.string().nullable().optional(), machine: z.string().nullable().optional(), deleted: z.boolean().optional() })) })
+
+type Known = { readonly at: number; readonly here: string; readonly rows: readonly AgentRow[] }
+
+let known: Promise<Known> | undefined
+
+async function readAnyhost(): Promise<Known> {
+  const run = Bun.spawn(['anyhost', 'list', '--json', '--brief'], { stdout: 'pipe', stderr: 'pipe' })
+  const [out, code] = await Promise.all([new Response(run.stdout).text(), run.exited])
+  if (code !== 0) throw new Error(`anyhost list failed: ${(await new Response(run.stderr).text()).trim()}`)
+  const list = anyhostList.parse(JSON.parse(out))
+  const here = list.machines.find((machine) => machine.id === list.here)?.name ?? list.here
+  return { at: Date.now(), here, rows: list.agents }
+}
+
+async function anyhostNow(): Promise<Known> {
+  const held = known === undefined ? undefined : await known.catch(() => undefined)
+  if (held === undefined) {
+    known = readAnyhost()
+    return known
+  }
+  if (Date.now() - held.at > keptMs) known = readAnyhost().catch(() => held)
+  return held
+}
+
+export const knowProjects = () => anyhostNow().then(
+  () => undefined,
+  (error: unknown) => console.error(`cmod-web-ui reads no projects from anyhost: ${error instanceof Error ? error.message : String(error)}`),
+)
+
+async function projectOf(owner: string, name: string) {
+  const key = `${owner}/${name}`.toLowerCase()
+  const [{ here, rows }, sessions] = await Promise.all([anyhostNow(), liveSessions()])
+  const open = sessions.filter((session) => (session.device === undefined || session.device.name === here) && keyOf(session.repository) === key).map((session) => session.cwd)
+  const checkouts = [...new Set([...checkoutsOf(key, rows, here), ...open])].filter((folder) => existsSync(`${folder}/.git`)).sort()
+  if (checkouts.length === 0) throw new HTTPException(404, { message: `No checkout of ${key} on this machine.` })
+  return { key, name, channel: name, checkouts }
+}
+
+const finished = new Set(['completed', 'canceled'])
+
+const lastBoard = new Map<string, { readonly tasks: z.infer<typeof tasksSchema>['tasks']; readonly goals: z.infer<typeof threadsSchema>['threads'] }>()
+
+const within = <Value>(work: Promise<Value>, wait: number) => Promise.race([work.then((value) => ({ value })), Bun.sleep(wait).then(() => undefined)])
+
+export async function workWithin(key: string, read: Promise<readonly [z.infer<typeof tasksSchema>, z.infer<typeof threadsSchema>]>, wait: number) {
+  const kept = read.then(([open, goals]) => {
+    const board = { tasks: open.tasks.filter((task) => !finished.has(task.task?.state ?? '')), goals: goals.threads.filter(({ message }) => (message.labels['status'] ?? 'done') !== 'done') }
+    lastBoard.set(key, board)
+    return { board, unreached: [...new Set([...((open as { readonly unreached?: readonly string[] }).unreached ?? []), ...(goals.unreached ?? [])])] }
+  })
+  const answered = await within(kept, wait)
+  if (answered === undefined) {
+    const held = lastBoard.get(key)
+    return { tasks: held?.tasks ?? [], goals: held?.goals ?? [], unreached: unreachedDevices(), isLate: true }
+  }
+  return { ...answered.value.board, unreached: answered.value.unreached, isLate: false }
+}
+
+
+const usageOf = (project: string, by: 'minute' | 'time') => callHere(usageTableSchema, pool, 'usage', [{ period: 'today', by, units: 'tokens', project }])
+
+const param = zValidator('param', z.object({ owner: z.string().min(1), name: z.string().min(1) }))
+
+
+export const projectsRoute = new Hono()
+  .get('/:owner/:name', param, async (c) => c.json(await projectOf(c.req.valid('param').owner, c.req.valid('param').name)))
+  .get('/:owner/:name/agents', param, async (c) => {
+    const { checkouts } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
+    const inProject = isIn(checkouts)
+    const running = (await liveSessions()).filter((session) => session.isRunning && inProject(session.cwd)).map(({ id, title, device }) => ({ id, title, ...(device === undefined ? {} : { device: device.name }) }))
+    return c.json({ running, unreached: unreachedDevices() })
+  })
+  .get('/:owner/:name/tokens', param, async (c) => {
+    const { checkouts } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
+    const names = [...new Set(checkouts.map(nameOf))]
+    const [minutes, hours] = await Promise.all([Promise.all(names.map((each) => usageOf(each, 'minute'))), Promise.all(names.map((each) => usageOf(each, 'time')))])
+    const tables = (each: readonly (z.infer<typeof usageTableSchema>)[]) => each.flatMap((table) => (table === null ? [] : [table]))
+    return c.json({
+      minutes: summed(tables(minutes), (row) => ({ at: Date.parse(row.key.replace(' ', 'T')), label: row.label })).sort((a, b) => a.at - b.at),
+      hours: summed(tables(hours), (row) => ({ label: row.label })).sort((a, b) => a.label.localeCompare(b.label)),
+    })
+  })
+  .get('/:owner/:name/commits', param, async (c) => {
+    const { checkouts } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
+    const logs = await Promise.all(
+      checkouts.map(async (folder) => {
+        const run = Bun.spawn(['git', '-C', folder, 'log', '--no-merges', `-${commitCount}`, '--format=%H%x09%ct%x09%s'], { stdout: 'pipe', stderr: 'pipe' })
+        const [out, code] = await Promise.all([new Response(run.stdout).text(), run.exited])
+        if (code !== 0) console.error(`cmod-web-ui could not read git log in ${folder}: ${(await new Response(run.stderr).text()).trim()}`)
+        return code === 0 ? out : ''
+      }),
+    )
+    return c.json(commitsOf(logs, checkouts))
+  })
+  .get('/:owner/:name/work', param, async (c) => {
+    const { key, channel } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
+    const read = Promise.all([call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, limit: 100 }]), call(threadsSchema, 'cmod/Board', 'threads', [null, { channel, label: 'status', limit: 20 }])] as const)
+    return c.json(await workWithin(key, read, waitMs))
+  })
+

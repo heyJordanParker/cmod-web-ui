@@ -60,6 +60,7 @@ function apply(event: ServerEvent) {
       }
       void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
       void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+      void queryClient.invalidateQueries({ queryKey: ['board', 'project'], predicate: ({ queryKey }) => queryKey[3] === channel })
       const dynamic = new Set((queryClient.getQueryData<readonly { readonly channel: string; readonly rules?: unknown }[]>(['board', 'channels']) ?? []).filter((each) => each.rules !== undefined).map((each) => each.channel))
       void queryClient.invalidateQueries({
         queryKey: ['board', 'threads'],

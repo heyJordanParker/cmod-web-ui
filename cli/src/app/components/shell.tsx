@@ -9,6 +9,7 @@ import { connectionState, onConnection } from '../lib/events.js'
 import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
+import { keyOf } from '../../shared/project.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
@@ -383,17 +384,30 @@ function SessionsNav({ onNavigate }: { readonly onNavigate: () => void }) {
         const isCollapsed = collapsed.has(project)
         return (
           <section key={project} className="mb-1">
-            <button type="button" onClick={() => toggle(project)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-muted-foreground/70 hover:text-muted-foreground">
-              <ChevronRight className={cn('size-3.5 transition-transform', !isCollapsed && 'rotate-90')} />
-              <span className="truncate">{project}</span>
+            <div className="flex items-center rounded-control px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
+              <button type="button" aria-label={isCollapsed ? `Show ${project}` : `Hide ${project}`} onClick={() => toggle(project)} className="hover:text-muted-foreground">
+                <ChevronRight className={cn('size-3.5 transition-transform', !isCollapsed && 'rotate-90')} />
+              </button>
+              <ProjectName name={project} rows={inProject} onNavigate={onNavigate} />
               <span className="font-normal">{inProject.length}</span>
-            </button>
+            </div>
             {!isCollapsed && inProject.map((row) => <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason={false} onNavigate={onNavigate} />)}
           </section>
         )
       })}
       {sessions.data !== undefined && rows.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground/70">No session runs on any machine.</p>}
     </>
+  )
+}
+
+function ProjectName({ name, rows, onNavigate }: { readonly name: string; readonly rows: readonly { readonly session: { readonly repository?: string | undefined } }[]; readonly onNavigate: () => void }) {
+  const key = rows.map((row) => keyOf(row.session.repository)).find((each) => each !== undefined)
+  const [owner, repo] = key?.split('/') ?? []
+  if (owner === undefined || repo === undefined) return <span className="mx-1.5 min-w-0 flex-1 truncate">{name}</span>
+  return (
+    <Link to="/projects/$owner/$name" params={{ owner, name: repo }} onClick={onNavigate} className="mx-1.5 min-w-0 flex-1 truncate hover:text-foreground">
+      {name}
+    </Link>
   )
 }
 

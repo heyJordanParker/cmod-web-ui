@@ -8,6 +8,7 @@ import { BoardScreen } from './screens/board.js'
 import { LogScreen } from './screens/log.js'
 import { MachinesScreen } from './screens/machines.js'
 import { NewSessionScreen } from './screens/new.js'
+import { ProjectScreen } from './screens/project.js'
 import { RolesScreen } from './screens/roles.js'
 import { SessionScreen } from './screens/session.js'
 import { ModSettings, ModsList, SettingsLayout } from './screens/settings.js'
@@ -36,6 +37,19 @@ export const boardRoute = createRoute({
   component: BoardScreen,
 })
 
+export const projectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/projects/$owner/$name',
+  loader: ({ params: { owner, name } }) => {
+    void queryClient.prefetchQuery(queries.project(owner, name))
+    void queryClient.prefetchQuery(queries.projectAgents(owner, name))
+    void queryClient.prefetchQuery(queries.projectTokens(owner, name))
+    void queryClient.prefetchQuery(queries.projectCommits(owner, name))
+    void queryClient.prefetchQuery(queries.projectWork(owner, name))
+  },
+  component: ProjectScreen,
+})
+
 const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage', loader: () => {
     void queryClient.prefetchQuery(queries.usage())
     void queryClient.prefetchQuery(queries.usageTable({ period: 'today', by: 'account', units: 'cost' }))
@@ -55,7 +69,7 @@ const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '
 
 export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), loader: () => void queryClient.prefetchQuery(queries.log()), component: LogScreen })
 
-const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, machinesRoute, rolesRoute, logRoute])])
+const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, machinesRoute, rolesRoute, logRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 
