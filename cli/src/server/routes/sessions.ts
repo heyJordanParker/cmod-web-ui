@@ -1,33 +1,69 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { messageSchema, sessionSchema, turnSchema } from '../../shared/schemas.js'
-import { call } from '../cmod.js'
-import { callSession, heldSession } from '../devices.js'
-import { historyOf } from '../history.js'
+import { messageSchema, sessionSchema } from '../../shared/schemas.js'
+import { HTTPException } from 'hono/http-exception'
+import { call, NotProvided } from '../cmod.js'
+import { callSession, heldSession, providerOn } from '../devices.js'
+import { keysFor, waitingOf } from '../waiting.js'
 import { liveSessions } from '../live.js'
-
-const historyTurns = 200
-
-const historyMessages = 2000
 
 const caller = { caller: 'cmod-web-ui' }
 
+const sessionOf = async (id: string) => heldSession(id) ?? (await call(sessionSchema, 'cmod/Sessions', 'session', [id]))
+
+async function waitingNow(id: string) {
+  const waiting = waitingOf(await callSession(z.string(), 'cmod/Terminal', 'screen', id, [id]))
+  if (waiting === null) throw new HTTPException(409, { message: `Session ${id} shows no choices in its terminal now.` })
+  return waiting
+}
+
+async function roles(id: string) {
+  const provider = await providerOn('roles/Roles', 'roles', id)
+  if (provider === undefined) throw new NotProvided(`The machine that runs session ${id} runs no roles.`)
+  return provider as Readonly<Record<string, (...args: readonly unknown[]) => Promise<unknown>>>
+}
+
+const rolesViewSchema = z.looseObject({ roles: z.array(z.looseObject({ name: z.string(), description: z.string(), color: z.string().optional(), order: z.number() })), defaultRole: z.string() })
+
+const roleSchema = z.looseObject({ role: z.string().nullable() })
+
 export const sessions = new Hono()
   .get('/', async (c) => c.json(await liveSessions()))
-  .get('/:id', async (c) => c.json(await callSession(sessionSchema, 'cmod/Sessions', 'session', c.req.param('id'), [c.req.param('id')])))
+  .post('/', zValidator('json', z.object({ folder: z.string().trim().min(1), prompt: z.string().trim().min(1) })), async (c) => {
+    const { folder, prompt } = c.req.valid('json')
+    const started = await call(z.looseObject({ id: z.string() }), 'cmod/Sessions', 'start', [{ cwd: folder, prompt }])
+    return c.json({ session: started.id })
+  })
+  .get('/:id', async (c) => c.json(await sessionOf(c.req.param('id'))))
   .get('/:id/messages', zValidator('query', z.object({ last: z.coerce.number().int().min(1).max(2000).default(300), turn: z.string().optional() })), async (c) => {
     const { last, turn } = c.req.valid('query')
     return c.json(await callSession(z.array(messageSchema), 'cmod/Sessions', 'read', c.req.param('id'), [c.req.param('id'), 'messages', turn === undefined ? { last } : { turn }]))
   })
-  .get('/:id/history', async (c) => {
-    const id = c.req.param('id')
-    const [turns, messages] = await Promise.all([callSession(z.array(turnSchema), 'cmod/Sessions', 'read', id, [id, 'turns', { last: historyTurns }]), callSession(z.array(messageSchema), 'cmod/Sessions', 'read', id, [id, 'messages', { last: historyMessages }])])
-    return c.json(historyOf(turns, messages))
-  })
   .post('/:id/prompt', zValidator('json', z.object({ text: z.string().trim().min(1) })), async (c) => {
     const { text } = c.req.valid('json')
     return c.json(await callSession(z.looseObject({ state: z.string() }), 'cmod/Sessions', 'send', c.req.param('id'), [c.req.param('id'), { type: 'prompt', text, as: 'person' }, caller]))
+  })
+  .get('/:id/waiting', async (c) => c.json(await waitingNow(c.req.param('id'))))
+  .post('/:id/answer', zValidator('json', z.object({ choice: z.number().int().min(0) })), async (c) => {
+    const id = c.req.param('id')
+    const waiting = await waitingNow(id)
+    const { choice } = c.req.valid('json')
+    if (choice >= waiting.choices.length) throw new HTTPException(409, { message: `The dialog in session ${id} has ${waiting.choices.length} choices now.` })
+    await callSession(z.unknown(), 'cmod/Terminal', 'press', id, [id, keysFor(waiting, choice)])
+    return c.json({ ok: true })
+  })
+  .get('/:id/role', async (c) => {
+    const id = c.req.param('id')
+    const [provider, session] = await Promise.all([roles(id), sessionOf(id)])
+    const [view, current] = await Promise.all([provider['roles']!(session.project || session.cwd), provider['current']!(id)])
+    const { roles: listed, defaultRole } = rolesViewSchema.parse(view)
+    return c.json({ roles: listed.toSorted((a, b) => a.order - b.order).map(({ name, description, color }) => ({ name, description, ...(color === undefined ? {} : { color }) })), defaultRole, role: roleSchema.parse(current).role })
+  })
+  .post('/:id/role', zValidator('json', z.object({ role: z.string().min(1) })), async (c) => {
+    const id = c.req.param('id')
+    await (await roles(id))['enter']!(id, c.req.valid('json').role)
+    return c.json({ ok: true })
   })
   .post('/:id/stop', async (c) => {
     await callSession(z.unknown(), 'cmod/Sessions', 'abort', c.req.param('id'), [c.req.param('id'), null, caller])

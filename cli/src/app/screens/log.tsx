@@ -3,11 +3,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { ChevronRight, ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import type { LogEntry } from '../../shared/schemas.js'
-import { Header } from '../components/shell.js'
 import { cn } from '../lib/cn.js'
 import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { logRoute } from '../router.js'
+import { SettingsPage } from './settings.js'
 
 const levelColors: Readonly<Record<string, string>> = { error: 'bg-danger', critical: 'bg-danger', warning: 'bg-warning', warn: 'bg-warning' }
 
@@ -43,7 +43,7 @@ function EntryRow({ entry }: { readonly entry: LogEntry }) {
       </button>
       {isOpen && (
         <div className="flex flex-col gap-2 px-11 pb-3">
-          {details !== '' && <pre className="max-h-80 overflow-auto rounded-md border border-line bg-panel p-2.5 font-mono text-xs whitespace-pre-wrap text-muted">{details}</pre>}
+          {details !== '' && <pre className="max-h-80 overflow-auto rounded-control border border-line bg-bg p-2.5 font-mono text-xs whitespace-pre-wrap text-muted">{details}</pre>}
           {versionsOf(entry) !== '' && <p className="text-xs text-faint">{versionsOf(entry)}</p>}
           <div className="flex gap-2">
             <button type="button" onClick={() => void navigator.clipboard.writeText(report)} className="rounded-md border border-line px-2.5 py-1 text-xs hover:bg-hover">
@@ -63,39 +63,35 @@ export function LogScreen() {
   const entries = (log.data ?? []).filter((entry) => mod === undefined || entry.mod === mod)
   const mods = [...new Set((log.data ?? []).map((entry) => entry.mod))].sort()
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <Header
-        actions={
-          <select value={mod ?? ''} onChange={(event) => void navigate({ to: '/log', search: event.target.value === '' ? {} : { mod: event.target.value } })} className="rounded-md border border-line bg-panel px-2 py-1 text-[13px]">
-            <option value="">Every mod</option>
-            {mods.map((each) => (
-              <option key={each} value={each}>
-                {each}
-              </option>
-            ))}
-          </select>
-        }
-      >
-        <h1 className="font-semibold">Log</h1>
-        <span className="text-faint">{entries.length}</span>
-      </Header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-4xl py-2">
-          {log.isPending && <p className="px-4 py-6 text-muted">Reading the Log…</p>}
-          {log.isError && <p className="px-4 py-6 text-danger">{log.error.message}</p>}
-          {log.isSuccess && entries.length === 0 && (
-            <div className="flex flex-col items-center gap-2 py-16 text-muted">
-              <ScrollText className="size-6 text-faint" />
-              No failure or warning.
-            </div>
-          )}
-          <ul>
-            {entries.map((entry) => (
-              <EntryRow key={`${entry.mod}/${entry.id}/${entry.at}`} entry={entry} />
-            ))}
-          </ul>
+    <SettingsPage
+      title="Log"
+      description="Failures and warnings from our mods, newest first."
+      actions={
+        <select value={mod ?? ''} onChange={(event) => void navigate({ to: '/settings/log', search: event.target.value === '' ? {} : { mod: event.target.value } })} className="rounded-control border border-input bg-bg px-2 py-1 text-[13px]">
+          <option value="">Every mod</option>
+          {mods.map((each) => (
+            <option key={each} value={each}>
+              {each}
+            </option>
+          ))}
+        </select>
+      }
+    >
+      {log.isPending && <p className="text-muted">Reading the Log…</p>}
+      {log.isError && <p className="text-danger">{log.error.message}</p>}
+      {log.isSuccess && entries.length === 0 && (
+        <div className="flex flex-col items-center gap-2 py-16 text-muted">
+          <ScrollText className="size-6 text-faint" />
+          No failure or warning.
         </div>
-      </div>
-    </div>
+      )}
+      {entries.length > 0 && (
+        <ul className="overflow-hidden rounded-xl border border-line bg-panel">
+          {entries.map((entry) => (
+            <EntryRow key={`${entry.mod}/${entry.id}/${entry.at}`} entry={entry} />
+          ))}
+        </ul>
+      )}
+    </SettingsPage>
   )
 }

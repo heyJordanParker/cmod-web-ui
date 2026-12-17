@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-export const surface = 'browser'
 
 export const deviceSchema = z.looseObject({ id: z.string(), name: z.string(), address: z.string().optional() })
 
@@ -48,23 +47,6 @@ export const messageSchema = z.looseObject({
 
 export type Message = z.infer<typeof messageSchema>
 
-export const turnSchema = z.looseObject({ prompt: messageSchema.optional(), openedAt: z.string().optional(), closedAt: z.string().optional() })
-
-export type Turn = z.infer<typeof turnSchema>
-
-export const uiPartSchema = z.object({ mod: z.string(), id: z.string(), title: z.string() })
-
-export type UiPart = z.infer<typeof uiPartSchema>
-
-export const pressInputSchema = z.object({
-  key: z.string().optional(),
-  value: z.string().optional(),
-  kind: z.enum(['change', 'submit']).optional(),
-  link: z.object({ href: z.string() }).optional(),
-})
-
-export type PressInput = z.infer<typeof pressInputSchema>
-
 export const modSchema = z.looseObject({
   name: z.string(),
   version: z.string(),
@@ -102,7 +84,6 @@ export type OptionSpec = z.infer<typeof optionSpecSchema>
 export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('sessions') }),
   z.object({ type: z.literal('messages'), session: z.string() }),
-  z.object({ type: z.literal('ui'), place: z.string(), part: z.string().optional(), mod: z.string().optional(), id: z.string().optional(), kind: z.enum(['Change', 'Redraw', 'Open', 'Close']), isAsked: z.boolean().optional() }),
   z.object({ type: z.literal('notify'), place: z.string(), title: z.string(), text: z.string() }),
   z.object({ type: z.literal('mods') }),
   z.object({ type: z.literal('machines') }),

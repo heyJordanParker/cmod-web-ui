@@ -8,7 +8,6 @@ import { machinesRoute } from './routes/machines.js'
 import { log, meta, mods } from './routes/mods.js'
 import { sessions } from './routes/sessions.js'
 import { usageRoute } from './routes/usage.js'
-import { ui } from './routes/ui.js'
 
 const isOwnTailnet = (request: Request, hostName: string) => {
   const { CMOD_TAILNET_NAME: name = '', CMOD_TAILNET_LOGIN: login = '' } = process.env
@@ -18,7 +17,6 @@ const isOwnTailnet = (request: Request, hostName: string) => {
 const api = new Hono()
   .route('/meta', meta)
   .route('/sessions', sessions)
-  .route('/ui', ui)
   .route('/mods', mods)
   .route('/log', log)
   .route('/machines', machinesRoute)

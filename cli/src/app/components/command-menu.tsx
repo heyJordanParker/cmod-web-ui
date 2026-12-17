@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
-import { Cpu, Gauge, Layers, Monitor, ScrollText, Settings2 } from 'lucide-react'
+import { Cpu, Gauge, Layers, ScrollText, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 import { groupTitles, rowsOf } from '../../shared/rows.js'
 import { queries } from '../lib/query.js'
@@ -29,7 +29,6 @@ export function CommandMenu() {
   const open = useSyncExternalStore(subscribe, () => isOpen)
   const navigate = useNavigate()
   const sessions = useQuery(queries.sessions())
-  const computer = useQuery(queries.computer())
   const meta = useQuery(queries.meta())
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -49,10 +48,10 @@ export function CommandMenu() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content className="fixed top-[12vh] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-raised shadow-2xl" aria-describedby={undefined}>
+        <Dialog.Content className="fixed top-[12vh] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-panel shadow-2xl" aria-describedby={undefined}>
           <Dialog.Title className="sr-only">Search or jump</Dialog.Title>
           <Command loop>
-            <Command.Input autoFocus placeholder="Jump to a session, a view, or a setting" className="w-full border-b border-line bg-transparent px-4 py-3 text-[15px] text-fg placeholder:text-faint focus:outline-none" />
+            <Command.Input autoFocus placeholder="Search sessions, pages, and mods" className="w-full border-b border-line bg-transparent px-4 py-3 text-[15px] text-fg placeholder:text-faint focus:outline-none" />
             <Command.List className="max-h-[60vh] overflow-y-auto p-2">
               <Command.Empty className="px-3 py-6 text-center text-muted">Nothing matches.</Command.Empty>
               <Command.Group heading="Sessions" className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-faint">
@@ -66,34 +65,32 @@ export function CommandMenu() {
                 ))}
               </Command.Group>
               <Command.Group heading="Go to" className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-faint">
-                <Command.Item onSelect={() => go('/sessions')} className={itemClass}>
-                  <Layers className="size-4" /> Sessions
+                <Command.Item onSelect={() => go('/')} className={itemClass}>
+                  <SquarePen className="size-4" /> New session
                 </Command.Item>
-                {meta.data?.sections.includes('machines') === true && (
-                  <Command.Item onSelect={() => go('/machines')} className={itemClass}>
-                    <Cpu className="size-4" /> Machines
-                  </Command.Item>
-                )}
                 {meta.data?.sections.includes('usage') === true && (
                   <Command.Item onSelect={() => go('/usage')} className={itemClass}>
                     <Gauge className="size-4" /> Usage
                   </Command.Item>
                 )}
-                {computer.data?.map((view) => (
-                  <Command.Item key={`${view.mod}/${view.id}`} value={`${view.title} ${view.mod} this computer`} onSelect={() => go(`/computer/${view.mod}/${view.id}`)} className={itemClass}>
-                    <Monitor className="size-4" /> {view.title}
-                    <span className="ml-auto text-xs text-faint">This computer</span>
-                  </Command.Item>
-                ))}
-                <Command.Item onSelect={() => go('/log')} className={itemClass}>
-                  <ScrollText className="size-4" /> Log
+                <Command.Item onSelect={() => go('/settings/mods')} className={itemClass}>
+                  <Settings2 className="size-4" /> Mods
+                  <span className="ml-auto text-xs text-faint">Settings</span>
                 </Command.Item>
-                <Command.Item onSelect={() => go('/settings')} className={itemClass}>
-                  <Settings2 className="size-4" /> Settings
+                {meta.data?.sections.includes('machines') === true && (
+                  <Command.Item onSelect={() => go('/settings/machines')} className={itemClass}>
+                    <Cpu className="size-4" /> Machines
+                    <span className="ml-auto text-xs text-faint">Settings</span>
+                  </Command.Item>
+                )}
+                <Command.Item onSelect={() => go('/settings/log')} className={itemClass}>
+                  <ScrollText className="size-4" /> Log
+                  <span className="ml-auto text-xs text-faint">Settings</span>
                 </Command.Item>
                 {meta.data?.mods.map((mod) => (
-                  <Command.Item key={mod.name} value={`settings ${mod.name}`} onSelect={() => go(`/settings/${mod.name}`)} className={itemClass}>
-                    <Settings2 className="size-4" /> Settings · {mod.name}
+                  <Command.Item key={mod.name} value={`settings ${mod.name}`} onSelect={() => go(`/settings/mods/${mod.name}`)} className={itemClass}>
+                    <Settings2 className="size-4" /> {mod.name}
+                    <span className="ml-auto text-xs text-faint">Mods</span>
                   </Command.Item>
                 ))}
               </Command.Group>

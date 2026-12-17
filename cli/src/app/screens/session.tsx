@@ -1,107 +1,98 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft } from 'lucide-react'
+import * as Menu from '@radix-ui/react-dropdown-menu'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ArrowRightLeft, Circle, CircleDot, Ellipsis } from 'lucide-react'
 import { useEffect } from 'react'
 import { rowOf } from '../../shared/rows.js'
-import { MenuButton } from '../components/shell.js'
-import { PartView } from '../drawn/part.js'
-import { cn } from '../lib/cn.js'
-import { onOpen } from '../lib/events.js'
-import { queries } from '../lib/query.js'
+import type { Session } from '../../shared/schemas.js'
+import { Header, useVisit } from '../components/shell.js'
+import { api, read } from '../lib/api.js'
+import { queries, queryClient } from '../lib/query.js'
 import { sessionRoute } from '../router.js'
 import { Conversation } from './conversation.js'
-import { History } from './history.js'
-import { MoveSession } from './move.js'
-import { useVisit } from './sessions.js'
 
-const conversationTab = 'conversation'
+const baseName = (path: string) => path.split('/').filter((part) => part !== '').at(-1) ?? path
 
-const historyTab = 'history'
+const itemClass = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-hover'
 
-const groupText: Readonly<Record<string, string>> = { needs: 'text-needs', replied: 'text-replied', working: 'text-working', idle: 'text-faint' }
+function SessionMenu({ session, canMove }: { readonly session: Session; readonly canMove: boolean }) {
+  const machines = useQuery({ ...queries.machines(), enabled: canMove })
+  const visit = useVisit()
+  const move = useMutation({
+    mutationFn: (machine: string) => read(api.machines[':machine'].move.$post({ param: { machine }, json: { session: session.id } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['sessions'] }),
+  })
+  const row = rowOf(session)
+  const others = (machines.data?.machines ?? []).filter((machine) => machine.isReached && machine.id !== session.device?.id)
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      {move.isPending && <span className="text-xs text-muted">Moving…</span>}
+      {move.data !== undefined && <span className={move.data.step === 'failed' ? 'text-xs text-danger' : 'text-xs text-muted'}>{move.data.line}</span>}
+      {move.isError && <span className="max-w-64 truncate text-xs text-danger">{move.error.message}</span>}
+      <Menu.Root>
+        <Menu.Trigger className="rounded-control p-1.5 text-muted hover:bg-hover hover:text-fg" aria-label="Session actions">
+          <Ellipsis className="size-4" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Content align="end" sideOffset={6} className="z-50 min-w-52 rounded-xl border border-line bg-panel p-1 shadow-xl">
+            {row.isUnread ? (
+              <Menu.Item onSelect={() => visit.mutate({ id: session.id })} className={itemClass}>
+                <Circle className="size-4 text-muted" /> Mark as read
+              </Menu.Item>
+            ) : (
+              <Menu.Item onSelect={() => visit.mutate({ id: session.id, at: new Date(Date.parse(row.at) - 1000).toISOString() })} className={itemClass}>
+                <CircleDot className="size-4 text-muted" /> Mark as unread
+              </Menu.Item>
+            )}
+            {others.length > 0 && (
+              <>
+                <Menu.Separator className="my-1 h-px bg-line" />
+                <Menu.Label className="px-2.5 py-1 text-xs text-faint">Move to</Menu.Label>
+                {others.map((machine) => (
+                  <Menu.Item key={machine.id} onSelect={() => move.mutate(machine.id)} className={itemClass}>
+                    <ArrowRightLeft className="size-4 text-muted" /> {machine.name}
+                  </Menu.Item>
+                ))}
+              </>
+            )}
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu.Root>
+    </div>
+  )
+}
 
 export function SessionScreen() {
   const { id } = sessionRoute.useParams()
-  const { tab = conversationTab, at } = sessionRoute.useSearch()
-  const navigate = useNavigate()
   const sessions = useQuery(queries.sessions())
+  const meta = useQuery(queries.meta())
   const listed = sessions.data?.find((session) => session.id === id)
   const fetched = useQuery({ ...queries.session(id), enabled: sessions.isSuccess && listed === undefined })
   const session = listed ?? fetched.data
-  const parts = useQuery({ ...queries.parts(id), enabled: session?.isRunning === true })
-  const meta = useQuery(queries.meta())
-  const sections = new Set(meta.data?.sections ?? [])
   const visit = useVisit()
-  const row = session === undefined ? undefined : rowOf(session)
-  const isUnread = row?.isUnread === true
-
-  useEffect(
-    () =>
-      onOpen((event) => {
-        if (event.place !== id || event.isAsked !== true || event.mod === undefined || event.id === undefined) return
-        if (event.mod === 'cmod' && event.id === 'settings') void navigate({ to: '/settings' })
-        else void navigate({ to: '/sessions/$id', params: { id }, search: { tab: event.mod === 'cmod' && event.id === 'history' ? historyTab : `${event.mod}/${event.id}` } })
-      }),
-    [id, navigate],
-  )
+  const isUnread = session !== undefined && rowOf(session).isUnread
 
   useEffect(() => {
-    if (isUnread && tab === conversationTab && document.visibilityState === 'visible') visit.mutate({ id })
-  }, [id, isUnread, tab])
-
-  const tabs = [
-    { key: conversationTab, label: 'Conversation' },
-    { key: historyTab, label: 'History' },
-    ...(parts.data?.views ?? []).map((part) => ({ key: `${part.mod}/${part.id}`, label: part.title })),
-    ...(parts.data?.pages ?? []).map((part) => ({ key: `${part.mod}/${part.id}`, label: part.title })),
-  ]
-  const shownPart = [...(parts.data?.views ?? []), ...(parts.data?.pages ?? [])].find((part) => `${part.mod}/${part.id}` === tab)
+    if (isUnread && document.visibilityState === 'visible') visit.mutate({ id })
+  }, [id, isUnread])
 
   if (session === undefined)
     return (
-      <div className="flex flex-1 items-center justify-center text-muted">
-        {fetched.isError ? fetched.error.message : sessions.isError ? sessions.error.message : 'Reading the session…'}
+      <div className="flex flex-1 flex-col">
+        <Header>{null}</Header>
+        <div className="flex flex-1 items-center justify-center text-muted">{fetched.isError ? fetched.error.message : 'Reading the session…'}</div>
       </div>
     )
-
+  const facts = [baseName(session.project || session.cwd), session.device?.name, session.model, session.contextPercent === undefined ? undefined : `${Math.round(session.contextPercent)}% context`].filter((fact) => fact !== undefined && fact !== '')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 flex-col gap-1 border-b border-line px-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div className="flex h-10 items-center gap-2">
-          <MenuButton />
-          <Link to="/sessions" className="-ml-1 flex items-center rounded-md p-1 text-muted hover:bg-hover md:hidden" aria-label="Back to sessions">
-            <ChevronLeft className="size-5" />
-          </Link>
-          <h1 className="min-w-0 truncate font-semibold">{session.title}</h1>
-          {row !== undefined && <span className={cn('shrink-0 text-xs', groupText[row.group])}>{row.group === 'idle' ? 'Idle' : row.group === 'working' ? 'Working' : row.group === 'needs' ? 'Needs you' : 'Replied'}</span>}
-          <span className="ml-auto hidden shrink-0 gap-3 text-xs text-faint sm:flex">
-            <span className="truncate">{row?.project}</span>
-            {session.device !== undefined && <span>{session.device.name}</span>}
-            {session.model !== '' && <span>{session.model.replace(/^claude-/, '')}</span>}
-            {session.contextPercent !== undefined && <span>{Math.round(session.contextPercent)}% context</span>}
-          </span>
-          {sections.has('machines') && <MoveSession session={session} />}
+      <Header actions={<SessionMenu session={session} canMove={meta.data?.sections.includes('machines') === true} />}>
+        <div className="flex min-w-0 flex-col md:flex-row md:items-baseline md:gap-3">
+          <h1 className="truncate font-medium">{session.title || 'Untitled session'}</h1>
+          <span className="truncate text-xs text-faint">{facts.join(' · ')}</span>
         </div>
-        <nav className="-mb-px flex gap-1 overflow-x-auto" role="tablist">
-          {tabs.map((each) => (
-            <button
-              key={each.key}
-              type="button"
-              role="tab"
-              aria-selected={each.key === tab}
-              onClick={() => void navigate({ to: '/sessions/$id', params: { id }, search: each.key === conversationTab ? {} : { tab: each.key } })}
-              className={cn('shrink-0 border-b-2 px-2.5 py-2 text-[13px] whitespace-nowrap transition-colors', each.key === tab ? 'border-accent font-medium text-fg' : 'border-transparent text-muted hover:text-fg')}
-            >
-              {each.label}
-            </button>
-          ))}
-        </nav>
-      </header>
-      {parts.isError && <p className="shrink-0 border-b border-line bg-panel px-4 py-1.5 text-xs text-muted">{parts.error.message}</p>}
-      {tab === conversationTab && <Conversation key={id} session={session} markedAt={at} />}
-      {tab === historyTab && <History session={id} />}
-      {shownPart !== undefined && <PartView key={`${id}/${tab}`} place={id} part={shownPart} />}
-      {tab !== conversationTab && tab !== historyTab && shownPart === undefined && parts.isSuccess && <div className="flex flex-1 items-center justify-center text-muted">This session no longer shows that view.</div>}
+        {!session.isRunning && <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs text-muted">Ended</span>}
+      </Header>
+      <Conversation session={session} />
     </div>
   )
 }

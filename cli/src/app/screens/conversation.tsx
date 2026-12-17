@@ -1,5 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowUp, ChevronRight, Square, Terminal } from 'lucide-react'
+import * as Menu from '@radix-ui/react-dropdown-menu'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { ArrowUp, Check, ChevronDown, ChevronRight, Loader2, ShieldQuestion, Square, Wrench } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
@@ -75,21 +76,21 @@ function Calls({ item }: { readonly item: Extract<Item, { kind: 'calls' }> }) {
   const hasError = item.calls.some(({ result }) => result?.isError === true)
   return (
     <div className="text-[13px]">
-      <button type="button" onClick={() => setOpen(!isOpen)} className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-muted hover:bg-hover hover:text-fg">
-        <ChevronRight className={cn('size-3.5 transition-transform', isOpen && 'rotate-90')} />
-        <Terminal className="size-3.5" />
+      <button type="button" onClick={() => setOpen(!isOpen)} className="group flex items-center gap-1.5 rounded-control py-0.5 text-faint hover:text-muted">
+        <Wrench className="size-3.5" />
         <span>{callsLabel(item.calls.map(({ call }) => call))}</span>
-        {hasError && <span className="text-danger">· failed</span>}
+        {hasError && <span className="text-danger">· one failed</span>}
+        <ChevronRight className={cn('size-3.5 opacity-0 transition group-hover:opacity-100', isOpen && 'rotate-90 opacity-100')} />
       </button>
       {isOpen && (
-        <div className="mt-1 ml-2 flex flex-col gap-2 border-l border-line pl-4">
+        <div className="mt-2 flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
           {item.calls.map(({ call, result }) => (
-            <div key={call.id} className="flex flex-col gap-1">
-              <div className="flex gap-2 font-mono text-xs">
-                <span className="shrink-0 text-accent">{call.name}</span>
-                <span className="min-w-0 break-all text-muted">{summaryOf(call)}</span>
+            <div key={call.id} className="flex flex-col gap-1.5 border-b border-line px-3 py-2 last:border-0">
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className="shrink-0 font-medium text-fg">{call.name}</span>
+                <span className="min-w-0 truncate text-muted">{summaryOf(call)}</span>
               </div>
-              {result !== undefined && outputOf(result) !== '' && <pre className={cn('max-h-64 overflow-auto rounded-md border border-line bg-panel px-2.5 py-1.5 font-mono text-xs whitespace-pre-wrap', result.isError === true ? 'text-danger' : 'text-muted')}>{outputOf(result).slice(0, 6000)}</pre>}
+              {result !== undefined && outputOf(result) !== '' && <pre className={cn('max-h-56 overflow-auto rounded-lg bg-bg px-2.5 py-2 font-mono text-xs whitespace-pre-wrap', result.isError === true ? 'text-danger' : 'text-muted')}>{outputOf(result).slice(0, 6000)}</pre>}
             </div>
           ))}
         </div>
@@ -98,84 +99,157 @@ function Calls({ item }: { readonly item: Extract<Item, { kind: 'calls' }> }) {
   )
 }
 
-const ItemView = memo(function ItemView({ item, isMarked }: { readonly item: Item; readonly isMarked: boolean }) {
+const ItemView = memo(function ItemView({ item }: { readonly item: Item }) {
   switch (item.kind) {
     case 'prompt':
       return (
-        <div id={`m-${item.message.id}`} className={cn('flex flex-col gap-1 rounded-xl border border-line bg-raised px-3.5 py-2.5', isMarked && 'ring-2 ring-accent')}>
-          <div className="flex items-center gap-2 text-xs text-faint">
-            <span className="font-medium text-muted">{item.from ?? 'You'}</span>
-            <span>{clock(item.message.at)}</span>
-          </div>
-          <div className="max-h-80 overflow-y-auto">
+        <div className="flex flex-col items-end gap-1">
+          {item.from !== undefined && <span className="px-1 text-xs text-faint">From {item.from}</span>}
+          <div className="max-h-96 max-w-[85%] overflow-y-auto rounded-2xl bg-raised px-4 py-2.5">
             <Markdown text={item.text} />
           </div>
+          <span className="px-1 text-xs text-faint opacity-0 transition-opacity group-hover/thread:opacity-100">{clock(item.message.at)}</span>
         </div>
       )
     case 'reply':
-      return (
-        <div id={`m-${item.message.id}`} className={cn('px-1', isMarked && 'rounded-lg ring-2 ring-accent')}>
-          <Markdown text={item.message.text ?? ''} />
-        </div>
-      )
+      return <Markdown text={item.message.text ?? ''} />
     case 'notice':
-      return <div className="px-1 text-[13px] text-faint">✻ {item.message.text}</div>
+      return <div className="text-[13px] text-faint">{item.message.text}</div>
     case 'command':
-      return <div className="px-1 font-mono text-xs text-muted">› {item.message.text}</div>
+      return <div className="text-[13px] text-muted">Ran {item.message.text}</div>
     case 'calls':
       return <Calls item={item} />
   }
 })
 
-export function Conversation({ session, markedAt }: { readonly session: Session; readonly markedAt?: string | undefined }) {
-  const messages = useQuery(queries.messages(session.id))
-  const isMarkedLoaded = markedAt === undefined || messages.data === undefined || messages.data.some((message) => message.id === markedAt)
-  const earlier = useQuery({ ...queries.turnMessages(session.id, markedAt ?? ''), enabled: !isMarkedLoaded })
-  const earlierItems = useMemo(() => (isMarkedLoaded ? [] : itemsOf(earlier.data ?? [])), [isMarkedLoaded, earlier.data])
+const pageSize = 300
+
+export function Conversation({ session }: { readonly session: Session }) {
+  const [last, setLast] = useState(pageSize)
+  const messages = useQuery({ ...queries.messages(session.id, last), placeholderData: keepPreviousData })
   const items = useMemo(() => itemsOf(messages.data ?? []), [messages.data])
   const scroller = useRef<HTMLDivElement>(null)
   const isPinned = useRef(true)
+  const hasEarlier = (messages.data?.length ?? 0) >= last
+
+  useEffect(() => {
+    setLast(pageSize)
+    isPinned.current = true
+  }, [session.id])
 
   useLayoutEffect(() => {
     const element = scroller.current
-    if (element === null) return
-    if (markedAt !== undefined) {
-      document.getElementById(`m-${markedAt}`)?.scrollIntoView({ block: 'center' })
-      return
-    }
-    if (isPinned.current) element.scrollTop = element.scrollHeight
-  }, [items, earlierItems, markedAt])
+    if (element !== null && isPinned.current) element.scrollTop = element.scrollHeight
+  }, [items])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto"
+        className="group/thread min-h-0 flex-1 overflow-y-auto"
         onScroll={(event) => {
           const element = event.currentTarget
           isPinned.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
         }}
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-8 md:px-6">
           {messages.isPending && <p className="text-muted">Reading the conversation…</p>}
           {messages.isError && <p className="text-danger">{messages.error.message}</p>}
-          {earlierItems.map((item) => (
-            <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} isMarked={item.kind !== 'calls' && item.message.id === markedAt} />
-          ))}
-          {earlierItems.length > 0 && <div className="flex items-center gap-3 text-xs text-faint"><span className="h-px flex-1 bg-line" />Latest messages<span className="h-px flex-1 bg-line" /></div>}
+          {hasEarlier && (
+            <button type="button" disabled={messages.isFetching} onClick={() => setLast(last + pageSize)} className="self-center rounded-full border border-line px-3 py-1 text-xs text-muted hover:bg-hover hover:text-fg disabled:opacity-50">
+              {messages.isFetching ? 'Loading…' : 'Show earlier messages'}
+            </button>
+          )}
           {items.map((item) => (
-            <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} isMarked={item.kind !== 'calls' && item.message.id === markedAt} />
+            <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} />
           ))}
           {isWorking(session) && (
-            <div className="flex min-w-0 items-center gap-2 px-1 text-[13px] text-working">
-              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-working" />
+            <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+              <Loader2 className="size-3.5 shrink-0 animate-spin" />
               <span className="truncate">{session.openCall === undefined ? 'Thinking' : `${session.openCall.tool}: ${session.openCall.summary.split('\n')[0]}`}</span>
             </div>
           )}
         </div>
       </div>
-      <Composer session={session} />
+      <div className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6">
+        <div className="mx-auto flex max-w-3xl flex-col gap-2">
+          <WaitingCard session={session} />
+          <Composer session={session} />
+        </div>
+      </div>
     </div>
+  )
+}
+
+function WaitingCard({ session }: { readonly session: Session }) {
+  const isWaiting = session.process?.status === 'waiting' && session.waitingFor !== undefined
+  const waiting = useQuery({ ...queries.waiting(session.id), enabled: isWaiting, retry: false })
+  const answer = useMutation({
+    mutationFn: (choice: number) => read(api.sessions[':id'].answer.$post({ param: { id: session.id }, json: { choice } })),
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: ['sessions'] }), queryClient.invalidateQueries({ queryKey: ['waiting', session.id] })]),
+  })
+  if (!isWaiting) return null
+  const wanted = session.waitingFor?.tool
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-needs/30 bg-needs/5 p-4">
+      <div className="flex items-start gap-2.5">
+        <ShieldQuestion className="mt-0.5 size-4 shrink-0 text-needs" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-medium">{waiting.data?.question || (wanted === undefined ? `${session.title} asks you` : `${session.title} wants to run ${wanted}`)}</span>
+          {wanted !== undefined && summaryOf({ input: session.waitingFor?.input } as Message) !== '' && <span className="truncate text-[13px] text-muted">{summaryOf({ input: session.waitingFor?.input } as Message)}</span>}
+        </div>
+      </div>
+      {waiting.isError && <p className="text-[13px] text-muted">{waiting.error.message} Answer it in its terminal.</p>}
+      {answer.isError && <p className="text-[13px] text-danger">{answer.error.message}</p>}
+      {waiting.data !== undefined && (
+        <div className="flex flex-wrap gap-2">
+          {waiting.data.choices.map((choice, index) => (
+            <button
+              key={choice}
+              type="button"
+              disabled={answer.isPending}
+              onClick={() => answer.mutate(index)}
+              className={cn('rounded-control px-3 py-1.5 text-[13px] disabled:opacity-50', index === 0 ? 'bg-accent text-accent-fg hover:brightness-110' : 'border border-line bg-bg hover:bg-hover')}
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function RolePicker({ session }: { readonly session: Session }) {
+  const role = useQuery({ ...queries.role(session.id), retry: false })
+  const enter = useMutation({
+    mutationFn: (name: string) => read(api.sessions[':id'].role.$post({ param: { id: session.id }, json: { role: name } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['role', session.id] }),
+  })
+  if (role.data === undefined || role.data.roles.length === 0) return null
+  const current = role.data.role ?? role.data.defaultRole
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted hover:bg-hover hover:text-fg" title="The role this session works in">
+        <span className="size-2 rounded-full" style={{ background: role.data.roles.find((each) => each.name === current)?.color ?? 'var(--faint)' }} />
+        {current}
+        <ChevronDown className="size-3.5" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content side="top" align="start" sideOffset={6} className="z-50 max-h-80 w-72 overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-xl">
+          {role.data.roles.map((each) => (
+            <Menu.Item key={each.name} onSelect={() => enter.mutate(each.name)} className="flex cursor-pointer flex-col gap-0.5 rounded-control px-2.5 py-2 outline-none data-[highlighted]:bg-hover">
+              <span className="flex items-center gap-2 text-[13px]">
+                <span className="size-2 rounded-full" style={{ background: each.color ?? 'var(--faint)' }} />
+                {each.name}
+                {each.name === current && <Check className="ml-auto size-3.5 text-accent" />}
+              </span>
+              {each.description !== '' && <span className="line-clamp-2 pl-4 text-xs text-faint">{each.description}</span>}
+            </Menu.Item>
+          ))}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }
 
@@ -200,34 +274,36 @@ function Composer({ session }: { readonly session: Session }) {
     if (text.trim() !== '' && !send.isPending) send.mutate(text)
   }
   return (
-    <div className="shrink-0 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
-        {(send.isError || stop.isError) && <p className="text-xs text-danger">{(send.error ?? stop.error)?.message}</p>}
-        {send.isSuccess && send.data.state === 'queued' && isWorking(session) && <p className="text-xs text-muted">Sent. It reaches {session.title} when its turn ends.</p>}
-        {session.waitingFor !== undefined && session.process?.status === 'waiting' && <p className="text-xs text-needs">This session waits on a dialog in its terminal. Answer it there.</p>}
-        <div className="flex items-end gap-2 rounded-xl border border-line bg-raised px-3 py-2 focus-within:border-accent">
-          <textarea
-            id="prompt"
-            ref={field}
-            rows={1}
-            value={text}
-            placeholder={`Message ${session.title}`}
-            className="max-h-60 min-h-6 flex-1 resize-none bg-transparent text-[14px] text-fg placeholder:text-faint focus:outline-none"
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                submit()
-              }
-              if (event.key === 'Escape') event.currentTarget.blur()
-            }}
-          />
+    <div className="flex flex-col gap-1.5">
+      {(send.isError || stop.isError) && <p className="px-1 text-xs text-danger">{(send.error ?? stop.error)?.message}</p>}
+      {send.isSuccess && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted">Sent. It reaches {session.title} when its turn ends.</p>}
+      <div className="flex flex-col gap-1 rounded-2xl border border-input bg-panel px-3 pt-3 pb-2 shadow-sm focus-within:border-accent/60">
+        <textarea
+          id="prompt"
+          ref={field}
+          rows={1}
+          value={text}
+          placeholder={`Message ${session.title || 'this session'}`}
+          className="max-h-60 min-h-6 resize-none bg-transparent px-1 text-[14px] text-fg placeholder:text-faint focus:outline-none focus-visible:outline-none"
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              submit()
+            }
+            if (event.key === 'Escape') event.currentTarget.blur()
+          }}
+        />
+        <div className="flex items-center gap-2">
+          <RolePicker session={session} />
+          <span className="ml-auto" />
           {isWorking(session) && (
-            <button type="button" onClick={() => stop.mutate()} title="Stop" className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-line text-muted hover:text-fg">
+            <button type="button" onClick={() => stop.mutate()} title="Stop" className="flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] text-muted hover:bg-hover hover:text-fg">
               <Square className="size-3 fill-current" />
+              Stop
             </button>
           )}
-          <button type="button" onClick={submit} disabled={text.trim() === '' || send.isPending} title="Send" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-fg disabled:opacity-40">
+          <button type="button" onClick={submit} disabled={text.trim() === '' || send.isPending} title="Send" className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-fg disabled:opacity-30">
             <ArrowUp className="size-4" />
           </button>
         </div>

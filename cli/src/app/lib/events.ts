@@ -1,15 +1,6 @@
 import { serverEventSchema, type ServerEvent } from '../../shared/schemas.js'
 import { queryClient } from './query.js'
 
-type Opener = (event: Extract<ServerEvent, { type: 'ui' }>) => void
-
-const openers = new Set<Opener>()
-
-export function onOpen(opener: Opener): () => void {
-  openers.add(opener)
-  return () => openers.delete(opener)
-}
-
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
 
 const notifiers = new Set<Notifier>()
@@ -46,13 +37,6 @@ function apply(event: ServerEvent) {
       void queryClient.invalidateQueries({ queryKey: ['messages', event.session] })
       void queryClient.invalidateQueries({ queryKey: ['history', event.session] })
       return
-    case 'ui':
-      if (event.part === 'resources') void queryClient.invalidateQueries({ queryKey: ['resource', event.place] })
-      else if (event.kind === 'Redraw') void queryClient.invalidateQueries({ queryKey: ['drawing', event.place, event.mod, event.id] })
-      else void queryClient.invalidateQueries({ queryKey: ['parts', event.place] })
-      if (event.kind === 'Open') for (const opener of openers) opener(event)
-      if (event.place.startsWith('computer:')) void queryClient.invalidateQueries({ queryKey: ['computer'] })
-      return
     case 'notify':
       for (const notifier of notifiers) notifier(event)
       return
@@ -63,7 +47,7 @@ function apply(event: ServerEvent) {
       void queryClient.invalidateQueries({ queryKey: ['usage'] })
       return
     case 'roles':
-      void queryClient.invalidateQueries({ queryKey: ['roles'] })
+      void queryClient.invalidateQueries({ queryKey: ['role'] })
       return
     case 'mods':
       void queryClient.invalidateQueries({ queryKey: ['meta'] })

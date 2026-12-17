@@ -1,7 +1,7 @@
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
 import { connection, providerHere } from './cmod.js'
-import { deviceSessions, followDevices, uiEventOf } from './devices.js'
+import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
 
 type Listener = (event: ServerEvent) => void
@@ -85,7 +85,10 @@ export async function follow(): Promise<void> {
     },
   )
   cmod.listen('cmod/Sessions', 'Change', (payload) => tell({ type: 'messages', session: (payload as SessionChange).session }), { matcher: { part: 'messages' } })
-  for (const kind of ['Change', 'Redraw', 'Open', 'Close', 'Notify'] as const) cmod.listen('cmod/UI', kind, (payload) => tell(uiEventOf(kind, payload)))
+  cmod.listen('cmod/UI', 'Notify', (payload) => {
+    const { session, title, text } = payload as { readonly session: string; readonly title?: string; readonly text?: string }
+    tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })
+  })
   cmod.listen('cmod/Store', 'Change', () => {
     forgetMods()
     tell({ type: 'mods' })
@@ -96,7 +99,7 @@ export async function follow(): Promise<void> {
     const name = (payload as { readonly interface?: string }).interface ?? ''
     const changed = followedHere[name]
     if (changed !== undefined) void followHere(name, changed)
-    if (name === 'cmod/Sessions' || name === 'cmod/UI') void followAllDevices()
+    if (name === 'cmod/Sessions') void followAllDevices()
   })
   await Promise.all([...Object.entries(followedHere).map(([name, event]) => followHere(name, event)), followAllDevices()])
 }

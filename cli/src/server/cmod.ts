@@ -29,9 +29,11 @@ export async function providerMods(name: string): Promise<string[]> {
   return [...new Set((await providersOf(name)).map(({ mod }) => mod))]
 }
 
-let hereDevice: Promise<string> | undefined
+let hereDevice: Promise<{ readonly id: string; readonly name: string }> | undefined
 
-export const hereId = () => (hereDevice ??= runCmod(['device', '--json']).then((printed) => z.object({ id: z.string() }).parse(JSON.parse(printed)).id))
+export const here = () => (hereDevice ??= runCmod(['device', '--json']).then((printed) => z.object({ id: z.string(), name: z.string() }).parse(JSON.parse(printed))))
+
+export const hereId = async () => (await here()).id
 
 export async function providerHere(name: string): Promise<Provider> {
   const [listed, here] = await Promise.all([providersOf(name), hereId()])
