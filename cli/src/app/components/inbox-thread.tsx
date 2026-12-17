@@ -1,6 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { AlarmClock, ArrowLeft, CircleDot, Trash2 } from 'lucide-react'
+import { AlarmClock, CircleDot, Trash2 } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Given, Item, Listed, Note, Person } from '../../shared/inbox.js'
 import { api, read } from '../lib/api.js'
@@ -78,7 +79,7 @@ function RoomActions({ item, person, onChange }: { readonly item: Item; readonly
     return () => window.removeEventListener('keydown', onKey)
   }, [item.id])
   return (
-    <span className="ml-auto flex items-center gap-1">
+    <span className="flex items-center gap-0.5">
       {isSnoozed && <span className="mr-1 text-xs text-faint">Back {new Date(person.snoozedUntil ?? '').toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>}
       <button type="button" title="Keep unread, and go on (←)" aria-label="Keep unread" onClick={() => onChange('unread')} className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg">
         <CircleDot className="size-4" />
@@ -222,7 +223,7 @@ function Composer({ item, person, notes, onAnswered }: { readonly item: Item; re
   )
 }
 
-function ItemPane({ id, listed, onOpen, onNext, onBack }: { readonly id: string; readonly listed: Listed; readonly onOpen: (id: string) => void; readonly onNext: () => void; readonly onBack: () => void }) {
+function ItemPane({ id, listed, actionsSlot, onOpen, onNext }: { readonly id: string; readonly listed: Listed; readonly actionsSlot: HTMLElement | null; readonly onOpen: (id: string) => void; readonly onNext: () => void }) {
   const item = useQuery(queries.inboxItem(id))
   const outbox = useQuery(queries.outbox())
   const deliveries = useMemo(() => deliveriesOf(listed.items), [listed.items])
@@ -265,12 +266,7 @@ function ItemPane({ id, listed, onOpen, onNext, onBack }: { readonly id: string;
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-4 py-5 md:px-8 md:py-8">
-          <div className="mb-4 flex items-center gap-2">
-            <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-[13px] text-muted hover:text-fg lg:hidden">
-              <ArrowLeft className="size-4" /> Threads
-            </button>
-            <RoomActions item={item.data} person={person} onChange={(each) => change.mutate(each)} />
-          </div>
+          {actionsSlot !== null && createPortal(<RoomActions item={item.data} person={person} onChange={(each) => change.mutate(each)} />, actionsSlot)}
           {change.isError && <p className="mb-3 text-[13px] text-danger">{change.error.message}</p>}
           {waiting.map((each) => (
             <div key={`${each.thread}:${each.at}`} className="mb-4 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-[13px]">
@@ -287,9 +283,9 @@ function ItemPane({ id, listed, onOpen, onNext, onBack }: { readonly id: string;
 }
 
 
-export function InboxThread({ id, onOpen, onNext, onBack }: { readonly id: string; readonly onOpen: (id: string) => void; readonly onNext: () => void; readonly onBack: () => void }) {
+export function InboxThread({ id, actionsSlot, onOpen, onNext }: { readonly id: string; readonly actionsSlot: HTMLElement | null; readonly onOpen: (id: string) => void; readonly onNext: () => void }) {
   const listed = useQuery(queries.inbox())
   if (listed.isPending) return <div className="flex flex-1 items-center justify-center text-faint">Reading the inbox…</div>
   if (listed.isError) return <div className="flex flex-1 items-center justify-center px-6 text-danger">{listed.error.message}</div>
-  return <ItemPane id={id} listed={listed.data} onOpen={onOpen} onNext={onNext} onBack={onBack} />
+  return <ItemPane id={id} listed={listed.data} actionsSlot={actionsSlot} onOpen={onOpen} onNext={onNext} />
 }

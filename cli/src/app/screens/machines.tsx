@@ -16,7 +16,7 @@ function Modal({ trigger, title, children, open, onOpenChange }: { readonly trig
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
         <Dialog.Content aria-describedby={undefined} className="fixed top-[15vh] left-1/2 z-50 flex max-h-[75vh] w-[min(520px,92vw)] -translate-x-1/2 flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-raised p-5">
           <Dialog.Title className="font-semibold">{title}</Dialog.Title>
           {children}

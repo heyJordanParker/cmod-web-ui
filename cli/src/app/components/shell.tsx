@@ -133,9 +133,24 @@ function ModeSwitch({ isBoard, onNavigate }: { readonly isBoard: boolean; readon
 
 const blankRule = [{ channels: [], labels: [] }]
 
+function ChannelLink({ channel, isHere, onNavigate }: { readonly channel: string; readonly isHere: boolean; readonly onNavigate: () => void }) {
+  return (
+    <Link to="/board" search={{ rules: [{ channels: [channel], labels: [] }] }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1 text-muted hover:bg-hover hover:text-fg', isHere && 'bg-hover !text-fg')}>
+      <Hash className="size-3.5 shrink-0 text-faint" />
+      <span className="min-w-0 flex-1 truncate">{channel}</span>
+    </Link>
+  )
+}
+
+const week = 7 * 86_400_000
+
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const filters = useQuery(queries.filters())
   const channels = useQuery(queries.channels())
+  const [isMore, setMore] = useState(false)
+  const named = (channels.data ?? []).filter((each) => !each.channel.includes(':')).toSorted((a, b) => a.channel.localeCompare(b.channel))
+  const active = named.filter((each) => Date.now() - Date.parse(each.at) < week)
+  const idle = named.filter((each) => Date.now() - Date.parse(each.at) >= week)
   const search = useRouterState({ select: (state) => state.location.search as { readonly filter?: string; readonly rules?: readonly { readonly channels: readonly string[]; readonly labels: readonly string[] }[] } })
   const openChannel = search.filter === undefined && search.rules?.length === 1 && search.rules[0]?.labels.length === 0 && search.rules[0].channels.length === 1 ? search.rules[0].channels[0] : undefined
   return (
@@ -154,19 +169,18 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
       <section className="mb-3">
         <h2 className="px-2.5 py-1 text-xs font-medium text-faint">Channels</h2>
         {channels.isPending && <p className="px-2.5 py-1 text-xs text-faint">Reading channels…</p>}
-        {(channels.data ?? []).toSorted((a, b) => b.at.localeCompare(a.at)).map((each) => (
-          <Link
-            key={each.channel}
-            to="/board"
-            search={{ rules: [{ channels: [each.channel], labels: [] }] }}
-            onClick={onNavigate}
-            className={cn('flex items-center gap-2 rounded-control px-2.5 py-1 text-muted hover:bg-hover hover:text-fg', openChannel === each.channel && 'bg-hover !text-fg')}
-          >
-            <Hash className="size-3.5 shrink-0 text-faint" />
-            <span className="min-w-0 flex-1 truncate">{each.channel}</span>
-            <span className="text-xs text-faint">{ago(each.at)}</span>
-          </Link>
+        {active.map((each) => (
+          <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} onNavigate={onNavigate} />
         ))}
+        {idle.length > 0 && (
+          <>
+            <button type="button" onClick={() => setMore(!isMore)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs text-faint hover:text-muted">
+              <ChevronRight className={cn('size-3.5 transition-transform', isMore && 'rotate-90')} />
+              More channels <span>{idle.length}</span>
+            </button>
+            {isMore && idle.map((each) => <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} onNavigate={onNavigate} />)}
+          </>
+        )}
       </section>
     </>
   )

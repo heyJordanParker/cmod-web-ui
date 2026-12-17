@@ -3,7 +3,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, ListFilter, Loader2, Paperclip, Pencil, Plus, Search, SmilePlus, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
 import { InboxThread, inboxIdOf } from '../components/inbox-thread.js'
 import { Markdown } from '../components/markdown.js'
@@ -14,7 +14,7 @@ import { cn } from '../lib/cn.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { revisionOf } from '../lib/inbox.js'
 import { queries, queryClient } from '../lib/query.js'
-import { ago } from '../lib/time.js'
+import { ago, clock } from '../lib/time.js'
 import { boardRoute } from '../router.js'
 
 const menuItem = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-hover'
@@ -56,13 +56,14 @@ function StateIcon({ task }: { readonly task: Task | undefined }) {
 }
 
 function LabelChip({ name, value, onRemove }: { readonly name: string; readonly value: string; readonly onRemove?: (() => void) | undefined }) {
-  const shown = name === 'owner' || name === 'wake' ? value.slice(0, 8) : (name === 'due' || name === 'snoozed' || name === 'removed') && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : value
+  const title = useSessionTitle(value)
+  const shown = name === 'owner' || name === 'wake' ? title : (name === 'due' || name === 'snoozed' || name === 'removed') && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : value
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] text-muted">
+    <span className="group/chip inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] text-muted">
       <span className="text-faint">{name}</span>
       <span className="truncate text-fg">{shown}</span>
       {onRemove !== undefined && (
-        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="text-faint hover:text-danger">
+        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="text-faint opacity-0 group-hover/chip:opacity-100 hover:text-danger focus-visible:opacity-100 max-md:opacity-60">
           <X className="size-3" />
         </button>
       )}
@@ -72,11 +73,40 @@ function LabelChip({ name, value, onRemove }: { readonly name: string; readonly 
 
 const sessionId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/
 
-function useAuthor(message: BoardMessage): string {
+const activeAt = (each: Listed) => each.last?.createdAt ?? each.message.createdAt
+
+function dayOf(at: string): string {
+  const day = new Date(at)
+  const today = new Date()
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+  if (day.toDateString() === today.toDateString()) return 'Today'
+  if (day.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return day.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric', ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+}
+
+function useSessionTitle(id: string): string {
   const sessions = useQuery(queries.sessions())
-  const { name } = message.author
-  if (!sessionId.test(name)) return name
-  return sessions.data?.find((session) => session.id === name)?.title || name.slice(0, 8)
+  if (!sessionId.test(id)) return id
+  return sessions.data?.find((session) => session.id === id)?.title || id.slice(0, 8)
+}
+
+function useAuthor(message: BoardMessage): string {
+  const title = useSessionTitle(message.author.name)
+  return message.author.kind === 'person' ? 'Jordan' : title
+}
+
+const hues = [20, 60, 100, 150, 200, 250, 290, 330]
+
+function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'small' | 'large' }) {
+  const hue = hues[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7) % hues.length] ?? 250
+  return (
+    <span
+      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : 'size-6 rounded-full text-[11px]', message.author.kind === 'person' ? 'bg-accent text-accent-fg' : 'text-white/90')}
+      style={message.author.kind === 'person' ? undefined : { backgroundColor: `oklch(0.42 0.09 ${hue})` }}
+    >
+      {name.slice(0, 1)}
+    </span>
+  )
 }
 
 const shownLabel = (name: string, value: string) => name !== 'unread' && !name.includes('.') && value.length <= 32 && !sessionId.test(value)
@@ -89,6 +119,7 @@ function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readon
   const author = useAuthor(message)
   const isUnread = message.labels['unread'] !== undefined
   const body = bodyOf(message.text)
+  const showBody = body !== '' && !(waiting && message.task?.blocked != null)
   return (
     <div
       role="button"
@@ -97,10 +128,12 @@ function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readon
       onClick={(event) => {
         if ((event.target as HTMLElement).closest('a, button, input, summary') === null) onOpen()
       }}
-      className={cn('group relative flex cursor-pointer gap-3 px-5 py-3 transition-colors [contain-intrinsic-size:auto_180px] [content-visibility:auto] hover:bg-hover/50', isSelected && 'bg-hover/80 hover:bg-hover/80')}
+      className={cn('group relative flex cursor-pointer gap-3 px-5 py-2.5 [contain-intrinsic-size:auto_120px] [content-visibility:auto]', isSelected ? 'bg-accent/10 shadow-[inset_2px_0_0_var(--color-accent)]' : 'hover:bg-hover')}
     >
-      <span className="relative mt-0.5 shrink-0">
-        <span className={cn('flex size-8 items-center justify-center rounded-lg text-[13px] font-semibold uppercase', message.author.kind === 'person' ? 'bg-accent text-accent-fg' : 'bg-raised text-muted', pick !== undefined && (pick.isPicking ? 'invisible' : 'group-hover:invisible'))}>{author.slice(0, 1)}</span>
+      <span className="relative mt-0.5 size-8 shrink-0 self-start">
+        <span className={cn('block', pick !== undefined && (pick.isPicking ? 'invisible' : 'group-hover:invisible'))}>
+          <Avatar message={message} name={author} size="large" />
+        </span>
         {pick !== undefined && (
           <input type="checkbox" aria-label="Select" checked={pick.isPicked} onChange={pick.toggle} className={cn('absolute inset-0 m-auto size-4 cursor-pointer accent-accent', !pick.isPicking && 'opacity-0 group-hover:opacity-100')} />
         )}
@@ -109,8 +142,8 @@ function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readon
         <div className="flex items-baseline gap-2 text-[13px]">
           <span className="truncate font-semibold text-fg">{author}</span>
           {showChannel && <span className="truncate text-faint">#{message.channel}</span>}
-          <span className="shrink-0 text-xs text-faint tabular-nums" title={message.createdAt}>
-            {ago(message.createdAt)}
+          <span className="shrink-0 text-xs text-faint tabular-nums" title={new Date(activeAt(each)).toLocaleString()}>
+            {clock(activeAt(each))}
           </span>
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-accent" aria-label="Unread" />}
         </div>
@@ -121,13 +154,13 @@ function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readon
           <span className={cn('min-w-0 text-[15px] leading-snug font-semibold', isDone(message.task) ? 'text-muted' : 'text-fg')}>{titleOf(message.text) || '(no text)'}</span>
         </div>
         {waiting && message.task?.blocked != null && <p className="text-[14px] text-needs">{message.task.blocked.reason}</p>}
-        {body !== '' && (
-          <div className={cn('relative text-[14px] text-fg/90', !isWhole && 'max-h-36 overflow-hidden')}>
+        {showBody && (
+          <div className={cn('preview relative text-[14px] text-fg/90', !isWhole && 'max-h-[4.5lh] overflow-hidden')}>
             <Markdown text={body} />
-            {!isWhole && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-bg to-transparent group-hover:from-[color-mix(in_oklab,var(--color-bg),var(--color-hover)_50%)]" />}
+            {!isWhole && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-bg),var(--color-accent)_10%)]' : 'from-bg group-hover:from-hover')} />}
           </div>
         )}
-        {body.length > 400 && (
+        {showBody && body.length > 240 && (
           <button type="button" onClick={() => setWhole(!isWhole)} className="w-fit text-[13px] text-accent hover:underline">
             {isWhole ? 'Show less' : 'Show more'}
           </button>
@@ -230,7 +263,7 @@ function MessageView({ message, isRoot }: { readonly message: BoardMessage; read
   return (
     <div className="group/message flex flex-col gap-1.5">
       <div className="flex items-center gap-2 text-[13px]">
-        <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold uppercase', message.author.kind === 'person' ? 'bg-accent text-accent-fg' : 'bg-raised text-muted')}>{author.slice(0, 1)}</span>
+        <Avatar message={message} name={author} size="small" />
         <span className="font-medium text-fg">{author}</span>
         <span className="text-faint" title={message.createdAt}>
           {ago(message.createdAt)}
@@ -314,7 +347,7 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function ThreadPane({ id, onBack }: { readonly id: string; readonly onBack: () => void }) {
+function ThreadPane({ id }: { readonly id: string }) {
   const thread = useQuery(queries.thread(id))
   const [text, setText] = useState('')
   const [canceling, setCanceling] = useState<string | null>(null)
@@ -337,9 +370,6 @@ function ThreadPane({ id, onBack }: { readonly id: string; readonly onBack: () =
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-5 md:px-8 md:py-8">
-          <button type="button" onClick={onBack} className="flex items-center gap-1.5 self-start text-[13px] text-muted hover:text-fg lg:hidden">
-            <ArrowLeft className="size-4" /> Threads
-          </button>
           <header className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <span>{message.channel}</span>
@@ -405,6 +435,7 @@ function ThreadPane({ id, onBack }: { readonly id: string; readonly onBack: () =
           if (text.trim() !== '') reply.mutate(text)
         }}
       >
+        {isWaitingOnYou(task) && task?.blocked != null && <p className="mx-auto mb-2 line-clamp-3 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">{task.blocked.reason}</p>}
         <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-panel p-2 focus-within:border-accent/60">
           <textarea
             value={text}
@@ -417,8 +448,8 @@ function ThreadPane({ id, onBack }: { readonly id: string; readonly onBack: () =
             className="field-sizing-content max-h-72 min-h-12 resize-none bg-transparent px-1.5 text-[14px] outline-none placeholder:text-faint"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-faint">{reply.isError ? <span className="text-danger">{reply.error.message}</span> : 'Each post wakes the session on the thread’s wake label. ⌘↵ sends'}</span>
-            <button type="submit" disabled={text.trim() === '' || reply.isPending} className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1 text-[13px] font-medium text-accent-fg disabled:opacity-40">
+            <span className="text-xs text-faint">{reply.isError ? <span className="text-danger">{reply.error.message}</span> : '⌘↵ sends'}</span>
+            <button type="submit" disabled={text.trim() === '' || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-accent px-3 py-1 text-[13px] font-medium text-accent-fg disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
             </button>
@@ -427,7 +458,7 @@ function ThreadPane({ id, onBack }: { readonly id: string; readonly onBack: () =
       </form>
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+          <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
           <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-line bg-panel p-5">
             <Dialog.Title className="font-semibold">Cancel this task?</Dialog.Title>
             <Dialog.Description className="text-muted">The thread stays. Its task closes as canceled with your reason.</Dialog.Description>
@@ -478,7 +509,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
         {post.isError && <p className="px-1.5 text-[13px] text-danger">{post.error.message}</p>}
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-faint">⌘↵ posts</span>
-          <button type="submit" disabled={text.trim() === '' || post.isPending} className="rounded-md bg-accent px-3 py-1 text-[13px] font-medium text-accent-fg disabled:opacity-40">
+          <button type="submit" disabled={text.trim() === '' || post.isPending} className="press rounded-md bg-accent px-3 py-1 text-[13px] font-medium text-accent-fg disabled:opacity-40">
             Post
           </button>
         </div>
@@ -564,7 +595,7 @@ function RuleRow({ rule, known, onChange, onRemove }: { readonly rule: Rule; rea
 
 const blankRules: readonly Rule[] = [{ channels: [], labels: [] }]
 
-function SaveFilter({ filters, saved, rules, onSaved }: { readonly filters: readonly Filter[]; readonly saved: Filter | undefined; readonly rules: readonly Rule[]; readonly onSaved: (id: string | undefined) => void }) {
+function SaveFilter({ filters, saved, rules, isNew, onSaved }: { readonly filters: readonly Filter[]; readonly saved: Filter | undefined; readonly rules: readonly Rule[]; readonly isNew: boolean; readonly onSaved: (id: string | undefined) => void }) {
   const [naming, setNaming] = useState<{ readonly name: string; readonly isRename: boolean } | null>(null)
   const save = useMutation({
     mutationFn: (next: readonly Filter[]) => read(api.board.filters.$put({ json: [...next] })),
@@ -579,18 +610,23 @@ function SaveFilter({ filters, saved, rules, onSaved }: { readonly filters: read
     <div className="flex items-center gap-1.5">
       {save.isError && <span className="max-w-48 truncate text-xs text-danger">{save.error.message}</span>}
       {isChanged && (
-        <button type="button" onClick={() => save.mutate(filters.map((each) => (each.id === saved.id ? { ...each, rules: [...rules] } : each)), { onSuccess: () => onSaved(saved.id) })} className="rounded-md bg-accent px-2.5 py-1 text-[13px] font-medium text-accent-fg">
+        <button type="button" onClick={() => save.mutate(filters.map((each) => (each.id === saved.id ? { ...each, rules: [...rules] } : each)), { onSuccess: () => onSaved(saved.id) })} className="press rounded-md bg-accent px-2.5 py-1 text-[13px] font-medium text-accent-fg">
           Save
         </button>
       )}
+      {isNew && (
+        <button type="button" onClick={() => setNaming({ name: '', isRename: false })} className="press flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1 text-[13px] font-medium text-accent-fg">
+          <Bookmark className="size-3.5" /> Save view
+        </button>
+      )}
       <Menu.Root>
-        <Menu.Trigger aria-label="Filter actions" className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg">
+        <Menu.Trigger aria-label="View actions" className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg">
           <Ellipsis className="size-4" />
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-xl border border-line bg-panel p-1 shadow-xl">
             <Menu.Item className={menuItem} onSelect={() => setNaming({ name: '', isRename: false })}>
-              <Bookmark className="size-4 text-muted" /> Save as a new filter
+              <Bookmark className="size-4 text-muted" /> Save as a new view
             </Menu.Item>
             {saved !== undefined && (
               <>
@@ -598,7 +634,7 @@ function SaveFilter({ filters, saved, rules, onSaved }: { readonly filters: read
                   <Pencil className="size-4 text-muted" /> Rename
                 </Menu.Item>
                 <Menu.Item className={menuItem} onSelect={() => save.mutate(filters.filter((each) => each.id !== saved.id), { onSuccess: () => onSaved(undefined) })}>
-                  <X className="size-4 text-muted" /> Delete this filter
+                  <X className="size-4 text-muted" /> Delete this view
                 </Menu.Item>
               </>
             )}
@@ -607,9 +643,9 @@ function SaveFilter({ filters, saved, rules, onSaved }: { readonly filters: read
       </Menu.Root>
       <Dialog.Root open={naming !== null} onOpenChange={(open) => !open && setNaming(null)}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+          <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
           <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(400px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-line bg-panel p-5">
-            <Dialog.Title className="font-semibold">{naming?.isRename === true ? 'Rename the filter' : 'Save the filter'}</Dialog.Title>
+            <Dialog.Title className="font-semibold">{naming?.isRename === true ? 'Rename the view' : 'Save the view'}</Dialog.Title>
             <Dialog.Description className="text-[13px] text-muted">It shows in the sidebar on every browser.</Dialog.Description>
             <form
               className="flex flex-col gap-3"
@@ -624,7 +660,7 @@ function SaveFilter({ filters, saved, rules, onSaved }: { readonly filters: read
               <input autoFocus value={naming?.name ?? ''} onChange={(event) => setNaming({ name: event.target.value, isRename: naming?.isRename ?? false })} placeholder="Name" className="rounded-md border border-input bg-bg px-2.5 py-1.5 outline-none focus:border-accent/60" />
               <div className="flex justify-end gap-2">
                 <Dialog.Close className="rounded-md border border-line px-3 py-1.5 hover:bg-hover">Cancel</Dialog.Close>
-                <button type="submit" disabled={(naming?.name ?? '').trim() === '' || save.isPending} className="rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg disabled:opacity-40">
+                <button type="submit" disabled={(naming?.name ?? '').trim() === '' || save.isPending} className="press rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg disabled:opacity-40">
                   Save
                 </button>
               </div>
@@ -652,7 +688,10 @@ export function BoardScreen() {
   const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
   const stream = shown.toReversed()
   const streamRef = useRef<HTMLDivElement>(null)
-  const isFolded = saved !== undefined && search.rules === undefined && !isEditing
+  const isBareChannel = saved === undefined && rules.length === 1 && rules[0]?.channels.length === 1 && rules[0].labels.length === 0
+  const isFolded = !isEditing && ((saved !== undefined && search.rules === undefined) || isBareChannel)
+  const isNew = saved === undefined && !isBareChannel
+  const ruleText = rules.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')
   const known = (channels.data ?? []).map((each) => each.channel)
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: saved !== undefined && sameRules(saved.rules, next) ? undefined : [...next] }) })
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
@@ -661,6 +700,12 @@ export function BoardScreen() {
     open(stream.find((each, at) => each.message.id !== search.thread && at > index)?.message.id ?? stream.findLast((each) => each.message.id !== search.thread)?.message.id)
   }
   const place = JSON.stringify([search.filter, search.rules, typed])
+  useEffect(() => setEditing(false), [search.filter])
+  useEffect(() => {
+    if (search.thread === undefined) return
+    const frame = requestAnimationFrame(() => document.querySelector(`[data-thread="${CSS.escape(search.thread ?? '')}"]`)?.scrollIntoView({ block: 'nearest' }))
+    return () => cancelAnimationFrame(frame)
+  }, [search.thread])
   useEffect(() => {
     const element = streamRef.current
     if (element !== null && !listing.isPending) element.scrollTop = element.scrollHeight
@@ -706,60 +751,57 @@ export function BoardScreen() {
   const pickable = shown.filter((each) => inboxIdOf(each.message.id) !== undefined).map((each) => each.message.id)
   const onlyChannel = rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
   const inboxId = search.thread === undefined ? undefined : inboxIdOf(search.thread)
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null)
+  const openThread = listing.threads.find((each) => each.message.id === search.thread)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Header>
-        <h1 className="truncate font-semibold">{saved?.name ?? (onlyChannel !== undefined && search.rules?.[0]?.labels.length === 0 ? `#${onlyChannel}` : 'Board')}</h1>
-        {shown.length > 0 && <span className="text-xs text-faint tabular-nums">{shown.length}</span>}
-      </Header>
-      <div className="flex min-h-0 flex-1">
-        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
-          <div className="flex shrink-0 flex-col gap-1.5 border-b border-line px-3 py-2">
-            {isFolded ? (
-              <button type="button" onClick={() => setEditing(true)} title="Edit the filter" className="group flex items-center gap-2 text-left">
-                <ListFilter className="size-3.5 shrink-0 text-faint" />
-                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted group-hover:text-fg">
-                  {rules.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')}
-                </span>
-                <Pencil className="size-3.5 shrink-0 text-faint group-hover:text-fg" />
-              </button>
-            ) : (
-              <>
-                {rules.map((rule, index) => (
-                  <div key={index} className="flex flex-col gap-1.5">
-                    {index > 0 && <span className="text-[11px] font-medium text-faint uppercase">or</span>}
-                    <RuleRow rule={rule} known={known} onChange={(changed) => setRules(rules.map((each, at) => (at === index ? changed : each)))} onRemove={rules.length > 1 ? () => setRules(rules.filter((_, at) => at !== index)) : undefined} />
-                  </div>
-                ))}
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setRules([...rules, { channels: [], labels: [] }])} className="text-[11px] text-faint hover:text-fg">
-                    + Or
-                  </button>
-                  <span className="ml-auto">
-                    <SaveFilter filters={filters.data ?? []} saved={saved} rules={rules} onSaved={(id) => (setEditing(false), void navigate({ search: { ...(id === undefined ? {} : { filter: id }) } }))} />
-                  </span>
-                </div>
-              </>
-            )}
-            <label className="flex items-center gap-2 rounded-md border border-line bg-panel px-2 py-1 focus-within:border-accent/60">
+      <Header
+        actions={
+          <div className="flex items-center gap-1.5">
+            <label className="flex w-36 items-center gap-1.5 rounded-md border border-line bg-panel px-2 py-1 focus-within:w-56 focus-within:border-accent/60 max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
               <Search className="size-3.5 shrink-0 text-faint" />
-              <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search these threads" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint" />
+              <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search" aria-label="Search these threads" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint" />
               {typed !== '' && (
                 <button type="button" aria-label="Clear the search" onClick={() => setTyped('')} className="text-faint hover:text-fg">
                   <X className="size-3.5" />
                 </button>
               )}
             </label>
+            <button type="button" onClick={() => setEditing(isFolded)} title={ruleText} aria-pressed={!isFolded} className={cn('flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] hover:bg-hover hover:text-fg', isFolded ? 'text-muted' : 'bg-hover text-fg')}>
+              <ListFilter className="size-3.5" />
+              <span className="max-sm:hidden">Filter</span>
+            </button>
+            <SaveFilter filters={filters.data ?? []} saved={saved} rules={rules} isNew={isNew} onSaved={(id) => (setEditing(false), void navigate({ search: { ...(id === undefined ? {} : { filter: id }) } }))} />
           </div>
+        }
+      >
+        <h1 className="truncate font-semibold">{saved?.name ?? (isBareChannel ? `#${onlyChannel}` : 'New view')}</h1>
+        {shown.length > 0 && <span className="text-xs text-faint tabular-nums">{shown.length}</span>}
+      </Header>
+      <div className="flex min-h-0 flex-1">
+        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
+          {!isFolded && (
+            <div className="flex shrink-0 flex-col gap-1.5 border-b border-line px-3 py-2">
+              {rules.map((rule, index) => (
+                <div key={index} className="flex flex-col gap-1.5">
+                  {index > 0 && <span className="text-[11px] font-medium text-faint uppercase">or</span>}
+                  <RuleRow rule={rule} known={known} onChange={(changed) => setRules(rules.map((each, at) => (at === index ? changed : each)))} onRemove={rules.length > 1 ? () => setRules(rules.filter((_, at) => at !== index)) : undefined} />
+                </div>
+              ))}
+              <button type="button" onClick={() => setRules([...rules, { channels: [], labels: [] }])} className="w-fit text-[11px] text-faint hover:text-fg">
+                + Or
+              </button>
+            </div>
+          )}
           {picked.length > 0 && (
             <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-1.5 text-[13px]">
               <span className="flex-1 text-muted">{picked.length} selected</span>
               {reports.length > 0 && (
-                <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('done')} title="Close the reports among them" className="rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
+                <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('done')} title="Close the reports among them" className="press rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
                   Done
                 </button>
               )}
-              <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('read')} className="rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
+              <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('read')} className="press rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
                 Mark read
               </button>
               <button type="button" onClick={() => setPicked(pickable)} className="rounded-md px-2.5 py-1 text-muted hover:bg-hover hover:text-fg">
@@ -772,11 +814,18 @@ export function BoardScreen() {
           )}
           {bulk.isError && <p className="px-4 py-2 text-[13px] text-danger">{bulk.error.message}</p>}
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto py-2">
-            {listing.isPending && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
+            {listing.isPending && listing.threads.length === 0 && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-danger">{listing.error.message}</p>}
-            {stream.map((each) => (
+            {stream.map((each, index) => (
+              <Fragment key={each.message.id}>
+              {(index === 0 || dayOf(activeAt(stream[index - 1] ?? each)) !== dayOf(activeAt(each))) && (
+                <div className="sticky top-0 z-10 flex items-center gap-3 bg-bg/95 px-5 py-1.5 backdrop-blur-sm">
+                  <span className="h-px flex-1 bg-line" />
+                  <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-medium text-muted">{dayOf(activeAt(each))}</span>
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+              )}
               <StreamMessage
-                key={each.message.id}
                 showChannel={onlyChannel === undefined}
                 each={each}
                 isSelected={each.message.id === search.thread}
@@ -787,6 +836,7 @@ export function BoardScreen() {
                     : { isPicked: picked.includes(each.message.id), isPicking: picked.length > 0, toggle: () => setPicked((before) => (before.includes(each.message.id) ? before.filter((id) => id !== each.message.id) : [...before, each.message.id])) }
                 }
               />
+              </Fragment>
             ))}
             {!listing.isPending && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-faint">No thread matches this filter.</p>}
           </div>
@@ -794,16 +844,21 @@ export function BoardScreen() {
         </div>
         {search.thread !== undefined && (
           <div className="flex min-h-0 w-full min-w-0 flex-col border-line lg:w-[min(640px,50%)] lg:shrink-0 lg:border-l">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:hidden">
-              <span className="text-[13px] font-semibold">{inboxId !== undefined ? 'Inbox item' : 'Thread'}</span>
-              <button type="button" onClick={() => open(undefined)} aria-label="Close the thread" title="Close (Esc)" className="ml-auto rounded-md p-1 text-faint hover:bg-hover hover:text-fg">
+            <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3 pt-[env(safe-area-inset-top)] lg:px-4">
+              <button type="button" onClick={() => open(undefined)} aria-label="Back to the threads" className="-ml-1 rounded-md p-1 text-muted hover:bg-hover hover:text-fg lg:hidden">
+                <ArrowLeft className="size-4" />
+              </button>
+              <span className="shrink-0 text-[13px] font-semibold">{inboxId !== undefined ? 'Inbox item' : 'Thread'}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-faint">{openThread === undefined ? '' : `#${openThread.message.channel} · ${titleOf(openThread.message.text)}`}</span>
+              <span ref={setActionsSlot} className="flex items-center" />
+              <button type="button" onClick={() => open(undefined)} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-faint hover:bg-hover hover:text-fg max-lg:hidden">
                 <X className="size-4" />
               </button>
             </div>
             {inboxId !== undefined ? (
-              <InboxThread key={search.thread} id={inboxId} onOpen={(id) => open(`inbox:${id}`)} onNext={next} onBack={() => open(undefined)} />
+              <InboxThread key={search.thread} id={inboxId} actionsSlot={actionsSlot} onOpen={(id) => open(`inbox:${id}`)} onNext={next} />
             ) : (
-              <ThreadPane key={search.thread} id={search.thread} onBack={() => open(undefined)} />
+              <ThreadPane key={search.thread} id={search.thread} />
             )}
           </div>
         )}

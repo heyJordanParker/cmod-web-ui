@@ -407,8 +407,12 @@ export function ItemBody({ item, listed, deliveries, notes, onOpen }: { readonly
           <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-medium', item.kind === 'report' ? 'bg-hover text-muted' : 'bg-accent/15 text-accent')}>{kindNames[item.kind]}</span>
           <span>{projectName(item.project)}</span>
           <span className="text-faint">·</span>
-          <span>{origin}</span>
-          <span className="text-faint">·</span>
+          {origin !== projectName(item.project) && (
+            <>
+              <span>{origin}</span>
+              <span className="text-faint">·</span>
+            </>
+          )}
           <span className="text-faint">
             revision {revision + 1} · {ago(item.revisions.at(-1)?.at ?? item.updatedAt)}
           </span>

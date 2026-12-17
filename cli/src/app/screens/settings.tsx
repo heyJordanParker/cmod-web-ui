@@ -197,7 +197,7 @@ export function ModSettings() {
               <Dialog.Root open={isRemoving} onOpenChange={setRemoving}>
                 <Dialog.Trigger className="self-start rounded-md border border-danger/40 px-3 py-1.5 text-danger hover:bg-danger/10">Remove {row.name}</Dialog.Trigger>
                 <Dialog.Portal>
-                  <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+                  <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
                   <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-line bg-panel p-5">
                     <Dialog.Title className="font-semibold">Remove {row.name}?</Dialog.Title>
                     <Dialog.Description className="text-muted">Claude Code uninstalls {row.name} and cmod runs its uninstall step, which deletes its data and secrets on this computer.</Dialog.Description>

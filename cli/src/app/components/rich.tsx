@@ -135,7 +135,7 @@ export function Lightbox({ open, onOpenChange, title, href, children }: { readon
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/80" />
         <Dialog.Content className="fixed inset-3 z-50 flex flex-col gap-2 outline-none md:inset-8">
           <div className="flex items-center gap-2 text-[13px] text-white/80">
             <Dialog.Title className="min-w-0 flex-1 truncate">{title}</Dialog.Title>
