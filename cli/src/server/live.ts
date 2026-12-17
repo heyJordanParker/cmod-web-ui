@@ -89,7 +89,10 @@ export async function follow(): Promise<void> {
     const { session, title, text } = payload as { readonly session: string; readonly title?: string; readonly text?: string }
     tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })
   })
-  cmod.listen('cmod/Board', 'Event', () => tell({ type: 'board' }))
+  cmod.listen('cmod/Board', 'Event', (payload) => {
+    const { type, message } = payload as { readonly type: string; readonly message?: { readonly channel?: string; readonly thread?: string } }
+    tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(message?.thread === undefined ? {} : { thread: message.thread }) })
+  })
   cmod.listen('cmod/Store', 'Change', () => {
     forgetMods()
     tell({ type: 'mods' })

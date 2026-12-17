@@ -7,7 +7,7 @@ type Device = { readonly sessions: Provider; listed: readonly Session[]; readonl
 
 const devices = new Map<string, Device>()
 
-const relistMs = 300
+const relistMs = 5_000
 
 const listScope = { running: true, everyProject: true }
 
@@ -28,9 +28,11 @@ async function list(device: Device): Promise<void> {
 
 function relist(id: string, tell: Tell): void {
   const device = devices.get(id)
-  if (device === undefined) return
-  clearTimeout(device.relist)
-  device.relist = setTimeout(() => list(device).then(() => tell({ type: 'sessions' }), failed(device)), relistMs)
+  if (device === undefined || device.relist !== undefined) return
+  device.relist = setTimeout(() => {
+    device.relist = undefined
+    void list(device).then(() => tell({ type: 'sessions' }), failed(device))
+  }, relistMs)
 }
 
 function drop(id: string): void {

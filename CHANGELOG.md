@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-17
+
+### Fixed
+- The app asks other machines far less often: a Board change refreshes only the channel and thread it touched, and another machine's sessions list again at most every 5 seconds, so it no longer spends the relay's message allowance between your machines.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

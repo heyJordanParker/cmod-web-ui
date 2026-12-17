@@ -52,9 +52,24 @@ function apply(event: ServerEvent) {
     case 'sidebar':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
       return
-    case 'board':
-      void queryClient.invalidateQueries({ queryKey: ['board'] })
+    case 'board': {
+      const { channel, thread } = event
+      if (channel === undefined || thread === undefined) {
+        void queryClient.invalidateQueries({ queryKey: ['board'] })
+        return
+      }
+      void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
+      void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+      const dynamic = new Set((queryClient.getQueryData<readonly { readonly channel: string; readonly rules?: unknown }[]>(['board', 'channels']) ?? []).filter((each) => each.rules !== undefined).map((each) => each.channel))
+      void queryClient.invalidateQueries({
+        queryKey: ['board', 'threads'],
+        predicate: ({ queryKey }) => {
+          const [, , channels, labels] = queryKey as readonly [string, string, readonly string[], readonly string[]]
+          return channels.length === 0 || labels.length > 0 || channels.some((each) => each === channel || dynamic.has(each))
+        },
+      })
       return
+    }
     case 'mods':
       void queryClient.invalidateQueries({ queryKey: ['meta'] })
       void queryClient.invalidateQueries({ queryKey: ['computer'] })
