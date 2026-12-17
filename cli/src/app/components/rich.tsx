@@ -135,21 +135,21 @@ export function Lightbox({ open, onOpenChange, title, href, children }: { readon
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/80" />
-        <Dialog.Content className="fixed inset-3 z-50 flex flex-col gap-2 outline-none md:inset-8">
-          <div className="flex items-center gap-2 text-[13px] text-white/80">
-            <Dialog.Title className="min-w-0 flex-1 truncate">{title}</Dialog.Title>
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/85" />
+        <Dialog.Content className="fixed inset-3 z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-2xl outline-none md:inset-8">
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4 text-[13px]">
+            <Dialog.Title className="min-w-0 flex-1 truncate font-medium">{title}</Dialog.Title>
             <Dialog.Description className="sr-only">{title}, full size</Dialog.Description>
             {href !== undefined && (
-              <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-md px-2 py-1 hover:bg-white/10" aria-label="Open in a new tab">
+              <a href={href} target="_blank" rel="noreferrer" className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg" aria-label="Open in a new tab">
                 <ExternalLink className="size-4" />
               </a>
             )}
-            <Dialog.Close className="rounded-md p-1 hover:bg-white/10" aria-label="Close">
+            <Dialog.Close className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg" aria-label="Close">
               <X className="size-4" />
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1">{children}</div>
+          <div className="min-h-0 flex-1 p-4 md:p-6">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -172,6 +172,7 @@ export function ImageAttachment({ href, name }: { readonly href: string; readonl
 
 export function ArtifactAttachment({ href, name, size, isPdf }: { readonly href: string; readonly name: string; readonly size: string; readonly isPdf: boolean }) {
   const [open, setOpen] = useState(false)
+  const [isLoaded, setLoaded] = useState(false)
   return (
     <div className={cn('w-full max-w-3xl overflow-hidden rounded-lg border border-line bg-panel')}>
       <div className="flex h-8 items-center gap-1 border-b border-line pr-1 pl-3 text-xs text-faint">
@@ -184,9 +185,9 @@ export function ArtifactAttachment({ href, name, size, isPdf }: { readonly href:
           <ExternalLink className="size-3.5" />
         </a>
       </div>
-      <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} loading="lazy" className="h-[420px] w-full bg-white" />
+      <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} loading="lazy" onLoad={() => setLoaded(true)} className={cn('h-[320px] w-full bg-transparent [color-scheme:dark] transition-opacity duration-150', isLoaded ? 'opacity-100' : 'opacity-0')} />
       <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>
-        <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} className="size-full rounded-lg bg-white" />
+        <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} className="size-full rounded-lg bg-transparent [color-scheme:dark]" />
       </Lightbox>
     </div>
   )

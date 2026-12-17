@@ -347,9 +347,9 @@ export function MenuButton() {
   )
 }
 
-export function Header({ children, actions }: { readonly children: ReactNode; readonly actions?: ReactNode }) {
+export function Header({ children, actions, className }: { readonly children: ReactNode; readonly actions?: ReactNode; readonly className?: string | undefined }) {
   return (
-    <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line px-4 pt-[env(safe-area-inset-top)]">
+    <header className={cn('flex h-13 shrink-0 items-center gap-2 border-b border-line px-4 pt-[env(safe-area-inset-top)]', className)}>
       <MenuButton />
       <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
       {actions}

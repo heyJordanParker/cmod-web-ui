@@ -3,7 +3,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, ListFilter, Loader2, Paperclip, Pencil, Plus, Search, SmilePlus, X } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
 import { InboxThread, inboxIdOf } from '../components/inbox-thread.js'
 import { Markdown } from '../components/markdown.js'
@@ -92,8 +92,10 @@ function useSessionTitle(id: string): string {
 
 function useAuthor(message: BoardMessage): string {
   const title = useSessionTitle(message.author.name)
-  return message.author.kind === 'person' ? 'Jordan' : title
+  return isPersonAuthor(message) ? 'Jordan' : title
 }
+
+const isPersonAuthor = (message: BoardMessage) => message.author.kind === 'person' || message.author.handle === 'person'
 
 const hues = [20, 60, 100, 150, 200, 250, 290, 330]
 
@@ -101,8 +103,8 @@ function Avatar({ message, name, size }: { readonly message: BoardMessage; reado
   const hue = hues[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7) % hues.length] ?? 250
   return (
     <span
-      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : 'size-6 rounded-full text-[11px]', message.author.kind === 'person' ? 'bg-accent text-accent-fg' : 'text-white/90')}
-      style={message.author.kind === 'person' ? undefined : { backgroundColor: `oklch(0.42 0.09 ${hue})` }}
+      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : 'size-6 rounded-full text-[11px]', isPersonAuthor(message) ? 'bg-accent text-accent-fg' : 'text-white/90')}
+      style={isPersonAuthor(message) ? undefined : { backgroundColor: `oklch(0.42 0.09 ${hue})` }}
     >
       {name.slice(0, 1)}
     </span>
@@ -118,7 +120,9 @@ function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readon
   const labels = Object.entries(message.labels).filter(([name, value]) => shownLabel(name, value))
   const author = useAuthor(message)
   const isUnread = message.labels['unread'] !== undefined
-  const body = bodyOf(message.text)
+  const whole = bodyOf(message.text)
+  const fence = whole.search(/^\s*(```|~~~)/m)
+  const body = isWhole || fence === -1 ? whole : whole.slice(0, fence).trimEnd()
   const showBody = body !== '' && !(waiting && message.task?.blocked != null)
   return (
     <div
@@ -153,14 +157,14 @@ function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readon
           </span>
           <span className={cn('min-w-0 text-[15px] leading-snug font-semibold', isDone(message.task) ? 'text-muted' : 'text-fg')}>{titleOf(message.text) || '(no text)'}</span>
         </div>
-        {waiting && message.task?.blocked != null && <p className="text-[14px] text-needs">{message.task.blocked.reason}</p>}
+        {waiting && message.task?.blocked != null && <p className="line-clamp-3 text-[14px] text-needs">{message.task.blocked.reason}</p>}
         {showBody && (
           <div className={cn('preview relative text-[14px] text-fg/90', !isWhole && 'max-h-[4.5lh] overflow-hidden')}>
             <Markdown text={body} />
             {!isWhole && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-bg),var(--color-accent)_10%)]' : 'from-bg group-hover:from-hover')} />}
           </div>
         )}
-        {showBody && body.length > 240 && (
+        {showBody && (whole.length > 240 || fence !== -1) && (
           <button type="button" onClick={() => setWhole(!isWhole)} className="w-fit text-[13px] text-accent hover:underline">
             {isWhole ? 'Show less' : 'Show more'}
           </button>
@@ -362,6 +366,16 @@ function ThreadPane({ id }: { readonly id: string }) {
     const element = document.querySelector('#thread-end')
     element?.scrollIntoView({ block: 'end' })
   }, [thread.data?.replies.length])
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [isCardSeen, setCardSeen] = useState(false)
+  const hasCard = thread.data?.message.task?.blocked != null
+  useEffect(() => {
+    const card = cardRef.current
+    if (card === null) return
+    const watcher = new IntersectionObserver(([entry]) => setCardSeen(entry?.isIntersecting ?? false))
+    watcher.observe(card)
+    return () => watcher.disconnect()
+  }, [hasCard])
   if (thread.isPending) return <div className="flex flex-1 items-center justify-center text-faint">Reading the thread…</div>
   if (thread.isError) return <div className="flex flex-1 items-center justify-center px-6 text-danger">{thread.error.message}</div>
   const { message, replies } = thread.data
@@ -405,7 +419,7 @@ function ThreadPane({ id }: { readonly id: string }) {
             <LabelEditor message={message} />
           </header>
           {task?.blocked != null && (
-            <div className={cn('rounded-lg border px-3 py-2', isWaitingOnYou(task) ? 'border-needs/40 bg-needs/5' : 'border-line bg-panel')}>
+            <div ref={cardRef} className={cn('rounded-lg border px-3 py-2', isWaitingOnYou(task) ? 'border-needs/40 bg-needs/5' : 'border-line bg-panel')}>
               <div className="mb-0.5 text-xs font-medium text-faint">Waits on {task.blocked.kind ?? 'an answer'}</div>
               <p className="text-[14px] text-fg">{task.blocked.reason}</p>
             </div>
@@ -435,7 +449,7 @@ function ThreadPane({ id }: { readonly id: string }) {
           if (text.trim() !== '') reply.mutate(text)
         }}
       >
-        {isWaitingOnYou(task) && task?.blocked != null && <p className="mx-auto mb-2 line-clamp-3 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">{task.blocked.reason}</p>}
+        {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && <p className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">{task.blocked.reason}</p>}
         <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-panel p-2 focus-within:border-accent/60">
           <textarea
             value={text}
@@ -687,6 +701,13 @@ export function BoardScreen() {
   const words = typed.trim().toLowerCase()
   const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
   const stream = shown.toReversed()
+  const days = stream.reduce<{ day: string; threads: Listed[] }[]>((groups, each) => {
+    const day = dayOf(activeAt(each))
+    const group = groups.at(-1)
+    if (group?.day === day) group.threads.push(each)
+    else groups.push({ day, threads: [each] })
+    return groups
+  }, [])
   const streamRef = useRef<HTMLDivElement>(null)
   const isBareChannel = saved === undefined && rules.length === 1 && rules[0]?.channels.length === 1 && rules[0].labels.length === 0
   const isFolded = !isEditing && ((saved !== undefined && search.rules === undefined) || isBareChannel)
@@ -708,7 +729,19 @@ export function BoardScreen() {
   }, [search.thread])
   useEffect(() => {
     const element = streamRef.current
-    if (element !== null && !listing.isPending) element.scrollTop = element.scrollHeight
+    if (element === null || listing.isPending) return
+    const selected = search.thread === undefined ? null : element.querySelector(`[data-thread="${CSS.escape(search.thread)}"]`)
+    const settle = () => (selected === null ? (element.scrollTop = element.scrollHeight) : selected.scrollIntoView({ block: 'center' }))
+    settle()
+    const watcher = new ResizeObserver(settle)
+    for (const child of element.children) watcher.observe(child)
+    const stop = window.setTimeout(() => watcher.disconnect(), 1500)
+    element.addEventListener('wheel', () => watcher.disconnect(), { once: true })
+    element.addEventListener('touchstart', () => watcher.disconnect(), { once: true })
+    return () => {
+      window.clearTimeout(stop)
+      watcher.disconnect()
+    }
   }, [place, listing.isPending])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -756,6 +789,7 @@ export function BoardScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header
+        className={search.thread !== undefined ? 'max-lg:hidden' : undefined}
         actions={
           <div className="flex items-center gap-1.5">
             <label className="flex w-36 items-center gap-1.5 rounded-md border border-line bg-panel px-2 py-1 focus-within:w-56 focus-within:border-accent/60 max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
@@ -816,27 +850,30 @@ export function BoardScreen() {
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto py-2">
             {listing.isPending && listing.threads.length === 0 && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-danger">{listing.error.message}</p>}
-            {stream.map((each, index) => (
-              <Fragment key={each.message.id}>
-              {(index === 0 || dayOf(activeAt(stream[index - 1] ?? each)) !== dayOf(activeAt(each))) && (
-                <div className="sticky top-0 z-10 flex items-center gap-3 bg-bg/95 px-5 py-1.5 backdrop-blur-sm">
+            {days.map(({ day, threads }) => (
+              <section key={day} className="relative">
+                <div className="flex items-center gap-3 px-5 py-1.5" aria-hidden>
                   <span className="h-px flex-1 bg-line" />
-                  <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-medium text-muted">{dayOf(activeAt(each))}</span>
                   <span className="h-px flex-1 bg-line" />
                 </div>
-              )}
-              <StreamMessage
-                showChannel={onlyChannel === undefined}
-                each={each}
-                isSelected={each.message.id === search.thread}
-                onOpen={() => open(each.message.id)}
-                pick={
-                  inboxIdOf(each.message.id) === undefined
-                    ? undefined
-                    : { isPicked: picked.includes(each.message.id), isPicking: picked.length > 0, toggle: () => setPicked((before) => (before.includes(each.message.id) ? before.filter((id) => id !== each.message.id) : [...before, each.message.id])) }
-                }
-              />
-              </Fragment>
+                <span className="pointer-events-none sticky top-2 z-10 -mt-[30px] mb-1.5 flex justify-center">
+                  <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-medium text-muted shadow-sm">{day}</span>
+                </span>
+                {threads.map((each) => (
+                  <StreamMessage
+                    key={each.message.id}
+                    showChannel={onlyChannel === undefined}
+                    each={each}
+                    isSelected={each.message.id === search.thread}
+                    onOpen={() => open(each.message.id)}
+                    pick={
+                      inboxIdOf(each.message.id) === undefined
+                        ? undefined
+                        : { isPicked: picked.includes(each.message.id), isPicking: picked.length > 0, toggle: () => setPicked((before) => (before.includes(each.message.id) ? before.filter((id) => id !== each.message.id) : [...before, each.message.id])) }
+                    }
+                  />
+                ))}
+              </section>
             ))}
             {!listing.isPending && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-faint">No thread matches this filter.</p>}
           </div>
@@ -849,7 +886,7 @@ export function BoardScreen() {
                 <ArrowLeft className="size-4" />
               </button>
               <span className="shrink-0 text-[13px] font-semibold">{inboxId !== undefined ? 'Inbox item' : 'Thread'}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-faint">{openThread === undefined ? '' : `#${openThread.message.channel} · ${titleOf(openThread.message.text)}`}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-faint">{openThread === undefined ? '' : inboxId !== undefined ? titleOf(openThread.message.text) : `#${openThread.message.channel} · ${titleOf(openThread.message.text)}`}</span>
               <span ref={setActionsSlot} className="flex items-center" />
               <button type="button" onClick={() => open(undefined)} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-faint hover:bg-hover hover:text-fg max-lg:hidden">
                 <X className="size-4" />
