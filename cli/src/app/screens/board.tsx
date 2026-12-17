@@ -233,6 +233,7 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
   return (
     <div
       role="button"
+      onMouseEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
       tabIndex={-1}
       data-thread={message.id}
       onClick={(event) => {
@@ -813,13 +814,13 @@ export function BoardScreen() {
     const stop = window.setTimeout(() => watcher.disconnect(), 1500)
     element.addEventListener('wheel', () => watcher.disconnect(), { once: true })
     element.addEventListener('touchstart', () => watcher.disconnect(), { once: true })
-    element.addEventListener('scroll', keep, { passive: true })
+    if (!listing.isPlaceholder) element.addEventListener('scroll', keep, { passive: true })
     return () => {
       window.clearTimeout(stop)
       watcher.disconnect()
       element.removeEventListener('scroll', keep)
     }
-  }, [place, listing.isPending])
+  }, [place, listing.isPending, listing.isPlaceholder])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
@@ -932,7 +933,7 @@ export function BoardScreen() {
                 ))}
               </section>
             ))}
-            {!listing.isPending && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">No thread matches this filter.</p>}
+            {!listing.isPending && !listing.isPlaceholder && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">No thread matches this filter.</p>}
           </div>
           {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>

@@ -1,5 +1,6 @@
-import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
-import { PersistQueryClientProvider, removeOldestQuery } from '@tanstack/react-query-persist-client'
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { del, get, set } from 'idb-keyval'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -12,11 +13,11 @@ followEvents()
 
 const kept = 24 * 3_600_000
 
-const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines'])
+const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages'])
 
 const version = '1'
 
-const persister = createSyncStoragePersister({ storage: window.localStorage, key: 'cmod-web-ui:cache', retry: removeOldestQuery })
+const persister = createAsyncStoragePersister({ storage: { getItem: get, setItem: set, removeItem: del }, key: 'cmod-web-ui:cache' })
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('index.html has no #root for the app to draw in.')

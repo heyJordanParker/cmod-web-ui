@@ -276,6 +276,7 @@ function SectionName({ title, initial, onDone }: { readonly title: string; reado
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const channels = useQuery(queries.channels())
+  useEffect(() => void queryClient.prefetchQuery(queries.threads([], [])), [])
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
   const [acting, setActing] = useState<{ readonly does: 'create' | 'rename' | 'delete'; readonly channel: string } | null>(null)
   const actions = useChannelActions()

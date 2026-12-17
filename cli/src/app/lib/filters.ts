@@ -17,6 +17,7 @@ export function useFilterThreads(rules: readonly Rule[], showFinished = false) {
       return {
         threads: [...byId.values()].sort((a, b) => activity(b).localeCompare(activity(a))),
         isPending: answers.some((answer) => answer.isPending),
+        isPlaceholder: answers.some((answer) => answer.isPlaceholderData),
         error: answers.find((answer) => answer.error !== null)?.error ?? null,
       }
     },

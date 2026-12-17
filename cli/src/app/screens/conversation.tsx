@@ -122,7 +122,7 @@ const ItemView = memo(function ItemView({ item }: { readonly item: Item }) {
   }
 })
 
-const pageSize = 300
+export const pageSize = 300
 
 export function Conversation({ session }: { readonly session: Session }) {
   const [last, setLast] = useState(pageSize)

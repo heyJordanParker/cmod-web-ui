@@ -3,6 +3,14 @@ import { api, read } from './api.js'
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: 1 } } })
 
+const readThreads = (channels: readonly string[], labels: readonly string[]) => read(api.board.threads.$get({ query: { ...(channels.length === 0 ? {} : { channel: [...channels] }), ...(labels.length === 0 ? {} : { label: [...labels] }) } }))
+
+type Threads = Awaited<ReturnType<typeof readThreads>>
+
+const readThread = (id: string) => read(api.board.threads[':id'].$get({ param: { id } }))
+
+type Thread = Awaited<ReturnType<typeof readThread>>
+
 export const queries = {
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
   sessions: () => queryOptions({ queryKey: ['sessions'], queryFn: () => read(api.sessions.$get()) }),
@@ -20,8 +28,27 @@ export const queries = {
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
   channels: () => queryOptions({ queryKey: ['board', 'channels'], queryFn: () => read(api.board.channels.$get()) }),
   threads: (channels: readonly string[], labels: readonly string[]) =>
-    queryOptions({ queryKey: ['board', 'threads', channels, labels], queryFn: () => read(api.board.threads.$get({ query: { ...(channels.length === 0 ? {} : { channel: [...channels] }), ...(labels.length === 0 ? {} : { label: [...labels] }) } })) }),
+    queryOptions({
+      queryKey: ['board', 'threads', channels, labels],
+      queryFn: () => readThreads(channels, labels),
+      placeholderData: () => {
+        if (channels.length === 0 || labels.length > 0) return undefined
+        const every = queryClient.getQueryData<Threads>(['board', 'threads', [], []])
+        return every === undefined ? undefined : { ...every, threads: every.threads.filter((each) => channels.includes(each.message.channel)) }
+      },
+    }),
   sidebar: () => queryOptions({ queryKey: ['sidebar'], queryFn: () => read(api.board.sidebar.$get()) }),
   readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: () => read(api.board.inbox.$get()) }),
-  thread: (id: string) => queryOptions({ queryKey: ['board', 'thread', id], queryFn: () => read(api.board.threads[':id'].$get({ param: { id } })) }),
+  thread: (id: string) =>
+    queryOptions({
+      queryKey: ['board', 'thread', id],
+      queryFn: () => readThread(id),
+      placeholderData: () => {
+        for (const [, listing] of queryClient.getQueriesData<{ readonly threads: readonly { readonly message: Thread['message'] }[] }>({ queryKey: ['board', 'threads'] })) {
+          const listed = listing?.threads.find((each) => each.message.id === id)
+          if (listed !== undefined) return { message: listed.message, replies: [] }
+        }
+        return undefined
+      },
+    }),
 }

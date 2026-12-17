@@ -2,6 +2,8 @@ import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/
 import { z } from 'zod'
 import { ruleSchema } from '../shared/board.js'
 import { Shell } from './components/shell.js'
+import { queries, queryClient } from './lib/query.js'
+import { pageSize } from './screens/conversation.js'
 import { BoardScreen } from './screens/board.js'
 import { LogScreen } from './screens/log.js'
 import { MachinesScreen } from './screens/machines.js'
@@ -15,7 +17,7 @@ const rootRoute = createRootRoute({ component: Shell })
 
 const newRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewSessionScreen })
 
-export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sessions/$id', component: SessionScreen })
+export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sessions/$id', loader: ({ params }) => void queryClient.prefetchQuery(queries.messages(params.id, pageSize)), component: SessionScreen })
 
 
 export const boardRoute = createRoute({
@@ -25,10 +27,19 @@ export const boardRoute = createRoute({
   beforeLoad: ({ search }) => {
     if (search.filter !== undefined) throw redirect({ to: '/board', search: { ...search, filter: undefined, channel: search.filter } })
   },
+  loaderDeps: ({ search }) => ({ channel: search.channel, rules: search.rules, thread: search.thread }),
+  loader: ({ deps }) => {
+    const rules = deps.rules ?? [{ channels: deps.channel === undefined ? [] : [deps.channel], labels: [] }]
+    for (const rule of rules) void queryClient.prefetchQuery(queries.threads(rule.channels, rule.labels))
+    if (deps.thread !== undefined) void queryClient.prefetchQuery(queries.thread(deps.thread))
+  },
   component: BoardScreen,
 })
 
-const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage', component: UsageScreen })
+const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage', loader: () => {
+    void queryClient.prefetchQuery(queries.usage())
+    void queryClient.prefetchQuery(queries.usageTable({ period: 'today', by: 'account', units: 'cost' }))
+  }, component: UsageScreen })
 
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsLayout })
 
@@ -38,11 +49,11 @@ const modsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'mods
 
 export const modSettingsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'mods/$mod', component: ModSettings })
 
-const rolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'roles', component: RolesScreen })
+const rolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'roles', loader: () => void queryClient.prefetchQuery(queries.roles()), component: RolesScreen })
 
-const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'machines', component: MachinesScreen })
+const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'machines', loader: () => void queryClient.prefetchQuery(queries.machines()), component: MachinesScreen })
 
-export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), component: LogScreen })
+export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), loader: () => void queryClient.prefetchQuery(queries.log()), component: LogScreen })
 
 const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, machinesRoute, rolesRoute, logRoute])])
 
