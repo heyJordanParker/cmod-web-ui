@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { OptionSpec } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
 import { api, read } from '../lib/api.js'
-import { cn } from '../lib/cn.js'
+import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
 import { modSettingsRoute } from '../router.js'
 
@@ -31,9 +31,9 @@ export function SettingsLayout() {
         <h1 className="font-semibold">Settings</h1>
       </Header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2 md:w-52 md:flex-col md:border-r md:border-b-0 md:py-3">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 py-2 md:w-52 md:flex-col md:border-r md:border-b-0 md:py-3">
           {shown.map(({ to, label, icon: Icon }) => (
-            <Link key={to} to={to} className="flex shrink-0 items-center gap-2 rounded-control px-2.5 py-1.5 text-muted hover:bg-hover hover:text-fg" activeProps={{ className: 'bg-hover !text-fg' }}>
+            <Link key={to} to={to} className="flex shrink-0 items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
               <Icon className="size-4" />
               {label}
             </Link>
@@ -53,7 +53,7 @@ export function SettingsPage({ title, description, actions, children }: { readon
       <div className="flex items-start gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-          {description !== undefined && <p className="text-[13px] text-muted">{description}</p>}
+          {description !== undefined && <p className="text-[13px] text-muted-foreground">{description}</p>}
         </div>
         {actions}
       </div>
@@ -66,19 +66,19 @@ export function ModsList() {
   const meta = useQuery(queries.meta())
   return (
     <SettingsPage title="Mods" description="Our mods installed on this computer. Each one adds to Claude Code, and to this app while it is on.">
-      {meta.isPending && <p className="text-muted">Reading your mods…</p>}
-      {meta.isError && <p className="text-danger">{meta.error.message}</p>}
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+      {meta.isPending && <p className="text-muted-foreground">Reading your mods…</p>}
+      {meta.isError && <p className="text-destructive">{meta.error.message}</p>}
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {meta.data?.mods.map((each) => (
           <li key={each.name}>
-            <Link to="/settings/mods/$mod" params={{ mod: each.name }} className="flex items-center gap-3 px-4 py-3 hover:bg-hover">
-              <span className={cn('size-2 shrink-0 rounded-full', each.isOn ? 'bg-working' : 'bg-faint')} />
+            <Link to="/settings/mods/$mod" params={{ mod: each.name }} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
+              <span className={cn('size-2 shrink-0 rounded-full', each.isOn ? 'bg-working' : 'bg-muted-foreground/70')} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{each.name}</span>
-                <span className="truncate text-[13px] text-muted">{each.description}</span>
+                <span className="truncate text-[13px] text-muted-foreground">{each.description}</span>
               </span>
-              <span className="shrink-0 text-xs text-faint tabular-nums">{each.version}</span>
-              <ChevronRight className="size-4 shrink-0 text-faint" />
+              <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">{each.version}</span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" />
             </Link>
           </li>
         ))}
@@ -96,15 +96,15 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
     if (next !== shown || spec.sensitive === true) save.mutate(next)
   }
   return (
-    <div className="flex flex-col gap-1.5 border-b border-line py-4 last:border-0 sm:flex-row sm:items-start sm:gap-6">
+    <div className="flex flex-col gap-1.5 border-b border-border py-4 last:border-0 sm:flex-row sm:items-start sm:gap-6">
       <div className="flex flex-col gap-0.5 sm:w-1/2">
         <span className="font-medium">{spec.title ?? name}</span>
-        {spec.description !== undefined && <span className="text-[13px] text-muted">{spec.description}</span>}
-        {save.isError && <span className="text-xs text-danger">{save.error.message}</span>}
+        {spec.description !== undefined && <span className="text-[13px] text-muted-foreground">{spec.description}</span>}
+        {save.isError && <span className="text-xs text-destructive">{save.error.message}</span>}
       </div>
       <div className="flex items-center gap-2 sm:w-1/2">
         {spec.type === 'boolean' ? (
-          <button type="button" role="switch" aria-checked={shown === 'true'} onClick={() => save.mutate(shown === 'true' ? 'false' : 'true')} className={cn('relative h-5 w-9 rounded-full transition-colors', shown === 'true' ? 'bg-accent' : 'bg-line')}>
+          <button type="button" role="switch" aria-checked={shown === 'true'} onClick={() => save.mutate(shown === 'true' ? 'false' : 'true')} className={cn('relative h-5 w-9 rounded-full transition-colors', shown === 'true' ? 'bg-primary' : 'bg-border')}>
             <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', shown === 'true' ? 'left-4.5' : 'left-0.5')} />
           </button>
         ) : (
@@ -117,10 +117,10 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
             onKeyDown={(event) => {
               if (event.key === 'Enter') commit(draft)
             }}
-            className="w-full rounded-control border border-input bg-bg px-2.5 py-1.5 focus:border-accent focus:outline-none"
+            className="w-full rounded-control border border-input bg-background px-2.5 py-1.5 focus:border-primary focus:outline-none"
           />
         )}
-        {save.isPending && <span className="text-xs text-faint">Saving</span>}
+        {save.isPending && <span className="text-xs text-muted-foreground/70">Saving</span>}
       </div>
     </div>
   )
@@ -140,26 +140,26 @@ export function ModSettings() {
     onSettled: refresh,
   })
   const [isRemoving, setRemoving] = useState(false)
-  if (row === undefined) return <div className="flex flex-1 items-center justify-center p-8 text-muted">{meta.isPending ? 'Reading your mods…' : `${mod} is not installed.`}</div>
+  if (row === undefined) return <div className="flex flex-1 items-center justify-center p-8 text-muted-foreground">{meta.isPending ? 'Reading your mods…' : `${mod} is not installed.`}</div>
   const isSelf = row.name === 'cmod' || row.name === 'cmod-web-ui'
   return (
     <SettingsPage
       title={
         <span className="flex items-center gap-2">
-          <Link to="/settings/mods" className="-ml-1 rounded-control p-1 text-muted hover:bg-hover hover:text-fg" aria-label="Back to Mods">
+          <Link to="/settings/mods" className="-ml-1 rounded-control p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Back to Mods">
             <ChevronLeft className="size-4" />
           </Link>
           {row.name}
-          <span className="text-xs font-normal text-faint">{row.version}</span>
+          <span className="text-xs font-normal text-muted-foreground/70">{row.version}</span>
         </span>
       }
       description={row.description === '' ? undefined : row.description}
     >
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
             <div className="flex items-center gap-3">
               <div className="flex flex-1 flex-col">
                 <span className="font-medium">{row.isOn ? 'On' : 'Off'}</span>
-                <span className="text-[13px] text-muted">{row.state}</span>
+                <span className="text-[13px] text-muted-foreground">{row.state}</span>
               </div>
               <button
                 type="button"
@@ -169,24 +169,24 @@ export function ModSettings() {
                 disabled={turn.isPending || isSelf || row.isLinked}
                 onClick={() => turn.mutate(!row.isOn)}
                 title={isSelf ? `This page runs on ${row.name}, so it cannot turn ${row.name} off. Run cmod disable ${row.name}.` : undefined}
-                className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50', row.isOn ? 'bg-accent' : 'bg-line')}
+                className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50', row.isOn ? 'bg-primary' : 'bg-border')}
               >
                 <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', row.isOn ? 'left-4.5' : 'left-0.5')} />
               </button>
             </div>
-            {row.isLinked && !isSelf && <p className="text-[13px] text-muted">Claude Code loads a linked mod in every session, so it stays on. cmod unlink {row.name} stops loading it.</p>}
+            {row.isLinked && !isSelf && <p className="text-[13px] text-muted-foreground">Claude Code loads a linked mod in every session, so it stays on. cmod unlink {row.name} stops loading it.</p>}
             {row.unsatisfied.length > 0 && <p className="text-[13px] text-warning">{row.name} waits on {row.unsatisfied.join(', ')}.</p>}
             {row.stopped.map((each) => (
-              <p key={each.program} className="text-[13px] text-danger">
+              <p key={each.program} className="text-[13px] text-destructive">
                 {each.program} stopped: {each.reason}
               </p>
             ))}
-            {turn.isError && <p className="text-xs text-danger">{turn.error.message}</p>}
+            {turn.isError && <p className="text-xs text-destructive">{turn.error.message}</p>}
           </div>
           {Object.keys(row.options).length > 0 && (
             <section className="flex flex-col">
-              <h2 className="mb-1 text-xs font-medium text-faint uppercase">Options</h2>
-              {options.isError && <p className="text-danger">{options.error.message}</p>}
+              <h2 className="mb-1 text-xs font-medium text-muted-foreground/70 uppercase">Options</h2>
+              {options.isError && <p className="text-destructive">{options.error.message}</p>}
               {Object.entries(row.options).map(([key, spec]) => (
                 <OptionRow key={key} mod={name} name={key} spec={spec} value={options.data?.person[key]} />
               ))}
@@ -194,18 +194,18 @@ export function ModSettings() {
           )}
           {!isSelf && (
             <section className="flex flex-col gap-2">
-              <h2 className="text-xs font-medium text-faint uppercase">Remove</h2>
+              <h2 className="text-xs font-medium text-muted-foreground/70 uppercase">Remove</h2>
               <Dialog.Root open={isRemoving} onOpenChange={setRemoving}>
-                <Dialog.Trigger className="self-start rounded-md border border-danger/40 px-3 py-1.5 text-danger hover:bg-danger/10">Remove {row.name}</Dialog.Trigger>
+                <Dialog.Trigger className="self-start rounded-md border border-destructive/40 px-3 py-1.5 text-destructive hover:bg-destructive/10">Remove {row.name}</Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-                  <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-line bg-panel p-5">
+                  <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-border bg-card p-5">
                     <Dialog.Title className="font-semibold">Remove {row.name}?</Dialog.Title>
-                    <Dialog.Description className="text-muted">Claude Code uninstalls {row.name} and cmod runs its uninstall step, which deletes its data and secrets on this computer.</Dialog.Description>
-                    {remove.isError && <p className="text-xs text-danger">{remove.error.message}</p>}
+                    <Dialog.Description className="text-muted-foreground">Claude Code uninstalls {row.name} and cmod runs its uninstall step, which deletes its data and secrets on this computer.</Dialog.Description>
+                    {remove.isError && <p className="text-xs text-destructive">{remove.error.message}</p>}
                     <div className="flex justify-end gap-2">
-                      <Dialog.Close className="rounded-md border border-line px-3 py-1.5 hover:bg-hover">Keep it</Dialog.Close>
-                      <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="rounded-md bg-danger px-3 py-1.5 text-white disabled:opacity-50">
+                      <Dialog.Close className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Keep it</Dialog.Close>
+                      <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="rounded-md bg-destructive px-3 py-1.5 text-white disabled:opacity-50">
                         {remove.isPending ? 'Removing…' : `Remove ${row.name}`}
                       </button>
                     </div>
@@ -214,7 +214,7 @@ export function ModSettings() {
               </Dialog.Root>
             </section>
           )}
-          <Link to="/settings/log" search={{ mod: row.name }} className="self-start text-[13px] text-accent hover:underline">
+          <Link to="/settings/log" search={{ mod: row.name }} className="self-start text-[13px] text-primary hover:underline">
             {row.name}'s failures in the Log
           </Link>
     </SettingsPage>

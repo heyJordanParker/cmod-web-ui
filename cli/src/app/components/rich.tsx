@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Check, Code, Copy, ExternalLink, Maximize2, Workflow, X } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { cn } from '../lib/cn.js'
+import { cn } from '../lib/utils.js'
 
 function useCopy(text: string) {
   const [isCopied, setCopied] = useState(false)
@@ -26,8 +26,8 @@ const highlight = (code: string, language: string) => {
 
 function FenceFrame({ label, tools, children }: { readonly label: string; readonly tools: ReactNode; readonly children: ReactNode }) {
   return (
-    <div className="fence my-3 overflow-hidden rounded-lg border border-line bg-panel">
-      <div className="flex h-8 items-center gap-1 border-b border-line pr-1 pl-3 text-xs text-faint">
+    <div className="fence my-3 overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex h-8 items-center gap-1 border-b border-border pr-1 pl-3 text-xs text-muted-foreground/70">
         <span className="min-w-0 flex-1 truncate font-mono">{label}</span>
         {tools}
       </div>
@@ -36,7 +36,7 @@ function FenceFrame({ label, tools, children }: { readonly label: string; readon
   )
 }
 
-const tool = 'flex items-center gap-1 rounded-md px-1.5 py-1 hover:bg-hover hover:text-fg'
+const tool = 'flex items-center gap-1 rounded-md px-1.5 py-1 hover:bg-accent hover:text-foreground'
 
 function CopyButton({ text }: { readonly text: string }) {
   const { isCopied, copy } = useCopy(text)
@@ -114,13 +114,13 @@ export function MermaidBlock({ code, title }: { readonly code: string; readonly 
     >
       {isCode || (drawn !== null && 'error' in drawn) ? (
         <>
-          {drawn !== null && 'error' in drawn && <p className="border-b border-line px-3 py-1.5 text-xs text-danger">{drawn.error}</p>}
+          {drawn !== null && 'error' in drawn && <p className="border-b border-border px-3 py-1.5 text-xs text-destructive">{drawn.error}</p>}
           <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed">
             <code>{code}</code>
           </pre>
         </>
       ) : svg === null ? (
-        <div className="px-3 py-6 text-center text-xs text-faint">Drawing the diagram…</div>
+        <div className="px-3 py-6 text-center text-xs text-muted-foreground/70">Drawing the diagram…</div>
       ) : (
         <div className="flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       )}
@@ -136,16 +136,16 @@ export function Lightbox({ open, onOpenChange, title, href, children }: { readon
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/85" />
-        <Dialog.Content className="fixed inset-3 z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-2xl outline-none md:inset-8">
-          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4 text-[13px]">
+        <Dialog.Content className="fixed inset-3 z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl outline-none md:inset-8">
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4 text-[13px]">
             <Dialog.Title className="min-w-0 flex-1 truncate font-medium">{title}</Dialog.Title>
             <Dialog.Description className="sr-only">{title}, full size</Dialog.Description>
             {href !== undefined && (
-              <a href={href} target="_blank" rel="noreferrer" className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg" aria-label="Open in a new tab">
+              <a href={href} target="_blank" rel="noreferrer" className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Open in a new tab">
                 <ExternalLink className="size-4" />
               </a>
             )}
-            <Dialog.Close className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg" aria-label="Close">
+            <Dialog.Close className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Close">
               <X className="size-4" />
             </Dialog.Close>
           </div>
@@ -160,7 +160,7 @@ export function ImageAttachment({ href, name }: { readonly href: string; readonl
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-line">
+      <button type="button" onClick={() => setOpen(true)} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-border">
         <img src={href} alt={name} loading="lazy" className="max-h-[420px] max-w-full object-contain" />
       </button>
       <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>
@@ -174,8 +174,8 @@ export function ArtifactAttachment({ href, name, size, isPdf }: { readonly href:
   const [open, setOpen] = useState(false)
   const [isLoaded, setLoaded] = useState(false)
   return (
-    <div className={cn('w-full max-w-3xl overflow-hidden rounded-lg border border-line bg-panel')}>
-      <div className="flex h-8 items-center gap-1 border-b border-line pr-1 pl-3 text-xs text-faint">
+    <div className={cn('w-full max-w-3xl overflow-hidden rounded-lg border border-border bg-card')}>
+      <div className="flex h-8 items-center gap-1 border-b border-border pr-1 pl-3 text-xs text-muted-foreground/70">
         <span className="min-w-0 flex-1 truncate">{name}</span>
         <span className="mr-1">{size}</span>
         <button type="button" onClick={() => setOpen(true)} className={tool} aria-label="Expand">

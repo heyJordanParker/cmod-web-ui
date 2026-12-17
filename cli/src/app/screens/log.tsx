@@ -3,13 +3,13 @@ import { useNavigate } from '@tanstack/react-router'
 import { ChevronRight, ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import type { LogEntry } from '../../shared/schemas.js'
-import { cn } from '../lib/cn.js'
+import { cn } from '../lib/utils.js'
 import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { logRoute } from '../router.js'
 import { SettingsPage } from './settings.js'
 
-const levelColors: Readonly<Record<string, string>> = { error: 'bg-danger', critical: 'bg-danger', warning: 'bg-warning', warn: 'bg-warning' }
+const levelColors: Readonly<Record<string, string>> = { error: 'bg-destructive', critical: 'bg-destructive', warning: 'bg-warning', warn: 'bg-warning' }
 
 function detailsOf(entry: LogEntry): string {
   if (entry.details === undefined || entry.details === null) return ''
@@ -28,25 +28,25 @@ function EntryRow({ entry }: { readonly entry: LogEntry }) {
   const details = detailsOf(entry)
   const report = `${entry.mod}: ${entry.message}\n${details}\n${versionsOf(entry)}`.trim()
   return (
-    <li className="border-b border-line last:border-0">
-      <button type="button" onClick={() => setOpen(!isOpen)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-hover">
-        <ChevronRight className={cn('mt-1 size-3.5 shrink-0 text-faint transition-transform', isOpen && 'rotate-90')} />
-        <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', levelColors[entry.level] ?? 'bg-faint')} />
+    <li className="border-b border-border last:border-0">
+      <button type="button" onClick={() => setOpen(!isOpen)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent">
+        <ChevronRight className={cn('mt-1 size-3.5 shrink-0 text-muted-foreground/70 transition-transform', isOpen && 'rotate-90')} />
+        <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', levelColors[entry.level] ?? 'bg-muted-foreground/70')} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate">{entry.message}</span>
-          <span className="text-xs text-faint">
+          <span className="text-xs text-muted-foreground/70">
             {entry.mod}
             {entry.count !== undefined && entry.count > 1 && ` · ${entry.count} times`}
           </span>
         </span>
-        <span className="shrink-0 text-xs text-faint tabular-nums">{ago(entry.at)}</span>
+        <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">{ago(entry.at)}</span>
       </button>
       {isOpen && (
         <div className="flex flex-col gap-2 px-11 pb-3">
-          {details !== '' && <pre className="max-h-80 overflow-auto rounded-control border border-line bg-bg p-2.5 font-mono text-xs whitespace-pre-wrap text-muted">{details}</pre>}
-          {versionsOf(entry) !== '' && <p className="text-xs text-faint">{versionsOf(entry)}</p>}
+          {details !== '' && <pre className="max-h-80 overflow-auto rounded-control border border-border bg-background p-2.5 font-mono text-xs whitespace-pre-wrap text-muted-foreground">{details}</pre>}
+          {versionsOf(entry) !== '' && <p className="text-xs text-muted-foreground/70">{versionsOf(entry)}</p>}
           <div className="flex gap-2">
-            <button type="button" onClick={() => void navigator.clipboard.writeText(report)} className="rounded-md border border-line px-2.5 py-1 text-xs hover:bg-hover">
+            <button type="button" onClick={() => void navigator.clipboard.writeText(report)} className="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-accent">
               Copy
             </button>
           </div>
@@ -67,7 +67,7 @@ export function LogScreen() {
       title="Log"
       description="Failures and warnings from our mods, newest first."
       actions={
-        <select value={mod ?? ''} onChange={(event) => void navigate({ to: '/settings/log', search: event.target.value === '' ? {} : { mod: event.target.value } })} className="rounded-control border border-input bg-bg px-2 py-1 text-[13px]">
+        <select value={mod ?? ''} onChange={(event) => void navigate({ to: '/settings/log', search: event.target.value === '' ? {} : { mod: event.target.value } })} className="rounded-control border border-input bg-background px-2 py-1 text-[13px]">
           <option value="">Every mod</option>
           {mods.map((each) => (
             <option key={each} value={each}>
@@ -77,16 +77,16 @@ export function LogScreen() {
         </select>
       }
     >
-      {log.isPending && <p className="text-muted">Reading the Log…</p>}
-      {log.isError && <p className="text-danger">{log.error.message}</p>}
+      {log.isPending && <p className="text-muted-foreground">Reading the Log…</p>}
+      {log.isError && <p className="text-destructive">{log.error.message}</p>}
       {log.isSuccess && entries.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-16 text-muted">
-          <ScrollText className="size-6 text-faint" />
+        <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
+          <ScrollText className="size-6 text-muted-foreground/70" />
           No failure or warning.
         </div>
       )}
       {entries.length > 0 && (
-        <ul className="overflow-hidden rounded-xl border border-line bg-panel">
+        <ul className="overflow-hidden rounded-xl border border-border bg-card">
           {entries.map((entry) => (
             <EntryRow key={`${entry.mod}/${entry.id}/${entry.at}`} entry={entry} />
           ))}

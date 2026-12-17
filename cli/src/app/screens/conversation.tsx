@@ -7,7 +7,7 @@ import { promptOf } from '../../shared/prompts.js'
 import type { Message, Session } from '../../shared/schemas.js'
 import { Markdown } from '../components/markdown.js'
 import { api, read } from '../lib/api.js'
-import { cn } from '../lib/cn.js'
+import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
 import { clock } from '../lib/time.js'
 
@@ -76,21 +76,21 @@ function Calls({ item }: { readonly item: Extract<Item, { kind: 'calls' }> }) {
   const hasError = item.calls.some(({ result }) => result?.isError === true)
   return (
     <div className="text-[13px]">
-      <button type="button" onClick={() => setOpen(!isOpen)} className="group flex items-center gap-1.5 rounded-control py-0.5 text-faint hover:text-muted">
+      <button type="button" onClick={() => setOpen(!isOpen)} className="group flex items-center gap-1.5 rounded-control py-0.5 text-muted-foreground/70 hover:text-muted-foreground">
         <Wrench className="size-3.5" />
         <span>{callsLabel(item.calls.map(({ call }) => call))}</span>
-        {hasError && <span className="text-danger">· one failed</span>}
+        {hasError && <span className="text-destructive">· one failed</span>}
         <ChevronRight className={cn('size-3.5 opacity-0 transition group-hover:opacity-100', isOpen && 'rotate-90 opacity-100')} />
       </button>
       {isOpen && (
-        <div className="mt-2 flex flex-col overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="mt-2 flex flex-col overflow-hidden rounded-xl border border-border bg-card">
           {item.calls.map(({ call, result }) => (
-            <div key={call.id} className="flex flex-col gap-1.5 border-b border-line px-3 py-2 last:border-0">
+            <div key={call.id} className="flex flex-col gap-1.5 border-b border-border px-3 py-2 last:border-0">
               <div className="flex min-w-0 items-baseline gap-2">
-                <span className="shrink-0 font-medium text-fg">{call.name}</span>
-                <span className="min-w-0 truncate text-muted">{summaryOf(call)}</span>
+                <span className="shrink-0 font-medium text-foreground">{call.name}</span>
+                <span className="min-w-0 truncate text-muted-foreground">{summaryOf(call)}</span>
               </div>
-              {result !== undefined && outputOf(result) !== '' && <pre className={cn('max-h-56 overflow-auto rounded-lg bg-bg px-2.5 py-2 font-mono text-xs whitespace-pre-wrap', result.isError === true ? 'text-danger' : 'text-muted')}>{outputOf(result).slice(0, 6000)}</pre>}
+              {result !== undefined && outputOf(result) !== '' && <pre className={cn('max-h-56 overflow-auto rounded-lg bg-background px-2.5 py-2 font-mono text-xs whitespace-pre-wrap', result.isError === true ? 'text-destructive' : 'text-muted-foreground')}>{outputOf(result).slice(0, 6000)}</pre>}
             </div>
           ))}
         </div>
@@ -104,19 +104,19 @@ const ItemView = memo(function ItemView({ item }: { readonly item: Item }) {
     case 'prompt':
       return (
         <div className="flex flex-col items-end gap-1">
-          {item.from !== undefined && <span className="px-1 text-xs text-faint">From {item.from}</span>}
-          <div className="max-h-96 max-w-[85%] overflow-y-auto rounded-2xl bg-raised px-4 py-2.5">
+          {item.from !== undefined && <span className="px-1 text-xs text-muted-foreground/70">From {item.from}</span>}
+          <div className="max-h-96 max-w-[85%] overflow-y-auto rounded-2xl bg-popover px-4 py-2.5">
             <Markdown text={item.text} />
           </div>
-          <span className="px-1 text-xs text-faint opacity-0 transition-opacity group-hover/thread:opacity-100">{clock(item.message.at)}</span>
+          <span className="px-1 text-xs text-muted-foreground/70 opacity-0 transition-opacity group-hover/thread:opacity-100">{clock(item.message.at)}</span>
         </div>
       )
     case 'reply':
       return <Markdown text={item.message.text ?? ''} />
     case 'notice':
-      return <div className="text-[13px] text-faint">{item.message.text}</div>
+      return <div className="text-[13px] text-muted-foreground/70">{item.message.text}</div>
     case 'command':
-      return <div className="text-[13px] text-muted">Ran {item.message.text}</div>
+      return <div className="text-[13px] text-muted-foreground">Ran {item.message.text}</div>
     case 'calls':
       return <Calls item={item} />
   }
@@ -153,10 +153,10 @@ export function Conversation({ session }: { readonly session: Session }) {
         }}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-8 md:px-6">
-          {messages.isPending && <p className="text-muted">Reading the conversation…</p>}
-          {messages.isError && <p className="text-danger">{messages.error.message}</p>}
+          {messages.isPending && <p className="text-muted-foreground">Reading the conversation…</p>}
+          {messages.isError && <p className="text-destructive">{messages.error.message}</p>}
           {hasEarlier && (
-            <button type="button" disabled={messages.isFetching} onClick={() => setLast(last + pageSize)} className="self-center rounded-full border border-line px-3 py-1 text-xs text-muted hover:bg-hover hover:text-fg disabled:opacity-50">
+            <button type="button" disabled={messages.isFetching} onClick={() => setLast(last + pageSize)} className="self-center rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50">
               {messages.isFetching ? 'Loading…' : 'Show earlier messages'}
             </button>
           )}
@@ -164,7 +164,7 @@ export function Conversation({ session }: { readonly session: Session }) {
             <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} />
           ))}
           {isWorking(session) && (
-            <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+            <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
               <Loader2 className="size-3.5 shrink-0 animate-spin" />
               <span className="truncate">{session.openCall === undefined ? 'Thinking' : `${session.openCall.tool}: ${session.openCall.summary.split('\n')[0]}`}</span>
             </div>
@@ -196,11 +196,11 @@ function WaitingCard({ session }: { readonly session: Session }) {
         <ShieldQuestion className="mt-0.5 size-4 shrink-0 text-needs" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-medium">{waiting.data?.question || (wanted === undefined ? `${session.title} asks you` : `${session.title} wants to run ${wanted}`)}</span>
-          {wanted !== undefined && summaryOf({ input: session.waitingFor?.input } as Message) !== '' && <span className="truncate text-[13px] text-muted">{summaryOf({ input: session.waitingFor?.input } as Message)}</span>}
+          {wanted !== undefined && summaryOf({ input: session.waitingFor?.input } as Message) !== '' && <span className="truncate text-[13px] text-muted-foreground">{summaryOf({ input: session.waitingFor?.input } as Message)}</span>}
         </div>
       </div>
-      {waiting.isError && <p className="text-[13px] text-muted">{waiting.error.message} Answer it in its terminal.</p>}
-      {answer.isError && <p className="text-[13px] text-danger">{answer.error.message}</p>}
+      {waiting.isError && <p className="text-[13px] text-muted-foreground">{waiting.error.message} Answer it in its terminal.</p>}
+      {answer.isError && <p className="text-[13px] text-destructive">{answer.error.message}</p>}
       {waiting.data !== undefined && (
         <div className="flex flex-wrap gap-2">
           {waiting.data.choices.map((choice, index) => (
@@ -209,7 +209,7 @@ function WaitingCard({ session }: { readonly session: Session }) {
               type="button"
               disabled={answer.isPending}
               onClick={() => answer.mutate(index)}
-              className={cn('rounded-control px-3 py-1.5 text-[13px] disabled:opacity-50', index === 0 ? 'bg-accent text-accent-fg hover:brightness-110' : 'border border-line bg-bg hover:bg-hover')}
+              className={cn('rounded-control px-3 py-1.5 text-[13px] disabled:opacity-50', index === 0 ? 'bg-primary text-primary-foreground hover:brightness-110' : 'border border-border bg-background hover:bg-accent')}
             >
               {choice}
             </button>
@@ -230,21 +230,21 @@ function RolePicker({ session }: { readonly session: Session }) {
   const current = role.data.role ?? role.data.defaultRole
   return (
     <Menu.Root>
-      <Menu.Trigger className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted hover:bg-hover hover:text-fg" title="The role this session works in">
-        <span className="size-2 rounded-full" style={{ background: role.data.roles.find((each) => each.name === current)?.color ?? 'var(--faint)' }} />
+      <Menu.Trigger className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground" title="The role this session works in">
+        <span className="size-2 rounded-full" style={{ background: role.data.roles.find((each) => each.name === current)?.color ?? 'var(--muted-foreground)' }} />
         {current}
         <ChevronDown className="size-3.5" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content side="top" align="start" sideOffset={6} className="z-50 max-h-80 w-72 overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-xl">
+        <Menu.Content side="top" align="start" sideOffset={6} className="z-50 max-h-80 w-72 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
           {role.data.roles.map((each) => (
-            <Menu.Item key={each.name} onSelect={() => enter.mutate(each.name)} className="flex cursor-pointer flex-col gap-0.5 rounded-control px-2.5 py-2 outline-none data-[highlighted]:bg-hover">
+            <Menu.Item key={each.name} onSelect={() => enter.mutate(each.name)} className="flex cursor-pointer flex-col gap-0.5 rounded-control px-2.5 py-2 outline-none data-[highlighted]:bg-accent">
               <span className="flex items-center gap-2 text-[13px]">
-                <span className="size-2 rounded-full" style={{ background: each.color ?? 'var(--faint)' }} />
+                <span className="size-2 rounded-full" style={{ background: each.color ?? 'var(--muted-foreground)' }} />
                 {each.name}
-                {each.name === current && <Check className="ml-auto size-3.5 text-accent" />}
+                {each.name === current && <Check className="ml-auto size-3.5 text-primary" />}
               </span>
-              {each.description !== '' && <span className="line-clamp-2 pl-4 text-xs text-faint">{each.description}</span>}
+              {each.description !== '' && <span className="line-clamp-2 pl-4 text-xs text-muted-foreground/70">{each.description}</span>}
             </Menu.Item>
           ))}
         </Menu.Content>
@@ -275,16 +275,16 @@ function Composer({ session }: { readonly session: Session }) {
   }
   return (
     <div className="flex flex-col gap-1.5">
-      {(send.isError || stop.isError) && <p className="px-1 text-xs text-danger">{(send.error ?? stop.error)?.message}</p>}
-      {send.isSuccess && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted">Sent. It reaches {session.title} when its turn ends.</p>}
-      <div className="flex flex-col gap-1 rounded-2xl border border-input bg-panel px-3 pt-3 pb-2 shadow-sm focus-within:border-accent/60">
+      {(send.isError || stop.isError) && <p className="px-1 text-xs text-destructive">{(send.error ?? stop.error)?.message}</p>}
+      {send.isSuccess && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {session.title} when its turn ends.</p>}
+      <div className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
         <textarea
           id="prompt"
           ref={field}
           rows={1}
           value={text}
           placeholder={`Message ${session.title || 'this session'}`}
-          className="max-h-60 min-h-6 resize-none bg-transparent px-1 text-[14px] text-fg placeholder:text-faint focus:outline-none focus-visible:outline-none"
+          className="max-h-60 min-h-6 resize-none bg-transparent px-1 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:outline-none"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -298,12 +298,12 @@ function Composer({ session }: { readonly session: Session }) {
           <RolePicker session={session} />
           <span className="ml-auto" />
           {isWorking(session) && (
-            <button type="button" onClick={() => stop.mutate()} title="Stop" className="flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] text-muted hover:bg-hover hover:text-fg">
+            <button type="button" onClick={() => stop.mutate()} title="Stop" className="flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
               <Square className="size-3 fill-current" />
               Stop
             </button>
           )}
-          <button type="button" onClick={submit} disabled={text.trim() === '' || send.isPending} title="Send" className="flex size-8 items-center justify-center rounded-full bg-accent text-accent-fg disabled:opacity-30">
+          <button type="button" onClick={submit} disabled={text.trim() === '' || send.isPending} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
             <ArrowUp className="size-4" />
           </button>
         </div>

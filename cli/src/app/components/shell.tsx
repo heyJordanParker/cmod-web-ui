@@ -4,7 +4,7 @@ import { Bell, Bot, ChevronRight, Gauge, Hash, ListFilter, Loader2, Menu, Messag
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf, type Row } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
-import { cn } from '../lib/cn.js'
+import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
 import type { Filter } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
@@ -23,7 +23,7 @@ export function useVisit() {
 }
 
 function StatusMark({ row }: { readonly row: Row }) {
-  if (row.group === 'working') return <Loader2 className="size-3.5 shrink-0 animate-spin text-muted" aria-label="Working" />
+  if (row.group === 'working') return <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label="Working" />
   if (row.group === 'needs') return <span className="size-2 shrink-0 rounded-full bg-needs" aria-label="Needs you" />
   if (row.group === 'replied') return <span className="size-2 shrink-0 rounded-full bg-replied" aria-label="Unread reply" />
   return <span className="size-2 shrink-0" />
@@ -37,17 +37,17 @@ function SessionRow({ row, here, isSelected, showReason, onNavigate }: { readonl
       params={{ id: row.session.id }}
       onClick={onNavigate}
       data-session={row.session.id}
-      className={cn('group flex flex-col gap-0.5 rounded-control px-2.5 py-1.5 transition-colors hover:bg-hover', isSelected && 'bg-hover')}
+      className={cn('group flex flex-col gap-0.5 rounded-control px-2.5 py-1.5 transition-colors hover:bg-accent', isSelected && 'bg-accent')}
     >
       <span className="flex items-center gap-2">
         <span className="flex w-3.5 shrink-0 justify-center">
           <StatusMark row={row} />
         </span>
-        <span className={cn('min-w-0 flex-1 truncate', row.isUnread || isSelected ? 'text-fg' : 'text-muted group-hover:text-fg', row.isUnread && 'font-medium')}>{row.session.title || 'Untitled session'}</span>
-        {machine !== undefined && <span className="max-w-20 shrink-0 truncate text-xs text-faint">{machine}</span>}
-        <span className="shrink-0 text-xs text-faint tabular-nums">{ago(row.at)}</span>
+        <span className={cn('min-w-0 flex-1 truncate', row.isUnread || isSelected ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground', row.isUnread && 'font-medium')}>{row.session.title || 'Untitled session'}</span>
+        {machine !== undefined && <span className="max-w-20 shrink-0 truncate text-xs text-muted-foreground/70">{machine}</span>}
+        <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">{ago(row.at)}</span>
       </span>
-      {showReason && row.reason !== '' && <span className={cn('truncate pl-[22px] text-xs', row.group === 'needs' ? 'text-needs' : 'text-faint')}>{row.reason.split('\n')[0]}</span>}
+      {showReason && row.reason !== '' && <span className={cn('truncate pl-[22px] text-xs', row.group === 'needs' ? 'text-needs' : 'text-muted-foreground/70')}>{row.reason.split('\n')[0]}</span>}
     </Link>
   )
 }
@@ -70,7 +70,7 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
   const pool = usage.data?.reading?.status.pool
   if (pool === undefined)
     return (
-      <Link to="/usage" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted hover:bg-hover hover:text-fg" activeProps={{ className: 'bg-hover !text-fg' }}>
+      <Link to="/usage" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
         <Gauge className="size-4" />
         <span className="flex-1">Usage</span>
         {usage.data?.problem != null && <span className="text-xs text-warning">Pool unread</span>}
@@ -78,17 +78,17 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
     )
   const ahead = pool.pace
   return (
-    <Link to="/usage" onClick={onNavigate} className="flex flex-col gap-1.5 rounded-control px-2.5 py-2 hover:bg-hover" activeProps={{ className: 'bg-hover' }}>
+    <Link to="/usage" onClick={onNavigate} className="flex flex-col gap-1.5 rounded-control px-2.5 py-2 hover:bg-accent" activeProps={{ className: 'bg-accent' }}>
       <span className="flex items-baseline justify-between text-xs">
-        <span className="text-muted">Pool</span>
+        <span className="text-muted-foreground">Pool</span>
         <span className="tabular-nums">
-          <span className="text-fg">{Math.round(pool.used * 100)}%</span>
-          {ahead !== undefined && Math.abs(ahead) >= 0.01 && <span className={cn('ml-1.5', ahead > 0.25 ? 'text-danger' : ahead > 0.05 ? 'text-warning' : 'text-faint')}>{`${Math.round(Math.abs(ahead) * 100)}% ${ahead > 0 ? 'over' : 'under'}`}</span>}
+          <span className="text-foreground">{Math.round(pool.used * 100)}%</span>
+          {ahead !== undefined && Math.abs(ahead) >= 0.01 && <span className={cn('ml-1.5', ahead > 0.25 ? 'text-destructive' : ahead > 0.05 ? 'text-warning' : 'text-muted-foreground/70')}>{`${Math.round(Math.abs(ahead) * 100)}% ${ahead > 0 ? 'over' : 'under'}`}</span>}
         </span>
       </span>
-      <span className="relative h-1 overflow-hidden rounded-full bg-line">
-        <span className={cn('absolute inset-y-0 left-0 rounded-full', pool.used >= 0.95 ? 'bg-danger' : 'bg-accent')} style={{ width: `${Math.min(100, pool.used * 100)}%` }} />
-        <span className="absolute inset-y-0 w-px bg-fg/60" style={{ left: `${pool.even * 100}%` }} />
+      <span className="relative h-1 overflow-hidden rounded-full bg-border">
+        <span className={cn('absolute inset-y-0 left-0 rounded-full', pool.used >= 0.95 ? 'bg-destructive' : 'bg-primary')} style={{ width: `${Math.min(100, pool.used * 100)}%` }} />
+        <span className="absolute inset-y-0 w-px bg-foreground/60" style={{ left: `${pool.even * 100}%` }} />
       </span>
     </Link>
   )
@@ -100,15 +100,15 @@ function FilterLink({ filter, onNavigate }: { readonly filter: Filter; readonly 
   const path = useRouterState({ select: (state) => state.location.pathname })
   const isHere = path === '/board' && search.filter === filter.id
   return (
-    <Link to="/board" search={{ filter: filter.id }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted hover:bg-hover hover:text-fg', isHere && 'bg-hover !text-fg')}>
+    <Link to="/board" search={{ filter: filter.id }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
       <ListFilter className="size-4" />
       <span className="min-w-0 flex-1 truncate">{filter.name}</span>
-      {listing.threads.length > 0 && <span className="text-xs text-faint tabular-nums">{listing.threads.length}</span>}
+      {listing.threads.length > 0 && <span className="text-xs text-muted-foreground/70 tabular-nums">{listing.threads.length}</span>}
     </Link>
   )
 }
 
-const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[13px] font-medium text-muted transition-colors hover:text-fg'
+const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground'
 
 function ModeSwitch({ isBoard, onNavigate }: { readonly isBoard: boolean; readonly onNavigate: () => void }) {
   const navigate = useNavigate()
@@ -120,11 +120,11 @@ function ModeSwitch({ isBoard, onNavigate }: { readonly isBoard: boolean; readon
     onNavigate()
   }
   return (
-    <div role="tablist" className="mb-2 flex gap-0.5 rounded-control bg-hover/60 p-0.5">
-      <button type="button" role="tab" aria-selected={!isBoard} onClick={() => go(last.agents)} className={cn(tab, !isBoard && 'bg-panel text-fg shadow-sm')}>
+    <div role="tablist" className="mb-2 flex gap-0.5 rounded-control bg-accent/60 p-0.5">
+      <button type="button" role="tab" aria-selected={!isBoard} onClick={() => go(last.agents)} className={cn(tab, !isBoard && 'bg-card text-foreground shadow-sm')}>
         <Bot className="size-3.5" /> Agents
       </button>
-      <button type="button" role="tab" aria-selected={isBoard} onClick={() => go(last.board)} className={cn(tab, isBoard && 'bg-panel text-fg shadow-sm')}>
+      <button type="button" role="tab" aria-selected={isBoard} onClick={() => go(last.board)} className={cn(tab, isBoard && 'bg-card text-foreground shadow-sm')}>
         <MessagesSquare className="size-3.5" /> Board
       </button>
     </div>
@@ -135,8 +135,8 @@ const blankRule = [{ channels: [], labels: [] }]
 
 function ChannelLink({ channel, isHere, onNavigate }: { readonly channel: string; readonly isHere: boolean; readonly onNavigate: () => void }) {
   return (
-    <Link to="/board" search={{ rules: [{ channels: [channel], labels: [] }] }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1 text-muted hover:bg-hover hover:text-fg', isHere && 'bg-hover !text-fg')}>
-      <Hash className="size-3.5 shrink-0 text-faint" />
+    <Link to="/board" search={{ rules: [{ channels: [channel], labels: [] }] }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
+      <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />
       <span className="min-w-0 flex-1 truncate">{channel}</span>
     </Link>
   )
@@ -156,9 +156,9 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   return (
     <>
       <section className="mb-3">
-        <h2 className="flex items-center px-2.5 py-1 text-xs font-medium text-faint">
+        <h2 className="flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
           <span className="flex-1">Views</span>
-          <Link to="/board" search={{ rules: blankRule }} onClick={onNavigate} aria-label="New view" title="New view" className="rounded p-0.5 hover:bg-hover hover:text-fg">
+          <Link to="/board" search={{ rules: blankRule }} onClick={onNavigate} aria-label="New view" title="New view" className="rounded p-0.5 hover:bg-accent hover:text-foreground">
             <Plus className="size-3.5" />
           </Link>
         </h2>
@@ -167,14 +167,14 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
         ))}
       </section>
       <section className="mb-3">
-        <h2 className="px-2.5 py-1 text-xs font-medium text-faint">Channels</h2>
-        {channels.isPending && <p className="px-2.5 py-1 text-xs text-faint">Reading channels…</p>}
+        <h2 className="px-2.5 py-1 text-xs font-medium text-muted-foreground/70">Channels</h2>
+        {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
         {active.map((each) => (
           <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} onNavigate={onNavigate} />
         ))}
         {idle.length > 0 && (
           <>
-            <button type="button" onClick={() => setMore(!isMore)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs text-faint hover:text-muted">
+            <button type="button" onClick={() => setMore(!isMore)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs text-muted-foreground/70 hover:text-muted-foreground">
               <ChevronRight className={cn('size-3.5 transition-transform', isMore && 'rotate-90')} />
               More channels <span>{idle.length}</span>
             </button>
@@ -201,12 +201,12 @@ function SessionsNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const here = meta.data?.device.id
   return (
     <>
-      {sessions.isPending && <p className="px-2.5 py-2 text-xs text-faint">Reading sessions…</p>}
-      {sessions.isError && <p className="px-2.5 py-2 text-xs text-danger">{sessions.error.message}</p>}
+      {sessions.isPending && <p className="px-2.5 py-2 text-xs text-muted-foreground/70">Reading sessions…</p>}
+      {sessions.isError && <p className="px-2.5 py-2 text-xs text-destructive">{sessions.error.message}</p>}
       {attention.length > 0 && (
         <section className="mb-3">
           <h2 className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-needs">
-            Needs you <span className="text-faint">{attention.length}</span>
+            Needs you <span className="text-muted-foreground/70">{attention.length}</span>
           </h2>
           {attention.map((row) => (
             <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason onNavigate={onNavigate} />
@@ -217,7 +217,7 @@ function SessionsNav({ onNavigate }: { readonly onNavigate: () => void }) {
         const isCollapsed = collapsed.has(project)
         return (
           <section key={project} className="mb-1">
-            <button type="button" onClick={() => toggle(project)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-faint hover:text-muted">
+            <button type="button" onClick={() => toggle(project)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-muted-foreground/70 hover:text-muted-foreground">
               <ChevronRight className={cn('size-3.5 transition-transform', !isCollapsed && 'rotate-90')} />
               <span className="truncate">{project}</span>
               <span className="font-normal">{inProject.length}</span>
@@ -226,7 +226,7 @@ function SessionsNav({ onNavigate }: { readonly onNavigate: () => void }) {
           </section>
         )
       })}
-      {sessions.data !== undefined && rows.length === 0 && <p className="px-2.5 py-2 text-xs text-faint">No session runs on any machine.</p>}
+      {sessions.data !== undefined && rows.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground/70">No session runs on any machine.</p>}
     </>
   )
 }
@@ -242,31 +242,31 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
       <div className="flex h-13 shrink-0 items-center gap-2 px-3">
         <img src="/icon.svg" alt="" className="size-5" />
         <span className="font-semibold tracking-tight">cmod</span>
-        <span className={cn('size-1.5 rounded-full', connection === 'live' ? 'bg-working' : connection === 'lost' ? 'bg-danger' : 'bg-faint')} title={connection === 'live' ? 'Live' : connection === 'lost' ? 'Reconnecting' : 'Connecting'} />
-        <Link to="/" onClick={onNavigate} className="ml-auto rounded-control p-1.5 text-muted hover:bg-hover hover:text-fg" aria-label="New session" title="New session">
+        <span className={cn('size-1.5 rounded-full', connection === 'live' ? 'bg-working' : connection === 'lost' ? 'bg-destructive' : 'bg-muted-foreground/70')} title={connection === 'live' ? 'Live' : connection === 'lost' ? 'Reconnecting' : 'Connecting'} />
+        <Link to="/" onClick={onNavigate} className="ml-auto rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="New session" title="New session">
           <SquarePen className="size-4" />
         </Link>
       </div>
       <div className="px-2 pb-2">
-        <button type="button" onClick={openCommandMenu} className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-muted hover:bg-hover hover:text-fg">
+        <button type="button" onClick={openCommandMenu} className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
           <Search className="size-4" />
           <span className="flex-1 text-left">Search</span>
-          <kbd className="font-sans text-xs text-faint">⌘K</kbd>
+          <kbd className="font-sans text-xs text-muted-foreground/70">⌘K</kbd>
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {sections.has('board') && <ModeSwitch isBoard={isBoard} onNavigate={onNavigate} />}
         {isBoard ? <BoardNav onNavigate={onNavigate} /> : <SessionsNav onNavigate={onNavigate} />}
       </div>
-      <div className="flex shrink-0 flex-col gap-0.5 border-t border-line p-2">
+      <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
         {permission === 'default' && (
-          <button type="button" onClick={() => void allowNotifications()} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-muted hover:bg-hover hover:text-fg">
+          <button type="button" onClick={() => void allowNotifications()} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-muted-foreground hover:bg-accent hover:text-foreground">
             <Bell className="size-4" />
             Turn on notifications
           </button>
         )}
-        <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted hover:bg-hover hover:text-fg" activeProps={{ className: 'bg-hover !text-fg' }}>
+        <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
           <Settings2 className="size-4" />
           Settings
         </Link>
@@ -314,14 +314,14 @@ export function Shell() {
   useSessionKeys()
   useEffect(() => setMenuOpen(false), [path])
   return (
-    <div className="flex h-dvh overflow-hidden bg-bg">
-      <aside className="hidden w-72 shrink-0 border-r border-line bg-panel md:block">
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <aside className="hidden w-72 shrink-0 border-r border-border bg-card md:block">
         <Sidebar onNavigate={() => undefined} />
       </aside>
       {isMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" aria-label="Close the menu" className="absolute inset-0 bg-black/60" onClick={() => setMenuOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[85vw] max-w-80 border-r border-line bg-panel pt-[env(safe-area-inset-top)]">
+          <aside className="absolute inset-y-0 left-0 w-[85vw] max-w-80 border-r border-border bg-card pt-[env(safe-area-inset-top)]">
             <Sidebar onNavigate={() => setMenuOpen(false)} />
           </aside>
         </div>
@@ -341,7 +341,7 @@ const MenuContext = createContext<() => void>(() => undefined)
 export function MenuButton() {
   const openMenu = useContext(MenuContext)
   return (
-    <button type="button" aria-label="Open the menu" className="-ml-1.5 rounded-control p-1.5 text-muted hover:bg-hover md:hidden" onClick={() => openMenu()}>
+    <button type="button" aria-label="Open the menu" className="-ml-1.5 rounded-control p-1.5 text-muted-foreground hover:bg-accent md:hidden" onClick={() => openMenu()}>
       <Menu className="size-5" />
     </button>
   )
@@ -349,7 +349,7 @@ export function MenuButton() {
 
 export function Header({ children, actions, className }: { readonly children: ReactNode; readonly actions?: ReactNode; readonly className?: string | undefined }) {
   return (
-    <header className={cn('flex h-13 shrink-0 items-center gap-2 border-b border-line px-4 pt-[env(safe-area-inset-top)]', className)}>
+    <header className={cn('flex h-13 shrink-0 items-center gap-2 border-b border-border px-4 pt-[env(safe-area-inset-top)]', className)}>
       <MenuButton />
       <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
       {actions}

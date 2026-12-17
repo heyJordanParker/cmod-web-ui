@@ -59,13 +59,13 @@ export function NewSessionScreen() {
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-[12vh]">
         <div className="flex w-full max-w-2xl flex-col gap-4">
           <h2 className="text-center text-2xl font-semibold tracking-tight">What should Claude work on?</h2>
-          <div className="flex flex-col gap-2 rounded-2xl border border-input bg-panel px-3 pt-3 pb-2 shadow-sm focus-within:border-accent/60">
+          <div className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
             <textarea
               ref={field}
               rows={3}
               value={prompt}
               placeholder="Describe the task"
-              className="max-h-80 min-h-18 resize-none bg-transparent px-1 text-[15px] text-fg placeholder:text-faint focus:outline-none focus-visible:outline-none"
+              className="max-h-80 min-h-18 resize-none bg-transparent px-1 text-[15px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:outline-none"
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -75,9 +75,9 @@ export function NewSessionScreen() {
               }}
             />
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted hover:bg-hover focus-within:bg-hover">
+              <label className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <Folder className="size-3.5 shrink-0" />
-                <input list="folders" value={folder} placeholder={folders[0] ?? 'Folder'} onChange={(event) => setFolder(event.target.value)} className="w-56 min-w-0 bg-transparent text-fg placeholder:text-muted focus:outline-none" aria-label="Folder" />
+                <input list="folders" value={folder} placeholder={folders[0] ?? 'Folder'} onChange={(event) => setFolder(event.target.value)} className="w-56 min-w-0 bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none" aria-label="Folder" />
                 <datalist id="folders">
                   {folders.map((each) => (
                     <option key={each} value={each} />
@@ -85,9 +85,9 @@ export function NewSessionScreen() {
                 </datalist>
               </label>
               {hasMachines && reached.length > 1 && (
-                <label className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted hover:bg-hover">
+                <label className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent">
                   <Monitor className="size-3.5 shrink-0" />
-                  <select value={chosenMachine} onChange={(event) => setMachine(event.target.value)} className="bg-transparent text-fg focus:outline-none" aria-label="Machine">
+                  <select value={chosenMachine} onChange={(event) => setMachine(event.target.value)} className="bg-transparent text-foreground focus:outline-none" aria-label="Machine">
                     {reached.map((each) => (
                       <option key={each.id} value={each.id}>
                         {each.name}
@@ -96,14 +96,14 @@ export function NewSessionScreen() {
                   </select>
                 </label>
               )}
-              <button type="button" onClick={submit} disabled={!canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-accent text-accent-fg disabled:opacity-30">
+              <button type="button" onClick={submit} disabled={!canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
                 <ArrowUp className="size-4" />
               </button>
             </div>
           </div>
-          {start.isError && <p className="text-center text-[13px] text-danger">{start.error.message}</p>}
-          {start.isPending && <p className="text-center text-[13px] text-muted">Starting the session…</p>}
-          {hasMachines && chosenMachine !== here && chosenMachine !== '' && <p className="text-center text-xs text-faint">On another machine, anyhost uses that machine's clone of the folder's repository.</p>}
+          {start.isError && <p className="text-center text-[13px] text-destructive">{start.error.message}</p>}
+          {start.isPending && <p className="text-center text-[13px] text-muted-foreground">Starting the session…</p>}
+          {hasMachines && chosenMachine !== here && chosenMachine !== '' && <p className="text-center text-xs text-muted-foreground/70">On another machine, anyhost uses that machine's clone of the folder's repository.</p>}
         </div>
       </div>
     </div>

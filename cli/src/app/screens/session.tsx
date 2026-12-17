@@ -12,7 +12,7 @@ import { Conversation } from './conversation.js'
 
 const baseName = (path: string) => path.split('/').filter((part) => part !== '').at(-1) ?? path
 
-const itemClass = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-hover'
+const itemClass = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-accent'
 
 function SessionMenu({ session, canMove }: { readonly session: Session; readonly canMove: boolean }) {
   const machines = useQuery({ ...queries.machines(), enabled: canMove })
@@ -25,31 +25,31 @@ function SessionMenu({ session, canMove }: { readonly session: Session; readonly
   const others = (machines.data?.machines ?? []).filter((machine) => machine.isReached && machine.id !== session.device?.id)
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {move.isPending && <span className="text-xs text-muted">Moving…</span>}
-      {move.data !== undefined && <span className={move.data.step === 'failed' ? 'text-xs text-danger' : 'text-xs text-muted'}>{move.data.line}</span>}
-      {move.isError && <span className="max-w-64 truncate text-xs text-danger">{move.error.message}</span>}
+      {move.isPending && <span className="text-xs text-muted-foreground">Moving…</span>}
+      {move.data !== undefined && <span className={move.data.step === 'failed' ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{move.data.line}</span>}
+      {move.isError && <span className="max-w-64 truncate text-xs text-destructive">{move.error.message}</span>}
       <Menu.Root>
-        <Menu.Trigger className="rounded-control p-1.5 text-muted hover:bg-hover hover:text-fg" aria-label="Session actions">
+        <Menu.Trigger className="rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Session actions">
           <Ellipsis className="size-4" />
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Content align="end" sideOffset={6} className="z-50 min-w-52 rounded-xl border border-line bg-panel p-1 shadow-xl">
+          <Menu.Content align="end" sideOffset={6} className="z-50 min-w-52 rounded-xl border border-border bg-card p-1 shadow-xl">
             {row.isUnread ? (
               <Menu.Item onSelect={() => visit.mutate({ id: session.id })} className={itemClass}>
-                <Circle className="size-4 text-muted" /> Mark as read
+                <Circle className="size-4 text-muted-foreground" /> Mark as read
               </Menu.Item>
             ) : (
               <Menu.Item onSelect={() => visit.mutate({ id: session.id, at: new Date(Date.parse(row.at) - 1000).toISOString() })} className={itemClass}>
-                <CircleDot className="size-4 text-muted" /> Mark as unread
+                <CircleDot className="size-4 text-muted-foreground" /> Mark as unread
               </Menu.Item>
             )}
             {others.length > 0 && (
               <>
-                <Menu.Separator className="my-1 h-px bg-line" />
-                <Menu.Label className="px-2.5 py-1 text-xs text-faint">Move to</Menu.Label>
+                <Menu.Separator className="my-1 h-px bg-border" />
+                <Menu.Label className="px-2.5 py-1 text-xs text-muted-foreground/70">Move to</Menu.Label>
                 {others.map((machine) => (
                   <Menu.Item key={machine.id} onSelect={() => move.mutate(machine.id)} className={itemClass}>
-                    <ArrowRightLeft className="size-4 text-muted" /> {machine.name}
+                    <ArrowRightLeft className="size-4 text-muted-foreground" /> {machine.name}
                   </Menu.Item>
                 ))}
               </>
@@ -79,7 +79,7 @@ export function SessionScreen() {
     return (
       <div className="flex flex-1 flex-col">
         <Header>{null}</Header>
-        <div className="flex flex-1 items-center justify-center text-muted">{fetched.isError ? fetched.error.message : 'Reading the session…'}</div>
+        <div className="flex flex-1 items-center justify-center text-muted-foreground">{fetched.isError ? fetched.error.message : 'Reading the session…'}</div>
       </div>
     )
   const facts = [baseName(session.project || session.cwd), session.device?.name, session.model, session.contextPercent === undefined ? undefined : `${Math.round(session.contextPercent)}% context`].filter((fact) => fact !== undefined && fact !== '')
@@ -88,9 +88,9 @@ export function SessionScreen() {
       <Header actions={<SessionMenu session={session} canMove={meta.data?.sections.includes('machines') === true} />}>
         <div className="flex min-w-0 flex-col md:flex-row md:items-baseline md:gap-3">
           <h1 className="truncate font-medium">{session.title || 'Untitled session'}</h1>
-          <span className="truncate text-xs text-faint">{facts.join(' · ')}</span>
+          <span className="truncate text-xs text-muted-foreground/70">{facts.join(' · ')}</span>
         </div>
-        {!session.isRunning && <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs text-muted">Ended</span>}
+        {!session.isRunning && <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Ended</span>}
       </Header>
       <Conversation session={session} />
     </div>

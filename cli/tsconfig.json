@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "es2023",
-    "lib": ["es2023", "dom", "dom.iterable"],
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ],
     "module": "esnext",
     "moduleResolution": "bundler",
     "strict": true,
@@ -12,7 +16,19 @@
     "noEmit": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
-    "types": ["bun"]
+    "types": [
+      "bun"
+    ],
+    "paths": {
+      "~/*": [
+        "./src/app/*"
+      ]
+    }
   },
-  "include": ["src", "tests", "build.ts", "vite.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "build.ts",
+    "vite.config.ts"
+  ]
 }

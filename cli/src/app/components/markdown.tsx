@@ -19,7 +19,7 @@ const schema = {
   },
 }
 
-const calloutColors: Readonly<Record<string, string>> = { note: 'var(--info)', tip: 'var(--success)', important: 'var(--merged)', warning: 'var(--warning)', caution: 'var(--danger)' }
+const calloutColors: Readonly<Record<string, string>> = { note: 'var(--info)', tip: 'var(--success)', important: 'var(--merged)', warning: 'var(--warning)', caution: 'var(--destructive)' }
 
 const calloutMark = /^\[!([a-z]+)\][ \t]*([^\n]*)\n?/i
 
