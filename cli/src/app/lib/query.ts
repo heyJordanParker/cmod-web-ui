@@ -17,4 +17,13 @@ export const queries = {
   usageTable: (query: { readonly period: 'quarter' | 'month' | 'week' | 'yesterday' | 'today'; readonly by: 'account' | 'model' | 'agent' | 'project' | 'time'; readonly units: 'cost' | 'tokens' }) =>
     queryOptions({ queryKey: ['usage', 'table', query], queryFn: () => read(api.usage.table.$get({ query })) }),
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
+  inbox: () => queryOptions({ queryKey: ['inbox'], queryFn: () => read(api.inbox.$get()) }),
+  inboxItem: (id: string) => queryOptions({ queryKey: ['inbox', 'item', id], queryFn: () => read(api.inbox.items[':id'].$get({ param: { id } })) }),
+  outbox: () => queryOptions({ queryKey: ['inbox', 'outbox'], queryFn: () => read(api.inbox.outbox.$get()) }),
+  inboxFile: (id: string, path: string) => queryOptions({ queryKey: ['inbox', 'file', id, path], queryFn: () => read(api.inbox.items[':id'].file.$get({ param: { id }, query: { path } })) }),
+  channels: () => queryOptions({ queryKey: ['board', 'channels'], queryFn: () => read(api.board.channels.$get()) }),
+  threads: (channel: string | undefined, label: readonly string[]) =>
+    queryOptions({ queryKey: ['board', 'threads', channel ?? null, label], queryFn: () => read(api.board.threads.$get({ query: { ...(channel === undefined ? {} : { channel }), ...(label.length === 0 ? {} : { label: [...label] }) } })) }),
+  tasks: (query: { readonly channel?: string; readonly state?: string }) => queryOptions({ queryKey: ['board', 'tasks', query], queryFn: () => read(api.board.tasks.$get({ query })) }),
+  thread: (id: string) => queryOptions({ queryKey: ['board', 'thread', id], queryFn: () => read(api.board.threads[':id'].$get({ param: { id } })) }),
 }

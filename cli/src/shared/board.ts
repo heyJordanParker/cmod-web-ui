@@ -1,0 +1,54 @@
+import { z } from 'zod'
+
+const jsonSchema = z.json()
+
+export const taskSchema = z.looseObject({
+  state: z.string(),
+  owner: z.string().nullable().optional(),
+  for: z.string().nullable().optional(),
+  needs: z.array(z.string()).optional(),
+  claim: z.looseObject({ actor: z.string(), until: z.string() }).nullable().optional(),
+  blocked: z.looseObject({ reason: z.string(), kind: z.string().nullable().optional() }).nullable().optional(),
+  result: z.string().nullable().optional(),
+  reason: z.string().nullable().optional(),
+})
+
+export type Task = z.infer<typeof taskSchema>
+
+export const boardMessageSchema = z.looseObject({
+  id: z.string(),
+  channel: z.string(),
+  text: z.string(),
+  re: z.string().nullable(),
+  replyTo: z.string().nullable(),
+  thread: z.string(),
+  labels: z.record(z.string(), z.string()),
+  reactions: z.record(z.string(), jsonSchema),
+  createdAt: z.string(),
+  editedAt: z.string().nullable(),
+  deleted: z.boolean(),
+  attachments: z.array(z.looseObject({ id: z.string(), name: z.string(), type: z.string(), size: z.number() })),
+  author: z.looseObject({ kind: z.string(), handle: z.string(), name: z.string() }),
+  by: z.looseObject({ actor: z.string() }),
+  task: taskSchema.optional(),
+})
+
+export type BoardMessage = z.infer<typeof boardMessageSchema>
+
+export const threadsSchema = z.looseObject({
+  threads: z.array(z.looseObject({ message: boardMessageSchema, replies: z.number(), last: boardMessageSchema.nullable() })),
+  older: z.string().nullable(),
+  unreached: z.array(z.string()).optional(),
+})
+
+export type BoardThreads = z.infer<typeof threadsSchema>
+
+export const threadSchema = z.looseObject({ message: boardMessageSchema, replies: z.array(boardMessageSchema) })
+
+export type BoardThread = z.infer<typeof threadSchema>
+
+export const tasksSchema = z.looseObject({ tasks: z.array(boardMessageSchema), cursor: z.string().nullable() })
+
+export const channelSchema = z.object({ channel: z.string(), threads: z.number(), open: z.number(), waiting: z.number(), at: z.string() })
+
+export type Channel = z.infer<typeof channelSchema>

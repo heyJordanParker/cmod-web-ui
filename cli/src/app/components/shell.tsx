@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Bell, ChevronRight, Gauge, Loader2, Menu, Search, Settings2, SquarePen } from 'lucide-react'
+import { Bell, ChevronRight, Gauge, Inbox, Loader2, Menu, Search, Settings2, SquareKanban, SquarePen, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf, type Row } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/cn.js'
 import { connectionState, onConnection } from '../lib/events.js'
+import { deliveriesOf, inView, personOf, statusOf } from '../lib/inbox.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago } from '../lib/time.js'
@@ -92,6 +93,37 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
   )
 }
 
+function NavLink({ to, icon: Icon, label, count, onNavigate }: { readonly to: '/inbox' | '/board'; readonly icon: LucideIcon; readonly label: string; readonly count: number; readonly onNavigate: () => void }) {
+  return (
+    <Link to={to} onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted hover:bg-hover hover:text-fg" activeProps={{ className: 'bg-hover !text-fg' }}>
+      <Icon className="size-4" />
+      <span className="flex-1">{label}</span>
+      {count > 0 && <span className="rounded-full bg-needs/15 px-1.5 text-xs font-medium text-needs tabular-nums">{count}</span>}
+    </Link>
+  )
+}
+
+function InboxLink({ onNavigate }: { readonly onNavigate: () => void }) {
+  const listed = useQuery(queries.inbox())
+  const count = useMemo(() => {
+    const data = listed.data
+    if (data === undefined) return 0
+    const deliveries = deliveriesOf(data.items)
+    const now = Date.now()
+    return data.items.filter((item) => {
+      const person = personOf(data, item)
+      return inView('needs', statusOf(item, person, data.senders, deliveries), item, person, now)
+    }).length
+  }, [listed.data])
+  return <NavLink to="/inbox" icon={Inbox} label="Inbox" count={count} onNavigate={onNavigate} />
+}
+
+function BoardLink({ onNavigate }: { readonly onNavigate: () => void }) {
+  const channels = useQuery(queries.channels())
+  const count = (channels.data ?? []).reduce((sum, each) => sum + each.waiting, 0)
+  return <NavLink to="/board" icon={SquareKanban} label="Board" count={count} onNavigate={onNavigate} />
+}
+
 function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
   const meta = useQuery(queries.meta())
   const sessions = useQuery(queries.sessions())
@@ -124,6 +156,8 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
           <span className="flex-1 text-left">Search</span>
           <kbd className="font-sans text-xs text-faint">⌘K</kbd>
         </button>
+        {sections.has('inbox') && <InboxLink onNavigate={onNavigate} />}
+        {sections.has('board') && <BoardLink onNavigate={onNavigate} />}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {sessions.isPending && <p className="px-2.5 py-2 text-xs text-faint">Reading sessions…</p>}
