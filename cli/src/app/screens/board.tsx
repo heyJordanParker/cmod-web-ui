@@ -54,7 +54,7 @@ function StateIcon({ task }: { readonly task: Task | undefined }) {
 }
 
 function LabelChip({ name, value, onRemove }: { readonly name: string; readonly value: string; readonly onRemove?: (() => void) | undefined }) {
-  const shown = name === 'owner' || name === 'wake' ? value.slice(0, 8) : name === 'due' && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : value
+  const shown = name === 'owner' || name === 'wake' ? value.slice(0, 8) : (name === 'due' || name === 'snoozed' || name === 'removed') && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : value
   return (
     <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] text-muted">
       <span className="text-faint">{name}</span>
@@ -77,18 +77,20 @@ function useAuthor(message: BoardMessage): string {
   return sessions.data?.find((session) => session.id === name)?.title || name.slice(0, 8)
 }
 
-const shownLabel = (name: string, value: string) => !name.includes('.') && value.length <= 32 && !sessionId.test(value)
+const shownLabel = (name: string, value: string) => name !== 'unread' && !name.includes('.') && value.length <= 32 && !sessionId.test(value)
 
 function ThreadRow({ each, isSelected, onOpen }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void }) {
   const { message, replies, last } = each
   const waiting = isWaitingOnYou(message.task)
   const labels = Object.entries(message.labels).filter(([name, value]) => shownLabel(name, value))
   const author = useAuthor(message)
+  const isUnread = message.labels['unread'] !== undefined
   return (
     <button type="button" data-thread={message.id} onClick={onOpen} className={cn('flex w-full flex-col gap-1 border-b border-line px-4 py-2.5 text-left transition-colors hover:bg-hover', isSelected && 'bg-hover')}>
       <span className="flex items-center gap-2">
         <StateIcon task={message.task} />
-        <span className={cn('min-w-0 flex-1 truncate', isDone(message.task) ? 'text-muted' : 'text-fg')}>{titleOf(message.text) || '(no text)'}</span>
+        <span className={cn('min-w-0 flex-1 truncate', isDone(message.task) ? 'text-muted' : 'text-fg', isUnread && 'font-semibold')}>{titleOf(message.text) || '(no text)'}</span>
+        {isUnread && <span className="size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
         <span className="shrink-0 text-xs text-faint tabular-nums">{ago(last?.createdAt ?? message.createdAt)}</span>
       </span>
       {waiting && message.task?.blocked != null && <span className="line-clamp-2 pl-5.5 text-[13px] text-needs">{message.task.blocked.reason}</span>}

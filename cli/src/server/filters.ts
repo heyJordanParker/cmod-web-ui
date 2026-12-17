@@ -10,7 +10,7 @@ const seeded: readonly Filter[] = [
       { channels: [], labels: ['task.blocked=jordan'] },
     ],
   },
-  { id: 'inbox', name: 'Inbox', rules: [{ channels: ['inbox:items'], labels: ['status=open'] }] },
+  { id: 'inbox', name: 'Inbox', rules: [{ channels: ['inbox:items'], labels: ['status=open|delivered|unfollowed', '!removed', '!snoozed'] }] },
   { id: 'goals', name: 'Goals', rules: [{ channels: [], labels: ['status=on-track|at-risk|done'] }] },
 ]
 

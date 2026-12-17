@@ -14,11 +14,23 @@ let connecting: Promise<Connection> | undefined
 
 export const connection = (): Promise<Connection> => (connecting ??= connect())
 
-function restartWhenClosed(error: unknown): never {
-  if (error instanceof RpcError && error.code === rpcCodes.closed) {
-    console.error(`cmod-web-ui lost its connection to cmod serve, so it exits and its service starts it again: ${error.message}`)
-    process.exit(1)
-  }
+const isClosed = (error: unknown) => error instanceof RpcError && error.code === rpcCodes.closed
+
+let checking: Promise<void> | undefined
+
+const checkConnection = () =>
+  (checking ??= (providers as (name: string) => Promise<unknown>)('cmod/Sessions').then(
+    () => {
+      checking = undefined
+    },
+    (error: unknown) => {
+      console.error(`cmod-web-ui lost its connection to cmod serve, so it exits and its service starts it again: ${error instanceof Error ? error.message : String(error)}`)
+      process.exit(1)
+    },
+  ))
+
+async function restartWhenClosed(error: unknown): Promise<never> {
+  if (isClosed(error)) await checkConnection()
   throw error
 }
 

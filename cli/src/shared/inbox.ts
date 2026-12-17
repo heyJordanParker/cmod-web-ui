@@ -107,4 +107,4 @@ export const givenSchema = z.object({ kind: z.enum(answerKinds), option: z.strin
 
 export type Given = z.infer<typeof givenSchema>
 
-export const pendingSchema = z.looseObject({ pending: z.array(z.looseObject({ thread: z.string().optional(), text: z.string().optional() })) })
+export const pendingSchema = z.looseObject({ pending: z.array(z.looseObject({ thread: z.string(), device: z.string(), reply: z.looseObject({ text: z.string() }), at: z.string() })) })
