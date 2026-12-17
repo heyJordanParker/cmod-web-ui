@@ -97,7 +97,7 @@ const ago = (at: string, now: string) => {
   return passed === 'now' ? 'just now' : `${passed} ago`
 }
 
-const smallButton = 'rounded-md border border-line px-2.5 py-1 text-[13px] hover:bg-hover disabled:opacity-40'
+const smallButton = 'rounded-md border border-line px-2.5 py-1 text-[13px] whitespace-nowrap hover:bg-hover disabled:opacity-40'
 
 function usePanel() {
   return useMutation({ mutationFn: (page: 'dashboard' | 'sign-in') => read(api.usage.panel.$post({ json: { page } })) })
@@ -498,7 +498,7 @@ export function UsageScreen() {
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
         <h1 className="font-semibold">Usage</h1>
-        {pool !== undefined && <span className="text-faint">{pool.accounts} accounts</span>}
+        {pool !== undefined && <span className="hidden whitespace-nowrap text-faint sm:inline">{pool.accounts} accounts</span>}
         <div className="ml-auto flex items-center gap-2">
           <PanelButton page="dashboard" label="Open dashboard" />
           <PanelButton page="sign-in" label="Add account" />
