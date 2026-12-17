@@ -1,11 +1,9 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { boardMessageSchema, downloadSchema, filtersSchema, inboxPageSchema, sidebarSchema, tasksSchema, threadSchema, threadsSchema, type Channel, type ReadMark, type Task } from '../../shared/board.js'
-import { conditionOf, isTaskWord, taskPrefix } from '../../shared/filter.js'
+import { HTTPException } from 'hono/http-exception'
+import { boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, type Channel, type ReadMark } from '../../shared/board.js'
 import { call, callHere } from '../cmod.js'
-import { saveFilters, savedFilters } from '../filters.js'
-import { tell } from '../live.js'
 
 const board = 'cmod/Board'
 
@@ -19,47 +17,29 @@ const listOf = (given: string | string[] | undefined) => (given === undefined ? 
 
 type Threads = z.infer<typeof threadsSchema>
 
+const listedChannels = z.looseObject({ channels: z.array(z.looseObject({ path: z.string(), lastIndex: z.number().optional(), threads: z.number().optional(), rules: z.array(ruleSchema).optional() })), cursor: z.string().nullable() })
+
 async function channels(): Promise<Channel[]> {
-  const { threads } = await call(threadsSchema, board, 'threads', [null, { limit: 500 }])
-  const byChannel = new Map<string, Channel>()
-  for (const { message, last } of threads) {
-    const at = last?.createdAt ?? message.createdAt
-    const known = byChannel.get(message.channel) ?? { channel: message.channel, threads: 0, at }
-    byChannel.set(message.channel, { ...known, threads: known.threads + 1, at: at > known.at ? at : known.at })
+  const found: Channel[] = []
+  for (let after: string | undefined, page = 0; page < 20; page++) {
+    const listed = await call(listedChannels, board, 'channels', [null, { limit: 500, ...(after === undefined ? {} : { after }) }])
+    found.push(...listed.channels.map((each) => ({ channel: each.path, threads: each.threads ?? 0, at: new Date(each.lastIndex ?? 0).toISOString(), ...(each.rules === undefined || each.rules.length === 0 ? {} : { rules: each.rules }) })))
+    if (listed.cursor === null) break
+    after = listed.cursor
   }
-  return [...byChannel.values()].sort((a, b) => b.at.localeCompare(a.at))
+  return found
 }
 
-const activity = (each: Threads['threads'][number]) => (each.last ?? each.message).createdAt
-
-function taskValue(task: Task | undefined, field: string): string | undefined {
-  const value = (task as Readonly<Record<string, unknown>> | undefined)?.[field]
-  if (typeof value === 'string') return value
-  if (typeof value === 'object' && value !== null && typeof (value as { readonly kind?: unknown }).kind === 'string') return (value as { readonly kind: string }).kind
-  return undefined
-}
-
-async function threadsIn(channels: readonly string[], words: readonly string[]): Promise<Threads> {
-  const label = words.filter((word) => !isTaskWord(word))
-  const tasks = words.filter(isTaskWord).map(conditionOf)
-  const filter = { limit: 500, ...(label.length === 0 ? {} : { label }) }
-  const listed = async (channel: string | undefined): Promise<Threads> => {
-    const scope = channel === undefined ? {} : { channel }
-    if (tasks.length === 0) return call(threadsSchema, board, 'threads', [null, { ...filter, ...scope }])
-    const page = await call(tasksSchema, board, 'tasksList', [null, { ...filter, ...scope }])
-    return { threads: page.tasks.map((message) => ({ message, replies: 0, last: null })), older: null }
-  }
-  const pages = await Promise.all(channels.length === 0 ? [listed(undefined)] : channels.map(listed))
+async function threadsIn(channels: readonly string[], label: readonly string[]): Promise<Threads> {
+  const filter = { limit: 500, ...(label.length === 0 ? {} : { label: [...label] }) }
+  const pages = await Promise.all((channels.length === 0 ? [undefined] : channels).map((channel) => call(threadsSchema, board, 'threads', [null, { ...filter, ...(channel === undefined ? {} : { channel }) }])))
   const unreached = [...new Set(pages.flatMap((page) => page.unreached ?? []))]
-  return {
-    threads: pages
-      .flatMap((page) => page.threads)
-      .filter(({ message }) => tasks.every((condition) => condition.test(taskValue(message.task, condition.key.slice(taskPrefix.length)))))
-      .sort((a, b) => activity(a).localeCompare(activity(b))),
-    older: pages.find((page) => page.older !== null)?.older ?? null,
-    ...(unreached.length === 0 ? {} : { unreached }),
-  }
+  return { threads: pages.flatMap((page) => page.threads), older: pages.find((page) => page.older !== null)?.older ?? null, ...(unreached.length === 0 ? {} : { unreached }) }
 }
+
+const channelPath = zValidator('param', z.object({ path: z.string().min(1) }))
+
+const channelAnswer = z.looseObject({ path: z.string() })
 
 async function readMarks(): Promise<ReadMark[]> {
   const marks: ReadMark[] = []
@@ -89,15 +69,18 @@ export const boardRoute = new Hono()
   .post('/inbox/:id/unread', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id, { unread: true }])))
   .post('/inbox/:id/snooze', id, zValidator('json', z.object({ until: z.iso.datetime().nullable() })), async (c) => c.json(await call(readMark, board, 'inboxSnooze', [null, c.req.valid('param').id, c.req.valid('json').until])))
   .get('/channels', async (c) => c.json(await channels()))
+  .post('/channels', zValidator('json', z.object({ path: z.string().trim().min(1), rules: z.array(ruleSchema).optional() })), async (c) => {
+    const { path, rules } = c.req.valid('json')
+    const made = await call(z.looseObject({ channel: channelAnswer, created: z.boolean() }), board, 'createChannel', [null, path, rules === undefined ? {} : { rules }])
+    if (!made.created) throw new HTTPException(409, { message: `A channel named ${path} already exists.` })
+    return c.json(made.channel)
+  })
+  .post('/channels/:path/rename', channelPath, zValidator('json', z.object({ to: z.string().trim().min(1) })), async (c) => c.json(await call(channelAnswer, board, 'renameChannel', [null, c.req.valid('param').path, c.req.valid('json').to])))
+  .post('/channels/:path/archive', channelPath, async (c) => c.json(await call(channelAnswer, board, 'archiveChannel', [null, c.req.valid('param').path])))
+  .delete('/channels/:path', channelPath, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'deleteChannel', [null, c.req.valid('param').path])))
   .get('/threads', zValidator('query', z.object({ channel: labelQuery, label: labelQuery })), async (c) => {
     const { channel, label } = c.req.valid('query')
     return c.json(await threadsIn(listOf(channel) ?? [], listOf(label) ?? []))
-  })
-  .get('/filters', async (c) => c.json(await savedFilters()))
-  .put('/filters', zValidator('json', filtersSchema), async (c) => {
-    await saveFilters(c.req.valid('json'))
-    tell({ type: 'filters' })
-    return c.json({ ok: true })
   })
   .get('/threads/:id', id, async (c) => c.json(await call(threadSchema, board, 'thread', [null, c.req.valid('param').id])))
   .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional() })), async (c) => {

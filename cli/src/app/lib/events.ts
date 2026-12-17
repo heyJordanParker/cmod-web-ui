@@ -52,9 +52,6 @@ function apply(event: ServerEvent) {
     case 'sidebar':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
       return
-    case 'filters':
-      void queryClient.invalidateQueries({ queryKey: ['filters'] })
-      return
     case 'board':
       void queryClient.invalidateQueries({ queryKey: ['board'] })
       return

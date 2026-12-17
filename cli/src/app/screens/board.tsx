@@ -2,11 +2,12 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, X } from 'lucide-react'
+import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
+import type { BoardMessage, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
+import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
 import { Textarea } from '../components/ui/textarea.js'
@@ -701,79 +702,53 @@ function RuleRow({ rule, known, onChange, onRemove }: { readonly rule: Rule; rea
 
 const blankRules: readonly Rule[] = [{ channels: [], labels: [] }]
 
-function SaveFilter({ filters, saved, rules, isNew, onSaved }: { readonly filters: readonly Filter[]; readonly saved: Filter | undefined; readonly rules: readonly Rule[]; readonly isNew: boolean; readonly onSaved: (id: string | undefined) => void }) {
-  const [naming, setNaming] = useState<{ readonly name: string; readonly isRename: boolean } | null>(null)
-  const save = useMutation({
-    mutationFn: (next: readonly Filter[]) => read(api.board.filters.$put({ json: [...next] })),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['filters'] }),
-  })
-  const isChanged = saved !== undefined && !sameRules(saved.rules, rules)
-  const saveAs = (name: string) => {
-    const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'filter'}-${Date.now().toString(36)}`
-    save.mutate([...filters, { id, name, rules: [...rules] }], { onSuccess: () => (setNaming(null), onSaved(id)) })
+function ChannelMenu({ channel, isDynamic, rules, isChanged, onGone, onSaved }: { readonly channel: string | undefined; readonly isDynamic: boolean; readonly rules: readonly Rule[]; readonly isChanged: boolean; readonly onGone: () => void; readonly onSaved: (path: string) => void }) {
+  const actions = useChannelActions()
+  const [asking, setAsking] = useState<'save' | 'rename' | 'delete' | null>(null)
+  const update = () => {
+    if (channel === undefined) return
+    actions.remove.mutate(channel, { onSuccess: () => actions.create.mutate({ path: channel, rules }, { onSuccess: () => onSaved(channel) }) })
   }
   return (
     <div className="flex items-center gap-1.5">
-      {save.isError && <span className="max-w-48 truncate text-xs text-destructive">{save.error.message}</span>}
-      {isChanged && (
-        <button type="button" onClick={() => save.mutate(filters.map((each) => (each.id === saved.id ? { ...each, rules: [...rules] } : each)), { onSuccess: () => onSaved(saved.id) })} className="press rounded-md bg-primary px-2.5 py-1 text-[13px] font-medium text-primary-foreground">
-          Save
-        </button>
+      {actions.error !== null && <span className="max-w-48 truncate text-xs text-destructive">{actions.error.message}</span>}
+      {isChanged && isDynamic && (
+        <Button size="sm" onClick={update}>
+          Update channel
+        </Button>
       )}
-      {isNew && (
-        <button type="button" onClick={() => setNaming({ name: '', isRename: false })} className="press flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-[13px] font-medium text-primary-foreground">
-          <Bookmark className="size-3.5" /> Save view
-        </button>
+      {(isChanged || channel === undefined) && (
+        <Button size="sm" variant={isDynamic ? 'outline' : 'default'} onClick={() => setAsking('save')}>
+          <Bookmark /> Save as channel
+        </Button>
       )}
-      <Menu.Root>
-        <Menu.Trigger aria-label="View actions" className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
-          <Ellipsis className="size-4" />
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-xl border border-border bg-card p-1 shadow-xl">
-            <Menu.Item className={menuItem} onSelect={() => setNaming({ name: '', isRename: false })}>
-              <Bookmark className="size-4 text-muted-foreground" /> Save as a new view
-            </Menu.Item>
-            {saved !== undefined && (
-              <>
-                <Menu.Item className={menuItem} onSelect={() => setNaming({ name: saved.name, isRename: true })}>
-                  <Pencil className="size-4 text-muted-foreground" /> Rename
-                </Menu.Item>
-                <Menu.Item className={menuItem} onSelect={() => save.mutate(filters.filter((each) => each.id !== saved.id), { onSuccess: () => onSaved(undefined) })}>
-                  <X className="size-4 text-muted-foreground" /> Delete this view
-                </Menu.Item>
-              </>
+      {channel !== undefined && (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Channel actions" />}>
+            <Ellipsis />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setAsking('rename')}>
+              <Pencil /> Rename channel
+            </DropdownMenuItem>
+            {!isDynamic && (
+              <DropdownMenuItem onClick={() => actions.archive.mutate(channel, { onSuccess: onGone })}>
+                <Archive /> Archive channel
+              </DropdownMenuItem>
             )}
-          </Menu.Content>
-        </Menu.Portal>
-      </Menu.Root>
-      <Dialog.Root open={naming !== null} onOpenChange={(open) => !open && setNaming(null)}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-          <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(400px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-border bg-card p-5">
-            <Dialog.Title className="font-semibold">{naming?.isRename === true ? 'Rename the view' : 'Save the view'}</Dialog.Title>
-            <Dialog.Description className="text-[13px] text-muted-foreground">It shows in the sidebar on every browser.</Dialog.Description>
-            <form
-              className="flex flex-col gap-3"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const name = (naming?.name ?? '').trim()
-                if (name === '') return
-                if (naming?.isRename === true && saved !== undefined) save.mutate(filters.map((each) => (each.id === saved.id ? { ...each, name } : each)), { onSuccess: () => setNaming(null) })
-                else saveAs(name)
-              }}
-            >
-              <input autoFocus value={naming?.name ?? ''} onChange={(event) => setNaming({ name: event.target.value, isRename: naming?.isRename ?? false })} placeholder="Name" className="rounded-md border border-input bg-background px-2.5 py-1.5 outline-none focus:border-primary/60" />
-              <div className="flex justify-end gap-2">
-                <Dialog.Close className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Cancel</Dialog.Close>
-                <button type="submit" disabled={(naming?.name ?? '').trim() === '' || save.isPending} className="press rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground disabled:opacity-40">
-                  Save
-                </button>
-              </div>
-            </form>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+            <DropdownMenuItem variant="destructive" onClick={() => setAsking('delete')}>
+              <Trash2 /> Delete channel
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {asking === 'save' && (
+        <ChannelNameDialog title="Save as a dynamic channel" description="It lists every thread this filter matches, live, on every machine." initial="" action="Save" onDone={(path) => (setAsking(null), path !== null && actions.create.mutate({ path, rules }, { onSuccess: () => onSaved(path) }))} />
+      )}
+      {asking === 'rename' && channel !== undefined && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={channel} action="Rename" onDone={(to) => (setAsking(null), to !== null && to !== channel && actions.rename.mutate({ path: channel, to }, { onSuccess: () => onSaved(to) }))} />}
+      {asking === 'delete' && channel !== undefined && (
+        <ConfirmDialog title={`Delete #${channel}?`} description={isDynamic ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setAsking(null), isConfirmed && actions.remove.mutate(channel, { onSuccess: onGone }))} />
+      )}
     </div>
   )
 }
@@ -782,9 +757,11 @@ export function BoardScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
   const channels = useQuery(queries.channels())
-  const filters = useQuery(queries.filters())
-  const saved = filters.data?.find((each) => each.id === search.filter)
-  const rules = search.rules ?? saved?.rules ?? blankRules
+  const current = search.channel === undefined ? undefined : channels.data?.find((each) => each.channel === search.channel)
+  const isDynamic = current?.rules !== undefined
+  const base: readonly Rule[] = search.channel === undefined ? blankRules : (current?.rules ?? [{ channels: [search.channel], labels: [] }])
+  const rules = search.rules ?? (search.channel === undefined ? blankRules : [{ channels: [search.channel], labels: [] }])
+  const isChanged = search.rules !== undefined && !sameRules(search.rules, base)
   const listing = useFilterThreads(rules, search.finished === true)
   const marks = useReadMarks()
   const [isEditing, setEditing] = useState(false)
@@ -801,16 +778,15 @@ export function BoardScreen() {
     return groups
   }, [])
   const streamRef = useRef<HTMLDivElement>(null)
-  const isBareChannel = saved === undefined && rules.length === 1 && rules[0]?.channels.length === 1 && rules[0].labels.length === 0
-  const isFolded = !isEditing && ((saved !== undefined && search.rules === undefined) || isBareChannel)
-  const isNew = saved === undefined && !isBareChannel
-  const ruleText = rules.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')
+  const isFolded = !isEditing && !isChanged && search.channel !== undefined
+  const editing = search.rules ?? base
+  const ruleText = editing.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')
   const known = (channels.data ?? []).map((each) => each.channel)
-  const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: saved !== undefined && sameRules(saved.rules, next) ? undefined : [...next] }) })
+  const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
 
-  const place = JSON.stringify([search.filter, search.rules, typed])
-  useEffect(() => setEditing(false), [search.filter])
+  const place = JSON.stringify([search.channel, search.rules, typed])
+  useEffect(() => setEditing(false), [search.channel])
   useEffect(() => {
     if (search.thread === undefined) return
     const frame = requestAnimationFrame(() => document.querySelector(`[data-thread="${CSS.escape(search.thread ?? '')}"]`)?.scrollIntoView({ block: 'nearest' }))
@@ -858,7 +834,7 @@ export function BoardScreen() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-  const onlyChannel = rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
+  const onlyChannel = !isDynamic && rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
   const openThread = listing.threads.find((each) => each.message.id === search.thread)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -886,24 +862,26 @@ export function BoardScreen() {
               </TooltipTrigger>
               <TooltipPopup>{search.finished === true ? 'Hide finished work' : 'Show finished work'}</TooltipPopup>
             </Tooltip>
-            <SaveFilter filters={filters.data ?? []} saved={saved} rules={rules} isNew={isNew} onSaved={(id) => (setEditing(false), void navigate({ search: { ...(id === undefined ? {} : { filter: id }) } }))} />
+            <ChannelMenu channel={search.channel} isDynamic={isDynamic} rules={editing} isChanged={isChanged} onGone={() => void navigate({ search: {} })} onSaved={(path) => (setEditing(false), void navigate({ search: { channel: path } }))} />
           </div>
         }
       >
-        <h1 className="truncate font-semibold">{saved?.name ?? (isBareChannel ? `#${onlyChannel}` : 'New view')}</h1>
+        <h1 className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
+          {search.channel === undefined ? 'New dynamic channel' : isDynamic ? (<><ListFilter className="size-4 shrink-0 text-muted-foreground" />{search.channel}</>) : `#${search.channel}`}
+        </h1>
         {shown.length > 0 && <span className="text-xs text-muted-foreground/70 tabular-nums">{shown.length}</span>}
       </Header>
       <div className="flex min-h-0 flex-1">
         <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
           {!isFolded && (
             <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-3 py-2">
-              {rules.map((rule, index) => (
+              {editing.map((rule, index) => (
                 <div key={index} className="flex flex-col gap-1.5">
                   {index > 0 && <span className="text-[11px] font-medium text-muted-foreground/70 uppercase">or</span>}
-                  <RuleRow rule={rule} known={known} onChange={(changed) => setRules(rules.map((each, at) => (at === index ? changed : each)))} onRemove={rules.length > 1 ? () => setRules(rules.filter((_, at) => at !== index)) : undefined} />
+                  <RuleRow rule={rule} known={known} onChange={(changed) => setRules(editing.map((each, at) => (at === index ? changed : each)))} onRemove={editing.length > 1 ? () => setRules(editing.filter((_, at) => at !== index)) : undefined} />
                 </div>
               ))}
-              <button type="button" onClick={() => setRules([...rules, { channels: [], labels: [] }])} className="w-fit text-[11px] text-muted-foreground/70 hover:text-foreground">
+              <button type="button" onClick={() => setRules([...editing, { channels: [], labels: [] }])} className="w-fit text-[11px] text-muted-foreground/70 hover:text-foreground">
                 + Or
               </button>
             </div>
@@ -934,7 +912,7 @@ export function BoardScreen() {
             ))}
             {!listing.isPending && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">No thread matches this filter.</p>}
           </div>
-          {onlyChannel !== undefined && !onlyChannel.includes(':') && <ChannelComposer channel={onlyChannel} onPosted={(id) => open(id)} />}
+          {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
         {search.thread !== undefined && (
           <div className="flex min-h-0 w-full min-w-0 flex-col border-border lg:w-[min(640px,50%)] lg:shrink-0 lg:border-l">

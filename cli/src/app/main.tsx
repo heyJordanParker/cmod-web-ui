@@ -12,7 +12,7 @@ followEvents()
 
 const kept = 24 * 3_600_000
 
-const keptQueries = new Set(['meta', 'sessions', 'board', 'filters', 'usage', 'machines'])
+const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines'])
 
 const version = '1'
 

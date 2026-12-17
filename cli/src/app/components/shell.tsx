@@ -6,7 +6,7 @@ import { rowsOf, type Row } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
-import type { Filter, Section } from '../../shared/board.js'
+import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -15,7 +15,8 @@ import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { Button } from './ui/button.js'
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Input } from './ui/input.js'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from './ui/menu.js'
+import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/menu.js'
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 
 const collapsedKey = 'cmod-web-ui:collapsed-projects'
@@ -99,18 +100,9 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
   )
 }
 
-function FilterLink({ filter, onNavigate }: { readonly filter: Filter; readonly onNavigate: () => void }) {
-  const listing = useFilterThreads(filter.rules)
-  const search = useRouterState({ select: (state) => state.location.search as { readonly filter?: string } })
-  const path = useRouterState({ select: (state) => state.location.pathname })
-  const isHere = path === '/board' && search.filter === filter.id
-  return (
-    <Link to="/board" search={{ filter: filter.id }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
-      <ListFilter className="size-4" />
-      <span className="min-w-0 flex-1 truncate">{filter.name}</span>
-      {listing.threads.length > 0 && <span className="text-xs text-muted-foreground/70 tabular-nums">{listing.threads.length}</span>}
-    </Link>
-  )
+function Count({ channel }: { readonly channel: string }) {
+  const listing = useFilterThreads([{ channels: [channel], labels: [] }])
+  return listing.threads.length > 0 ? <span className="text-xs text-muted-foreground/70 tabular-nums">{listing.threads.length}</span> : null
 }
 
 const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground'
@@ -200,7 +192,7 @@ function useFolded(): readonly [ReadonlySet<string>, (id: string) => void] {
 
 const dragType = 'text/x-cmod-channel'
 
-function ChannelLink({ channel, section, sections, isHere, isUnread, onNavigate, onMove, onDropBefore }: { readonly channel: string; readonly section: string; readonly sections: readonly Section[]; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void; readonly onMove: (to: string) => void; readonly onDropBefore: (dragged: string) => void }) {
+function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, onNavigate, onMove, onDropBefore, onAct }: { readonly channel: string; readonly isDynamic: boolean; readonly section: string; readonly sections: readonly Section[]; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void; readonly onMove: (to: string) => void; readonly onDropBefore: (dragged: string) => void; readonly onAct: (does: 'rename' | 'archive' | 'delete') => void }) {
   const [isOver, setOver] = useState(false)
   return (
     <div
@@ -221,15 +213,22 @@ function ChannelLink({ channel, section, sections, isHere, isUnread, onNavigate,
       }}
       className={cn('group/channel relative flex items-center rounded-control', isOver && 'shadow-[inset_0_2px_0_var(--color-primary)]')}
     >
-      <Link to="/board" search={{ rules: [{ channels: [channel], labels: [] }] }} onClick={onNavigate} className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
-        <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />
+      <Link to="/board" search={{ channel }} onClick={onNavigate} className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
+        {isDynamic ? <ListFilter className="size-3.5 shrink-0 text-muted-foreground/70" /> : <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />}
         <span className={cn('min-w-0 flex-1 truncate', isUnread && 'font-semibold text-foreground')}>{channel}</span>
+        {isDynamic && <span className="group-hover/channel:invisible"><Count channel={channel} /></span>}
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger render={<button type="button" aria-label={`${channel} options`} className="absolute right-1 rounded p-0.5 text-muted-foreground opacity-0 group-hover/channel:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
           <Ellipsis className="size-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => onAct('rename')}>Rename channel</DropdownMenuItem>
+          {!isDynamic && <DropdownMenuItem onClick={() => onAct('archive')}>Archive channel</DropdownMenuItem>}
+          <DropdownMenuItem variant="destructive" onClick={() => onAct('delete')}>
+            Delete channel
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuLabel>Move to</DropdownMenuLabel>
             {sections.map((each) => (
@@ -276,34 +275,25 @@ function SectionName({ title, initial, onDone }: { readonly title: string; reado
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
-  const filters = useQuery(queries.filters())
   const channels = useQuery(queries.channels())
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
+  const [acting, setActing] = useState<{ readonly does: 'create' | 'rename' | 'delete'; readonly channel: string } | null>(null)
+  const actions = useChannelActions()
+  const navigate = useNavigate()
   const [folded, fold] = useFolded()
   const { saved, save, error } = useSidebarSections()
   const marks = useQuery(queries.readMarks())
   const unread = new Set((marks.data ?? []).filter((mark) => mark.unread > 0 && mark.snoozed === null).map((mark) => mark.channel))
-  const named = (channels.data ?? []).filter((each) => !each.channel.includes(':')).toSorted((a, b) => a.channel.localeCompare(b.channel))
+  const named = (channels.data ?? []).filter((each) => !each.channel.includes(':') && !each.channel.startsWith('#')).toSorted((a, b) => a.channel.localeCompare(b.channel))
+  const dynamic = new Set(named.filter((each) => each.rules !== undefined).map((each) => each.channel))
   const sections = sectionsOf(saved, named.map((each) => each.channel))
   const move = (channel: string, to: string, before: string | null) => save(moved(sections, channel, to, before))
-  const search = useRouterState({ select: (state) => state.location.search as { readonly filter?: string; readonly rules?: readonly { readonly channels: readonly string[]; readonly labels: readonly string[] }[] } })
-  const openChannel = search.filter === undefined && search.rules?.length === 1 && search.rules[0]?.labels.length === 0 && search.rules[0].channels.length === 1 ? search.rules[0].channels[0] : undefined
-  const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel)} onNavigate={onNavigate} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} />
+  const openChannel = useRouterState({ select: (state) => (state.location.pathname === '/board' ? (state.location.search as { readonly channel?: string }).channel : undefined) })
+  const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel)} onNavigate={onNavigate} isDynamic={dynamic.has(channel)} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} onAct={(does) => (does === 'archive' ? actions.archive.mutate(channel, { onSuccess: () => openChannel === channel && void navigate({ to: '/board', search: {} }) }) : setActing({ does, channel }))} />
   return (
     <>
-      <section className="mb-3">
-        <h2 className="flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
-          <span className="flex-1">Views</span>
-          <Link to="/board" search={{ rules: blankRule }} onClick={onNavigate} aria-label="New view" title="New view" className="rounded p-0.5 hover:bg-accent hover:text-foreground">
-            <Plus className="size-3.5" />
-          </Link>
-        </h2>
-        {(filters.data ?? []).map((filter) => (
-          <FilterLink key={filter.id} filter={filter} onNavigate={onNavigate} />
-        ))}
-      </section>
       {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
-      {error !== null && <p className="px-2.5 py-1 text-xs text-destructive">{error.message}</p>}
+      {(error ?? actions.error) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{(error ?? actions.error)?.message}</p>}
       {sections.map((section) => {
         const isFolded = folded.has(section.id)
         const isBase = section.id === baseSection
@@ -327,6 +317,8 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
                   {isBase ? <Plus className="size-3.5" /> : <Ellipsis className="size-3.5" />}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setActing({ does: 'create', channel: '' })}>Create a channel</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => (onNavigate(), void navigate({ to: '/board', search: { rules: blankRule } }))}>Create a dynamic channel</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setNaming({ id: null, name: '' })}>Create a section</DropdownMenuItem>
                   {!isBase && <DropdownMenuItem onClick={() => setNaming({ id: section.id, name: section.name })}>Rename section</DropdownMenuItem>}
                   {!isBase && (
@@ -342,6 +334,9 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
           </section>
         )
       })}
+      {acting?.does === 'create' && <ChannelNameDialog title="Create a channel" description="Agents and people post threads in it, on every machine." initial="" action="Create" onDone={(path) => (setActing(null), path !== null && actions.create.mutate({ path }, { onSuccess: () => (onNavigate(), void navigate({ to: '/board', search: { channel: path } })) }))} />}
+      {acting?.does === 'rename' && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={acting.channel} action="Rename" onDone={(to) => (setActing(null), to !== null && to !== acting.channel && actions.rename.mutate({ path: acting.channel, to }, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: { channel: to } }) }))} />}
+      {acting?.does === 'delete' && <ConfirmDialog title={`Delete #${acting.channel}?`} description={dynamic.has(acting.channel) ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setActing(null), isConfirmed && actions.remove.mutate(acting.channel, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: {} }) }))} />}
       {naming !== null && (
         <SectionName
           title={naming.id === null ? 'Create a section' : 'Rename section'}

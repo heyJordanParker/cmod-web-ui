@@ -21,7 +21,10 @@ export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path:
 export const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/board',
-  validateSearch: z.object({ filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
+  validateSearch: z.object({ channel: z.string().optional(), filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
+  beforeLoad: ({ search }) => {
+    if (search.filter !== undefined) throw redirect({ to: '/board', search: { ...search, filter: undefined, channel: search.filter } })
+  },
   component: BoardScreen,
 })
 
