@@ -4,14 +4,14 @@ import { checkoutsOf, commitsOf, isIn, summed } from '../src/shared/project.js'
 describe('the project dashboard numbers, as Herdr counts them', () => {
   test('a project is every checkout anyhost knows for it on this machine', () => {
     const rows = [
-      { repo: 'github.com/heyjordanparker/dent', repoFolder: '', cwd: '/dev/dent', machine: 'mac' },
-      { repo: 'github.com/heyjordanparker/dent', repoFolder: 'docs/agents', cwd: '/dev/dent/worktrees/design/docs/agents', machine: 'mac' },
-      { repo: 'github.com/heyjordanparker/dent', repoFolder: '', cwd: '/dev/dent/worktrees/speed', machine: 'mac' },
-      { repo: 'github.com/heyjordanparker/dent', repoFolder: '', cwd: '/s/dent', machine: 'studio' },
-      { repo: 'github.com/heyjordanparker/dent', repoFolder: '', cwd: '/dev/dent/worktrees/gone', machine: 'mac', deleted: true },
+      { repo: 'github.com/acme/shop', repoFolder: '', cwd: '/dev/shop', machine: 'mac' },
+      { repo: 'github.com/acme/shop', repoFolder: 'docs/agents', cwd: '/dev/shop/worktrees/design/docs/agents', machine: 'mac' },
+      { repo: 'github.com/acme/shop', repoFolder: '', cwd: '/dev/shop/worktrees/speed', machine: 'mac' },
+      { repo: 'github.com/acme/shop', repoFolder: '', cwd: '/s/shop', machine: 'studio' },
+      { repo: 'github.com/acme/shop', repoFolder: '', cwd: '/dev/shop/worktrees/gone', machine: 'mac', deleted: true },
       { repo: 'github.com/heyjordanparker/cmod', repoFolder: '', cwd: '/dev/cmod', machine: 'mac' },
     ]
-    expect(checkoutsOf('heyjordanparker/dent', rows, 'mac')).toEqual(['/dev/dent', '/dev/dent/worktrees/design', '/dev/dent/worktrees/speed'])
+    expect(checkoutsOf('acme/shop', rows, 'mac')).toEqual(['/dev/shop', '/dev/shop/worktrees/design', '/dev/shop/worktrees/speed'])
   })
 
   test('adds each minute across checkouts, counting every kind of token', () => {
@@ -22,15 +22,15 @@ describe('the project dashboard numbers, as Herdr counts them', () => {
 
   test('lists the newest commits of every checkout once, each with the checkout it came from', () => {
     const logs = ['aaaaaaaaaaaa\t300\tfix: c\nbbbbbbbbbbbb\t100\tfix: a', 'aaaaaaaaaaaa\t300\tfix: c\ncccccccccccc\t200\tfix: b']
-    expect(commitsOf(logs, ['/dev/dent', '/dev/dent/worktrees/speed'])).toEqual([
-      { hash: 'aaaaaaaaa', at: 300_000, subject: 'fix: c', checkout: 'dent' },
+    expect(commitsOf(logs, ['/dev/shop', '/dev/shop/worktrees/speed'])).toEqual([
+      { hash: 'aaaaaaaaa', at: 300_000, subject: 'fix: c', checkout: 'shop' },
       { hash: 'ccccccccc', at: 200_000, subject: 'fix: b', checkout: 'speed' },
-      { hash: 'bbbbbbbbb', at: 100_000, subject: 'fix: a', checkout: 'dent' },
+      { hash: 'bbbbbbbbb', at: 100_000, subject: 'fix: a', checkout: 'shop' },
     ])
   })
 
   test('counts a session inside any checkout of the project', () => {
-    const inDent = isIn(['/dev/dent', '/dev/dent/worktrees/speed'])
-    expect(['/dev/dent', '/dev/dent/src', '/dev/dent/worktrees/speed/app', '/dev/dentist', null].map(inDent)).toEqual([true, true, true, false, false])
+    const inDent = isIn(['/dev/shop', '/dev/shop/worktrees/speed'])
+    expect(['/dev/shop', '/dev/shop/src', '/dev/shop/worktrees/speed/app', '/dev/shopist', null].map(inDent)).toEqual([true, true, true, false, false])
   })
 })
