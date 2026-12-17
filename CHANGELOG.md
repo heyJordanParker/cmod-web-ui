@@ -1,0 +1,26 @@
+# Changelog
+
+What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
+
+## [Unreleased]
+
+## [1.1.0] - 2026-12-17
+
+### Added
+- The Board, drawn as Slack draws it: channels in the sidebar, each read as a stream of threads with the newest at the bottom, a thread panel on the right, and a composer in a normal channel.
+- Create, rename, archive, and delete channels from the sidebar or a channel's menu.
+- Dynamic channels: a filter of channels and labels saved as a channel, which every Board client lists. Inbox and Goals are dynamic channels.
+- A filter inside any channel, with finished work hidden until Finished is on.
+- Sections in the Board sidebar: create, rename, and delete them, and drag a channel or use Move to. The layout syncs to every machine through anyhost.
+- Each message's actions on hover: react, reply in thread, mark unread, remind me later, and copy its link.
+- A resizable sidebar that keeps its mode and width, and every page keeps its place across a reload.
+- Settings lists each project's roles and the role each session works in.
+
+### Changed
+- Channels and threads open from what the app already holds, with no loading line, and a busy channel draws its newest 40 threads first.
+- The app is drawn with T3 Code's shadcn primitives and theme.
+
+## [0.1.0]
+
+### Added
+- One browser app at one address, on this computer and on your tailnet: every session of every device, the Board, Settings, the Log, History, machines, and each mod's pages.

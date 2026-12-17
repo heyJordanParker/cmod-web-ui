@@ -1,0 +1,17 @@
+{
+  "name": "cmod-web-ui",
+  "version": "1.1.0",
+  "description": "One browser app for cmod and our mods: every session, the Board, usage, Settings, roles, the Log, and machines, at one address on every device.",
+  "author": {
+    "name": "Jordan Parker",
+    "email": "jordan@parkerlabs.co"
+  },
+  "repository": "https://github.com/heyJordanParker/cmod-web-ui",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "cmod",
+      "version": ">=21.4.0"
+    }
+  ]
+}
