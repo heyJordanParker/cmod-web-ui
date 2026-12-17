@@ -76,7 +76,9 @@ export async function workWithin(key: string, read: Promise<readonly [z.infer<ty
 }
 
 
-const usageOf = (project: string, by: 'minute' | 'time') => callHere(usageTableSchema, pool, 'usage', [{ period: 'today', by, units: 'tokens', project }])
+const usageOf = (project: string, by: 'minute' | 'time', period: 'today' | 'yesterday' = 'today') => callHere(usageTableSchema, pool, 'usage', [{ period, by, units: 'tokens', project }])
+
+const isFirstHour = () => new Date().getHours() === 0
 
 const param = zValidator('param', z.object({ owner: z.string().min(1), name: z.string().min(1) }))
 
@@ -92,7 +94,8 @@ export const projectsRoute = new Hono()
   .get('/:owner/:name/tokens', param, async (c) => {
     const { checkouts } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
     const names = [...new Set(checkouts.map(nameOf))]
-    const [minutes, hours] = await Promise.all([Promise.all(names.map((each) => usageOf(each, 'minute'))), Promise.all(names.map((each) => usageOf(each, 'time')))])
+    const days = isFirstHour() ? (['today', 'yesterday'] as const) : (['today'] as const)
+    const [minutes, hours] = await Promise.all([Promise.all(days.flatMap((day) => names.map((each) => usageOf(each, 'minute', day)))), Promise.all(names.map((each) => usageOf(each, 'time')))])
     const tables = (each: readonly (z.infer<typeof usageTableSchema>)[]) => each.flatMap((table) => (table === null ? [] : [table]))
     return c.json({
       minutes: summed(tables(minutes), (row) => ({ at: Date.parse(row.key.replace(' ', 'T')), label: row.label })).sort((a, b) => a.at - b.at),

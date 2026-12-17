@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-18
+
+### Fixed
+- An Overview's last hour of tokens no longer drops to zero at midnight: in the day's first hour it reads yesterday's minutes too.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
