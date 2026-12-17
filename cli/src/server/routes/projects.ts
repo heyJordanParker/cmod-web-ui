@@ -46,11 +46,28 @@ export const knowProjects = () => anyhostNow().then(
   (error: unknown) => console.error(`cmod-web-ui reads no projects from anyhost: ${error instanceof Error ? error.message : String(error)}`),
 )
 
+const worktrees = new Map<string, { readonly at: number; readonly folders: Promise<readonly string[]> }>()
+
+async function readWorktrees(folder: string): Promise<readonly string[]> {
+  const run = Bun.spawn(['git', '-C', folder, 'worktree', 'list', '--porcelain'], { stdout: 'pipe', stderr: 'pipe' })
+  const [out, code] = await Promise.all([new Response(run.stdout).text(), run.exited])
+  return code === 0 ? out.split('\n').filter((line) => line.startsWith('worktree ')).map((line) => line.slice('worktree '.length)) : [folder]
+}
+
+function worktreesOf(folder: string): Promise<readonly string[]> {
+  const held = worktrees.get(folder)
+  if (held !== undefined && Date.now() - held.at < keptMs) return held.folders
+  const folders = readWorktrees(folder)
+  worktrees.set(folder, { at: Date.now(), folders })
+  return folders
+}
+
 async function projectOf(owner: string, name: string) {
   const key = `${owner}/${name}`.toLowerCase()
   const [{ here, rows }, sessions] = await Promise.all([anyhostNow(), liveSessions()])
   const open = sessions.filter((session) => (session.device === undefined || session.device.name === here) && keyOf(session.repository) === key).map((session) => session.cwd)
-  const checkouts = [...new Set([...checkoutsOf(key, rows, here), ...open])].filter((folder) => existsSync(`${folder}/.git`)).sort()
+  const known = [...new Set([...checkoutsOf(key, rows, here), ...open])].filter((folder) => existsSync(`${folder}/.git`))
+  const checkouts = [...new Set((await Promise.all(known.map(worktreesOf))).flat())].filter((folder) => existsSync(`${folder}/.git`)).sort()
   if (checkouts.length === 0) throw new HTTPException(404, { message: `No checkout of ${key} on this machine.` })
   return { key, name, channel: name, checkouts }
 }
