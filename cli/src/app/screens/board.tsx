@@ -2,12 +2,16 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, ListFilter, Loader2, Paperclip, Pencil, Plus, Search, SmilePlus, X } from 'lucide-react'
+import { AlarmClock, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { Header } from '../components/shell.js'
+import { Button } from '../components/ui/button.js'
+import { Textarea } from '../components/ui/textarea.js'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
+import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
@@ -71,8 +75,6 @@ function LabelChip({ name, value, onRemove }: { readonly name: string; readonly 
 
 const sessionId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/
 
-const activeAt = (each: Listed) => each.last?.createdAt ?? each.message.createdAt
-
 function dayOf(at: string): string {
   const day = new Date(at)
   const today = new Date()
@@ -111,72 +113,163 @@ function Avatar({ message, name, size }: { readonly message: BoardMessage; reado
 
 const shownLabel = (name: string, value: string) => name !== 'unread' && !name.includes('.') && value.length <= 32 && !sessionId.test(value)
 
-function StreamMessage({ each, isSelected, onOpen, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void; readonly showChannel: boolean }) {
-  const { message, replies, last } = each
+function useReadMarks() {
+  const marks = useQuery(queries.readMarks())
+  return new Map((marks.data ?? []).map((mark) => [mark.thread, mark]))
+}
+
+const markRefresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+
+function useMark(thread: string) {
+  return useMutation({
+    mutationFn: (does: 'read' | 'unread') => read(does === 'read' ? api.board.inbox[':id'].read.$post({ param: { id: thread } }) : api.board.inbox[':id'].unread.$post({ param: { id: thread } })),
+    onSettled: markRefresh,
+  })
+}
+
+const reminders: readonly { readonly label: string; readonly at: () => Date }[] = [
+  { label: 'In 20 minutes', at: () => new Date(Date.now() + 20 * 60_000) },
+  { label: 'In 1 hour', at: () => new Date(Date.now() + 60 * 60_000) },
+  { label: 'In 3 hours', at: () => new Date(Date.now() + 3 * 60 * 60_000) },
+  { label: 'Tomorrow', at: () => new Date(new Date().setHours(24 + 9, 0, 0, 0)) },
+  { label: 'Next week', at: () => new Date(new Date().setHours(24 * ((8 - new Date().getDay()) % 7 || 7) + 9, 0, 0, 0)) },
+]
+
+function MessageActions({ message, thread, isOwn, onReply, onEdit }: { readonly message: BoardMessage; readonly thread: string; readonly isOwn: boolean; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+  const react = useReact(message)
+  const mark = useMark(thread)
+  const remind = useMutation({ mutationFn: (until: string) => read(api.board.inbox[':id'].snooze.$post({ param: { id: thread }, json: { until } })), onSettled: markRefresh })
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    void navigator.clipboard.writeText(`${location.origin}/board?thread=${encodeURIComponent(thread)}&rules=${encodeURIComponent(JSON.stringify([{ channels: [message.channel], labels: [] }]))}`)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1200)
+  }
+  const action = (label: string, icon: ReactNode, onClick?: () => void) => (
+    <Tooltip>
+      <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={label} onClick={onClick} />}>{icon}</TooltipTrigger>
+      <TooltipPopup>{label}</TooltipPopup>
+    </Tooltip>
+  )
+  return (
+    <div className="absolute -top-4 right-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-md group-hover:flex has-[[data-popup-open]]:flex">
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="React" />} />}>
+            <SmilePlus />
+          </TooltipTrigger>
+          <TooltipPopup>React</TooltipPopup>
+        </Tooltip>
+        <DropdownMenuContent align="end" className="flex-row">
+          <div className="flex gap-0.5">
+            {Object.entries(glyphs).map(([emoji, glyph]) => (
+              <DropdownMenuItem key={emoji} onClick={() => react.mutate({ emoji, remove: false })} className="justify-center px-1.5 text-base">
+                {glyph}
+              </DropdownMenuItem>
+            ))}
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {onReply !== undefined && action('Reply in thread', <MessageSquareText />, onReply)}
+      {action('Mark unread', <CircleDot />, () => mark.mutate('unread'))}
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Remind me about this" />} />}>
+            <AlarmClock />
+          </TooltipTrigger>
+          <TooltipPopup>Remind me about this</TooltipPopup>
+        </Tooltip>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Remind me about this</DropdownMenuLabel>
+          {reminders.map((each) => (
+            <DropdownMenuItem key={each.label} onClick={() => remind.mutate(each.at().toISOString())}>
+              {each.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copy)}
+      {isOwn && onEdit !== undefined && action('Edit message', <Pencil />, onEdit)}
+    </div>
+  )
+}
+
+function Folded({ children, isSelected }: { readonly children: ReactNode; readonly isSelected: boolean }) {
   const [isWhole, setWhole] = useState(false)
-  const waiting = isWaitingOnYou(message.task)
-  const labels = Object.entries(message.labels).filter(([name, value]) => shownLabel(name, value))
+  const [overflows, setOverflows] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = box.current
+    if (element === null) return
+    const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 2)
+    measure()
+    const watcher = new ResizeObserver(measure)
+    watcher.observe(element)
+    for (const child of element.children) watcher.observe(child)
+    return () => watcher.disconnect()
+  }, [])
+  return (
+    <>
+      <div ref={box} className={cn('relative text-[15px] leading-[1.46668] text-foreground', !isWhole && 'max-h-[12lh] overflow-hidden')}>
+        {children}
+        {!isWhole && overflows && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-background),var(--color-primary)_8%)]' : 'from-background group-hover:from-[color-mix(in_oklab,var(--color-background),var(--color-foreground)_4%)]')} />}
+      </div>
+      {(overflows || isWhole) && (
+        <button type="button" onClick={() => setWhole(!isWhole)} className="w-fit text-[13px] text-primary hover:underline">
+          {isWhole ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </>
+  )
+}
+
+function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly onOpen: () => void; readonly showChannel: boolean }) {
+  const { message, replies, last } = each
   const author = useAuthor(message)
-  const isUnread = message.labels['unread'] !== undefined
-  const whole = bodyOf(message.text)
-  const fence = whole.search(/^\s*(```|~~~)/m)
-  const body = isWhole || fence === -1 ? whole : whole.slice(0, fence).trimEnd()
-  const showBody = body !== '' && !(waiting && message.task?.blocked != null)
+  const waiting = isWaitingOnYou(message.task) ? message.task?.blocked?.reason : undefined
   return (
     <div
       role="button"
       tabIndex={-1}
       data-thread={message.id}
       onClick={(event) => {
-        if ((event.target as HTMLElement).closest('a, button, input, summary') === null) onOpen()
+        if ((event.target as HTMLElement).closest('a, button, input, summary, [role=menu]') === null) onOpen()
       }}
-      className={cn('group relative flex cursor-pointer gap-3 px-5 py-2.5 [contain-intrinsic-size:auto_120px] [content-visibility:auto]', isSelected ? 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary)]' : 'hover:bg-accent')}
+      className={cn('group relative flex cursor-pointer gap-2 px-5 py-2 [contain-intrinsic-size:auto_120px] [content-visibility:auto]', isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
     >
-      <span className="mt-0.5 size-8 shrink-0 self-start">
+      <span className="mt-1 size-9 shrink-0 self-start">
         <Avatar message={message} name={author} size="large" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-baseline gap-2 text-[13px]">
-          <span className="truncate font-semibold text-foreground">{author}</span>
-          {showChannel && <span className="truncate text-muted-foreground/70">#{message.channel}</span>}
-          <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums" title={new Date(activeAt(each)).toLocaleString()}>
-            {clock(activeAt(each))}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex items-baseline gap-2">
+          <span className="truncate text-[15px] font-bold text-foreground">{author}</span>
+          {showChannel && <span className="truncate text-xs text-muted-foreground">#{message.channel}</span>}
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={new Date(message.createdAt).toLocaleString()}>
+            {clock(message.createdAt)}
           </span>
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>
-        <div className="flex items-start gap-2">
-          <span className="mt-1">
-            <StateIcon task={message.task} />
-          </span>
-          <span className={cn('min-w-0 text-[15px] leading-snug font-semibold', isDone(message.task) ? 'text-muted-foreground' : 'text-foreground')}>{titleOf(message.text) || '(no text)'}</span>
-        </div>
-        {waiting && message.task?.blocked != null && <p className="line-clamp-3 text-[14px] text-needs">{message.task.blocked.reason}</p>}
-        {showBody && (
-          <div className={cn('preview relative text-[14px] text-foreground/90', !isWhole && 'max-h-[4.5lh] overflow-hidden')}>
-            <Markdown text={body} />
-            {!isWhole && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-background),var(--color-primary)_10%)]' : 'from-background group-hover:from-accent')} />}
-          </div>
-        )}
-        {showBody && (whole.length > 240 || fence !== -1) && (
-          <button type="button" onClick={() => setWhole(!isWhole)} className="w-fit text-[13px] text-primary hover:underline">
-            {isWhole ? 'Show less' : 'Show more'}
-          </button>
+        <Folded isSelected={isSelected}>
+          <Markdown text={withoutFrontMatter(message.text)} />
+        </Folded>
+        {waiting !== undefined && (
+          <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
+            <Hand className="mt-0.5 size-3.5 shrink-0" />
+            <span className="line-clamp-3">Waiting on you: {waiting}</span>
+          </p>
         )}
         <Attachments message={message} />
-        {(labels.length > 0 || replies > 0) && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground/70">
-            {replies > 0 && (
-              <button type="button" onClick={onOpen} className="mr-1 font-medium text-primary hover:underline">
-                {replies} {replies === 1 ? 'reply' : 'replies'}
-              </button>
-            )}
-            {replies > 0 && last !== undefined && last !== null && <span className="mr-1">Last reply {ago(last.createdAt)}</span>}
-            {labels.map(([name, value]) => (
-              <LabelChip key={name} name={name} value={value} />
-            ))}
-          </div>
+        <Reactions message={message} />
+        {replies > 0 && (
+          <button type="button" onClick={onOpen} className="-ml-1 flex w-fit items-center gap-2 rounded-md px-1 py-0.5 text-[13px] hover:bg-card">
+            <span className="font-bold text-primary">
+              {replies} {replies === 1 ? 'reply' : 'replies'}
+            </span>
+            {last !== undefined && last !== null && <span className="text-muted-foreground">Last reply {ago(last.createdAt)} ago</span>}
+          </button>
         )}
       </div>
+      <MessageActions message={message} thread={message.id} isOwn={message.by.actor === 'person'} onReply={onOpen} />
     </div>
   )
 }
@@ -247,42 +340,27 @@ function ReactButton({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function MessageView({ message, isRoot }: { readonly message: BoardMessage; readonly isRoot: boolean }) {
+function MessageView({ message, thread }: { readonly message: BoardMessage; readonly thread: string }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => read(api.board.messages[':id'].edit.$post({ param: { id: message.id }, json: { text } })),
     onSuccess: () => setEditing(null),
     onSettled: refresh,
   })
-  const isOwn = message.by.actor === 'person'
   const author = useAuthor(message)
-  const labels = Object.entries(message.labels)
   return (
-    <div className="group/message flex flex-col gap-1.5">
-      <div className="flex items-center gap-2 text-[13px]">
-        <Avatar message={message} name={author} size="small" />
-        <span className="font-medium text-foreground">{author}</span>
-        <span className="text-muted-foreground/70" title={message.createdAt}>
-          {ago(message.createdAt)}
-          {message.editedAt !== null && ' · edited'}
-        </span>
-        {!isRoot && labels.length > 0 && (
-          <span className="flex flex-wrap gap-1">
-            {labels.map(([name, value]) => (
-              <LabelChip key={name} name={name} value={value} />
-            ))}
+    <div className="group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5">
+      <span className="mt-1 size-9 shrink-0 self-start">
+        <Avatar message={message} name={author} size="large" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex items-baseline gap-2">
+          <span className="truncate text-[15px] font-bold text-foreground">{author}</span>
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={new Date(message.createdAt).toLocaleString()}>
+            {clock(message.createdAt)}
+            {message.editedAt !== null && ' (edited)'}
           </span>
-        )}
-        <span className="ml-auto flex items-center">
-          {isOwn && editing === null && (
-            <button type="button" onClick={() => setEditing(message.text)} aria-label="Edit" className="rounded-md p-1 text-muted-foreground/70 opacity-0 group-hover/message:opacity-100 hover:bg-accent hover:text-foreground max-md:opacity-60">
-              <Pencil className="size-3.5" />
-            </button>
-          )}
-          <ReactButton message={message} />
-        </span>
-      </div>
-      <div className="pl-8">
+        </div>
         {editing !== null ? (
           <form
             className="flex flex-col gap-2"
@@ -291,23 +369,26 @@ function MessageView({ message, isRoot }: { readonly message: BoardMessage; read
               edit.mutate(editing)
             }}
           >
-            <textarea value={editing} onChange={(event) => setEditing(event.target.value)} rows={4} className="field-sizing-content w-full resize-none rounded-lg border border-input bg-card p-2 text-[14px] outline-none focus:border-primary/60" />
+            <Textarea value={editing} onChange={(event) => setEditing(event.target.value)} rows={4} />
             {edit.isError && <p className="text-[13px] text-destructive">{edit.error.message}</p>}
             <div className="flex gap-2">
-              <button type="submit" disabled={edit.isPending} className="rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground">
+              <Button type="submit" size="sm" disabled={edit.isPending}>
                 Save
-              </button>
-              <button type="button" onClick={() => setEditing(null)} className="rounded-md border border-border px-3 py-1 text-[13px] hover:bg-accent">
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         ) : (
-          <Markdown text={isRoot ? bodyOf(message.text) : message.text} />
+          <div className="text-[15px] leading-[1.46668] text-foreground">
+            <Markdown text={withoutFrontMatter(message.text)} />
+          </div>
         )}
         <Attachments message={message} />
         <Reactions message={message} />
       </div>
+      {editing === null && <MessageActions message={message} thread={thread} isOwn={message.by.actor === 'person'} onEdit={() => setEditing(message.text)} />}
     </div>
   )
 }
@@ -346,6 +427,11 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 
 function ThreadPane({ id }: { readonly id: string }) {
   const thread = useQuery(queries.thread(id))
+  const mark = useMark(id)
+  const replyCount = thread.data?.replies.length
+  useEffect(() => {
+    if (replyCount !== undefined) mark.mutate('read')
+  }, [id, replyCount])
   const [text, setText] = useState('')
   const [canceling, setCanceling] = useState<string | null>(null)
   const reply = useMutation({
@@ -408,7 +494,6 @@ function ThreadPane({ id }: { readonly id: string }) {
                 </Menu.Root>
               )}
             </div>
-            <h1 className="text-[22px] leading-tight font-semibold tracking-tight">{titleOf(message.text)}</h1>
             <LabelEditor message={message} />
           </header>
           {task?.blocked != null && (
@@ -424,14 +509,20 @@ function ThreadPane({ id }: { readonly id: string }) {
             </div>
           )}
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
-          <MessageView message={message} isRoot />
-          {replies.length > 0 && (
-            <div className="flex flex-col gap-5 border-t border-border pt-5">
-              {replies.map((each) => (
-                <MessageView key={each.id} message={each} isRoot={false} />
-              ))}
-            </div>
-          )}
+          <div className="-mx-4 md:-mx-8">
+            <MessageView message={message} thread={id} />
+            {replies.length > 0 && (
+              <div className="flex items-center gap-3 px-5 py-2 text-[13px] text-muted-foreground">
+                <span>
+                  {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                </span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            )}
+            {replies.map((each) => (
+              <MessageView key={each.id} message={each} thread={id} />
+            ))}
+          </div>
           <div id="thread-end" />
         </div>
       </div>
@@ -692,15 +783,16 @@ export function BoardScreen() {
   const filters = useQuery(queries.filters())
   const saved = filters.data?.find((each) => each.id === search.filter)
   const rules = search.rules ?? saved?.rules ?? blankRules
-  const listing = useFilterThreads(rules)
+  const listing = useFilterThreads(rules, search.finished === true)
+  const marks = useReadMarks()
   const [isEditing, setEditing] = useState(false)
   const typed = search.q ?? ''
   const setTyped = (q: string) => void navigate({ search: (before) => ({ ...before, q: q === '' ? undefined : q }), replace: true })
   const words = typed.trim().toLowerCase()
   const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
-  const stream = shown.toReversed()
+  const stream = shown.toSorted((a, b) => a.message.createdAt.localeCompare(b.message.createdAt))
   const days = stream.reduce<{ day: string; threads: Listed[] }[]>((groups, each) => {
-    const day = dayOf(activeAt(each))
+    const day = dayOf(each.message.createdAt)
     const group = groups.at(-1)
     if (group?.day === day) group.threads.push(each)
     else groups.push({ day, threads: [each] })
@@ -785,6 +877,13 @@ export function BoardScreen() {
               <ListFilter className="size-3.5" />
               <span className="max-sm:hidden">Filter</span>
             </button>
+            <Tooltip>
+              <TooltipTrigger render={<Button variant="ghost-muted" size="sm" aria-pressed={search.finished === true} className={cn(search.finished === true && 'bg-accent text-foreground')} onClick={() => void navigate({ search: (before) => ({ ...before, finished: before.finished === true ? undefined : true }), replace: true })} />}>
+                <CheckCheck />
+                <span className="max-sm:hidden">Finished</span>
+              </TooltipTrigger>
+              <TooltipPopup>{search.finished === true ? 'Hide finished work' : 'Show finished work'}</TooltipPopup>
+            </Tooltip>
             <SaveFilter filters={filters.data ?? []} saved={saved} rules={rules} isNew={isNew} onSaved={(id) => (setEditing(false), void navigate({ search: { ...(id === undefined ? {} : { filter: id }) } }))} />
           </div>
         }
@@ -825,6 +924,7 @@ export function BoardScreen() {
                     showChannel={onlyChannel === undefined}
                     each={each}
                     isSelected={each.message.id === search.thread}
+                    isUnread={(marks.get(each.message.id)?.unread ?? 0) > 0}
                     onOpen={() => open(each.message.id)}
                   />
                 ))}

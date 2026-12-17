@@ -1,7 +1,7 @@
 import { QueryClient, queryOptions } from '@tanstack/react-query'
 import { api, read } from './api.js'
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: true, retry: 1 } } })
+export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: 1 } } })
 
 export const queries = {
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
@@ -22,5 +22,6 @@ export const queries = {
   threads: (channels: readonly string[], labels: readonly string[]) =>
     queryOptions({ queryKey: ['board', 'threads', channels, labels], queryFn: () => read(api.board.threads.$get({ query: { ...(channels.length === 0 ? {} : { channel: [...channels] }), ...(labels.length === 0 ? {} : { label: [...labels] }) } })) }),
   filters: () => queryOptions({ queryKey: ['filters'], queryFn: () => read(api.board.filters.$get()) }),
+  readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: () => read(api.board.inbox.$get()) }),
   thread: (id: string) => queryOptions({ queryKey: ['board', 'thread', id], queryFn: () => read(api.board.threads[':id'].$get({ param: { id } })) }),
 }

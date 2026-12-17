@@ -6,12 +6,14 @@ export type Listed = BoardThreads['threads'][number]
 
 const activity = (each: Listed) => (each.last ?? each.message).createdAt
 
-export function useFilterThreads(rules: readonly Rule[]) {
+const finished = new Set(['completed', 'canceled', 'failed'])
+
+export function useFilterThreads(rules: readonly Rule[], showFinished = false) {
   return useQueries({
     queries: rules.map((rule) => queries.threads(rule.channels, rule.labels)),
     combine: (answers) => {
       const byId = new Map<string, Listed>()
-      for (const answer of answers) for (const each of answer.data?.threads ?? []) byId.set(each.message.id, each)
+      for (const answer of answers) for (const each of answer.data?.threads ?? []) if (showFinished || !finished.has(each.message.task?.state ?? '')) byId.set(each.message.id, each)
       return {
         threads: [...byId.values()].sort((a, b) => activity(b).localeCompare(activity(a))),
         isPending: answers.some((answer) => answer.isPending),

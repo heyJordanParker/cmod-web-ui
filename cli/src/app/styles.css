@@ -108,6 +108,10 @@
   --idle: #737373;
   --claude: #d77757;
   --merged: #a855f7;
+  --contrast-foreground: var(--foreground);
+  --contrast-muted-foreground: var(--muted-foreground);
+  --contrast-accent: var(--accent);
+  --control-icon-color: var(--muted-foreground);
 }
 
 @media (prefers-color-scheme: light) {
@@ -394,4 +398,10 @@ body {
   .press:active:not(:disabled) {
     transform: none;
   }
+}
+
+@utility surface-glass {
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
 }

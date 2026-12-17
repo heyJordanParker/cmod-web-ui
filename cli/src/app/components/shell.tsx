@@ -155,11 +155,11 @@ function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavi
 
 const blankRule = [{ channels: [], labels: [] }]
 
-function ChannelLink({ channel, isHere, onNavigate }: { readonly channel: string; readonly isHere: boolean; readonly onNavigate: () => void }) {
+function ChannelLink({ channel, isHere, isUnread, onNavigate }: { readonly channel: string; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void }) {
   return (
     <Link to="/board" search={{ rules: [{ channels: [channel], labels: [] }] }} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
       <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />
-      <span className="min-w-0 flex-1 truncate">{channel}</span>
+      <span className={cn('min-w-0 flex-1 truncate', isUnread && 'font-semibold text-foreground')}>{channel}</span>
     </Link>
   )
 }
@@ -170,6 +170,8 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const filters = useQuery(queries.filters())
   const channels = useQuery(queries.channels())
   const [isMore, setMore] = useState(false)
+  const marks = useQuery(queries.readMarks())
+  const unread = new Set((marks.data ?? []).filter((mark) => mark.unread > 0 && mark.snoozed === null).map((mark) => mark.channel))
   const named = (channels.data ?? []).filter((each) => !each.channel.includes(':')).toSorted((a, b) => a.channel.localeCompare(b.channel))
   const active = named.filter((each) => Date.now() - Date.parse(each.at) < week)
   const idle = named.filter((each) => Date.now() - Date.parse(each.at) >= week)
@@ -192,7 +194,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
         <h2 className="px-2.5 py-1 text-xs font-medium text-muted-foreground/70">Channels</h2>
         {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
         {active.map((each) => (
-          <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} onNavigate={onNavigate} />
+          <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} isUnread={unread.has(each.channel)} onNavigate={onNavigate} />
         ))}
         {idle.length > 0 && (
           <>
@@ -200,7 +202,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
               <ChevronRight className={cn('size-3.5 transition-transform', isMore && 'rotate-90')} />
               More channels <span>{idle.length}</span>
             </button>
-            {isMore && idle.map((each) => <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} onNavigate={onNavigate} />)}
+            {isMore && idle.map((each) => <ChannelLink key={each.channel} channel={each.channel} isHere={openChannel === each.channel} isUnread={unread.has(each.channel)} onNavigate={onNavigate} />)}
           </>
         )}
       </section>

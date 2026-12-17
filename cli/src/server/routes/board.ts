@@ -1,7 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { boardMessageSchema, downloadSchema, filtersSchema, tasksSchema, threadSchema, threadsSchema, type Channel, type Task } from '../../shared/board.js'
+import { boardMessageSchema, downloadSchema, filtersSchema, inboxPageSchema, tasksSchema, threadSchema, threadsSchema, type Channel, type ReadMark, type Task } from '../../shared/board.js'
 import { conditionOf, isTaskWord, taskPrefix } from '../../shared/filter.js'
 import { call } from '../cmod.js'
 import { saveFilters, savedFilters } from '../filters.js'
@@ -61,7 +61,24 @@ async function threadsIn(channels: readonly string[], words: readonly string[]):
   }
 }
 
+async function readMarks(): Promise<ReadMark[]> {
+  const marks: ReadMark[] = []
+  for (let before: string | undefined, page = 0; page < 10; page++) {
+    const listed = await call(inboxPageSchema, board, 'inboxItems', [null, { limit: 500, ...(before === undefined ? {} : { before }) }])
+    marks.push(...listed.items.map((item) => ({ thread: item.thread, channel: item.first?.channel ?? '', unread: item.unread, snoozed: item.snoozed })))
+    if (listed.older === null) break
+    before = listed.older
+  }
+  return marks
+}
+
+const readMark = z.looseObject({ id: z.string() })
+
 export const boardRoute = new Hono()
+  .get('/inbox', async (c) => c.json(await readMarks()))
+  .post('/inbox/:id/read', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id])))
+  .post('/inbox/:id/unread', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id, { unread: true }])))
+  .post('/inbox/:id/snooze', id, zValidator('json', z.object({ until: z.iso.datetime().nullable() })), async (c) => c.json(await call(readMark, board, 'inboxSnooze', [null, c.req.valid('param').id, c.req.valid('json').until])))
   .get('/channels', async (c) => c.json(await channels()))
   .get('/threads', zValidator('query', z.object({ channel: labelQuery, label: labelQuery })), async (c) => {
     const { channel, label } = c.req.valid('query')
