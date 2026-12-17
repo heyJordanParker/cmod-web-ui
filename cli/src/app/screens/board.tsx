@@ -578,7 +578,7 @@ export function BoardScreen() {
   const [isEditing, setEditing] = useState(false)
   const [typed, setTyped] = useState('')
   const words = typed.trim().toLowerCase()
-  const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.text}`.toLowerCase().includes(words))
+  const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
   const isFolded = saved !== undefined && search.rules === undefined && !isEditing
   const known = (channels.data ?? []).map((each) => each.channel)
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: saved !== undefined && sameRules(saved.rules, next) ? undefined : [...next] }) })

@@ -209,10 +209,11 @@ function useSessionKeys() {
   const params = useParams({ strict: false }) as { readonly id?: string }
   const navigate = useNavigate()
   const visit = useVisit()
+  const isBoard = useRouterState({ select: (state) => state.location.pathname === '/board' })
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
-      if (target.closest('input, textarea, select, [contenteditable=true], [role=dialog]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isBoard || target.closest('input, textarea, select, [contenteditable=true], [role=dialog]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
       const order = [...document.querySelectorAll<HTMLElement>('[data-session]')].map((element) => element.dataset['session'] ?? '')
       const index = order.indexOf(params.id ?? '')
       const move = (by: number) => {
@@ -232,7 +233,7 @@ function useSessionKeys() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sessions.data, params.id, navigate, visit])
+  }, [sessions.data, params.id, navigate, visit, isBoard])
 }
 
 export function Shell() {
