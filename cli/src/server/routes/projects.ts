@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception'
 import { existsSync } from 'node:fs'
 import { z } from 'zod'
 import { tasksSchema, threadsSchema } from '../../shared/board.js'
-import { checkoutsOf, commitCount, commitsOf, isIn, keyOf, nameOf, summed, type AgentRow } from '../../shared/project.js'
+import { checkoutsOf, commitCount, commitsOf, isIn, keyOf, summed, type AgentRow } from '../../shared/project.js'
 import { usageTableSchema } from '../../shared/schemas.js'
 import { call, callHere } from '../cmod.js'
 import { unreachedDevices } from '../devices.js'
@@ -110,7 +110,7 @@ export const projectsRoute = new Hono()
   })
   .get('/:owner/:name/tokens', param, async (c) => {
     const { checkouts } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
-    const names = [...new Set(checkouts.map(nameOf))]
+    const names = checkouts
     const days = isFirstHour() ? (['today', 'yesterday'] as const) : (['today'] as const)
     const [minutes, hours] = await Promise.all([Promise.all(days.flatMap((day) => names.map((each) => usageOf(each, 'minute', day)))), Promise.all(names.map((each) => usageOf(each, 'time')))])
     const tables = (each: readonly (z.infer<typeof usageTableSchema>)[]) => each.flatMap((table) => (table === null ? [] : [table]))
