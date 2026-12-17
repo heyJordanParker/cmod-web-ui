@@ -3,6 +3,7 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
+import { CodeBlock, MermaidBlock } from './rich.js'
 
 const schema = {
   ...defaultSchema,
@@ -42,6 +43,17 @@ function withoutMark(node: ReactNode): ReactNode {
   return node
 }
 
+const Pre: Components['pre'] = ({ node, children }) => {
+  const code = node?.children[0]
+  if (code === undefined || code.type !== 'element' || code.tagName !== 'code') return <pre>{children}</pre>
+  const classes = Array.isArray(code.properties['className']) ? code.properties['className'].map(String) : []
+  const language = classes.find((name) => name.startsWith('language-'))?.slice('language-'.length) ?? ''
+  const meta = (code.data as { readonly meta?: string } | undefined)?.meta ?? ''
+  const title = /title="([^"]+)"/.exec(meta)?.[1]
+  const text = textOf(children).replace(/\n$/, '')
+  return language === 'mermaid' ? <MermaidBlock code={text} title={title} /> : <CodeBlock code={text} language={language} title={title} />
+}
+
 const Blockquote: Components['blockquote'] = ({ children }) => {
   const blocks = Children.toArray(children).filter((child) => !(typeof child === 'string' && child.trim() === ''))
   const marked = calloutMark.exec(textOf(blocks[0]).trimStart())
@@ -62,6 +74,7 @@ const Blockquote: Components['blockquote'] = ({ children }) => {
 export const Markdown = memo(function Markdown({ text, onLink }: { readonly text: string; readonly onLink?: ((href: string) => boolean) | undefined }) {
   const components: Components = {
     blockquote: Blockquote,
+    pre: Pre,
     a: ({ href, children }) => (
       <a
         href={href}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Bell, ChevronRight, Gauge, ListFilter, Loader2, Menu, Search, Settings2, SquareKanban, SquarePen } from 'lucide-react'
+import { Bell, Bot, ChevronRight, Gauge, Hash, ListFilter, Loader2, Menu, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf, type Row } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
@@ -108,28 +108,73 @@ function FilterLink({ filter, onNavigate }: { readonly filter: Filter; readonly 
   )
 }
 
-function BoardLinks({ onNavigate }: { readonly onNavigate: () => void }) {
+const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[13px] font-medium text-muted transition-colors hover:text-fg'
+
+function ModeSwitch({ isBoard, onNavigate }: { readonly isBoard: boolean; readonly onNavigate: () => void }) {
+  const navigate = useNavigate()
+  const href = useRouterState({ select: (state) => state.location.href })
+  const [last, setLast] = useState({ agents: '/', board: '/board' })
+  useEffect(() => setLast((before) => (isBoard ? { ...before, board: href } : { ...before, agents: href })), [href, isBoard])
+  const go = (to: string) => {
+    void navigate({ href: to })
+    onNavigate()
+  }
+  return (
+    <div role="tablist" className="mb-2 flex gap-0.5 rounded-control bg-hover/60 p-0.5">
+      <button type="button" role="tab" aria-selected={!isBoard} onClick={() => go(last.agents)} className={cn(tab, !isBoard && 'bg-panel text-fg shadow-sm')}>
+        <Bot className="size-3.5" /> Agents
+      </button>
+      <button type="button" role="tab" aria-selected={isBoard} onClick={() => go(last.board)} className={cn(tab, isBoard && 'bg-panel text-fg shadow-sm')}>
+        <MessagesSquare className="size-3.5" /> Board
+      </button>
+    </div>
+  )
+}
+
+const blankRule = [{ channels: [], labels: [] }]
+
+function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const filters = useQuery(queries.filters())
-  const search = useRouterState({ select: (state) => state.location.search as { readonly filter?: string } })
-  const path = useRouterState({ select: (state) => state.location.pathname })
+  const channels = useQuery(queries.channels())
+  const search = useRouterState({ select: (state) => state.location.search as { readonly filter?: string; readonly rules?: readonly { readonly channels: readonly string[]; readonly labels: readonly string[] }[] } })
+  const openChannel = search.filter === undefined && search.rules?.length === 1 && search.rules[0]?.labels.length === 0 && search.rules[0].channels.length === 1 ? search.rules[0].channels[0] : undefined
   return (
     <>
-      {(filters.data ?? []).map((filter) => (
-        <FilterLink key={filter.id} filter={filter} onNavigate={onNavigate} />
-      ))}
-      <Link to="/board" onClick={onNavigate} className={cn('flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted hover:bg-hover hover:text-fg', path === '/board' && search.filter === undefined && 'bg-hover !text-fg')}>
-        <SquareKanban className="size-4" />
-        Board
-      </Link>
+      <section className="mb-3">
+        <h2 className="flex items-center px-2.5 py-1 text-xs font-medium text-faint">
+          <span className="flex-1">Views</span>
+          <Link to="/board" search={{ rules: blankRule }} onClick={onNavigate} aria-label="New view" title="New view" className="rounded p-0.5 hover:bg-hover hover:text-fg">
+            <Plus className="size-3.5" />
+          </Link>
+        </h2>
+        {(filters.data ?? []).map((filter) => (
+          <FilterLink key={filter.id} filter={filter} onNavigate={onNavigate} />
+        ))}
+      </section>
+      <section className="mb-3">
+        <h2 className="px-2.5 py-1 text-xs font-medium text-faint">Channels</h2>
+        {channels.isPending && <p className="px-2.5 py-1 text-xs text-faint">Reading channels…</p>}
+        {(channels.data ?? []).toSorted((a, b) => b.at.localeCompare(a.at)).map((each) => (
+          <Link
+            key={each.channel}
+            to="/board"
+            search={{ rules: [{ channels: [each.channel], labels: [] }] }}
+            onClick={onNavigate}
+            className={cn('flex items-center gap-2 rounded-control px-2.5 py-1 text-muted hover:bg-hover hover:text-fg', openChannel === each.channel && 'bg-hover !text-fg')}
+          >
+            <Hash className="size-3.5 shrink-0 text-faint" />
+            <span className="min-w-0 flex-1 truncate">{each.channel}</span>
+            <span className="text-xs text-faint">{ago(each.at)}</span>
+          </Link>
+        ))}
+      </section>
     </>
   )
 }
 
-function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
+function SessionsNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const meta = useQuery(queries.meta())
   const sessions = useQuery(queries.sessions())
-  const connection = useSyncExternalStore(onConnection, connectionState)
-  const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
   const params = useParams({ strict: false }) as { readonly id?: string }
   const [collapsed, toggle] = useCollapsed()
   const rows = useMemo(() => rowsOf(sessions.data ?? []), [sessions.data])
@@ -140,6 +185,43 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
     return [...byProject.entries()].map(([project, inProject]) => ({ project, rows: inProject.toSorted((a, b) => b.at.localeCompare(a.at)) })).toSorted((a, b) => (b.rows[0]?.at ?? '').localeCompare(a.rows[0]?.at ?? ''))
   }, [rows])
   const here = meta.data?.device.id
+  return (
+    <>
+      {sessions.isPending && <p className="px-2.5 py-2 text-xs text-faint">Reading sessions…</p>}
+      {sessions.isError && <p className="px-2.5 py-2 text-xs text-danger">{sessions.error.message}</p>}
+      {attention.length > 0 && (
+        <section className="mb-3">
+          <h2 className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-needs">
+            Needs you <span className="text-faint">{attention.length}</span>
+          </h2>
+          {attention.map((row) => (
+            <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason onNavigate={onNavigate} />
+          ))}
+        </section>
+      )}
+      {projects.map(({ project, rows: inProject }) => {
+        const isCollapsed = collapsed.has(project)
+        return (
+          <section key={project} className="mb-1">
+            <button type="button" onClick={() => toggle(project)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-faint hover:text-muted">
+              <ChevronRight className={cn('size-3.5 transition-transform', !isCollapsed && 'rotate-90')} />
+              <span className="truncate">{project}</span>
+              <span className="font-normal">{inProject.length}</span>
+            </button>
+            {!isCollapsed && inProject.map((row) => <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason={false} onNavigate={onNavigate} />)}
+          </section>
+        )
+      })}
+      {sessions.data !== undefined && rows.length === 0 && <p className="px-2.5 py-2 text-xs text-faint">No session runs on any machine.</p>}
+    </>
+  )
+}
+
+function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
+  const meta = useQuery(queries.meta())
+  const connection = useSyncExternalStore(onConnection, connectionState)
+  const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
+  const isBoard = useRouterState({ select: (state) => state.location.pathname === '/board' })
   const sections = new Set(meta.data?.sections ?? [])
   return (
     <nav className="flex h-full flex-col">
@@ -157,35 +239,10 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
           <span className="flex-1 text-left">Search</span>
           <kbd className="font-sans text-xs text-faint">⌘K</kbd>
         </button>
-        {sections.has('board') && <BoardLinks onNavigate={onNavigate} />}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {sessions.isPending && <p className="px-2.5 py-2 text-xs text-faint">Reading sessions…</p>}
-        {sessions.isError && <p className="px-2.5 py-2 text-xs text-danger">{sessions.error.message}</p>}
-        {attention.length > 0 && (
-          <section className="mb-3">
-            <h2 className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-needs">
-              Needs you <span className="text-faint">{attention.length}</span>
-            </h2>
-            {attention.map((row) => (
-              <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason onNavigate={onNavigate} />
-            ))}
-          </section>
-        )}
-        {projects.map(({ project, rows: inProject }) => {
-          const isCollapsed = collapsed.has(project)
-          return (
-            <section key={project} className="mb-1">
-              <button type="button" onClick={() => toggle(project)} className="flex w-full items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-faint hover:text-muted">
-                <ChevronRight className={cn('size-3.5 transition-transform', !isCollapsed && 'rotate-90')} />
-                <span className="truncate">{project}</span>
-                <span className="font-normal">{inProject.length}</span>
-              </button>
-              {!isCollapsed && inProject.map((row) => <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason={false} onNavigate={onNavigate} />)}
-            </section>
-          )
-        })}
-        {sessions.data !== undefined && rows.length === 0 && <p className="px-2.5 py-2 text-xs text-faint">No session runs on any machine.</p>}
+        {sections.has('board') && <ModeSwitch isBoard={isBoard} onNavigate={onNavigate} />}
+        {isBoard ? <BoardNav onNavigate={onNavigate} /> : <SessionsNav onNavigate={onNavigate} />}
       </div>
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-line p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}

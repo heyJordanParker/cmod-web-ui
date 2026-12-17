@@ -1,0 +1,193 @@
+import * as Dialog from '@radix-ui/react-dialog'
+import { Check, Code, Copy, ExternalLink, Maximize2, Workflow, X } from 'lucide-react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
+import { cn } from '../lib/cn.js'
+
+function useCopy(text: string) {
+  const [isCopied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!isCopied) return
+    const timer = window.setTimeout(() => setCopied(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [isCopied])
+  return { isCopied, copy: () => void navigator.clipboard.writeText(text).then(() => setCopied(true)) }
+}
+
+const highlighted = new Map<string, Promise<string>>()
+
+const highlight = (code: string, language: string) => {
+  const key = `${language}\n${code}`
+  const known = highlighted.get(key)
+  if (known !== undefined) return known
+  const made = import('shiki').then(({ codeToHtml, bundledLanguages }) => (language in bundledLanguages ? codeToHtml(code, { lang: language, theme: 'github-dark-default' }) : Promise.reject(new Error(`${language} has no grammar`))))
+  highlighted.set(key, made)
+  return made
+}
+
+function FenceFrame({ label, tools, children }: { readonly label: string; readonly tools: ReactNode; readonly children: ReactNode }) {
+  return (
+    <div className="fence my-3 overflow-hidden rounded-lg border border-line bg-panel">
+      <div className="flex h-8 items-center gap-1 border-b border-line pr-1 pl-3 text-xs text-faint">
+        <span className="min-w-0 flex-1 truncate font-mono">{label}</span>
+        {tools}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+const tool = 'flex items-center gap-1 rounded-md px-1.5 py-1 hover:bg-hover hover:text-fg'
+
+function CopyButton({ text }: { readonly text: string }) {
+  const { isCopied, copy } = useCopy(text)
+  return (
+    <button type="button" onClick={copy} className={tool} aria-label="Copy">
+      {isCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+    </button>
+  )
+}
+
+export function CodeBlock({ code, language, title }: { readonly code: string; readonly language: string; readonly title: string | undefined }) {
+  const [html, setHtml] = useState<string | null>(null)
+  useEffect(() => {
+    let isLive = true
+    if (language !== '') void highlight(code, language).then((made) => isLive && setHtml(made), () => undefined)
+    return () => {
+      isLive = false
+    }
+  }, [code, language])
+  return (
+    <FenceFrame label={title ?? (language || 'text')} tools={<CopyButton text={code} />}>
+      {html === null ? (
+        <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed">
+          <code>{code}</code>
+        </pre>
+      ) : (
+        <div className="shiki-block overflow-x-auto text-[13px] leading-relaxed [&_pre]:!bg-transparent [&_pre]:p-3" dangerouslySetInnerHTML={{ __html: html }} />
+      )}
+    </FenceFrame>
+  )
+}
+
+let mermaidReady: Promise<typeof import('mermaid').default> | undefined
+
+const loadMermaid = () =>
+  (mermaidReady ??= import('mermaid').then(({ default: mermaid }) => {
+    mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict', fontFamily: 'inherit' })
+    return mermaid
+  }))
+
+export function MermaidBlock({ code, title }: { readonly code: string; readonly title: string | undefined }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const [drawn, setDrawn] = useState<{ readonly svg: string } | { readonly error: string } | null>(null)
+  const [isCode, setCode] = useState(false)
+  const [isWide, setWide] = useState(false)
+  useEffect(() => {
+    let isLive = true
+    void loadMermaid()
+      .then((mermaid) => mermaid.render(`mermaid${id}`, code))
+      .then(
+        ({ svg }) => isLive && setDrawn({ svg }),
+        (error: unknown) => isLive && setDrawn({ error: error instanceof Error ? error.message : String(error) }),
+      )
+    return () => {
+      isLive = false
+    }
+  }, [code, id])
+  const svg = drawn !== null && 'svg' in drawn ? drawn.svg : null
+  return (
+    <FenceFrame
+      label={title ?? 'mermaid'}
+      tools={
+        <>
+          <button type="button" onClick={() => setCode(!isCode)} className={tool} aria-label={isCode ? 'Show the diagram' : 'Show the code'} title={isCode ? 'Diagram' : 'Code'}>
+            {isCode ? <Workflow className="size-3.5" /> : <Code className="size-3.5" />}
+          </button>
+          {svg !== null && (
+            <button type="button" onClick={() => setWide(true)} className={tool} aria-label="Expand">
+              <Maximize2 className="size-3.5" />
+            </button>
+          )}
+          <CopyButton text={code} />
+        </>
+      }
+    >
+      {isCode || (drawn !== null && 'error' in drawn) ? (
+        <>
+          {drawn !== null && 'error' in drawn && <p className="border-b border-line px-3 py-1.5 text-xs text-danger">{drawn.error}</p>}
+          <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed">
+            <code>{code}</code>
+          </pre>
+        </>
+      ) : svg === null ? (
+        <div className="px-3 py-6 text-center text-xs text-faint">Drawing the diagram…</div>
+      ) : (
+        <div className="flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      )}
+      {svg !== null && <Lightbox open={isWide} onOpenChange={setWide} title={title ?? 'Diagram'}>
+        <div className="flex size-full items-center justify-center overflow-auto [&_svg]:h-auto [&_svg]:max-h-full [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      </Lightbox>}
+    </FenceFrame>
+  )
+}
+
+export function Lightbox({ open, onOpenChange, title, href, children }: { readonly open: boolean; readonly onOpenChange: (open: boolean) => void; readonly title: string; readonly href?: string | undefined; readonly children: ReactNode }) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
+        <Dialog.Content className="fixed inset-3 z-50 flex flex-col gap-2 outline-none md:inset-8">
+          <div className="flex items-center gap-2 text-[13px] text-white/80">
+            <Dialog.Title className="min-w-0 flex-1 truncate">{title}</Dialog.Title>
+            <Dialog.Description className="sr-only">{title}, full size</Dialog.Description>
+            {href !== undefined && (
+              <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-md px-2 py-1 hover:bg-white/10" aria-label="Open in a new tab">
+                <ExternalLink className="size-4" />
+              </a>
+            )}
+            <Dialog.Close className="rounded-md p-1 hover:bg-white/10" aria-label="Close">
+              <X className="size-4" />
+            </Dialog.Close>
+          </div>
+          <div className="min-h-0 flex-1">{children}</div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+export function ImageAttachment({ href, name }: { readonly href: string; readonly name: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-line">
+        <img src={href} alt={name} loading="lazy" className="max-h-[420px] max-w-full object-contain" />
+      </button>
+      <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>
+        <img src={href} alt={name} className="mx-auto size-full object-contain" />
+      </Lightbox>
+    </>
+  )
+}
+
+export function ArtifactAttachment({ href, name, size, isPdf }: { readonly href: string; readonly name: string; readonly size: string; readonly isPdf: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={cn('w-full max-w-3xl overflow-hidden rounded-lg border border-line bg-panel')}>
+      <div className="flex h-8 items-center gap-1 border-b border-line pr-1 pl-3 text-xs text-faint">
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <span className="mr-1">{size}</span>
+        <button type="button" onClick={() => setOpen(true)} className={tool} aria-label="Expand">
+          <Maximize2 className="size-3.5" />
+        </button>
+        <a href={href} target="_blank" rel="noreferrer" className={tool} aria-label="Open in a new tab">
+          <ExternalLink className="size-3.5" />
+        </a>
+      </div>
+      <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} loading="lazy" className="h-[420px] w-full bg-white" />
+      <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>
+        <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} className="size-full rounded-lg bg-white" />
+      </Lightbox>
+    </div>
+  )
+}
