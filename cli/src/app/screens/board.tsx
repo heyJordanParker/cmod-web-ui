@@ -702,6 +702,8 @@ function RuleRow({ rule, known, onChange, onRemove }: { readonly rule: Rule; rea
 
 const blankRules: readonly Rule[] = [{ channels: [], labels: [] }]
 
+const page = 40
+
 function ChannelMenu({ channel, isDynamic, rules, isChanged, onGone, onSaved }: { readonly channel: string | undefined; readonly isDynamic: boolean; readonly rules: readonly Rule[]; readonly isChanged: boolean; readonly onGone: () => void; readonly onSaved: (path: string) => void }) {
   const actions = useChannelActions()
   const [asking, setAsking] = useState<'save' | 'rename' | 'delete' | null>(null)
@@ -770,7 +772,12 @@ export function BoardScreen() {
   const words = typed.trim().toLowerCase()
   const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
   const stream = shown.toSorted((a, b) => a.message.createdAt.localeCompare(b.message.createdAt))
-  const days = stream.reduce<{ day: string; threads: Listed[] }[]>((groups, each) => {
+  const [shownWindow, setWindow] = useState({ place: '', size: page })
+  const openAt = search.thread === undefined ? -1 : stream.findIndex((each) => each.message.id === search.thread)
+  const size = Math.max(shownWindow.place === JSON.stringify([search.channel, search.rules, typed]) ? shownWindow.size : page, openAt === -1 ? 0 : stream.length - openAt)
+  const visible = stream.slice(-size)
+  const older = stream.length - visible.length
+  const days = visible.reduce<{ day: string; threads: Listed[] }[]>((groups, each) => {
     const day = dayOf(each.message.createdAt)
     const group = groups.at(-1)
     if (group?.day === day) group.threads.push(each)
@@ -889,6 +896,21 @@ export function BoardScreen() {
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto pt-5 pb-2">
             {listing.isPending && listing.threads.length === 0 && <p className="px-4 py-3 text-muted-foreground/70">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-destructive">{listing.error.message}</p>}
+            {older > 0 && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  const element = streamRef.current
+                  const fromBottom = element === null ? 0 : element.scrollHeight - element.scrollTop
+                  setWindow({ place: JSON.stringify([search.channel, search.rules, typed]), size: size + page })
+                  requestAnimationFrame(() => element !== null && (element.scrollTop = element.scrollHeight - fromBottom))
+                  event.currentTarget.blur()
+                }}
+                className="mx-auto mb-2 block rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                Show {Math.min(page, older)} older of {older}
+              </button>
+            )}
             {days.map(({ day, threads }) => (
               <section key={day} className="relative">
                 <div className="flex items-center gap-3 px-5 py-1.5" aria-hidden>
