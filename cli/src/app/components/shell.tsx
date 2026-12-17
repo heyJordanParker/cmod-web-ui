@@ -110,21 +110,42 @@ function FilterLink({ filter, onNavigate }: { readonly filter: Filter; readonly 
 
 const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[13px] font-medium text-muted transition-colors hover:text-fg'
 
-function ModeSwitch({ isBoard, onNavigate }: { readonly isBoard: boolean; readonly onNavigate: () => void }) {
-  const navigate = useNavigate()
+type Mode = 'agents' | 'board'
+
+const modeKey = 'cmod-web-ui:sidebar-mode'
+const lastPageKey = 'cmod-web-ui:last-page'
+const modeListeners = new Set<() => void>()
+const modeNow = (): Mode => (localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents')
+const setMode = (mode: Mode) => {
+  localStorage.setItem(modeKey, mode)
+  for (const listener of modeListeners) listener()
+}
+const onMode = (listener: () => void) => {
+  modeListeners.add(listener)
+  return () => void modeListeners.delete(listener)
+}
+const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', ...(JSON.parse(localStorage.getItem(lastPageKey) ?? '{}') as Partial<Record<Mode, string>>) })
+
+function useMode(): Mode {
+  const mode = useSyncExternalStore(onMode, modeNow)
   const href = useRouterState({ select: (state) => state.location.href })
-  const [last, setLast] = useState({ agents: '/', board: '/board' })
-  useEffect(() => setLast((before) => (isBoard ? { ...before, board: href } : { ...before, agents: href })), [href, isBoard])
-  const go = (to: string) => {
-    void navigate({ href: to })
+  useEffect(() => localStorage.setItem(lastPageKey, JSON.stringify({ ...lastPages(), [mode]: href })), [href, mode])
+  return mode
+}
+
+function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavigate: () => void }) {
+  const navigate = useNavigate()
+  const go = (to: Mode) => {
+    setMode(to)
+    void navigate({ href: lastPages()[to] })
     onNavigate()
   }
   return (
     <div role="tablist" className="mb-2 flex gap-0.5 rounded-control bg-hover/60 p-0.5">
-      <button type="button" role="tab" aria-selected={!isBoard} onClick={() => go(last.agents)} className={cn(tab, !isBoard && 'bg-panel text-fg shadow-sm')}>
+      <button type="button" role="tab" aria-selected={mode === 'agents'} onClick={() => go('agents')} className={cn(tab, mode === 'agents' && 'bg-panel text-fg shadow-sm')}>
         <Bot className="size-3.5" /> Agents
       </button>
-      <button type="button" role="tab" aria-selected={isBoard} onClick={() => go(last.board)} className={cn(tab, isBoard && 'bg-panel text-fg shadow-sm')}>
+      <button type="button" role="tab" aria-selected={mode === 'board'} onClick={() => go('board')} className={cn(tab, mode === 'board' && 'bg-panel text-fg shadow-sm')}>
         <MessagesSquare className="size-3.5" /> Board
       </button>
     </div>
@@ -235,8 +256,9 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
   const meta = useQuery(queries.meta())
   const connection = useSyncExternalStore(onConnection, connectionState)
   const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
-  const isBoard = useRouterState({ select: (state) => state.location.pathname === '/board' })
   const sections = new Set(meta.data?.sections ?? [])
+  const chosen = useMode()
+  const mode = sections.has('board') ? chosen : 'agents'
   return (
     <nav className="flex h-full flex-col">
       <div className="flex h-13 shrink-0 items-center gap-2 px-3">
@@ -255,8 +277,8 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {sections.has('board') && <ModeSwitch isBoard={isBoard} onNavigate={onNavigate} />}
-        {isBoard ? <BoardNav onNavigate={onNavigate} /> : <SessionsNav onNavigate={onNavigate} />}
+        {sections.has('board') && <ModeSwitch mode={mode} onNavigate={onNavigate} />}
+        {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <SessionsNav onNavigate={onNavigate} />}
       </div>
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-line p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}

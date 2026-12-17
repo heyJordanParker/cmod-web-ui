@@ -694,7 +694,8 @@ export function BoardScreen() {
   const rules = search.rules ?? saved?.rules ?? blankRules
   const listing = useFilterThreads(rules)
   const [isEditing, setEditing] = useState(false)
-  const [typed, setTyped] = useState('')
+  const typed = search.q ?? ''
+  const setTyped = (q: string) => void navigate({ search: (before) => ({ ...before, q: q === '' ? undefined : q }), replace: true })
   const words = typed.trim().toLowerCase()
   const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
   const stream = shown.toReversed()
@@ -725,16 +726,21 @@ export function BoardScreen() {
     const element = streamRef.current
     if (element === null || listing.isPending) return
     const selected = search.thread === undefined ? null : element.querySelector(`[data-thread="${CSS.escape(search.thread)}"]`)
-    const settle = () => (selected === null ? (element.scrollTop = element.scrollHeight) : selected.scrollIntoView({ block: 'center' }))
+    const scrollKey = `cmod-web-ui:scroll:${place}`
+    const saved = sessionStorage.getItem(scrollKey)
+    const settle = () => (saved !== null ? (element.scrollTop = Number(saved)) : selected === null ? (element.scrollTop = element.scrollHeight) : selected.scrollIntoView({ block: 'center' }))
+    const keep = () => sessionStorage.setItem(scrollKey, String(element.scrollTop))
     settle()
     const watcher = new ResizeObserver(settle)
     for (const child of element.children) watcher.observe(child)
     const stop = window.setTimeout(() => watcher.disconnect(), 1500)
     element.addEventListener('wheel', () => watcher.disconnect(), { once: true })
     element.addEventListener('touchstart', () => watcher.disconnect(), { once: true })
+    element.addEventListener('scroll', keep, { passive: true })
     return () => {
       window.clearTimeout(stop)
       watcher.disconnect()
+      element.removeEventListener('scroll', keep)
     }
   }, [place, listing.isPending])
   useEffect(() => {
