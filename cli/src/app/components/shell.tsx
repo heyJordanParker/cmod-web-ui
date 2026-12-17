@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Bell, Bot, ChevronRight, Gauge, Hash, ListFilter, Loader2, Menu, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Bell, Bot, ChevronRight, Gauge, Hash, ListFilter, Loader2, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf, type Row } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
@@ -12,6 +12,7 @@ import { allowNotifications, notificationState, useNotifications } from '../lib/
 import { queries, queryClient } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
+import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 
 const collapsedKey = 'cmod-web-ui:collapsed-projects'
 
@@ -110,21 +111,42 @@ function FilterLink({ filter, onNavigate }: { readonly filter: Filter; readonly 
 
 const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground'
 
-function ModeSwitch({ isBoard, onNavigate }: { readonly isBoard: boolean; readonly onNavigate: () => void }) {
-  const navigate = useNavigate()
+type Mode = 'agents' | 'board'
+
+const modeKey = 'cmod-web-ui:sidebar-mode'
+const lastPageKey = 'cmod-web-ui:last-page'
+const modeListeners = new Set<() => void>()
+const modeNow = (): Mode => (localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents')
+const setMode = (mode: Mode) => {
+  localStorage.setItem(modeKey, mode)
+  for (const listener of modeListeners) listener()
+}
+const onMode = (listener: () => void) => {
+  modeListeners.add(listener)
+  return () => void modeListeners.delete(listener)
+}
+const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', ...(JSON.parse(localStorage.getItem(lastPageKey) ?? '{}') as Partial<Record<Mode, string>>) })
+
+function useMode(): Mode {
+  const mode = useSyncExternalStore(onMode, modeNow)
   const href = useRouterState({ select: (state) => state.location.href })
-  const [last, setLast] = useState({ agents: '/', board: '/board' })
-  useEffect(() => setLast((before) => (isBoard ? { ...before, board: href } : { ...before, agents: href })), [href, isBoard])
-  const go = (to: string) => {
-    void navigate({ href: to })
+  useEffect(() => localStorage.setItem(lastPageKey, JSON.stringify({ ...lastPages(), [mode]: href })), [href, mode])
+  return mode
+}
+
+function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavigate: () => void }) {
+  const navigate = useNavigate()
+  const go = (to: Mode) => {
+    setMode(to)
+    void navigate({ href: lastPages()[to] })
     onNavigate()
   }
   return (
     <div role="tablist" className="mb-2 flex gap-0.5 rounded-control bg-accent/60 p-0.5">
-      <button type="button" role="tab" aria-selected={!isBoard} onClick={() => go(last.agents)} className={cn(tab, !isBoard && 'bg-card text-foreground shadow-sm')}>
+      <button type="button" role="tab" aria-selected={mode === 'agents'} onClick={() => go('agents')} className={cn(tab, mode === 'agents' && 'bg-card text-foreground shadow-sm')}>
         <Bot className="size-3.5" /> Agents
       </button>
-      <button type="button" role="tab" aria-selected={isBoard} onClick={() => go(last.board)} className={cn(tab, isBoard && 'bg-card text-foreground shadow-sm')}>
+      <button type="button" role="tab" aria-selected={mode === 'board'} onClick={() => go('board')} className={cn(tab, mode === 'board' && 'bg-card text-foreground shadow-sm')}>
         <MessagesSquare className="size-3.5" /> Board
       </button>
     </div>
@@ -231,12 +253,15 @@ function SessionsNav({ onNavigate }: { readonly onNavigate: () => void }) {
   )
 }
 
-function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
+function Sidebar() {
+  const { setOpenMobile } = useSidebar()
+  const onNavigate = () => setOpenMobile(false)
   const meta = useQuery(queries.meta())
   const connection = useSyncExternalStore(onConnection, connectionState)
   const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
-  const isBoard = useRouterState({ select: (state) => state.location.pathname === '/board' })
   const sections = new Set(meta.data?.sections ?? [])
+  const chosen = useMode()
+  const mode = sections.has('board') ? chosen : 'agents'
   return (
     <nav className="flex h-full flex-col">
       <div className="flex h-13 shrink-0 items-center gap-2 px-3">
@@ -255,8 +280,8 @@ function Sidebar({ onNavigate }: { readonly onNavigate: () => void }) {
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {sections.has('board') && <ModeSwitch isBoard={isBoard} onNavigate={onNavigate} />}
-        {isBoard ? <BoardNav onNavigate={onNavigate} /> : <SessionsNav onNavigate={onNavigate} />}
+        {sections.has('board') && <ModeSwitch mode={mode} onNavigate={onNavigate} />}
+        {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <SessionsNav onNavigate={onNavigate} />}
       </div>
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
@@ -308,43 +333,24 @@ function useSessionKeys() {
 }
 
 export function Shell() {
-  const [isMenuOpen, setMenuOpen] = useState(false)
-  const path = useRouterState({ select: (state) => state.location.pathname })
   useNotifications()
   useSessionKeys()
-  useEffect(() => setMenuOpen(false), [path])
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
-      <aside className="hidden w-72 shrink-0 border-r border-border bg-card md:block">
-        <Sidebar onNavigate={() => undefined} />
-      </aside>
-      {isMenuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button type="button" aria-label="Close the menu" className="absolute inset-0 bg-black/60" onClick={() => setMenuOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[85vw] max-w-80 border-r border-border bg-card pt-[env(safe-area-inset-top)]">
-            <Sidebar onNavigate={() => setMenuOpen(false)} />
-          </aside>
-        </div>
-      )}
-      <main className="flex min-w-0 flex-1 flex-col">
-        <MenuContext.Provider value={() => setMenuOpen(true)}>
-          <Outlet />
-        </MenuContext.Provider>
-      </main>
+    <SidebarProvider storageKey="cmod-web-ui:sidebar-open" className="h-dvh overflow-hidden bg-background">
+      <SidebarFrame collapsible="offcanvas" resizable={{ minWidth: 220, maxWidth: 480, storageKey: 'cmod-web-ui:sidebar-width' }} className="border-r border-sidebar-border">
+        <Sidebar />
+        <SidebarRail />
+      </SidebarFrame>
+      <SidebarInset className="h-dvh min-h-0 overflow-hidden">
+        <Outlet />
+      </SidebarInset>
       <CommandMenu />
-    </div>
+    </SidebarProvider>
   )
 }
 
-const MenuContext = createContext<() => void>(() => undefined)
-
 export function MenuButton() {
-  const openMenu = useContext(MenuContext)
-  return (
-    <button type="button" aria-label="Open the menu" className="-ml-1.5 rounded-control p-1.5 text-muted-foreground hover:bg-accent md:hidden" onClick={() => openMenu()}>
-      <Menu className="size-5" />
-    </button>
-  )
+  return <SidebarTrigger className="-ml-1.5 md:hidden" />
 }
 
 export function Header({ children, actions, className }: { readonly children: ReactNode; readonly actions?: ReactNode; readonly className?: string | undefined }) {
