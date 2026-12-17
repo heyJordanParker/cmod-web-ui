@@ -91,6 +91,7 @@ export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('roles') }),
   z.object({ type: z.literal('inbox') }),
   z.object({ type: z.literal('board') }),
+  z.object({ type: z.literal('filters') }),
 ])
 
 export type ServerEvent = z.infer<typeof serverEventSchema>

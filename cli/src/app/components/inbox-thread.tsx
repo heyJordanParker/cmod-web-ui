@@ -1,17 +1,15 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, ArrowLeft, ChevronDown, CircleDot, Inbox as InboxIcon, Trash2 } from 'lucide-react'
+import { AlarmClock, ArrowLeft, CircleDot, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Given, Item, Listed, Note, Person, Summary } from '../../shared/inbox.js'
-import { ItemBody, type NoteActions } from '../components/inbox-item.js'
-import { Header } from '../components/shell.js'
+import type { Given, Item, Listed, Note, Person } from '../../shared/inbox.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/cn.js'
-import { actionsOf, cardStatusOf, cardTime, deliveriesOf, inView, isUnread, kindNames, needsAnswer, noteOn, personOf, projectName, revisionOf, senderTitle, statusOf, titleOf, views, type Action, type Deliveries, type View } from '../lib/inbox.js'
+import { actionsOf, deliveriesOf, noteOn, personOf, revisionOf, type Action } from '../lib/inbox.js'
 import { queries, queryClient } from '../lib/query.js'
-import { ago } from '../lib/time.js'
-import { inboxRoute } from '../router.js'
+import { ItemBody, type NoteActions } from './inbox-item.js'
+
+export const inboxIdOf = (thread: string) => (thread.startsWith('inbox:') ? thread.slice('inbox:'.length) : undefined)
 
 const setPerson = (id: string, person: Person) => queryClient.setQueryData(queries.inbox().queryKey, (listed) => (listed === undefined ? listed : ({ ...listed, person: { ...listed.person, [id]: person } } as typeof listed)))
 
@@ -50,28 +48,6 @@ function useNotes(item: Item | undefined): NoteActions {
       },
     }),
     [],
-  )
-}
-
-function Row({ item, listed, deliveries, isSelected, onOpen }: { readonly item: Summary; readonly listed: Listed; readonly deliveries: Deliveries; readonly isSelected: boolean; readonly onOpen: () => void }) {
-  const person = personOf(listed, item)
-  const status = cardStatusOf(item, person, listed.senders, deliveries)
-  const unread = isUnread(item, person) && status === undefined
-  return (
-    <button type="button" data-item={item.id} onClick={onOpen} className={cn('flex w-full flex-col gap-0.5 border-b border-line px-4 py-2.5 text-left transition-colors hover:bg-hover', isSelected && 'bg-hover')}>
-      <span className="flex items-center gap-2 text-xs">
-        <span className={cn('size-1.5 shrink-0 rounded-full', unread ? 'bg-replied' : 'bg-transparent')} />
-        <span className={cn('font-medium', status === undefined && needsAnswer(item.kind) ? 'text-accent' : 'text-faint')}>{kindNames[item.kind]}</span>
-        <span className="min-w-0 truncate text-faint">
-          {projectName(item.project)} · {senderTitle(item.origin.session, item.origin.agent, item.project, listed.senders)}
-        </span>
-        <span className="ml-auto shrink-0 text-faint tabular-nums">{ago(cardTime(item, person, deliveries))}</span>
-      </span>
-      <span className="flex items-baseline gap-2 pl-3.5">
-        <span className={cn('min-w-0 flex-1 truncate', unread ? 'font-semibold text-fg' : 'text-muted')}>{titleOf(item)}</span>
-        {status !== undefined && <span className={cn('shrink-0 text-xs', status.tone === 'requested' ? 'text-warning' : 'text-faint')}>{status.word}</span>}
-      </span>
-    </button>
   )
 }
 
@@ -238,8 +214,9 @@ function Composer({ item, person, notes, onAnswered, onLeave }: { readonly item:
   )
 }
 
-function ItemPane({ id, listed, deliveries, onOpen, onNext, onBack }: { readonly id: string; readonly listed: Listed; readonly deliveries: Deliveries; readonly onOpen: (id: string) => void; readonly onNext: () => void; readonly onBack: () => void }) {
+function ItemPane({ id, listed, onOpen, onNext, onBack }: { readonly id: string; readonly listed: Listed; readonly onOpen: (id: string) => void; readonly onNext: () => void; readonly onBack: () => void }) {
   const item = useQuery(queries.inboxItem(id))
+  const deliveries = useMemo(() => deliveriesOf(listed.items), [listed.items])
   const notes = useNotes(item.data)
   const summary = listed.items.find((each) => each.id === id)
   const revision = summary === undefined ? undefined : revisionOf(summary)
@@ -262,7 +239,7 @@ function ItemPane({ id, listed, deliveries, onOpen, onNext, onBack }: { readonly
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-4 py-5 md:px-8 md:py-8">
           <button type="button" onClick={onBack} className="mb-4 flex items-center gap-1.5 text-[13px] text-muted hover:text-fg lg:hidden">
-            <ArrowLeft className="size-4" /> Inbox
+            <ArrowLeft className="size-4" /> Threads
           </button>
           <ItemBody item={item.data} listed={listed} deliveries={deliveries} notes={notes} onOpen={onOpen} />
         </div>
@@ -272,130 +249,10 @@ function ItemPane({ id, listed, deliveries, onOpen, onNext, onBack }: { readonly
   )
 }
 
-export function InboxScreen() {
-  const search = inboxRoute.useSearch()
-  const navigate = useNavigate({ from: '/inbox' })
+
+export function InboxThread({ id, onOpen, onNext, onBack }: { readonly id: string; readonly onOpen: (id: string) => void; readonly onNext: () => void; readonly onBack: () => void }) {
   const listed = useQuery(queries.inbox())
-  const outbox = useQuery(queries.outbox())
-  const view: View = search.view ?? 'inbox'
-  const deliveries = useMemo(() => deliveriesOf(listed.data?.items ?? []), [listed.data])
-  const projects = useMemo(() => [...new Set((listed.data?.items ?? []).map((item) => listed.data?.repositories[item.project] ?? item.project))].sort((a, b) => projectName(a).localeCompare(projectName(b))), [listed.data])
-  const shown = useMemo(() => {
-    const data = listed.data
-    if (data === undefined) return []
-    const now = Date.now()
-    return data.items
-      .filter((item) => {
-        const person = personOf(data, item)
-        const status = statusOf(item, person, data.senders, deliveries)
-        return inView(view, status, item, person, now) && (search.project === undefined || (data.repositories[item.project] ?? item.project) === search.project)
-      })
-      .sort((a, b) => cardTime(b, personOf(data, b), deliveries).localeCompare(cardTime(a, personOf(data, a), deliveries)))
-  }, [listed.data, view, search.project, deliveries])
-  const counts = useMemo(() => {
-    const data = listed.data
-    if (data === undefined) return {}
-    const now = Date.now()
-    return Object.fromEntries(
-      views.map(([each]) => [
-        each,
-        data.items.filter((item) => {
-          const person = personOf(data, item)
-          return inView(each, statusOf(item, person, data.senders, deliveries), item, person, now)
-        }).length,
-      ]),
-    )
-  }, [listed.data, deliveries])
-  const open = (id: string | undefined) => void navigate({ search: (before) => ({ ...before, item: id }) })
-  const next = () => {
-    const index = shown.findIndex((item) => item.id === search.item)
-    open(shown.find((item, at) => item.id !== search.item && at > index)?.id ?? shown.find((item) => item.id !== search.item)?.id)
-  }
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (target.closest('input, textarea, select, [contenteditable=true], [role=dialog]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
-      const index = shown.findIndex((item) => item.id === search.item)
-      const move = (by: number) => {
-        const target = shown[Math.min(Math.max(index + by, 0), shown.length - 1)]
-        if (target === undefined) return
-        open(target.id)
-        document.querySelector(`[data-item="${CSS.escape(target.id)}"]`)?.scrollIntoView({ block: 'nearest' })
-      }
-      if (event.key === 'j' || event.key === 'ArrowDown' || event.key === 'n') move(1)
-      else if (event.key === 'k' || event.key === 'ArrowUp') move(-1)
-      else return
-      event.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
-  const pending = outbox.data?.pending.length ?? 0
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <Header
-        actions={
-          <Menu.Root>
-            <Menu.Trigger className="flex max-w-48 items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-[13px] text-muted hover:bg-hover hover:text-fg">
-              <span className="truncate">{search.project === undefined ? 'Every project' : projectName(search.project)}</span>
-              <ChevronDown className="size-3.5 shrink-0" />
-            </Menu.Trigger>
-            <Menu.Portal>
-              <Menu.Content align="end" sideOffset={6} className="z-50 max-h-[60vh] min-w-52 overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-xl">
-                <Menu.Item className={menuItem} onSelect={() => void navigate({ search: (before) => ({ ...before, project: undefined }) })}>
-                  Every project
-                </Menu.Item>
-                <Menu.Separator className="my-1 h-px bg-line" />
-                {projects.map((project) => (
-                  <Menu.Item key={project} className={menuItem} onSelect={() => void navigate({ search: (before) => ({ ...before, project }) })}>
-                    {projectName(project.replace(/\/\.git$/, ''))}
-                  </Menu.Item>
-                ))}
-              </Menu.Content>
-            </Menu.Portal>
-          </Menu.Root>
-        }
-      >
-        <h1 className="font-semibold">Inbox</h1>
-        {pending > 0 && <span className="text-xs text-warning">{pending} answer{pending === 1 ? '' : 's'} waiting for an offline computer</span>}
-      </Header>
-      <div className="flex min-h-0 flex-1">
-        <div className={cn('flex min-h-0 w-full flex-col border-r border-line lg:w-[400px] lg:shrink-0', search.item !== undefined && 'max-lg:hidden')}>
-          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2">
-            {views.map(([each, name]) => (
-              <button
-                key={each}
-                type="button"
-                onClick={() => void navigate({ search: (before) => ({ ...before, view: each === 'inbox' ? undefined : each }) })}
-                className={cn('flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px]', view === each ? 'bg-hover text-fg' : 'text-muted hover:text-fg')}
-              >
-                {name}
-                {each !== 'all' && each !== 'archive' && (counts[each] ?? 0) > 0 && <span className="text-xs text-faint tabular-nums">{counts[each]}</span>}
-              </button>
-            ))}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {listed.isPending && <p className="px-4 py-3 text-faint">Reading the inbox…</p>}
-            {listed.isError && <p className="px-4 py-3 text-danger">{listed.error.message}</p>}
-            {listed.data !== undefined &&
-              shown.map((item) => <Row key={item.id} item={item} listed={listed.data} deliveries={deliveries} isSelected={item.id === search.item} onOpen={() => open(item.id)} />)}
-            {listed.data !== undefined && shown.length === 0 && (
-              <div className="flex flex-col items-center gap-2 px-6 py-16 text-center text-faint">
-                <InboxIcon className="size-6" />
-                <p className="font-medium text-muted">Inbox zero</p>
-                <p className="text-[13px]">An agent's next proposal, choice, question, or report shows here as it arrives.</p>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.item === undefined && 'max-lg:hidden')}>
-          {search.item !== undefined && listed.data !== undefined ? (
-            <ItemPane key={search.item} id={search.item} listed={listed.data} deliveries={deliveries} onOpen={(id) => open(id)} onNext={next} onBack={() => open(undefined)} />
-          ) : (
-            <div className="flex flex-1 items-center justify-center text-[13px] text-faint">Pick an item to read it.</div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
+  if (listed.isPending) return <div className="flex flex-1 items-center justify-center text-faint">Reading the inbox…</div>
+  if (listed.isError) return <div className="flex flex-1 items-center justify-center px-6 text-danger">{listed.error.message}</div>
+  return <ItemPane id={id} listed={listed.data} onOpen={onOpen} onNext={onNext} onBack={onBack} />
 }

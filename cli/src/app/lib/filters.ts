@@ -1,0 +1,24 @@
+import { useQueries } from '@tanstack/react-query'
+import type { BoardThreads, Rule } from '../../shared/board.js'
+import { queries } from './query.js'
+
+export type Listed = BoardThreads['threads'][number]
+
+const activity = (each: Listed) => (each.last ?? each.message).createdAt
+
+export function useFilterThreads(rules: readonly Rule[]) {
+  return useQueries({
+    queries: rules.map((rule) => queries.threads(rule.channels, rule.labels)),
+    combine: (answers) => {
+      const byId = new Map<string, Listed>()
+      for (const answer of answers) for (const each of answer.data?.threads ?? []) byId.set(each.message.id, each)
+      return {
+        threads: [...byId.values()].sort((a, b) => activity(b).localeCompare(activity(a))),
+        isPending: answers.some((answer) => answer.isPending),
+        error: answers.find((answer) => answer.error !== null)?.error ?? null,
+      }
+    },
+  })
+}
+
+export const sameRules = (a: readonly Rule[], b: readonly Rule[]) => JSON.stringify(a) === JSON.stringify(b)

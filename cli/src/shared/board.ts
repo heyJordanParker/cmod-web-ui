@@ -49,6 +49,16 @@ export type BoardThread = z.infer<typeof threadSchema>
 
 export const tasksSchema = z.looseObject({ tasks: z.array(boardMessageSchema), cursor: z.string().nullable() })
 
-export const channelSchema = z.object({ channel: z.string(), threads: z.number(), open: z.number(), waiting: z.number(), at: z.string() })
+export const channelSchema = z.object({ channel: z.string(), threads: z.number(), at: z.string() })
 
 export type Channel = z.infer<typeof channelSchema>
+
+export const ruleSchema = z.object({ channels: z.array(z.string().min(1)), labels: z.array(z.string().min(1)) })
+
+export type Rule = z.infer<typeof ruleSchema>
+
+export const filterSchema = z.object({ id: z.string().min(1), name: z.string().trim().min(1), rules: z.array(ruleSchema).min(1) })
+
+export type Filter = z.infer<typeof filterSchema>
+
+export const filtersSchema = z.array(filterSchema)

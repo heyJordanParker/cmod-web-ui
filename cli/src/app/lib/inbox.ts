@@ -42,15 +42,6 @@ export function deliveriesOf(items: readonly Summary[]): Deliveries {
   return Object.fromEntries(delivered.reverse())
 }
 
-export type Status = 'open' | 'answered' | 'withdrawn' | 'delivered' | 'unfollowed'
-
-export function statusOf(item: Summary, person: Person, senders: Senders, deliveries: Deliveries): Status {
-  const closing = closingOf(item, person)
-  if (closing !== undefined) return closing.kind === 'withdraw' ? 'withdrawn' : 'answered'
-  if (deliveries[item.id] !== undefined) return 'delivered'
-  return isFollowed(item, senders) ? 'open' : 'unfollowed'
-}
-
 const closedWords: Readonly<Record<(Answer | Withdrawal)['kind'], string>> = { approve: 'approved', reject: 'rejected', option: 'picked', answer: 'answered', acknowledge: 'done', correct: 'changes requested', withdraw: 'withdrawn' }
 
 export const closedWord = (closing: Answer | Withdrawal) => closedWords[closing.kind]
@@ -65,10 +56,6 @@ export function cardStatusOf(item: Summary, person: Person, senders: Senders, de
   return isWithAgent(item, person) ? { word: 'changes requested', tone: 'requested' } : undefined
 }
 
-export const isUnread = (item: Summary, person: Person) => person.lastRead < revisionOf(item)
-
-export const needsAnswer = (kind: Kind) => kind !== 'report'
-
 export const kindNames: Readonly<Record<Kind, string>> = { proposal: 'Proposal', options: 'Options', question: 'Question', report: 'Report' }
 
 export const projectName = (project: string) => project.split('/').at(-1) ?? project
@@ -77,31 +64,6 @@ export function senderTitle(session: string, agent: string | undefined, project:
   const known = senders[session]?.title
   return known !== undefined && known !== '' ? known : [agent ?? projectName(project), session.slice(0, 8)].join(' ')
 }
-
-export type View = 'inbox' | 'needs' | 'reports' | 'all' | 'archive'
-
-export const views: readonly (readonly [View, string])[] = [
-  ['inbox', 'Inbox'],
-  ['needs', 'Needs you'],
-  ['reports', 'Reports'],
-  ['all', 'All'],
-  ['archive', 'Archive'],
-]
-
-export function isSnoozed(person: Person, now: number): boolean {
-  return person.snoozedUntil !== undefined && Date.parse(person.snoozedUntil) > now
-}
-
-export function inView(view: View, status: Status, item: Summary, person: Person, now: number): boolean {
-  if (view === 'all') return true
-  if (view === 'archive') return status !== 'open'
-  if (status !== 'open') return false
-  if (view === 'needs') return needsAnswer(item.kind)
-  if (view === 'reports') return item.kind === 'report'
-  return person.removedAt === undefined && !isSnoozed(person, now)
-}
-
-export const cardTime = (item: Summary, person: Person, deliveries: Deliveries) => closingOf(item, person)?.at ?? (deliveries[item.id] === undefined ? revisedAt(item) : revisedAt(deliveries[item.id] as Summary))
 
 export type Action = { readonly id: string; readonly label: string; readonly hotkey?: string; readonly isPrimary: boolean; readonly does: Given | 'answer' | 'comment' }
 

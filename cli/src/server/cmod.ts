@@ -1,6 +1,7 @@
 import { homedir } from 'node:os'
 import { providers } from '@cmodjs/core/mod.js'
 import { connect, type Connection } from '@cmodjs/core/rpc.js'
+import { RpcError, rpcCodes } from '@cmodjs/core/runtime/rpc.js'
 import { z } from 'zod'
 
 export const cmodStore = `${process.env['XDG_DATA_HOME'] || `${homedir()}/.local/share`}/cmod`
@@ -13,8 +14,16 @@ let connecting: Promise<Connection> | undefined
 
 export const connection = (): Promise<Connection> => (connecting ??= connect())
 
+function restartWhenClosed(error: unknown): never {
+  if (error instanceof RpcError && error.code === rpcCodes.closed) {
+    console.error(`cmod-web-ui lost its connection to cmod serve, so it exits and its service starts it again: ${error.message}`)
+    process.exit(1)
+  }
+  throw error
+}
+
 export async function call<Schema extends z.ZodType>(schema: Schema, name: string, method: string, params: readonly unknown[]): Promise<z.infer<Schema>> {
-  const answer = await (await connection()).call(name, method, params)
+  const answer = await (await connection()).call(name, method, params).catch(restartWhenClosed)
   return schema.parse(answer)
 }
 
@@ -22,7 +31,7 @@ export type Provider = { readonly mod: string; readonly device: { readonly id: s
 
 export const providersOf = async (name: string) => {
   await connection()
-  return (providers as (name: string) => Promise<readonly Provider[]>)(name)
+  return (providers as (name: string) => Promise<readonly Provider[]>)(name).catch(restartWhenClosed)
 }
 
 export async function providerMods(name: string): Promise<string[]> {
@@ -46,7 +55,7 @@ export async function callHere<Schema extends z.ZodType>(schema: Schema, name: s
   const provider = await providerHere(name)
   const run = provider[method]
   if (typeof run !== 'function') throw new NotProvided(`${provider.mod}'s ${name} answers no ${method}.`)
-  return schema.parse(await (run as (...args: readonly unknown[]) => Promise<unknown>)(...params))
+  return schema.parse(await (run as (...args: readonly unknown[]) => Promise<unknown>)(...params).catch(restartWhenClosed))
 }
 
 export class NotProvided extends Error {}

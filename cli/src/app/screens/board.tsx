@@ -2,13 +2,15 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Ban, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Loader2, Pencil, Plus, SmilePlus, SquarePen, X } from 'lucide-react'
+import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Loader2, Pencil, Plus, SmilePlus, SquarePen, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import type { BoardMessage, Task } from '../../shared/board.js'
+import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
+import { InboxThread, inboxIdOf } from '../components/inbox-thread.js'
 import { Markdown } from '../components/markdown.js'
 import { Header } from '../components/shell.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/cn.js'
+import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { boardRoute } from '../router.js'
@@ -17,10 +19,12 @@ const menuItem = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['board'] })
 
-const titleOf = (text: string) => text.split('\n').find((line) => line.trim() !== '')?.replace(/^#+\s*/, '') ?? ''
+const withoutFrontMatter = (text: string) => (text.startsWith('---\n') ? text.slice(text.indexOf('\n---\n', 4) + 5) : text)
+
+const titleOf = (text: string) => withoutFrontMatter(text).split('\n').find((line) => line.trim() !== '')?.replace(/^#+\s*/, '') ?? ''
 
 const bodyOf = (text: string) => {
-  const lines = text.split('\n')
+  const lines = withoutFrontMatter(text).split('\n')
   const first = lines.findIndex((line) => line.trim() !== '')
   return lines
     .slice(first + 1)
@@ -64,11 +68,12 @@ function LabelChip({ name, value, onRemove }: { readonly name: string; readonly 
   )
 }
 
-type Listing = 'waiting' | 'open' | { readonly channel: string }
+const shownLabel = (name: string, value: string) => !name.includes('.') && value.length <= 32 && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(value)
 
-function ThreadRow({ message, replies, last, isSelected, onOpen, showChannel }: { readonly message: BoardMessage; readonly replies?: number | undefined; readonly last?: BoardMessage | null | undefined; readonly isSelected: boolean; readonly onOpen: () => void; readonly showChannel: boolean }) {
+function ThreadRow({ each, isSelected, onOpen }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void }) {
+  const { message, replies, last } = each
   const waiting = isWaitingOnYou(message.task)
-  const { stage, due } = message.labels
+  const labels = Object.entries(message.labels).filter(([name, value]) => shownLabel(name, value))
   return (
     <button type="button" data-thread={message.id} onClick={onOpen} className={cn('flex w-full flex-col gap-1 border-b border-line px-4 py-2.5 text-left transition-colors hover:bg-hover', isSelected && 'bg-hover')}>
       <span className="flex items-center gap-2">
@@ -78,11 +83,12 @@ function ThreadRow({ message, replies, last, isSelected, onOpen, showChannel }: 
       </span>
       {waiting && message.task?.blocked != null && <span className="line-clamp-2 pl-5.5 text-[13px] text-needs">{message.task.blocked.reason}</span>}
       <span className="flex flex-wrap items-center gap-1.5 pl-5.5 text-xs text-faint">
-        {showChannel && <span className="text-muted">{message.channel}</span>}
+        <span className="text-muted">{message.channel}</span>
         <span>{message.author.name}</span>
-        {stage !== undefined && <LabelChip name="stage" value={stage} />}
-        {due !== undefined && <LabelChip name="due" value={due} />}
-        {replies !== undefined && replies > 0 && <span>{replies} {replies === 1 ? 'reply' : 'replies'}</span>}
+        {labels.map(([name, value]) => (
+          <LabelChip key={name} name={name} value={value} />
+        ))}
+        {replies > 0 && <span>{replies} {replies === 1 ? 'reply' : 'replies'}</span>}
       </span>
     </button>
   )
@@ -401,79 +407,213 @@ function NewThread({ channel, onPosted }: { readonly channel: string; readonly o
   )
 }
 
+function ChannelPicker({ rule, known, onChange }: { readonly rule: Rule; readonly known: readonly string[]; readonly onChange: (rule: Rule) => void }) {
+  const [typed, setTyped] = useState('')
+  const listed = [...new Set([...rule.channels, ...known])]
+  const toggle = (channel: string) => onChange({ ...rule, channels: rule.channels.includes(channel) ? rule.channels.filter((each) => each !== channel) : [...rule.channels, channel] })
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="flex max-w-56 items-center gap-1.5 rounded-md border border-line px-2 py-0.5 text-[12px] hover:bg-hover">
+        <span className="truncate">{rule.channels.length === 0 ? 'Every channel' : rule.channels.join(', ')}</span>
+        <ChevronDown className="size-3 shrink-0 text-muted" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content align="start" sideOffset={6} className="z-50 max-h-[60vh] min-w-60 overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-xl">
+          <Menu.CheckboxItem checked={rule.channels.length === 0} onSelect={(event) => (event.preventDefault(), onChange({ ...rule, channels: [] }))} className={menuItem}>
+            <span className="w-4">{rule.channels.length === 0 && <Check className="size-3.5" />}</span> Every channel
+          </Menu.CheckboxItem>
+          <Menu.Separator className="my-1 h-px bg-line" />
+          {listed.map((channel) => (
+            <Menu.CheckboxItem key={channel} checked={rule.channels.includes(channel)} onSelect={(event) => (event.preventDefault(), toggle(channel))} className={menuItem}>
+              <span className="w-4">{rule.channels.includes(channel) && <Check className="size-3.5" />}</span> {channel}
+            </Menu.CheckboxItem>
+          ))}
+          <form
+            className="p-1"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (typed.trim() !== '' && !rule.channels.includes(typed.trim())) onChange({ ...rule, channels: [...rule.channels, typed.trim()] })
+              setTyped('')
+            }}
+          >
+            <input value={typed} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => event.stopPropagation()} placeholder="Another channel" className="w-full rounded-md border border-input bg-bg px-2 py-1 text-[12px] outline-none focus:border-accent/60" />
+          </form>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  )
+}
+
+function RuleRow({ rule, known, onChange, onRemove }: { readonly rule: Rule; readonly known: readonly string[]; readonly onChange: (rule: Rule) => void; readonly onRemove?: (() => void) | undefined }) {
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <ChannelPicker rule={rule} known={known} onChange={onChange} />
+      {rule.labels.map((word) => (
+        <span key={word} className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/10 px-1.5 py-0.5 font-mono text-[11px] text-fg">
+          {word}
+          <button type="button" aria-label={`Remove ${word}`} onClick={() => onChange({ ...rule, labels: rule.labels.filter((each) => each !== word) })} className="text-faint hover:text-danger">
+            <X className="size-3" />
+          </button>
+        </span>
+      ))}
+      {typed === null ? (
+        <button type="button" onClick={() => setTyped('')} className="inline-flex items-center gap-1 rounded-md border border-dashed border-line px-1.5 py-0.5 text-[11px] text-faint hover:text-fg">
+          <Plus className="size-3" /> Label
+        </button>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            const word = typed.trim()
+            if (word !== '' && !rule.labels.includes(word)) onChange({ ...rule, labels: [...rule.labels, word] })
+            setTyped(null)
+          }}
+        >
+          <input autoFocus value={typed} onChange={(event) => setTyped(event.target.value)} onBlur={(event) => event.currentTarget.form?.requestSubmit()} placeholder="stage=review|build" className="w-44 rounded-md border border-input bg-panel px-1.5 py-0.5 font-mono text-[11px] outline-none focus:border-accent/60" />
+        </form>
+      )}
+      {onRemove !== undefined && (
+        <button type="button" aria-label="Remove this rule" onClick={onRemove} className="ml-auto rounded-md p-0.5 text-faint hover:text-danger">
+          <X className="size-3.5" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+const blankRules: readonly Rule[] = [{ channels: [], labels: [] }]
+
+function SaveFilter({ filters, saved, rules, onSaved }: { readonly filters: readonly Filter[]; readonly saved: Filter | undefined; readonly rules: readonly Rule[]; readonly onSaved: (id: string | undefined) => void }) {
+  const [naming, setNaming] = useState<{ readonly name: string; readonly isRename: boolean } | null>(null)
+  const save = useMutation({
+    mutationFn: (next: readonly Filter[]) => read(api.board.filters.$put({ json: [...next] })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['filters'] }),
+  })
+  const isChanged = saved !== undefined && !sameRules(saved.rules, rules)
+  const saveAs = (name: string) => {
+    const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'filter'}-${Date.now().toString(36)}`
+    save.mutate([...filters, { id, name, rules: [...rules] }], { onSuccess: () => (setNaming(null), onSaved(id)) })
+  }
+  return (
+    <div className="flex items-center gap-1.5">
+      {save.isError && <span className="max-w-48 truncate text-xs text-danger">{save.error.message}</span>}
+      {isChanged && (
+        <button type="button" onClick={() => save.mutate(filters.map((each) => (each.id === saved.id ? { ...each, rules: [...rules] } : each)), { onSuccess: () => onSaved(saved.id) })} className="rounded-md bg-accent px-2.5 py-1 text-[13px] font-medium text-accent-fg">
+          Save
+        </button>
+      )}
+      <Menu.Root>
+        <Menu.Trigger aria-label="Filter actions" className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-fg">
+          <Ellipsis className="size-4" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-xl border border-line bg-panel p-1 shadow-xl">
+            <Menu.Item className={menuItem} onSelect={() => setNaming({ name: '', isRename: false })}>
+              <Bookmark className="size-4 text-muted" /> Save as a new filter
+            </Menu.Item>
+            {saved !== undefined && (
+              <>
+                <Menu.Item className={menuItem} onSelect={() => setNaming({ name: saved.name, isRename: true })}>
+                  <Pencil className="size-4 text-muted" /> Rename
+                </Menu.Item>
+                <Menu.Item className={menuItem} onSelect={() => save.mutate(filters.filter((each) => each.id !== saved.id), { onSuccess: () => onSaved(undefined) })}>
+                  <X className="size-4 text-muted" /> Delete this filter
+                </Menu.Item>
+              </>
+            )}
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu.Root>
+      <Dialog.Root open={naming !== null} onOpenChange={(open) => !open && setNaming(null)}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+          <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(400px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-line bg-panel p-5">
+            <Dialog.Title className="font-semibold">{naming?.isRename === true ? 'Rename the filter' : 'Save the filter'}</Dialog.Title>
+            <Dialog.Description className="text-[13px] text-muted">It shows in the sidebar on every browser.</Dialog.Description>
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const name = (naming?.name ?? '').trim()
+                if (name === '') return
+                if (naming?.isRename === true && saved !== undefined) save.mutate(filters.map((each) => (each.id === saved.id ? { ...each, name } : each)), { onSuccess: () => setNaming(null) })
+                else saveAs(name)
+              }}
+            >
+              <input autoFocus value={naming?.name ?? ''} onChange={(event) => setNaming({ name: event.target.value, isRename: naming?.isRename ?? false })} placeholder="Name" className="rounded-md border border-input bg-bg px-2.5 py-1.5 outline-none focus:border-accent/60" />
+              <div className="flex justify-end gap-2">
+                <Dialog.Close className="rounded-md border border-line px-3 py-1.5 hover:bg-hover">Cancel</Dialog.Close>
+                <button type="submit" disabled={(naming?.name ?? '').trim() === '' || save.isPending} className="rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg disabled:opacity-40">
+                  Save
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
+  )
+}
+
 export function BoardScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
   const channels = useQuery(queries.channels())
-  const listing: Listing = search.channel !== undefined ? { channel: search.channel } : search.state === 'open' ? 'open' : 'waiting'
-  const tasks = useQuery({ ...queries.tasks(listing === 'waiting' ? { state: 'blocked' } : {}), enabled: typeof listing === 'string' })
-  const threads = useQuery({ ...queries.threads(search.channel, []), enabled: search.channel !== undefined })
-  const showAll = search.state === 'all'
-  const rows =
-    typeof listing === 'string'
-      ? (tasks.data?.tasks ?? []).filter((task) => (listing === 'waiting' ? isWaitingOnYou(task.task) : true)).map((message) => ({ message, replies: undefined, last: undefined }))
-      : (threads.data?.threads ?? []).filter((each) => showAll || !isDone(each.message.task)).toReversed()
-  const waitingCount = (channels.data ?? []).reduce((sum, each) => sum + each.waiting, 0)
+  const filters = useQuery(queries.filters())
+  const saved = filters.data?.find((each) => each.id === search.filter)
+  const rules = search.rules ?? saved?.rules ?? blankRules
+  const listing = useFilterThreads(rules)
+  const known = (channels.data ?? []).map((each) => each.channel)
+  const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: saved !== undefined && sameRules(saved.rules, next) ? undefined : [...next] }) })
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
-  const pick = (next: Listing) => void navigate({ search: next === 'waiting' ? {} : next === 'open' ? { state: 'open' } : { channel: next.channel } })
-  const isLoading = typeof listing === 'string' ? tasks.isPending : threads.isPending
-  const error = typeof listing === 'string' ? tasks.error : threads.error
-  const listingName = listing === 'waiting' ? 'Waiting on you' : listing === 'open' ? 'Every open task' : listing.channel
+  const next = () => {
+    const index = listing.threads.findIndex((each) => each.message.id === search.thread)
+    open(listing.threads.find((each, at) => each.message.id !== search.thread && at > index)?.message.id ?? listing.threads.find((each) => each.message.id !== search.thread)?.message.id)
+  }
+  const onlyChannel = rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
+  const inboxId = search.thread === undefined ? undefined : inboxIdOf(search.thread)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Header actions={search.channel !== undefined ? <NewThread channel={search.channel} onPosted={(id) => open(id)} /> : undefined}>
-        <h1 className="font-semibold">Board</h1>
+      <Header actions={onlyChannel !== undefined && !onlyChannel.includes(':') ? <NewThread channel={onlyChannel} onPosted={(id) => open(id)} /> : undefined}>
+        <h1 className="truncate font-semibold">{saved?.name ?? 'Board'}</h1>
+        {listing.threads.length > 0 && <span className="text-xs text-faint tabular-nums">{listing.threads.length}</span>}
       </Header>
       <div className="flex min-h-0 flex-1">
-        <div className={cn('flex min-h-0 w-full flex-col border-r border-line lg:w-[400px] lg:shrink-0', search.thread !== undefined && 'max-lg:hidden')}>
-          <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
-            <Menu.Root>
-              <Menu.Trigger className="flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium hover:bg-hover">
-                {listing === 'waiting' && <Hand className="size-3.5 text-needs" />}
-                <span className="truncate">{listingName}</span>
-                <ChevronDown className="size-3.5 shrink-0 text-muted" />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Content align="start" sideOffset={6} className="z-50 max-h-[70vh] min-w-64 overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-xl">
-                  <Menu.Item className={menuItem} onSelect={() => pick('waiting')}>
-                    <Hand className="size-4 text-needs" /> <span className="flex-1">Waiting on you</span> <span className="text-xs text-faint">{waitingCount}</span>
-                  </Menu.Item>
-                  <Menu.Item className={menuItem} onSelect={() => pick('open')}>
-                    <CircleDot className="size-4 text-muted" /> Every open task
-                  </Menu.Item>
-                  <Menu.Separator className="my-1 h-px bg-line" />
-                  <Menu.Label className="px-2.5 py-1 text-xs text-faint">Channels</Menu.Label>
-                  {(channels.data ?? []).map((each) => (
-                    <Menu.Item key={each.channel} className={menuItem} onSelect={() => pick({ channel: each.channel })}>
-                      <span className="flex-1 truncate">{each.channel}</span>
-                      {each.waiting > 0 && <span className="text-xs text-needs">{each.waiting}</span>}
-                      <span className="text-xs text-faint">{each.open}</span>
-                    </Menu.Item>
-                  ))}
-                </Menu.Content>
-              </Menu.Portal>
-            </Menu.Root>
-            {search.channel !== undefined && (
-              <div className="ml-auto flex gap-0.5 text-[13px]">
-                {(['open', 'all'] as const).map((each) => (
-                  <button key={each} type="button" onClick={() => void navigate({ search: (before) => ({ ...before, state: each === 'all' ? 'all' : undefined }) })} className={cn('rounded-md px-2 py-0.5', (each === 'all') === showAll ? 'bg-hover text-fg' : 'text-muted hover:text-fg')}>
-                    {each === 'open' ? 'Open' : 'All'}
-                  </button>
-                ))}
+        <div className={cn('flex min-h-0 w-full flex-col border-r border-line lg:w-[420px] lg:shrink-0', search.thread !== undefined && 'max-lg:hidden')}>
+          <div className="flex shrink-0 flex-col gap-1.5 border-b border-line px-3 py-2">
+            {rules.map((rule, index) => (
+              <div key={index} className="flex flex-col gap-1.5">
+                {index > 0 && <span className="text-[11px] font-medium text-faint uppercase">or</span>}
+                <RuleRow rule={rule} known={known} onChange={(changed) => setRules(rules.map((each, at) => (at === index ? changed : each)))} onRemove={rules.length > 1 ? () => setRules(rules.filter((_, at) => at !== index)) : undefined} />
               </div>
-            )}
+            ))}
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setRules([...rules, { channels: [], labels: [] }])} className="text-[11px] text-faint hover:text-fg">
+                + Or
+              </button>
+              <span className="ml-auto">
+                <SaveFilter filters={filters.data ?? []} saved={saved} rules={rules} onSaved={(id) => void navigate({ search: { ...(id === undefined ? {} : { filter: id }) } })} />
+              </span>
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {isLoading && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
-            {error !== null && <p className="px-4 py-3 text-danger">{error.message}</p>}
-            {rows.map(({ message, replies, last }) => (
-              <ThreadRow key={message.id} message={message} replies={replies} last={last} isSelected={message.id === search.thread} onOpen={() => open(message.id)} showChannel={search.channel === undefined} />
+            {listing.isPending && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
+            {listing.error !== null && <p className="px-4 py-3 text-danger">{listing.error.message}</p>}
+            {listing.threads.map((each) => (
+              <ThreadRow key={each.message.id} each={each} isSelected={each.message.id === search.thread} onOpen={() => open(each.message.id)} />
             ))}
-            {!isLoading && error === null && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-faint">{listing === 'waiting' ? 'Nothing waits on you.' : 'No open threads here.'}</p>}
+            {!listing.isPending && listing.error === null && listing.threads.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-faint">No thread matches this filter.</p>}
           </div>
         </div>
         <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread === undefined && 'max-lg:hidden')}>
-          {search.thread !== undefined ? <ThreadPane key={search.thread} id={search.thread} onBack={() => open(undefined)} /> : <div className="flex flex-1 items-center justify-center text-[13px] text-faint">Pick a thread to read it.</div>}
+          {search.thread === undefined ? (
+            <div className="flex flex-1 items-center justify-center text-[13px] text-faint">Pick a thread to read it.</div>
+          ) : inboxId !== undefined ? (
+            <InboxThread key={search.thread} id={inboxId} onOpen={(id) => open(`inbox:${id}`)} onNext={next} onBack={() => open(undefined)} />
+          ) : (
+            <ThreadPane key={search.thread} id={search.thread} onBack={() => open(undefined)} />
+          )}
         </div>
       </div>
     </div>
