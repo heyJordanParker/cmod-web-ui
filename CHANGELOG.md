@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-18
+
+### Fixed
+- An Overview's tokens count each of the project's folders by its full path, so a folder sharing its name with another project's no longer adds that project's tokens.
+
 ## [1.2.2] - 2026-12-18
 
 ### Fixed
