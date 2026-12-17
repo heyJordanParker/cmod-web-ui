@@ -17,7 +17,6 @@ const newRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', compo
 
 export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sessions/$id', component: SessionScreen })
 
-const inboxRoute = createRoute({ getParentRoute: () => rootRoute, path: '/inbox', beforeLoad: () => redirect({ to: '/board', search: { filter: 'inbox' } }) })
 
 export const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -42,7 +41,7 @@ const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '
 
 export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), component: LogScreen })
 
-const routeTree = rootRoute.addChildren([newRoute, sessionRoute, inboxRoute, boardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, machinesRoute, rolesRoute, logRoute])])
+const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, machinesRoute, rolesRoute, logRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 

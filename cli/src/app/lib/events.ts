@@ -49,10 +49,6 @@ function apply(event: ServerEvent) {
     case 'roles':
       void queryClient.invalidateQueries({ queryKey: ['role'] })
       return
-    case 'inbox':
-      void queryClient.invalidateQueries({ queryKey: ['inbox'] })
-      void queryClient.invalidateQueries({ queryKey: ['board'] })
-      return
     case 'filters':
       void queryClient.invalidateQueries({ queryKey: ['filters'] })
       return

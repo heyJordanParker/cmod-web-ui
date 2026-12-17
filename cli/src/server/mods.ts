@@ -66,12 +66,11 @@ export async function listMods(): Promise<ModRow[]> {
   return rows.sort((a, b) => ourMods.indexOf(a.name) - ourMods.indexOf(b.name))
 }
 
-export type Section = 'sessions' | 'board' | 'inbox' | 'machines' | 'usage' | 'roles' | 'settings' | 'log'
+export type Section = 'sessions' | 'board' | 'machines' | 'usage' | 'roles' | 'settings' | 'log'
 
 const sectionNeeds: Readonly<Record<Section, { readonly mod: OurMod; readonly provider?: string }>> = {
   sessions: { mod: 'cmod' },
   board: { mod: 'cmod', provider: 'cmod/Board' },
-  inbox: { mod: 'inbox', provider: 'inbox/Inbox' },
   machines: { mod: 'anyhost', provider: 'anyhost/Machines' },
   usage: { mod: 'oneclaude', provider: 'oneclaude/Pool' },
   roles: { mod: 'roles', provider: 'roles/Roles' },

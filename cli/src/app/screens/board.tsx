@@ -5,14 +5,12 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, ListFilter, Loader2, Paperclip, Pencil, Plus, Search, SmilePlus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
-import { InboxThread, inboxIdOf } from '../components/inbox-thread.js'
 import { Markdown } from '../components/markdown.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { Header } from '../components/shell.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/cn.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
-import { revisionOf } from '../lib/inbox.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago, clock } from '../lib/time.js'
 import { boardRoute } from '../router.js'
@@ -113,7 +111,7 @@ function Avatar({ message, name, size }: { readonly message: BoardMessage; reado
 
 const shownLabel = (name: string, value: string) => name !== 'unread' && !name.includes('.') && value.length <= 32 && !sessionId.test(value)
 
-function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void; readonly showChannel: boolean; readonly pick?: { readonly isPicked: boolean; readonly isPicking: boolean; readonly toggle: () => void } | undefined }) {
+function StreamMessage({ each, isSelected, onOpen, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly onOpen: () => void; readonly showChannel: boolean }) {
   const { message, replies, last } = each
   const [isWhole, setWhole] = useState(false)
   const waiting = isWaitingOnYou(message.task)
@@ -134,13 +132,8 @@ function StreamMessage({ each, isSelected, onOpen, pick, showChannel }: { readon
       }}
       className={cn('group relative flex cursor-pointer gap-3 px-5 py-2.5 [contain-intrinsic-size:auto_120px] [content-visibility:auto]', isSelected ? 'bg-accent/10 shadow-[inset_2px_0_0_var(--color-accent)]' : 'hover:bg-hover')}
     >
-      <span className="relative mt-0.5 size-8 shrink-0 self-start">
-        <span className={cn('block', pick !== undefined && (pick.isPicking ? 'invisible' : 'group-hover:invisible'))}>
-          <Avatar message={message} name={author} size="large" />
-        </span>
-        {pick !== undefined && (
-          <input type="checkbox" aria-label="Select" checked={pick.isPicked} onChange={pick.toggle} className={cn('absolute inset-0 m-auto size-4 cursor-pointer accent-accent', !pick.isPicking && 'opacity-0 group-hover:opacity-100')} />
-        )}
+      <span className="mt-0.5 size-8 shrink-0 self-start">
+        <Avatar message={message} name={author} size="large" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline gap-2 text-[13px]">
@@ -455,14 +448,17 @@ function ThreadPane({ id }: { readonly id: string }) {
             value={text}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) event.currentTarget.form?.requestSubmit()
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }
             }}
             rows={2}
             placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'}
             className="field-sizing-content max-h-72 min-h-12 resize-none bg-transparent px-1.5 text-[14px] outline-none placeholder:text-faint"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-faint">{reply.isError ? <span className="text-danger">{reply.error.message}</span> : '⌘↵ sends'}</span>
+            <span className="text-xs text-faint">{reply.isError ? <span className="text-danger">{reply.error.message}</span> : '↵ sends · ⇧↵ new line'}</span>
             <button type="submit" disabled={text.trim() === '' || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-accent px-3 py-1 text-[13px] font-medium text-accent-fg disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
@@ -514,7 +510,10 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) event.currentTarget.form?.requestSubmit()
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }
           }}
           rows={2}
           placeholder={`New thread in #${channel}. The first line is its title.`}
@@ -522,7 +521,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
         />
         {post.isError && <p className="px-1.5 text-[13px] text-danger">{post.error.message}</p>}
         <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-faint">⌘↵ posts</span>
+          <span className="text-xs text-faint">↵ posts · ⇧↵ new line</span>
           <button type="submit" disabled={text.trim() === '' || post.isPending} className="press rounded-md bg-accent px-3 py-1 text-[13px] font-medium text-accent-fg disabled:opacity-40">
             Post
           </button>
@@ -695,8 +694,6 @@ export function BoardScreen() {
   const rules = search.rules ?? saved?.rules ?? blankRules
   const listing = useFilterThreads(rules)
   const [isEditing, setEditing] = useState(false)
-  const [picked, setPicked] = useState<readonly string[]>([])
-  const inbox = useQuery(queries.inbox())
   const [typed, setTyped] = useState('')
   const words = typed.trim().toLowerCase()
   const shown = words === '' ? listing.threads : listing.threads.filter(({ message }) => `${message.channel}\n${message.author.name}\n${message.text}`.toLowerCase().includes(words))
@@ -716,10 +713,7 @@ export function BoardScreen() {
   const known = (channels.data ?? []).map((each) => each.channel)
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: saved !== undefined && sameRules(saved.rules, next) ? undefined : [...next] }) })
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
-  const next = () => {
-    const index = stream.findIndex((each) => each.message.id === search.thread)
-    open(stream.find((each, at) => each.message.id !== search.thread && at > index)?.message.id ?? stream.findLast((each) => each.message.id !== search.thread)?.message.id)
-  }
+
   const place = JSON.stringify([search.filter, search.rules, typed])
   useEffect(() => setEditing(false), [search.filter])
   useEffect(() => {
@@ -764,27 +758,7 @@ export function BoardScreen() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-  const pickedItems = (inbox.data?.items ?? []).filter((item) => picked.includes(`inbox:${item.id}`))
-  const reports = pickedItems.filter((item) => item.kind === 'report')
-  const bulk = useMutation({
-    mutationFn: (does: 'read' | 'done') =>
-      Promise.all(
-        (does === 'read' ? pickedItems : reports).map((item) =>
-          does === 'read'
-            ? read(api.inbox.items[':id'].read.$post({ param: { id: item.id }, json: { seen: revisionOf(item) } }))
-            : read(api.inbox.items[':id'].answer.$post({ param: { id: item.id }, json: { seen: revisionOf(item), given: { kind: 'acknowledge' } } })),
-        ),
-      ),
-    onSettled: () => {
-      setPicked([])
-      void queryClient.invalidateQueries({ queryKey: ['inbox'] })
-      void queryClient.invalidateQueries({ queryKey: ['board'] })
-    },
-  })
-  const pickable = shown.filter((each) => inboxIdOf(each.message.id) !== undefined).map((each) => each.message.id)
   const onlyChannel = rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
-  const inboxId = search.thread === undefined ? undefined : inboxIdOf(search.thread)
-  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null)
   const openThread = listing.threads.find((each) => each.message.id === search.thread)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -827,26 +801,6 @@ export function BoardScreen() {
               </button>
             </div>
           )}
-          {picked.length > 0 && (
-            <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-1.5 text-[13px]">
-              <span className="flex-1 text-muted">{picked.length} selected</span>
-              {reports.length > 0 && (
-                <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('done')} title="Close the reports among them" className="press rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
-                  Done
-                </button>
-              )}
-              <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate('read')} className="press rounded-md border border-line px-2.5 py-1 hover:bg-hover disabled:opacity-40">
-                Mark read
-              </button>
-              <button type="button" onClick={() => setPicked(pickable)} className="rounded-md px-2.5 py-1 text-muted hover:bg-hover hover:text-fg">
-                All
-              </button>
-              <button type="button" aria-label="Clear the selection" onClick={() => setPicked([])} className="rounded-md p-1 text-faint hover:bg-hover hover:text-fg">
-                <X className="size-3.5" />
-              </button>
-            </div>
-          )}
-          {bulk.isError && <p className="px-4 py-2 text-[13px] text-danger">{bulk.error.message}</p>}
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto py-2">
             {listing.isPending && listing.threads.length === 0 && <p className="px-4 py-3 text-faint">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-danger">{listing.error.message}</p>}
@@ -866,11 +820,6 @@ export function BoardScreen() {
                     each={each}
                     isSelected={each.message.id === search.thread}
                     onOpen={() => open(each.message.id)}
-                    pick={
-                      inboxIdOf(each.message.id) === undefined
-                        ? undefined
-                        : { isPicked: picked.includes(each.message.id), isPicking: picked.length > 0, toggle: () => setPicked((before) => (before.includes(each.message.id) ? before.filter((id) => id !== each.message.id) : [...before, each.message.id])) }
-                    }
                   />
                 ))}
               </section>
@@ -885,18 +834,13 @@ export function BoardScreen() {
               <button type="button" onClick={() => open(undefined)} aria-label="Back to the threads" className="-ml-1 rounded-md p-1 text-muted hover:bg-hover hover:text-fg lg:hidden">
                 <ArrowLeft className="size-4" />
               </button>
-              <span className="shrink-0 text-[13px] font-semibold">{inboxId !== undefined ? 'Inbox item' : 'Thread'}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-faint">{openThread === undefined ? '' : inboxId !== undefined ? titleOf(openThread.message.text) : `#${openThread.message.channel} · ${titleOf(openThread.message.text)}`}</span>
-              <span ref={setActionsSlot} className="flex items-center" />
+              <span className="shrink-0 text-[13px] font-semibold">Thread</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-faint">{openThread === undefined ? '' : `#${openThread.message.channel} · ${titleOf(openThread.message.text)}`}</span>
               <button type="button" onClick={() => open(undefined)} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-faint hover:bg-hover hover:text-fg max-lg:hidden">
                 <X className="size-4" />
               </button>
             </div>
-            {inboxId !== undefined ? (
-              <InboxThread key={search.thread} id={inboxId} actionsSlot={actionsSlot} onOpen={(id) => open(`inbox:${id}`)} onNext={next} />
-            ) : (
-              <ThreadPane key={search.thread} id={search.thread} />
-            )}
+            <ThreadPane key={search.thread} id={search.thread} />
           </div>
         )}
       </div>

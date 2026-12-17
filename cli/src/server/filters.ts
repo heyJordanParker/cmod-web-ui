@@ -2,15 +2,7 @@ import { filtersSchema, type Filter } from '../shared/board.js'
 import { NotProvided } from './cmod.js'
 
 const seeded: readonly Filter[] = [
-  {
-    id: 'needs-you',
-    name: 'Needs you',
-    rules: [
-      { channels: ['inbox:items'], labels: ['status=open', 'kind=proposal|options|question'] },
-      { channels: [], labels: ['task.blocked=jordan'] },
-    ],
-  },
-  { id: 'inbox', name: 'Inbox', rules: [{ channels: ['inbox:items'], labels: ['status=open|delivered|unfollowed', '!removed', '!snoozed'] }] },
+  { id: 'inbox', name: 'Inbox', rules: [{ channels: [], labels: ['task.blocked=jordan'] }] },
   { id: 'goals', name: 'Goals', rules: [{ channels: [], labels: ['status=on-track|at-risk|done'] }] },
 ]
 
