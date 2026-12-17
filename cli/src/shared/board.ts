@@ -62,3 +62,5 @@ export const filterSchema = z.object({ id: z.string().min(1), name: z.string().t
 export type Filter = z.infer<typeof filterSchema>
 
 export const filtersSchema = z.array(filterSchema)
+
+export const downloadSchema = z.looseObject({ id: z.string(), name: z.string(), type: z.string(), size: z.number(), data: z.string() })

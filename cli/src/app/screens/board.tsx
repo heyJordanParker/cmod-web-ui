@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, ListFilter, Loader2, Pencil, Plus, Search, SmilePlus, SquarePen, X } from 'lucide-react'
+import { ArrowLeft, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, ListFilter, Loader2, Paperclip, Pencil, Plus, Search, SmilePlus, SquarePen, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { BoardMessage, Filter, Rule, Task } from '../../shared/board.js'
 import { InboxThread, inboxIdOf } from '../components/inbox-thread.js'
@@ -224,12 +224,21 @@ function MessageView({ message, isRoot }: { readonly message: BoardMessage; read
           <Markdown text={isRoot ? bodyOf(message.text) : message.text} />
         )}
         {message.attachments.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {message.attachments.map((attachment) => (
-              <span key={attachment.id} className="rounded-md border border-line px-2 py-0.5 text-xs text-muted">
-                {attachment.name}
-              </span>
-            ))}
+          <div className="mt-1.5 flex flex-col gap-2">
+            {message.attachments.map((attachment) => {
+              const href = `/api/board/attachments/${encodeURIComponent(attachment.id)}`
+              return attachment.type.startsWith('image/') ? (
+                <a key={attachment.id} href={href} target="_blank" rel="noreferrer" className="block w-fit max-w-full overflow-hidden rounded-lg border border-line">
+                  <img src={href} alt={attachment.name} loading="lazy" className="max-h-[480px] max-w-full object-contain" />
+                </a>
+              ) : (
+                <a key={attachment.id} href={href} target="_blank" rel="noreferrer" className="flex w-fit max-w-full items-center gap-2 rounded-md border border-line px-2.5 py-1 text-xs text-muted hover:bg-hover hover:text-fg">
+                  <Paperclip className="size-3.5 shrink-0" />
+                  <span className="truncate">{attachment.name}</span>
+                  <span className="shrink-0 text-faint">{attachment.size < 1024 * 1024 ? `${Math.max(1, Math.round(attachment.size / 1024))} KB` : `${(attachment.size / 1024 / 1024).toFixed(1)} MB`}</span>
+                </a>
+              )
+            })}
           </div>
         )}
         <Reactions message={message} />
