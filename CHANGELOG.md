@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-18
+
+### Fixed
+- Settings, Skills lists every Skill, including one whose description holds a colon.
+
 ## [1.5.0] - 2026-12-18
 
 ### Added
