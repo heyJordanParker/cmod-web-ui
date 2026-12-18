@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-18
+
+### Added
+- The @ menu in every message box lists agents, projects, channels, and threads in groups. Picking one tags it, and only a tagged agent gets the post.
+- A tagged project, channel, or thread, and a #<thread id> an agent writes, draws as a chip that opens its page.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
