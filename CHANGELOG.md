@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-18
+
+### Fixed
+- The @ menu shows a thread title's agent tags by name instead of @[person+...].
+
 ## [1.4.0] - 2026-12-18
 
 ### Added
