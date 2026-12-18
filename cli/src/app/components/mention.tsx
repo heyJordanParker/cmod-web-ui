@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Bot, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { choicesFor, nameOf, sessionOf, typingMention, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
+import { choicesFor, nameOf, plainReferences, sessionOf, typingMention, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
@@ -31,7 +31,7 @@ function useKnown(): Known {
     () => ({
       sessions,
       channels: (channels ?? []).map((each) => each.channel),
-      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: titleOf(each.message.text), at: (each.last ?? each.message).createdAt })),
+      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: plainReferences(titleOf(each.message.text), sessions), at: (each.last ?? each.message).createdAt })),
     }),
     [sessions, channels, threads],
   )
