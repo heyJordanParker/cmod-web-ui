@@ -3,6 +3,8 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
+import { linkMentions, mentionHref } from '../../shared/mentions.js'
+import { Mention } from './mention.js'
 import { CodeBlock, MermaidBlock } from './rich.js'
 
 const schema = {
@@ -75,7 +77,10 @@ export const Markdown = memo(function Markdown({ text, onLink }: { readonly text
   const components: Components = {
     blockquote: Blockquote,
     pre: Pre,
-    a: ({ href, children }) => (
+    a: ({ href, children }) =>
+      href?.startsWith(mentionHref) === true ? (
+        <Mention id={href.slice(mentionHref.length)} />
+      ) : (
       <a
         href={href}
         target="_blank"
@@ -86,12 +91,12 @@ export const Markdown = memo(function Markdown({ text, onLink }: { readonly text
       >
         {children}
       </a>
-    ),
+      ),
   }
   return (
     <div className="prose-cmod">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]} components={components}>
-        {text}
+        {linkMentions(text)}
       </ReactMarkdown>
     </div>
   )

@@ -6,6 +6,8 @@ import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, Chevr
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardMessage, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
+import { MessageBox, useMentionables } from '../components/mention.js'
+import { encodeMentions, plainMentions } from '../../shared/mentions.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
 import { Header } from '../components/shell.js'
@@ -437,6 +439,7 @@ function ThreadPane({ id }: { readonly id: string }) {
     if (replyCount !== undefined) mark.mutate('read')
   }, [id, replyCount])
   const [text, setText] = useState('')
+  const sessions = useMentionables()
   const [canceling, setCanceling] = useState<string | null>(null)
   const reply = useMutation({
     mutationFn: (words: string) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: { text: words } })),
@@ -534,24 +537,12 @@ function ThreadPane({ id }: { readonly id: string }) {
         className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8"
         onSubmit={(event) => {
           event.preventDefault()
-          if (text.trim() !== '') reply.mutate(text)
+          if (text.trim() !== '') reply.mutate(encodeMentions(text, sessions))
         }}
       >
         {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && <p className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">{task.blocked.reason}</p>}
         <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60">
-          <textarea
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                event.currentTarget.form?.requestSubmit()
-              }
-            }}
-            rows={2}
-            placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'}
-            className="field-sizing-content max-h-72 min-h-12 resize-none bg-transparent px-1.5 text-[14px] outline-none placeholder:text-muted-foreground/70"
-          />
+          <MessageBox value={text} onChange={setText} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : '↵ sends · ⇧↵ new line'}</span>
             <button type="submit" disabled={text.trim() === '' || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
@@ -584,6 +575,7 @@ function ThreadPane({ id }: { readonly id: string }) {
 
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
   const [text, setText] = useState('')
+  const sessions = useMentionables()
   const post = useMutation({
     mutationFn: (words: string) => read(api.board.threads.$post({ json: { channel, text: words } })),
     onSuccess: (message) => {
@@ -597,23 +589,11 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (text.trim() !== '') post.mutate(text)
+        if (text.trim() !== '') post.mutate(encodeMentions(text, sessions))
       }}
     >
       <div className="flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60">
-        <textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                event.currentTarget.form?.requestSubmit()
-              }
-          }}
-          rows={2}
-          placeholder={`New thread in #${channel}. The first line is its title.`}
-          className="field-sizing-content max-h-72 min-h-12 resize-none bg-transparent px-1.5 text-[14px] outline-none placeholder:text-muted-foreground/70"
-        />
+        <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} />
         {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground/70">↵ posts · ⇧↵ new line</span>
@@ -760,6 +740,7 @@ export function BoardScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
   const channels = useQuery(queries.channels())
+  const sessions = useMentionables()
   const current = search.channel === undefined ? undefined : channels.data?.find((each) => each.channel === search.channel)
   const isDynamic = current?.rules !== undefined
   const base: readonly Rule[] = search.channel === undefined ? blankRules : (current?.rules ?? [{ channels: [search.channel], labels: [] }])
@@ -944,7 +925,7 @@ export function BoardScreen() {
                 <ArrowLeft className="size-4" />
               </button>
               <span className="shrink-0 text-[13px] font-semibold">Thread</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground/70">{openThread === undefined ? '' : `#${openThread.message.channel} · ${titleOf(openThread.message.text)}`}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground/70">{openThread === undefined ? '' : `#${openThread.message.channel} · ${plainMentions(titleOf(openThread.message.text), sessions)}`}</span>
               <button type="button" onClick={() => open(undefined)} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-muted-foreground/70 hover:bg-accent hover:text-foreground max-lg:hidden">
                 <X className="size-4" />
               </button>

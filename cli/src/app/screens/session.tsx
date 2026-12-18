@@ -2,6 +2,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRightLeft, Circle, CircleDot, Ellipsis } from 'lucide-react'
 import { useEffect } from 'react'
+import { plainMentions } from '../../shared/mentions.js'
 import { rowOf } from '../../shared/rows.js'
 import type { Session } from '../../shared/schemas.js'
 import { Header, useVisit } from '../components/shell.js'
@@ -87,7 +88,7 @@ export function SessionScreen() {
     <div className="flex min-h-0 flex-1 flex-col">
       <Header actions={<SessionMenu session={session} canMove={meta.data?.sections.includes('machines') === true} />}>
         <div className="flex min-w-0 flex-col md:flex-row md:items-baseline md:gap-3">
-          <h1 className="truncate font-medium">{session.title || 'Untitled session'}</h1>
+          <h1 className="truncate font-medium">{plainMentions(session.title, sessions.data ?? []) || 'Untitled session'}</h1>
           <span className="truncate text-xs text-muted-foreground/70">{facts.join(' · ')}</span>
         </div>
         {!session.isRunning && <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Ended</span>}

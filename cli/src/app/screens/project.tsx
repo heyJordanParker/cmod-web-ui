@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
+import { plainMentions } from '../../shared/mentions.js'
 
 const minutesShown = 60
 
@@ -60,9 +62,10 @@ function Chart({ title, rows, first, last }: { readonly title: string; readonly 
 }
 
 function Line({ title, detail, right, to }: { readonly title: string; readonly detail: string; readonly right: string; readonly to?: { readonly thread: string; readonly channel: string } }) {
+  const sessions = useMentionables()
   const body = (
     <>
-      <span className="truncate">{title}</span>
+      <span className="truncate">{plainMentions(title, sessions)}</span>
       <span className="flex gap-2 text-xs text-muted-foreground/70">
         <span className="min-w-0 flex-1 truncate">{detail}</span>
         <span className="shrink-0">{right}</span>
