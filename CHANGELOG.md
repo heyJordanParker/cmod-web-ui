@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-18
+
+### Added
+- Settings has Agents and Skills. Open one to read and edit its instructions in a rich Markdown editor. Saving commits that one file in its own repository and shows the change as a diff.
+
 ## [1.4.1] - 2026-12-18
 
 ### Fixed
