@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-18
+
+### Fixed
+- A Board message's hover toolbar draws whole. Its upper half was cut off on every message.
+
 ## [1.2.3] - 2026-12-18
 
 ### Fixed
