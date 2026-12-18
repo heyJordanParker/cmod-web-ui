@@ -239,7 +239,7 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
       onClick={(event) => {
         if ((event.target as HTMLElement).closest('a, button, input, summary, [role=menu]') === null) onOpen()
       }}
-      className={cn('group relative flex cursor-pointer gap-2 px-5 py-2 [contain-intrinsic-size:auto_120px] [content-visibility:auto]', isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
+      className={cn('group relative flex cursor-pointer gap-2 px-5 py-2', isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
     >
       <span className="mt-1 size-9 shrink-0 self-start">
         <Avatar message={message} name={author} size="large" />
