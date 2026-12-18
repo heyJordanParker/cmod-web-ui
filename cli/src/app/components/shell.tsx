@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Bell, Bot, ChevronRight, Ellipsis, Gauge, Hash, ListFilter, Loader2, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
-import { plainMentions } from '../../shared/mentions.js'
+import { plainReferences } from '../../shared/mentions.js'
 import { useMentionables } from './mention.js'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf, type Row } from '../../shared/rows.js'
@@ -53,7 +53,7 @@ function SessionRow({ row, here, isSelected, showReason, onNavigate }: { readonl
         <span className="flex w-3.5 shrink-0 justify-center">
           <StatusMark row={row} />
         </span>
-        <span className={cn('min-w-0 flex-1 truncate', row.isUnread || isSelected ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground', row.isUnread && 'font-medium')}>{plainMentions(row.session.title, sessions) || 'Untitled session'}</span>
+        <span className={cn('min-w-0 flex-1 truncate', row.isUnread || isSelected ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground', row.isUnread && 'font-medium')}>{plainReferences(row.session.title, sessions) || 'Untitled session'}</span>
         {machine !== undefined && <span className="max-w-20 shrink-0 truncate text-xs text-muted-foreground/70">{machine}</span>}
         <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">{ago(row.at)}</span>
       </span>

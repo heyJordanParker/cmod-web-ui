@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardMessage, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
-import { encodeMentions, plainMentions } from '../../shared/mentions.js'
+import { encodeMentions, plainReferences } from '../../shared/mentions.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
 import { Header } from '../components/shell.js'
@@ -20,15 +20,12 @@ import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago, clock } from '../lib/time.js'
+import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
 
 const menuItem = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-accent'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['board'] })
-
-const withoutFrontMatter = (text: string) => (text.startsWith('---\n') ? text.slice(text.indexOf('\n---\n', 4) + 5) : text)
-
-const titleOf = (text: string) => withoutFrontMatter(text).split('\n').find((line) => line.trim() !== '')?.replace(/^#+\s*/, '') ?? ''
 
 const bodyOf = (text: string) => {
   const lines = withoutFrontMatter(text).split('\n')
@@ -925,7 +922,7 @@ export function BoardScreen() {
                 <ArrowLeft className="size-4" />
               </button>
               <span className="shrink-0 text-[13px] font-semibold">Thread</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground/70">{openThread === undefined ? '' : `#${openThread.message.channel} · ${plainMentions(titleOf(openThread.message.text), sessions)}`}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground/70">{openThread === undefined ? '' : `#${openThread.message.channel} · ${plainReferences(titleOf(openThread.message.text), sessions)}`}</span>
               <button type="button" onClick={() => open(undefined)} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-muted-foreground/70 hover:bg-accent hover:text-foreground max-lg:hidden">
                 <X className="size-4" />
               </button>

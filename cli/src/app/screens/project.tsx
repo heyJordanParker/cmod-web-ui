@@ -8,7 +8,7 @@ import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
-import { plainMentions } from '../../shared/mentions.js'
+import { plainReferences } from '../../shared/mentions.js'
 
 const minutesShown = 60
 
@@ -65,7 +65,7 @@ function Line({ title, detail, right, to }: { readonly title: string; readonly d
   const sessions = useMentionables()
   const body = (
     <>
-      <span className="truncate">{plainMentions(title, sessions)}</span>
+      <span className="truncate">{plainReferences(title, sessions)}</span>
       <span className="flex gap-2 text-xs text-muted-foreground/70">
         <span className="min-w-0 flex-1 truncate">{detail}</span>
         <span className="shrink-0">{right}</span>
