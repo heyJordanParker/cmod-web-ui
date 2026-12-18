@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+### Added
+- Type @ in a message box to tag an agent. The list shows running sessions by title, and the post reaches the session you pick.
+
+### Fixed
+- A mention draws as the agent's name instead of @[person+...], in messages, thread titles, the Overview, and the Agents sidebar.
+
 ## [1.2.4] - 2026-12-18
 
 ### Fixed
