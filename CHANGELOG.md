@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-18
+
+### Added
+- A thread, channel, or project tag in a Claude Code reply opens its page in the browser app.
+
 ## [1.5.1] - 2026-12-18
 
 ### Fixed
