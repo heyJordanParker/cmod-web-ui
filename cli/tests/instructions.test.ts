@@ -15,6 +15,8 @@ function home() {
   writeFileSync(join(root, 'agents', 'designer', 'AGENT.md'), '---\nname: designer\ndescription: |\n  Builds UI\n  and tests it.\n---\n')
   writeFileSync(join(root, 'agents', 'designer', 'INSTRUCTIONS.md'), 'Copy the Precedent.\n')
   writeFileSync(join(root, 'skills', 'board', 'SKILL.md'), '---\nname: board\ndescription: Track work on the Board\n---\n\n# Board\n')
+  mkdirSync(join(root, 'skills', 'broken'))
+  writeFileSync(join(root, 'skills', 'broken', 'SKILL.md'), '---\nname: broken\ndescription: a: b: c\n---\n')
   writeFileSync(join(root, 'notes.md'), 'one\n')
   for (const args of [['init', '-q'], ['config', 'user.email', 'test@example.com'], ['config', 'user.name', 'Test'], ['add', '.'], ['commit', '-qm', 'chore: start']]) git(root, ...args)
   return root
@@ -28,7 +30,10 @@ describe('agents and skills instructions', () => {
       { name: 'designer', description: 'Builds UI and tests it.' },
     ])
     expect(((await (await route.request('/agents/designer')).json()) as { text: string }).text).toBe('Copy the Precedent.\n')
-    expect(await (await route.request('/skills')).json()).toEqual([{ name: 'board', description: 'Track work on the Board' }])
+    expect(await (await route.request('/skills')).json()).toEqual([
+      { name: 'board', description: 'Track work on the Board' },
+      { name: 'broken', description: 'a: b: c' },
+    ])
   })
 
   test('saving commits that one file and leaves other changes uncommitted', async () => {

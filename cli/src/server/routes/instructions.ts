@@ -17,8 +17,13 @@ const named = z.object({ kind: z.enum(['agents', 'skills']), name: z.string().re
 
 const descriptionOf = (text: string) => {
   if (!text.startsWith('---\n')) return ''
-  const front = Bun.YAML.parse(text.slice(4, text.indexOf('\n---', 4))) as { readonly description?: unknown } | null
-  return typeof front?.description === 'string' ? front.description.replace(/\s+/g, ' ').trim() : ''
+  const header = text.slice(4, text.indexOf('\n---', 4))
+  try {
+    const front = Bun.YAML.parse(header) as { readonly description?: unknown } | null
+    return typeof front?.description === 'string' ? front.description.replace(/\s+/g, ' ').trim() : ''
+  } catch {
+    return /^description:[ \t]*(.+)$/m.exec(header)?.[1]?.trim() ?? ''
+  }
 }
 
 async function git(folder: string, ...args: string[]) {
