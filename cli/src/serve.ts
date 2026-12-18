@@ -1,6 +1,7 @@
 import { webApp } from './server/app.js'
 import { serveAssets, type Assets } from './server/assets.js'
 import { follow } from './server/live.js'
+import { provideOpener } from './server/opener.js'
 import { knowProjects } from './server/routes/projects.js'
 
 export const version = '0.1.0'
@@ -30,5 +31,6 @@ export async function run(assets: Assets): Promise<void> {
   if (portFile !== undefined && server.port !== savedPort) await Bun.write(portFile, `${server.port}\n`)
   console.log(`127.0.0.1:${server.port}`)
   void knowProjects()
+  if (process.env['CMOD_WEB_UI_PORT'] === undefined) void provideOpener(server.port ?? 0).catch((error: unknown) => console.error(`cmod-web-ui opens no references: ${error instanceof Error ? error.message : String(error)}`))
   await follow()
 }
