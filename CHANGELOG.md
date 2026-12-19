@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-19
+
+### Fixed
+- A long Board title ends in an ellipsis on a phone instead of a cut word.
+
 ## [1.7.0] - 2026-12-19
 
 ### Added
