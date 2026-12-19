@@ -49,8 +49,9 @@ function apply(event: ServerEvent) {
     case 'roles':
       void queryClient.invalidateQueries({ queryKey: ['role'] })
       return
-    case 'sidebar':
+    case 'keyValue':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
+      void queryClient.invalidateQueries({ queryKey: ['drafts'] })
       return
     case 'board': {
       const { channel, thread } = event

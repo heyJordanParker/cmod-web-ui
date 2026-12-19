@@ -40,6 +40,7 @@ export const queries = {
       },
     }),
   sidebar: () => queryOptions({ queryKey: ['sidebar'], queryFn: () => read(api.board.sidebar.$get()) }),
+  drafts: () => queryOptions({ queryKey: ['drafts'], queryFn: () => read(api.board.drafts.$get()) }),
   project: (owner: string, name: string) => queryOptions({ queryKey: ['project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].$get({ param: { owner, name } })) }),
   projectAgents: (owner: string, name: string) => queryOptions({ queryKey: ['sessions', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].agents.$get({ param: { owner, name } })) }),
   projectTokens: (owner: string, name: string) => queryOptions({ queryKey: ['usage', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].tokens.$get({ param: { owner, name } })), refetchInterval: 60_000 }),

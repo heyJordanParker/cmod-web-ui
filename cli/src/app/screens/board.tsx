@@ -16,6 +16,7 @@ import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
+import { useDraft } from '../lib/drafts.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -553,12 +554,12 @@ function ThreadPane({ id }: { readonly id: string }) {
   useEffect(() => {
     if (replyCount !== undefined) mark.mutate('read')
   }, [id, replyCount])
-  const [text, setText] = useState('')
+  const { text, setText, clear } = useDraft(`thread:${id}`)
   const sessions = useMentionables()
   const [canceling, setCanceling] = useState<string | null>(null)
   const reply = useMutation({
     mutationFn: (words: string) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: { text: words } })),
-    onSuccess: () => setText(''),
+    onSuccess: clear,
     onSettled: refresh,
   })
   const unblock = useMutation({ mutationFn: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })), onSettled: refresh })
@@ -689,12 +690,12 @@ function ThreadPane({ id }: { readonly id: string }) {
 }
 
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
-  const [text, setText] = useState('')
+  const { text, setText, clear } = useDraft(`channel:${channel}`)
   const sessions = useMentionables()
   const post = useMutation({
     mutationFn: (words: string) => read(api.board.threads.$post({ json: { channel, text: words } })),
     onSuccess: (message) => {
-      setText('')
+      clear()
       onPosted(message.id)
     },
     onSettled: refresh,
