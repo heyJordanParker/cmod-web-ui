@@ -972,7 +972,8 @@ export function BoardScreen() {
         }
       >
         <h1 className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
-          {search.channel === undefined ? 'New dynamic channel' : isDynamic ? (<><ListFilter className="size-4 shrink-0 text-muted-foreground" />{search.channel}</>) : `#${search.channel}`}
+          {isDynamic && <ListFilter className="size-4 shrink-0 text-muted-foreground" />}
+          <span className="truncate">{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span>
         </h1>
         {shown.length > 0 && <span className="text-xs text-muted-foreground/70 tabular-nums">{shown.length}</span>}
       </Header>
