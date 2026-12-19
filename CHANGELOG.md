@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-19
+
+### Changed
+- The Agents sidebar matches your Herdr sidebar: All projects and each project with its counts, worktrees under a project, and Pinned and Active cards with the Snoozed, Settled, and Deleted shelves. Pressing a project shows only its agents and opens its Overview.
+
 ## [1.8.0] - 2026-12-19
 
 ### Added
