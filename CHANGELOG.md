@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-19
+
+### Fixed
+- A Board channel of long messages opens faster: messages no longer measure themselves one by one while it opens.
+
 ## [1.9.1] - 2026-12-19
 
 ### Fixed
