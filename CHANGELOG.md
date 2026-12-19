@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-20
+
+### Added
+- Group projects in the Agents sidebar into sections, as the Board's channels are: create a section from the Projects heading, rename, delete or collapse it, and move a project with its right-click Move to or by dragging it. Every machine shows the same sections, and project order stays the one Herdr shows.
+
 ## [1.13.1] - 2026-12-20
 
 ### Fixed
