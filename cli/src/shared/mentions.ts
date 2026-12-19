@@ -1,6 +1,6 @@
 import { keyOf } from './project.js'
 
-export type Mentionable = { readonly id: string; readonly title: string; readonly lastAt: string; readonly repository?: string | undefined }
+export type Mentionable = { readonly id: string; readonly title: string; readonly lastAt: string; readonly agent?: string | undefined; readonly repository?: string | undefined }
 
 export type RefKind = 'agent' | 'thread' | 'channel' | 'project'
 
@@ -18,7 +18,7 @@ const code = /(```[\s\S]*?```|`[^`\n]*`)/
 const exact = /@\[person\+([^\]\s]+)\]/g
 const handle = /(?<![\w@.-])@([0-9a-f]{8})(?![\w-])/g
 const named = /(?<![\w#&/])#(channel|project):([\w-]+(?:[./][\w-]+)*)/g
-const thread = /(?<![\w#&/])#([0-9a-f]{8}(?:-[0-9a-z]+)+)/g
+const thread = /(?<![\w#&/])#([0-9a-f]{8}(?:-[0-9a-z]+)+|th_[0-9a-z]+(?:-[0-9a-z]+)?)(?![\w-])/g
 
 export const refHref = '#ref/'
 
@@ -46,10 +46,10 @@ const eachRef = (part: string, draw: (ref: Ref, whole: string) => string) =>
 
 export const linkReferences = (text: string): string => outsideCode(text, (part) => eachRef(part, (ref, whole) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`))
 
-export const sessionOf = <Each extends Mentionable>(id: string, sessions: readonly Each[]): Each | undefined => {
-  const matching = sessions.filter((session) => session.id.slice(0, 8) === id.slice(0, 8))
-  return matching.sort((a, b) => b.lastAt.localeCompare(a.lastAt))[0]
-}
+const newest = <Each extends Mentionable>(sessions: readonly Each[]): Each | undefined => [...sessions].sort((a, b) => b.lastAt.localeCompare(a.lastAt))[0]
+
+export const sessionOf = <Each extends Mentionable>(id: string, sessions: readonly Each[]): Each | undefined =>
+  newest(id.startsWith('ag_') ? sessions.filter((session) => session.agent === id) : sessions.filter((session) => session.id.slice(0, 8) === id.slice(0, 8)))
 
 export const nameOf = (id: string, sessions: readonly Mentionable[]): string => sessionOf(id, sessions)?.title ?? id.slice(0, 8)
 
@@ -61,42 +61,101 @@ export const plainReferences = (text: string, sessions: readonly Mentionable[]):
     return whole
   })
 
-export const isTypeable = (title: string) => /^\S+$/.test(title) && !title.startsWith('@[')
+const isNamable = (title: string) => title.trim() !== '' && !title.startsWith('@[') && !title.includes('\n')
 
-export const newestByTitle = <Each extends Mentionable>(sessions: readonly Each[]): Each[] => {
-  const newest = new Map<string, Each>()
+export const mentionIdOf = (session: Mentionable) => session.agent ?? session.id
+
+export const agentsOf = <Each extends Mentionable>(sessions: readonly Each[]): Each[] => {
+  const byAgent = new Map<string, Each>()
   for (const session of sessions) {
-    const known = newest.get(session.title)
-    if (known === undefined || session.lastAt > known.lastAt) newest.set(session.title, session)
+    const known = byAgent.get(mentionIdOf(session))
+    if (known === undefined || session.lastAt > known.lastAt) byAgent.set(mentionIdOf(session), session)
   }
-  return [...newest.values()]
+  const byTitle = new Map<string, Each>()
+  for (const session of byAgent.values()) {
+    const known = byTitle.get(session.title)
+    if (known === undefined || session.lastAt > known.lastAt) byTitle.set(session.title, session)
+  }
+  return [...byTitle.values()]
 }
 
 const escaped = (title: string) => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export const encodeMentions = (text: string, sessions: readonly Mentionable[]): string => {
-  const titled = newestByTitle(sessions).filter((session) => isTypeable(session.title))
-  if (titled.length === 0) return text
-  const byTitle = new Map(titled.map((session) => [session.title, session.id]))
+const typedMentions = (sessions: readonly Mentionable[]) => {
+  const named = agentsOf(sessions).filter((session) => isNamable(session.title))
+  const byTitle = new Map(named.map((session) => [session.title, mentionIdOf(session)]))
   const titles = [...byTitle.keys()].sort((a, b) => b.length - a.length).map(escaped)
-  const typed = new RegExp(`(?<![\\w@])@(${titles.join('|')})(?![\\w#-])`, 'g')
+  return { byTitle, typed: titles.length === 0 ? undefined : new RegExp(`(?<![\\w@])@(${titles.join('|')})(?![\\w#-])`, 'g') }
+}
+
+export const encodeMentions = (text: string, sessions: readonly Mentionable[]): string => {
+  const { byTitle, typed } = typedMentions(sessions)
+  if (typed === undefined) return text
   return outsideCode(text, (part) => part.replace(typed, (_, title: string) => `@[person+${byTitle.get(title)}]`))
 }
 
-export const typingMention = (before: string): string | undefined => /(?:^|\s)@([^\s@]*)$/.exec(before)?.[1]
+export type Part = { readonly text: string; readonly isTag: boolean }
 
-const closeness = (text: string, wanted: string) => (text.toLowerCase() === wanted ? 0 : text.toLowerCase().startsWith(wanted) ? 1 : 2)
+export const composerParts = (text: string, sessions: readonly Mentionable[]): Part[] => {
+  const { typed } = typedMentions(sessions)
+  const tags: (readonly [number, number])[] = []
+  let at = 0
+  for (const [index, part] of text.split(code).entries()) {
+    if (index % 2 === 0) for (const pattern of [typed, exact, handle, named, thread]) if (pattern !== undefined) for (const match of part.matchAll(pattern)) tags.push([at + match.index, at + match.index + match[0].length])
+    at += part.length
+  }
+  const parts: Part[] = []
+  let from = 0
+  for (const [start, end] of tags.sort((a, b) => a[0] - b[0] || b[1] - a[1])) {
+    if (start < from) continue
+    if (start > from) parts.push({ text: text.slice(from, start), isTag: false })
+    parts.push({ text: text.slice(start, end), isTag: true })
+    from = end
+  }
+  if (from < text.length) parts.push({ text: text.slice(from), isTag: false })
+  return parts
+}
 
-const ranked = <Each>(wanted: string, rows: readonly Each[], textOf: (row: Each) => string, newer: (a: Each, b: Each) => number) =>
-  rows
-    .filter((row) => textOf(row).toLowerCase().includes(wanted))
-    .sort((a, b) => closeness(textOf(a), wanted) - closeness(textOf(b), wanted) || newer(a, b))
+export const typingMention = (before: string): string | undefined => {
+  const typed = /(?:^|\s)@([^@\n]*)$/.exec(before)?.[1]
+  return typed === undefined || typed.length > 40 || typed.split(' ').length > 4 ? undefined : typed
+}
+
+const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+const startsWords = (text: string, wanted: string) => {
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const from = (at: number, word: number, letter: number): boolean => {
+    if (at === wanted.length) return true
+    if (words[word]?.[letter] === wanted[at] && from(at + 1, word, letter + 1)) return true
+    return words.some((each, next) => next > word && each[0] === wanted[at] && from(at + 1, next, 1))
+  }
+  return from(0, -1, 0)
+}
+
+const closeness = (text: string, wanted: string): number | undefined => {
+  const squashed = squash(text)
+  if (wanted === '') return 1
+  if (squashed === wanted) return 0
+  if (squashed.startsWith(wanted)) return 1
+  if (squashed.includes(wanted)) return 2
+  return startsWords(text, wanted) ? 3 : undefined
+}
+
+const ranked = <Each>(query: string, rows: readonly Each[], textOf: (row: Each) => string, newer: (a: Each, b: Each) => number, worst = 3) => {
+  const wanted = squash(query)
+  return rows
+    .map((row) => ({ row, score: closeness(textOf(row), wanted) }))
+    .filter((each): each is { row: Each; score: number } => each.score !== undefined && each.score <= worst)
+    .sort((a, b) => a.score - b.score || newer(a.row, b.row))
+    .map((each) => each.row)
+}
 
 export const choicesFor = (query: string, known: Known): Choice[] => {
-  const wanted = query.toLowerCase()
-  const agents = ranked(wanted, newestByTitle(known.sessions), (session) => session.title, (a, b) => b.lastAt.localeCompare(a.lastAt))
+  const wanted = query.trim()
+  const agents = ranked(wanted, agentsOf(known.sessions), (session) => session.title, (a, b) => b.lastAt.localeCompare(a.lastAt))
     .slice(0, 5)
-    .map((session): Choice => ({ kind: 'agent', id: session.id, label: session.title, detail: [session.project.split('/').at(-1), session.device?.name].filter(Boolean).join(' · '), insert: isTypeable(session.title) ? `@${session.title} ` : `@[person+${session.id}] ` }))
+    .map((session): Choice => ({ kind: 'agent', id: mentionIdOf(session), label: session.title, detail: [session.project.split('/').at(-1), session.device?.name].filter(Boolean).join(' · '), insert: isNamable(session.title) ? `@${session.title} ` : `@[person+${mentionIdOf(session)}] ` }))
   const projectKeys = [...new Set(known.sessions.flatMap((session) => keyOf(session.repository) ?? []))].sort()
   const projects = ranked(wanted, projectKeys, (key) => key.split('/').at(-1) ?? key, () => 0)
     .slice(0, 4)
@@ -107,7 +166,7 @@ export const choicesFor = (query: string, known: Known): Choice[] => {
   const threads =
     wanted === ''
       ? []
-      : ranked(wanted, known.threads, (each) => each.title, (a, b) => b.at.localeCompare(a.at))
+      : ranked(wanted, known.threads, (each) => each.title, (a, b) => b.at.localeCompare(a.at), 2)
           .slice(0, 5)
           .map((each): Choice => ({ kind: 'thread', id: each.id, label: each.title, detail: `#${each.channel}`, insert: `#${each.id} ` }))
   return [...agents, ...projects, ...channels, ...threads]

@@ -20,6 +20,7 @@ export const sessionSchema = z.looseObject({
   isHeadless: z.boolean(),
   isRunning: z.boolean(),
   agentType: z.string().optional(),
+  agent: z.string().optional(),
   visitedAt: z.string().optional(),
   device: z.object({ id: z.string(), name: z.string() }).optional(),
   process: z.looseObject({ pid: z.number(), status: z.string().optional(), statusSince: z.string().optional(), hasBackgroundWork: z.boolean().optional() }).optional(),

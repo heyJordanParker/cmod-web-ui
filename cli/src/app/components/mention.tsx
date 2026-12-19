@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Bot, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { choicesFor, nameOf, plainReferences, sessionOf, typingMention, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
+import { choicesFor, composerParts, nameOf, plainReferences, sessionOf, typingMention, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
@@ -78,6 +78,8 @@ export function Reference({ kind, id }: Ref) {
 export function MessageBox({ value, onChange, placeholder }: { readonly value: string; readonly onChange: (value: string) => void; readonly placeholder: string }) {
   const known = useKnown()
   const box = useRef<HTMLTextAreaElement>(null)
+  const drawn = useRef<HTMLDivElement>(null)
+  const parts = useMemo(() => composerParts(value, known.sessions), [value, known.sessions])
   const [caret, setCaret] = useState(0)
   const [chosen, setChosen] = useState(0)
   const [isDismissed, setDismissed] = useState(false)
@@ -140,23 +142,40 @@ export function MessageBox({ value, onChange, placeholder }: { readonly value: s
           ))}
         </div>
       )}
-      <textarea
-        ref={box}
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value)
-          setCaret(event.target.selectionStart)
-          setChosen(0)
-          setDismissed(false)
-        }}
-        onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-        onKeyDown={onKeyDown}
-        onBlur={() => setDismissed(true)}
-        onFocus={() => setDismissed(false)}
-        rows={2}
-        placeholder={placeholder}
-        className="field-sizing-content max-h-72 min-h-12 resize-none bg-transparent px-1.5 text-[14px] outline-none placeholder:text-muted-foreground/70"
-      />
+      <div className="relative">
+        <div ref={drawn} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap px-1.5 text-[14px] [overflow-wrap:break-word]">
+          {parts.map((part, index) =>
+            part.isTag ? (
+              <span key={index} data-tag className="rounded-[3px] bg-primary/12 text-primary ring-2 ring-primary/12">
+                {part.text}
+              </span>
+            ) : (
+              part.text
+            ),
+          )}
+          {value.endsWith('\n') && '\u200b'}
+        </div>
+        <textarea
+          ref={box}
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value)
+            setCaret(event.target.selectionStart)
+            setChosen(0)
+            setDismissed(false)
+          }}
+          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+          onScroll={(event) => {
+            if (drawn.current !== null) drawn.current.scrollTop = event.currentTarget.scrollTop
+          }}
+          onKeyDown={onKeyDown}
+          onBlur={() => setDismissed(true)}
+          onFocus={() => setDismissed(false)}
+          rows={2}
+          placeholder={placeholder}
+          className="relative field-sizing-content max-h-72 min-h-12 w-full resize-none bg-transparent px-1.5 text-[14px] text-transparent caret-foreground outline-none [overflow-wrap:break-word] placeholder:text-muted-foreground/70 selection:bg-primary/25 selection:text-transparent"
+        />
+      </div>
     </div>
   )
 }
