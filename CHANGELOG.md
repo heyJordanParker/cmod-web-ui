@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.9.4] - 2026-12-19
+
+### Fixed
+- Remind me takes a thread out of your Inbox and other dynamic channels until the reminder, as Herdr's Inbox does. It stays in its own channel.
+
 ## [1.9.3] - 2026-12-19
 
 ### Fixed
