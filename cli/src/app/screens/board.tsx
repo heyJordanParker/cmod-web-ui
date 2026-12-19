@@ -3,7 +3,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { BoardMessage, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
@@ -468,7 +468,7 @@ function ReactButton({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function MessageView({ message, thread }: { readonly message: BoardMessage; readonly thread: string }) {
+function MessageView({ message, thread, isHighlighted = false }: { readonly message: BoardMessage; readonly thread: string; readonly isHighlighted?: boolean }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => read(api.board.messages[':id'].edit.$post({ param: { id: message.id }, json: { text } })),
@@ -479,7 +479,7 @@ function MessageView({ message, thread }: { readonly message: BoardMessage; read
   const [isSheetOpen, setSheetOpen] = useState(false)
   const press = useLongPress(() => editing === null && setSheetOpen(true))
   return (
-    <div {...press.handlers} className={cn('group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5', editing === null && pressable)}>
+    <div {...press.handlers} data-message-id={message.id} className={cn('group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5', isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable)}>
       <span className="mt-1 size-9 shrink-0 self-start">
         <Avatar message={message} name={author} size="large" />
       </span>
@@ -558,10 +558,17 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 function ThreadPane({ id }: { readonly id: string }) {
   const thread = useQuery(queries.thread(id))
   const mark = useMark(id)
+  const marks = useQuery(queries.readMarks())
+  const [opened, setOpened] = useState<{ readonly id: string; readonly unreadFrom: string | null; readonly message: string | null } | null>(null)
   const replyCount = thread.data?.replies.length
   useEffect(() => {
-    if (replyCount !== undefined) mark.mutate('read')
-  }, [id, replyCount])
+    if (marks.data === undefined || opened?.id === id) return
+    const known = marks.data.find((each) => each.thread === id)
+    setOpened({ id, unreadFrom: known?.unreadFrom ?? null, message: known?.message ?? null })
+  }, [id, marks.data])
+  useEffect(() => {
+    if (replyCount !== undefined && opened?.id === id) mark.mutate('read')
+  }, [id, replyCount, opened])
   const { text, setText, clear } = useDraft(`thread:${id}`)
   const sessions = useMentionables()
   const [canceling, setCanceling] = useState<string | null>(null)
@@ -572,10 +579,16 @@ function ThreadPane({ id }: { readonly id: string }) {
   })
   const unblock = useMutation({ mutationFn: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })), onSettled: refresh })
   const cancel = useMutation({ mutationFn: (reason: string) => read(api.board.tasks[':id'].cancel.$post({ param: { id }, json: { reason } })), onSuccess: () => setCanceling(null), onSettled: refresh })
+  const target = opened?.id === id ? (opened.message ?? opened.unreadFrom) : null
+  const scrolledFor = useRef<string | null>(null)
   useEffect(() => {
-    const element = document.querySelector('#thread-end')
-    element?.scrollIntoView({ block: 'end' })
-  }, [thread.data?.replies.length])
+    if (replyCount === undefined || opened?.id !== id) return
+    const isFirst = scrolledFor.current !== id
+    scrolledFor.current = id
+    const marked = isFirst && target !== null ? document.querySelector(`[data-message-id="${CSS.escape(target)}"]`) : null
+    if (marked !== null) marked.scrollIntoView({ block: 'center' })
+    else document.querySelector('#thread-end')?.scrollIntoView({ block: 'end' })
+  }, [id, replyCount, opened])
   const cardRef = useRef<HTMLDivElement>(null)
   const [isCardSeen, setCardSeen] = useState(false)
   const hasCard = thread.data?.message.task?.blocked != null
@@ -641,7 +654,7 @@ function ThreadPane({ id }: { readonly id: string }) {
           )}
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
           <div className="-mx-4 md:-mx-8">
-            <MessageView message={message} thread={id} />
+            <MessageView message={message} thread={id} isHighlighted={opened?.id === id && message.id === opened.message} />
             {replies.length > 0 && (
               <div className="flex items-center gap-3 px-5 py-2 text-[13px] text-muted-foreground">
                 <span>
@@ -651,7 +664,15 @@ function ThreadPane({ id }: { readonly id: string }) {
               </div>
             )}
             {replies.map((each) => (
-              <MessageView key={each.id} message={each} thread={id} />
+              <Fragment key={each.id}>
+                {each.id === opened?.unreadFrom && opened.id === id && (
+                  <div role="separator" aria-label="New" className="flex items-center gap-2 px-5 py-1 text-xs font-bold text-destructive">
+                    <span className="h-px flex-1 bg-destructive/60" />
+                    New
+                  </div>
+                )}
+                <MessageView message={each} thread={id} isHighlighted={opened?.id === id && each.id === opened.message} />
+              </Fragment>
             ))}
           </div>
           <div id="thread-end" />

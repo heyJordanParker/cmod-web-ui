@@ -60,11 +60,11 @@ export type Rule = z.infer<typeof ruleSchema>
 
 export const downloadSchema = z.looseObject({ id: z.string(), name: z.string(), type: z.string(), size: z.number(), data: z.string() })
 
-export const inboxItemSchema = z.looseObject({ thread: z.string(), unread: z.number(), snoozed: z.string().nullable(), first: z.looseObject({ channel: z.string() }).nullable() })
+export const inboxItemSchema = z.looseObject({ thread: z.string(), unread: z.number(), unreadFrom: z.string().nullable(), message: z.string().nullable(), snoozed: z.string().nullable(), first: z.looseObject({ channel: z.string() }).nullable() })
 
 export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), older: z.string().nullable() })
 
-export const readMarkSchema = z.object({ thread: z.string(), channel: z.string(), unread: z.number(), snoozed: z.string().nullable() })
+export const readMarkSchema = z.object({ thread: z.string(), channel: z.string(), unread: z.number(), unreadFrom: z.string().nullable(), message: z.string().nullable(), snoozed: z.string().nullable() })
 
 export type ReadMark = z.infer<typeof readMarkSchema>
 
