@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-19
+
+### Fixed
+- Drag the Board's thread panel by its left edge to make it wider or narrower, as you drag the sidebar. It keeps the width you set; double-click the edge to go back to the default. Dragging there used to select message text.
+
 ## [1.12.1] - 2026-12-19
 
 ### Fixed
