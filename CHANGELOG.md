@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-19
+
+### Fixed
+- A Board channel with long messages opens in under 100 ms: it draws the messages on screen first and keeps each message's formatting for the next visit.
+
 ## [1.9.0] - 2026-12-19
 
 ### Changed
