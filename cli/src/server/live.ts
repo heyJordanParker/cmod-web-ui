@@ -3,6 +3,7 @@ import type { Subscription } from '@cmodjs/core/utils/subscription.js'
 import { connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
+import { followAgents } from './agents.js'
 
 type Listener = (event: ServerEvent) => void
 
@@ -104,7 +105,9 @@ export async function follow(): Promise<void> {
     const changed = followedHere[name]
     if (changed !== undefined) void followHere(name, changed)
     if (name === 'cmod/Sessions') void followAllDevices()
+    if (name.startsWith('anyhost/')) void followAgents(tell)
   })
+  void followAgents(tell)
   await Promise.all([...Object.entries(followedHere).map(([name, event]) => followHere(name, event)), followAllDevices()])
 }
 

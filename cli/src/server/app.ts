@@ -4,6 +4,7 @@ import { streamSSE } from 'hono/streaming'
 import { ZodError } from 'zod'
 import { CommandFailed, NotProvided } from './cmod.js'
 import { hear } from './live.js'
+import { agentsRoute } from './routes/agents.js'
 import { boardRoute } from './routes/board.js'
 import { instructionsRoute } from './routes/instructions.js'
 import { machinesRoute } from './routes/machines.js'
@@ -21,6 +22,7 @@ const isOwnTailnet = (request: Request, hostName: string) => {
 const api = new Hono()
   .route('/meta', meta)
   .route('/sessions', sessions)
+  .route('/agents', agentsRoute)
   .route('/mods', mods)
   .route('/log', log)
   .route('/machines', machinesRoute)

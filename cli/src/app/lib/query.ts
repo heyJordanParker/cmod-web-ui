@@ -14,6 +14,7 @@ type Thread = Awaited<ReturnType<typeof readThread>>
 export const queries = {
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
   sessions: () => queryOptions({ queryKey: ['sessions'], queryFn: () => read(api.sessions.$get()) }),
+  agents: () => queryOptions({ queryKey: ['sessions', 'agents'], queryFn: () => read(api.agents.$get()) }),
   session: (id: string) => queryOptions({ queryKey: ['session', id], queryFn: () => read(api.sessions[':id'].$get({ param: { id } })) }),
   messages: (id: string, last: number) => queryOptions({ queryKey: ['messages', id, last], queryFn: () => read(api.sessions[':id'].messages.$get({ param: { id }, query: { last: String(last) } })) }),
   waiting: (id: string) => queryOptions({ queryKey: ['waiting', id], queryFn: () => read(api.sessions[':id'].waiting.$get({ param: { id } })) }),

@@ -1,19 +1,16 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Bell, Bot, ChevronRight, Ellipsis, Gauge, Hash, ListFilter, Loader2, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
-import { plainReferences } from '../../shared/mentions.js'
-import { useMentionables } from './mention.js'
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { rowsOf, type Row } from '../../shared/rows.js'
+import { Bell, Bot, ChevronRight, Ellipsis, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { rowsOf } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
 import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
-import { keyOf } from '../../shared/project.js'
 import { queries, queryClient } from '../lib/query.js'
-import { ago } from '../lib/time.js'
+import { AgentsNav } from './agents-nav.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { Button } from './ui/button.js'
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
@@ -22,57 +19,11 @@ import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-a
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/menu.js'
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 
-const collapsedKey = 'cmod-web-ui:collapsed-projects'
-
 export function useVisit() {
   return useMutation({
     mutationFn: ({ id, at }: { readonly id: string; readonly at?: string }) => read(api.sessions[':id'].visit.$post({ param: { id }, json: at === undefined ? {} : { at } })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['sessions'] }),
   })
-}
-
-function StatusMark({ row }: { readonly row: Row }) {
-  if (row.group === 'working') return <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label="Working" />
-  if (row.group === 'needs') return <span className="size-2 shrink-0 rounded-full bg-needs" aria-label="Needs you" />
-  if (row.group === 'replied') return <span className="size-2 shrink-0 rounded-full bg-replied" aria-label="Unread reply" />
-  return <span className="size-2 shrink-0" />
-}
-
-function SessionRow({ row, here, isSelected, showReason, onNavigate }: { readonly row: Row; readonly here: string | undefined; readonly isSelected: boolean; readonly showReason: boolean; readonly onNavigate: () => void }) {
-  const machine = row.session.device !== undefined && row.session.device.id !== here ? row.session.device.name : undefined
-  const sessions = useMentionables()
-  return (
-    <Link
-      to="/sessions/$id"
-      params={{ id: row.session.id }}
-      onClick={onNavigate}
-      data-session={row.session.id}
-      className={cn('group flex flex-col gap-0.5 rounded-control px-2.5 py-1.5 transition-colors hover:bg-accent', isSelected && 'bg-accent')}
-    >
-      <span className="flex items-center gap-2">
-        <span className="flex w-3.5 shrink-0 justify-center">
-          <StatusMark row={row} />
-        </span>
-        <span className={cn('min-w-0 flex-1 truncate', row.isUnread || isSelected ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground', row.isUnread && 'font-medium')}>{plainReferences(row.session.title, sessions) || 'Untitled session'}</span>
-        {machine !== undefined && <span className="max-w-20 shrink-0 truncate text-xs text-muted-foreground/70">{machine}</span>}
-        <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">{ago(row.at)}</span>
-      </span>
-      {showReason && row.reason !== '' && <span className={cn('truncate pl-[22px] text-xs', row.group === 'needs' ? 'text-needs' : 'text-muted-foreground/70')}>{row.reason.split('\n')[0]}</span>}
-    </Link>
-  )
-}
-
-function useCollapsed(): readonly [ReadonlySet<string>, (project: string) => void] {
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(JSON.parse(localStorage.getItem(collapsedKey) ?? '[]') as string[]))
-  useEffect(() => localStorage.setItem(collapsedKey, JSON.stringify([...collapsed])), [collapsed])
-  const toggle = (project: string) =>
-    setCollapsed((before) => {
-      const next = new Set(before)
-      if (next.has(project)) next.delete(project)
-      else next.add(project)
-      return next
-    })
-  return [collapsed, toggle]
 }
 
 function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
@@ -356,64 +307,6 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   )
 }
 
-function SessionsNav({ onNavigate }: { readonly onNavigate: () => void }) {
-  const meta = useQuery(queries.meta())
-  const sessions = useQuery(queries.sessions())
-  const params = useParams({ strict: false }) as { readonly id?: string }
-  const [collapsed, toggle] = useCollapsed()
-  const rows = useMemo(() => rowsOf(sessions.data ?? []), [sessions.data])
-  const attention = rows.filter((row) => row.group === 'needs')
-  const projects = useMemo(() => {
-    const byProject = new Map<string, Row[]>()
-    for (const row of rows) if (row.group !== 'needs') byProject.set(row.project, [...(byProject.get(row.project) ?? []), row])
-    return [...byProject.entries()].map(([project, inProject]) => ({ project, rows: inProject.toSorted((a, b) => b.at.localeCompare(a.at)) })).toSorted((a, b) => (b.rows[0]?.at ?? '').localeCompare(a.rows[0]?.at ?? ''))
-  }, [rows])
-  const here = meta.data?.device.id
-  return (
-    <>
-      {sessions.isPending && <p className="px-2.5 py-2 text-xs text-muted-foreground/70">Reading sessions…</p>}
-      {sessions.isError && <p className="px-2.5 py-2 text-xs text-destructive">{sessions.error.message}</p>}
-      {attention.length > 0 && (
-        <section className="mb-3">
-          <h2 className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-needs">
-            Needs you <span className="text-muted-foreground/70">{attention.length}</span>
-          </h2>
-          {attention.map((row) => (
-            <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason onNavigate={onNavigate} />
-          ))}
-        </section>
-      )}
-      {projects.map(({ project, rows: inProject }) => {
-        const isCollapsed = collapsed.has(project)
-        return (
-          <section key={project} className="mb-1">
-            <div className="flex items-center rounded-control px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
-              <button type="button" aria-label={isCollapsed ? `Show ${project}` : `Hide ${project}`} onClick={() => toggle(project)} className="hover:text-muted-foreground">
-                <ChevronRight className={cn('size-3.5 transition-transform', !isCollapsed && 'rotate-90')} />
-              </button>
-              <ProjectName name={project} rows={inProject} onNavigate={onNavigate} />
-              <span className="font-normal">{inProject.length}</span>
-            </div>
-            {!isCollapsed && inProject.map((row) => <SessionRow key={row.session.id} row={row} here={here} isSelected={row.session.id === params.id} showReason={false} onNavigate={onNavigate} />)}
-          </section>
-        )
-      })}
-      {sessions.data !== undefined && rows.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground/70">No session runs on any machine.</p>}
-    </>
-  )
-}
-
-function ProjectName({ name, rows, onNavigate }: { readonly name: string; readonly rows: readonly { readonly session: { readonly repository?: string | undefined } }[]; readonly onNavigate: () => void }) {
-  const key = rows.map((row) => keyOf(row.session.repository)).find((each) => each !== undefined)
-  const [owner, repo] = key?.split('/') ?? []
-  if (owner === undefined || repo === undefined) return <span className="mx-1.5 min-w-0 flex-1 truncate">{name}</span>
-  return (
-    <Link to="/projects/$owner/$name" params={{ owner, name: repo }} onClick={onNavigate} className="mx-1.5 min-w-0 flex-1 truncate hover:text-foreground">
-      {name}
-    </Link>
-  )
-}
-
 function Sidebar() {
   const { setOpenMobile } = useSidebar()
   const onNavigate = () => setOpenMobile(false)
@@ -442,7 +335,7 @@ function Sidebar() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {sections.has('board') && <ModeSwitch mode={mode} onNavigate={onNavigate} />}
-        {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <SessionsNav onNavigate={onNavigate} />}
+        {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <AgentsNav onNavigate={onNavigate} />}
       </div>
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
