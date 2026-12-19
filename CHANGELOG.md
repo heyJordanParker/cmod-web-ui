@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-19
+
+### Added
+- The composer draws each tag as a chip while you type, as a posted message does.
+- A thread opened from your Inbox scrolls to its first unread reply under a red New line, and highlights the post that needs you once cmod names it.
+
+### Fixed
+- Tag search is fuzzy: @cmodweb, @webui, and @cmod web ui all find cmod-web-ui.
+- Each agent shows once in the @ menu, and a mention of an agent by its id shows the agent's name instead of @ag_….
+- New thread ids such as #th_wdrwmruqo5zs link to their thread.
+
 ## [1.9.4] - 2026-12-19
 
 ### Fixed
