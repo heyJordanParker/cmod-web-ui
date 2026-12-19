@@ -309,8 +309,19 @@ function ActionSheet({ message, isOwn, actions, onClose, onReply, onEdit }: { re
   )
 }
 
-function Folded({ children, isSelected }: { readonly children: ReactNode; readonly isSelected: boolean }) {
+const foldedMost = 2000
+
+function foldedOf(text: string): string {
+  if (text.length <= foldedMost) return text
+  const paragraph = text.lastIndexOf('\n\n', foldedMost)
+  const word = text.lastIndexOf(' ', foldedMost)
+  return text.slice(0, paragraph > foldedMost / 2 ? paragraph : word > foldedMost / 2 ? word : foldedMost)
+}
+
+function Folded({ text, isSelected }: { readonly text: string; readonly isSelected: boolean }) {
   const [isWhole, setWhole] = useState(false)
+  const folded = foldedOf(text)
+  const isCut = folded.length < text.length
   const [overflows, setOverflows] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -325,10 +336,10 @@ function Folded({ children, isSelected }: { readonly children: ReactNode; readon
   return (
     <>
       <div ref={box} className={cn('relative text-[15px] leading-[1.46668] text-foreground', !isWhole && 'max-h-[12lh] overflow-hidden')}>
-        {children}
-        {!isWhole && overflows && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-background),var(--color-primary)_8%)]' : 'from-background group-hover:from-[color-mix(in_oklab,var(--color-background),var(--color-foreground)_4%)]')} />}
+        <Markdown text={isWhole ? text : folded} />
+        {!isWhole && (overflows || isCut) && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-background),var(--color-primary)_8%)]' : 'from-background group-hover:from-[color-mix(in_oklab,var(--color-background),var(--color-foreground)_4%)]')} />}
       </div>
-      {(overflows || isWhole) && (
+      {(overflows || isCut || isWhole) && (
         <button type="button" onClick={() => setWhole(!isWhole)} className="w-fit text-[13px] text-primary hover:underline">
           {isWhole ? 'Show less' : 'Show more'}
         </button>
@@ -368,9 +379,7 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
           </span>
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>
-        <Folded isSelected={isSelected}>
-          <Markdown text={withoutFrontMatter(message.text)} />
-        </Folded>
+        <Folded text={withoutFrontMatter(message.text)} isSelected={isSelected} />
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
             <Hand className="mt-0.5 size-3.5 shrink-0" />
