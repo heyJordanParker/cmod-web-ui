@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-19
+
+### Fixed
+- Typing @jar or @proj in a message tags jarvis or project-manager by name. Before, an agent took the title of its newest fork, so the @ menu showed lines like "@[person+…] Jarvis tick" for jarvis, ranked another agent's fork above it, and drew mentions of it as that gibberish.
+
 ## [1.11.0] - 2026-12-19
 
 ### Added
