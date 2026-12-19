@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-19
+
+### Added
+- Paste or drop a screenshot or any file into a message: the Board's post box, a channel's new thread, or a reply. It uploads as it arrives, shows above the Post button, and goes with the message, where it draws as a picture. A picture alone is a message too. A pasted screenshot is named by when you pasted it, and a file over the Board's 4 MB limit is refused by name.
+
 ## [1.11.1] - 2026-12-19
 
 ### Fixed
