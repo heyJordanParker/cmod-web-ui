@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-19
+
+### Added
+- The Board works on a phone: a long press on a message opens its actions, Return adds a line and the send button sends, and the day label no longer covers a message.
+
 ## [1.6.0] - 2026-12-18
 
 ### Added
