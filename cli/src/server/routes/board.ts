@@ -41,16 +41,18 @@ const channelPath = zValidator('param', z.object({ path: z.string().min(1) }))
 
 const channelAnswer = z.looseObject({ path: z.string() })
 
-async function readMarks(): Promise<ReadMark[]> {
+async function readMarksOf(isSnoozed: boolean): Promise<ReadMark[]> {
   const marks: ReadMark[] = []
   for (let before: string | undefined, page = 0; page < 10; page++) {
-    const listed = await call(inboxPageSchema, board, 'inboxItems', [null, { limit: 500, ...(before === undefined ? {} : { before }) }])
+    const listed = await call(inboxPageSchema, board, 'inboxItems', [null, { limit: 500, ...(isSnoozed ? { snoozed: true } : {}), ...(before === undefined ? {} : { before }) }])
     marks.push(...listed.items.map((item) => ({ thread: item.thread, channel: item.first?.channel ?? '', unread: item.unread, snoozed: item.snoozed })))
     if (listed.older === null) break
     before = listed.older
   }
   return marks
 }
+
+const readMarks = async (): Promise<ReadMark[]> => (await Promise.all([readMarksOf(false), readMarksOf(true)])).flat()
 
 const readMark = z.looseObject({ id: z.string() })
 

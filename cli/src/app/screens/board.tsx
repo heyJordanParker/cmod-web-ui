@@ -873,7 +873,7 @@ export function BoardScreen() {
   const base: readonly Rule[] = search.channel === undefined ? blankRules : (current?.rules ?? [{ channels: [search.channel], labels: [] }])
   const rules = search.rules ?? (search.channel === undefined ? blankRules : [{ channels: [search.channel], labels: [] }])
   const isChanged = search.rules !== undefined && !sameRules(search.rules, base)
-  const listing = useFilterThreads(rules, search.finished === true)
+  const listing = useFilterThreads(rules, { showFinished: search.finished === true, hideReminded: isDynamic })
   const marks = useReadMarks()
   const [isEditing, setEditing] = useState(false)
   const typed = search.q ?? ''

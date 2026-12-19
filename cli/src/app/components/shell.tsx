@@ -56,7 +56,7 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
 }
 
 function Count({ channel }: { readonly channel: string }) {
-  const listing = useFilterThreads([{ channels: [channel], labels: [] }])
+  const listing = useFilterThreads([{ channels: [channel], labels: [] }], { hideReminded: true })
   return listing.threads.length > 0 ? <span className="text-xs text-muted-foreground/70 tabular-nums">{listing.threads.length}</span> : null
 }
 
