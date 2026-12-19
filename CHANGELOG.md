@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-19
+
+### Added
+- A half-written reply or new thread is kept as a draft: it survives a reload and leaving the thread, and shows on your other Macs.
+
 ## [1.7.1] - 2026-12-19
 
 ### Fixed
