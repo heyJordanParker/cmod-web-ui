@@ -4,6 +4,15 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-19
+
+### Added
+- The Board tab opens on a post box, like the New session box. Pick a channel, it remembers your last one, and press Enter. The first line is the title, and the new thread opens.
+- The pencil in the sidebar opens that post box in Board mode, and the cmod button at the top left opens the home view of the mode you are in.
+
+### Changed
+- The stream of every channel's threads is under the sidebar's + menu > Create a dynamic channel.
+
 ## [1.10.0] - 2026-12-19
 
 ### Added
