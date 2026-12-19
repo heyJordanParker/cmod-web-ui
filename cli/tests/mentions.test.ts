@@ -104,10 +104,17 @@ describe('the @ menu', () => {
     expect(choicesFor('cmod-web', known).filter((choice) => choice.kind === 'agent').map(({ id, insert }) => [id, insert])).toEqual([['ag_bf5ng32m3ghm', '@cmod-web-ui ']])
   })
 
-  test('a mention typed with spaces stays open, and a line break closes it', () => {
-    expect(typingMention('hi @cmod web')).toBe('cmod web')
+  test('a space or a line break closes the menu, as Slack and GitHub do', () => {
+    expect(typingMention('hi @cmod')).toBe('cmod')
+    expect(typingMention('hi @')).toBe('')
+    expect(typingMention('hi @cmod web')).toBeUndefined()
+    expect(typingMention('hi @cmod ')).toBeUndefined()
     expect(typingMention('hi @cmod\nweb')).toBeUndefined()
     expect(typingMention('mail me@x')).toBeUndefined()
+  })
+
+  test('a picked mention closes the menu, so the next Enter sends', () => {
+    for (const choice of choicesFor('jar', known)) expect(typingMention(`ask ${choice.insert}`)).toBeUndefined()
   })
 
   test('threads match by title once something is typed', () => {

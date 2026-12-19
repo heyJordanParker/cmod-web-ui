@@ -128,8 +128,8 @@ export const composerParts = (text: string, sessions: readonly Mentionable[]): P
 }
 
 export const typingMention = (before: string): string | undefined => {
-  const typed = /(?:^|\s)@([^@\n]*)$/.exec(before)?.[1]
-  return typed === undefined || typed.length > 40 || typed.split(' ').length > 4 ? undefined : typed
+  const typed = /(?:^|\s)@([^@\s]*)$/.exec(before)?.[1]
+  return typed === undefined || typed.length > 40 ? undefined : typed
 }
 
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
