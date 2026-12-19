@@ -2,8 +2,8 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { BoardMessage, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
@@ -135,16 +135,62 @@ const reminders: readonly { readonly label: string; readonly at: () => Date }[] 
   { label: 'Next week', at: () => new Date(new Date().setHours(24 * ((8 - new Date().getDay()) % 7 || 7) + 9, 0, 0, 0)) },
 ]
 
-function MessageActions({ message, thread, isOwn, onReply, onEdit }: { readonly message: BoardMessage; readonly thread: string; readonly isOwn: boolean; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+function useMessageActions(message: BoardMessage, thread: string) {
   const react = useReact(message)
   const mark = useMark(thread)
   const remind = useMutation({ mutationFn: (until: string) => read(api.board.inbox[':id'].snooze.$post({ param: { id: thread }, json: { until } })), onSettled: markRefresh })
   const [copied, setCopied] = useState(false)
-  const copy = () => {
+  const copyLink = () => {
     void navigator.clipboard.writeText(`${location.origin}/board?thread=${encodeURIComponent(thread)}&rules=${encodeURIComponent(JSON.stringify([{ channels: [message.channel], labels: [] }]))}`)
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1200)
   }
+  return { react, mark, remind, copied, copyLink }
+}
+
+function useLongPress(onPress: () => void) {
+  const timer = useRef<number | undefined>(undefined)
+  const start = useRef({ x: 0, y: 0 })
+  const isFired = useRef(false)
+  const cancel = () => {
+    window.clearTimeout(timer.current)
+    timer.current = undefined
+  }
+  return {
+    wasPressed: () => {
+      const was = isFired.current
+      isFired.current = false
+      return was
+    },
+    handlers: {
+      onPointerDown: (event: PointerEvent) => {
+        if (event.pointerType !== 'touch' || (event.target as HTMLElement).closest('a, button, input, textarea') !== null) return
+        isFired.current = false
+        start.current = { x: event.clientX, y: event.clientY }
+        cancel()
+        timer.current = window.setTimeout(() => {
+          timer.current = undefined
+          isFired.current = true
+          navigator.vibrate?.(10)
+          onPress()
+        }, 450)
+      },
+      onPointerMove: (event: PointerEvent) => {
+        if (Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y) > 8) cancel()
+      },
+      onPointerUp: cancel,
+      onPointerCancel: cancel,
+      onContextMenu: (event: MouseEvent) => {
+        if (isFired.current || timer.current !== undefined) event.preventDefault()
+      },
+    },
+  }
+}
+
+const pressable = 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'
+
+function MessageActions({ message, thread, isOwn, isSheetOpen, onSheetChange, onReply, onEdit }: { readonly message: BoardMessage; readonly thread: string; readonly isOwn: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+  const { react, mark, remind, copied, copyLink } = useMessageActions(message, thread)
   const action = (label: string, icon: ReactNode, onClick?: () => void) => (
     <Tooltip>
       <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={label} onClick={onClick} />}>{icon}</TooltipTrigger>
@@ -152,47 +198,113 @@ function MessageActions({ message, thread, isOwn, onReply, onEdit }: { readonly 
     </Tooltip>
   )
   return (
-    <div className="absolute -top-4 right-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-md group-hover:flex has-[[data-popup-open]]:flex">
-      <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="React" />} />}>
-            <SmilePlus />
-          </TooltipTrigger>
-          <TooltipPopup>React</TooltipPopup>
-        </Tooltip>
-        <DropdownMenuContent align="end" className="flex-row">
-          <div className="flex gap-0.5">
-            {Object.entries(glyphs).map(([emoji, glyph]) => (
-              <DropdownMenuItem key={emoji} onClick={() => react.mutate({ emoji, remove: false })} className="justify-center px-1.5 text-base">
-                {glyph}
-              </DropdownMenuItem>
-            ))}
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {onReply !== undefined && action('Reply in thread', <MessageSquareText />, onReply)}
-      {action('Mark unread', <CircleDot />, () => mark.mutate('unread'))}
-      <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Remind me about this" />} />}>
-            <AlarmClock />
-          </TooltipTrigger>
-          <TooltipPopup>Remind me about this</TooltipPopup>
-        </Tooltip>
-        <DropdownMenuContent align="end">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Remind me about this</DropdownMenuLabel>
-            {reminders.map((each) => (
-              <DropdownMenuItem key={each.label} onClick={() => remind.mutate(each.at().toISOString())}>
-                {each.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copy)}
-      {isOwn && onEdit !== undefined && action('Edit message', <Pencil />, onEdit)}
-    </div>
+    <>
+      <div className="absolute -top-4 right-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-md group-hover:flex has-[[data-popup-open]]:flex">
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="React" />} />}>
+              <SmilePlus />
+            </TooltipTrigger>
+            <TooltipPopup>React</TooltipPopup>
+          </Tooltip>
+          <DropdownMenuContent align="end" className="flex-row">
+            <div className="flex gap-0.5">
+              {Object.entries(glyphs).map(([emoji, glyph]) => (
+                <DropdownMenuItem key={emoji} onClick={() => react.mutate({ emoji, remove: false })} className="justify-center px-1.5 text-base">
+                  {glyph}
+                </DropdownMenuItem>
+              ))}
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {onReply !== undefined && action('Reply in thread', <MessageSquareText />, onReply)}
+        {action('Mark unread', <CircleDot />, () => mark.mutate('unread'))}
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Remind me about this" />} />}>
+              <AlarmClock />
+            </TooltipTrigger>
+            <TooltipPopup>Remind me about this</TooltipPopup>
+          </Tooltip>
+          <DropdownMenuContent align="end">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Remind me about this</DropdownMenuLabel>
+              {reminders.map((each) => (
+                <DropdownMenuItem key={each.label} onClick={() => remind.mutate(each.at().toISOString())}>
+                  {each.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copyLink)}
+        {isOwn && onEdit !== undefined && action('Edit message', <Pencil />, onEdit)}
+      </div>
+      {isSheetOpen && <ActionSheet message={message} isOwn={isOwn} actions={{ react, mark, remind, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} onEdit={onEdit} />}
+    </>
+  )
+}
+
+const sheetItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[15px] active:bg-accent'
+
+function ActionSheet({ message, isOwn, actions, onClose, onReply, onEdit }: { readonly message: BoardMessage; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'remind' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+  const [isReminding, setReminding] = useState(false)
+  const then = (does: () => void) => () => {
+    does()
+    onClose()
+  }
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(event) => event.preventDefault()} className="sheet fixed inset-x-0 bottom-0 z-50 flex flex-col gap-1 rounded-t-2xl border-t border-border bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none">
+          <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
+          <Dialog.Title className="sr-only">{isReminding ? 'Remind me about this' : 'Message actions'}</Dialog.Title>
+          {isReminding ? (
+            <>
+              <div className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">Remind me about this</div>
+              {reminders.map((each) => (
+                <button key={each.label} type="button" className={sheetItem} onClick={then(() => actions.remind.mutate(each.at().toISOString()))}>
+                  {each.label}
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              <div className="flex justify-around px-1 pb-1">
+                {Object.entries(glyphs).map(([emoji, glyph]) => (
+                  <button key={emoji} type="button" aria-label={`React ${emoji}`} onClick={then(() => actions.react.mutate({ emoji, remove: false }))} className="flex size-12 items-center justify-center rounded-full bg-accent text-2xl active:bg-foreground/15">
+                    {glyph}
+                  </button>
+                ))}
+              </div>
+              {onReply !== undefined && (
+                <button type="button" className={sheetItem} onClick={then(onReply)}>
+                  <MessageSquareText className="size-5 text-muted-foreground" /> Reply in thread
+                </button>
+              )}
+              <button type="button" className={sheetItem} onClick={then(() => actions.mark.mutate('unread'))}>
+                <CircleDot className="size-5 text-muted-foreground" /> Mark unread
+              </button>
+              <button type="button" className={sheetItem} onClick={() => setReminding(true)}>
+                <AlarmClock className="size-5 text-muted-foreground" /> Remind me about this
+              </button>
+              <button type="button" className={sheetItem} onClick={then(actions.copyLink)}>
+                <Link2 className="size-5 text-muted-foreground" /> Copy link
+              </button>
+              <button type="button" className={sheetItem} onClick={then(() => void navigator.clipboard.writeText(withoutFrontMatter(message.text)))}>
+                <Copy className="size-5 text-muted-foreground" /> Copy text
+              </button>
+              {isOwn && onEdit !== undefined && (
+                <button type="button" className={sheetItem} onClick={then(onEdit)}>
+                  <Pencil className="size-5 text-muted-foreground" /> Edit message
+                </button>
+              )}
+            </>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }
 
@@ -229,16 +341,20 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
   const { message, replies, last } = each
   const author = useAuthor(message)
   const waiting = isWaitingOnYou(message.task) ? message.task?.blocked?.reason : undefined
+  const [isSheetOpen, setSheetOpen] = useState(false)
+  const press = useLongPress(() => setSheetOpen(true))
   return (
     <div
       role="button"
       onMouseEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
       tabIndex={-1}
       data-thread={message.id}
+      {...press.handlers}
       onClick={(event) => {
+        if (press.wasPressed()) return
         if ((event.target as HTMLElement).closest('a, button, input, summary, [role=menu]') === null) onOpen()
       }}
-      className={cn('group relative flex cursor-pointer gap-2 px-5 py-2', isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
+      className={cn('group relative flex cursor-pointer gap-2 px-4 py-2 md:px-5', pressable, isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
     >
       <span className="mt-1 size-9 shrink-0 self-start">
         <Avatar message={message} name={author} size="large" />
@@ -272,7 +388,7 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
           </button>
         )}
       </div>
-      <MessageActions message={message} thread={message.id} isOwn={message.by.actor === 'person'} onReply={onOpen} />
+      <MessageActions message={message} thread={message.id} isOwn={message.by.actor === 'person'} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} />
     </div>
   )
 }
@@ -351,8 +467,10 @@ function MessageView({ message, thread }: { readonly message: BoardMessage; read
     onSettled: refresh,
   })
   const author = useAuthor(message)
+  const [isSheetOpen, setSheetOpen] = useState(false)
+  const press = useLongPress(() => editing === null && setSheetOpen(true))
   return (
-    <div className="group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5">
+    <div {...press.handlers} className={cn('group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5', editing === null && pressable)}>
       <span className="mt-1 size-9 shrink-0 self-start">
         <Avatar message={message} name={author} size="large" />
       </span>
@@ -391,7 +509,7 @@ function MessageView({ message, thread }: { readonly message: BoardMessage; read
         <Attachments message={message} />
         <Reactions message={message} />
       </div>
-      {editing === null && <MessageActions message={message} thread={thread} isOwn={message.by.actor === 'person'} onEdit={() => setEditing(message.text)} />}
+      {editing === null && <MessageActions message={message} thread={thread} isOwn={message.by.actor === 'person'} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onEdit={() => setEditing(message.text)} />}
     </div>
   )
 }
@@ -541,7 +659,7 @@ function ThreadPane({ id }: { readonly id: string }) {
         <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60">
           <MessageBox value={text} onChange={setText} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : '↵ sends · ⇧↵ new line'}</span>
+            <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
             <button type="submit" disabled={text.trim() === '' || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
@@ -593,7 +711,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
         <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} />
         {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
         <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-muted-foreground/70">↵ posts · ⇧↵ new line</span>
+          <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
           <button type="submit" disabled={text.trim() === '' || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             Post
           </button>
@@ -694,12 +812,13 @@ function ChannelMenu({ channel, isDynamic, rules, isChanged, onGone, onSaved }: 
       {actions.error !== null && <span className="max-w-48 truncate text-xs text-destructive">{actions.error.message}</span>}
       {isChanged && isDynamic && (
         <Button size="sm" onClick={update}>
-          Update channel
+          Update<span className="max-sm:hidden"> channel</span>
         </Button>
       )}
       {(isChanged || channel === undefined) && (
         <Button size="sm" variant={isDynamic ? 'outline' : 'default'} onClick={() => setAsking('save')}>
-          <Bookmark /> Save as channel
+          <Bookmark />
+          <span className="max-sm:sr-only">Save as channel</span>
         </Button>
       )}
       {channel !== undefined && (
@@ -892,11 +1011,11 @@ export function BoardScreen() {
             )}
             {days.map(({ day, threads }) => (
               <section key={day} className="relative">
-                <div className="flex items-center gap-3 px-5 py-1.5" aria-hidden>
+                <div className="flex items-center gap-3 px-5 py-1.5 max-md:hidden" aria-hidden>
                   <span className="h-px flex-1 bg-border" />
                   <span className="h-px flex-1 bg-border" />
                 </div>
-                <span className="pointer-events-none sticky top-2 z-10 -mt-[30px] mb-1.5 flex justify-center">
+                <span className="pointer-events-none sticky top-2 z-10 -mt-[30px] mb-1.5 flex justify-center max-md:-top-5 max-md:my-0 max-md:border-b max-md:border-border max-md:bg-background max-md:py-1.5">
                   <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-sm">{day}</span>
                 </span>
                 {threads.map((each) => (
