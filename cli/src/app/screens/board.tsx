@@ -25,6 +25,10 @@ import { ago, clock } from '../lib/time.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
 import { homeChannel, isBoardHome, postableChannels } from '../../shared/home.js'
+import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
+import { useResizeDrag } from '../hooks/useResizeDrag.js'
+import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
+import { z } from 'zod'
 
 const menuItem = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-accent'
 
@@ -963,6 +967,77 @@ export function BoardScreen() {
   return isBoardHome(search) ? <BoardHome /> : <BoardStream />
 }
 
+const threadWidthKey = 'cmod-web-ui:thread-width'
+
+/** The Board's thread panel on the right. Its left edge drags to resize it, as the sidebar's right edge does, and the width is kept. */
+function ThreadPanel({ children }: { children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null)
+  const [saved, setSaved] = useState(() => getLocalStorageItem(threadWidthKey, z.number()))
+  const [boardWidth, setBoardWidth] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth))
+  useEffect(() => {
+    const board = panel.current?.parentElement
+    if (!board) return
+    const watcher = new ResizeObserver(() => setBoardWidth(board.getBoundingClientRect().width))
+    watcher.observe(board)
+    return () => watcher.disconnect()
+  }, [])
+  const resize = useResizeDrag<HTMLDivElement>((event) => {
+    const node = panel.current
+    const board = node?.parentElement
+    if (!node || !board || event.pointerType === 'touch') return null
+    const bounds = threadWidthBounds(board.getBoundingClientRect().width)
+    // React wrote this value; a drag that ends without a move puts it back, since React sees no change to write.
+    const before = node.style.getPropertyValue('--thread-width')
+    return {
+      width: node.getBoundingClientRect().width,
+      edge: 'left',
+      bounds,
+      resize(width) {
+        node.style.setProperty('--thread-width', `${width}px`)
+        return width
+      },
+      finish(width, moved) {
+        if (!moved) {
+          node.style.setProperty('--thread-width', before)
+          return
+        }
+        setSaved(width)
+        try {
+          setLocalStorageItem(threadWidthKey, width, z.number())
+        } catch {}
+      },
+      cleanup(committed) {
+        if (!committed) node.style.setProperty('--thread-width', before)
+      },
+    }
+  })
+  const width = threadWidth(saved, boardWidth)
+  return (
+    <div ref={panel} style={{ ['--thread-width' as string]: `${width}px` }} className="relative flex min-h-0 w-full min-w-0 flex-col border-border lg:w-(--thread-width) lg:shrink-0 lg:border-l">
+      <div
+        ref={resize.ref}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the thread panel"
+        title="Drag to resize the thread panel"
+        onPointerDown={resize.onPointerDown}
+        onPointerMove={resize.onPointerMove}
+        onPointerUp={resize.onPointerUp}
+        onPointerCancel={resize.onPointerCancel}
+        onLostPointerCapture={resize.onLostPointerCapture}
+        onDoubleClick={() => {
+          setSaved(null)
+          try {
+            localStorage.removeItem(threadWidthKey)
+          } catch {}
+        }}
+        className="absolute inset-y-0 -left-1 z-20 hidden w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-primary/50 lg:block"
+      />
+      {children}
+    </div>
+  )
+}
+
 function BoardStream() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
@@ -1154,7 +1229,7 @@ function BoardStream() {
           {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
         {search.thread !== undefined && (
-          <div className="flex min-h-0 w-full min-w-0 flex-col border-border lg:w-[min(640px,50%)] lg:shrink-0 lg:border-l">
+          <ThreadPanel>
             <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3 pt-[env(safe-area-inset-top)] lg:px-4">
               <button type="button" onClick={() => open(undefined)} aria-label="Back to the threads" className="-ml-1 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden">
                 <ArrowLeft className="size-4" />
@@ -1166,7 +1241,7 @@ function BoardStream() {
               </button>
             </div>
             <ThreadPane key={search.thread} id={search.thread} />
-          </div>
+          </ThreadPanel>
         )}
       </div>
     </div>
