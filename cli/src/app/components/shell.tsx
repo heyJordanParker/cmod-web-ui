@@ -319,10 +319,12 @@ function Sidebar() {
   return (
     <nav className="flex h-full flex-col">
       <div className="flex h-13 shrink-0 items-center gap-2 px-3">
-        <img src="/icon.svg" alt="" className="size-5" />
-        <span className="font-semibold tracking-tight">cmod</span>
+        <Link to={mode === 'board' ? '/board' : '/'} onClick={onNavigate} className="-ml-1 flex items-center gap-2 rounded-control px-1 py-0.5 hover:bg-accent" aria-label={mode === 'board' ? 'Post to the Board' : 'New session'}>
+          <img src="/icon.svg" alt="" className="size-5" />
+          <span className="font-semibold tracking-tight">cmod</span>
+        </Link>
         <span className={cn('size-1.5 rounded-full', connection === 'live' ? 'bg-working' : connection === 'lost' ? 'bg-destructive' : 'bg-muted-foreground/70')} title={connection === 'live' ? 'Live' : connection === 'lost' ? 'Reconnecting' : 'Connecting'} />
-        <Link to="/" onClick={onNavigate} className="ml-auto rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="New session" title="New session">
+        <Link to={mode === 'board' ? '/board' : '/'} onClick={onNavigate} className="ml-auto rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={mode === 'board' ? 'New message' : 'New session'} title={mode === 'board' ? 'New message' : 'New session'}>
           <SquarePen className="size-4" />
         </Link>
       </div>

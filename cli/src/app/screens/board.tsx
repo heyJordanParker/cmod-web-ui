@@ -23,6 +23,7 @@ import { queries, queryClient } from '../lib/query.js'
 import { ago, clock } from '../lib/time.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
+import { homeChannel, isBoardHome, postableChannels } from '../../shared/home.js'
 
 const menuItem = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-accent'
 
@@ -751,6 +752,67 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
   )
 }
 
+const homeChannelKey = 'cmod-web-ui:home-channel'
+
+function BoardHome() {
+  const navigate = useNavigate({ from: '/board' })
+  const channels = useQuery(queries.channels())
+  const postable = postableChannels(channels.data ?? [])
+  const [picked, setPicked] = useState(() => localStorage.getItem(homeChannelKey))
+  const channel = homeChannel(postable, picked)
+  const { text, setText, clear } = useDraft('home')
+  const sessions = useMentionables()
+  const post = useMutation({
+    mutationFn: (words: string) => read(api.board.threads.$post({ json: { channel, text: words } })),
+    onSuccess: (message) => {
+      localStorage.setItem(homeChannelKey, channel)
+      clear()
+      void navigate({ search: { channel, thread: message.id } })
+    },
+    onSettled: refresh,
+  })
+  const canPost = text.trim() !== '' && channel !== '' && !post.isPending
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Header>
+        <h1 className="font-medium">New message</h1>
+      </Header>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-[12vh]">
+        <form
+          className="flex w-full max-w-2xl flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (canPost) post.mutate(encodeMentions(text, sessions))
+          }}
+        >
+          <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
+          <div className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60">
+            <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." />
+            {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex min-w-0 items-center gap-1 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
+                <span aria-hidden>#</span>
+                <select value={channel} onChange={(event) => setPicked(event.target.value)} aria-label="Channel" className="min-w-0 max-w-56 bg-transparent text-foreground focus:outline-none">
+                  {postable.length === 0 && <option value="">No channel yet</option>}
+                  {postable.map((each) => (
+                    <option key={each} value={each}>
+                      {each}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span className="ml-auto text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
+              <button type="submit" disabled={!canPost} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+                Post
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 function ChannelPicker({ rule, known, onChange }: { readonly rule: Rule; readonly known: readonly string[]; readonly onChange: (rule: Rule) => void }) {
   const [typed, setTyped] = useState('')
   const listed = [...new Set([...rule.channels, ...known])]
@@ -885,6 +947,11 @@ function ChannelMenu({ channel, isDynamic, rules, isChanged, onGone, onSaved }: 
 }
 
 export function BoardScreen() {
+  const search = boardRoute.useSearch()
+  return isBoardHome(search) ? <BoardHome /> : <BoardStream />
+}
+
+function BoardStream() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
   const channels = useQuery(queries.channels())
