@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-19
+
+### Added
+- Right-click a message, thread, channel, section, session, project or channel title to get its actions, the same ones its ... menu and hover buttons have. Right-click a link to open it, open it in a new tab or copy it; selected text to copy it; an empty pane to write a message, start a session, create a channel or reload. Text boxes keep the browser's menu with its spelling fixes, and Shift+right-click shows the browser's menu anywhere.
+
 ## [1.12.2] - 2026-12-19
 
 ### Fixed
