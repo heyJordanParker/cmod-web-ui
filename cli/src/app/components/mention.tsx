@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Bot, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { choicesFor, composerParts, nameOf, plainReferences, sessionOf, typingMention, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
+import { choicesFor, composerParts, nameOf, plainReferences, sessionOf, typingMention, withParents, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
@@ -10,7 +10,11 @@ import { cn } from '../lib/utils.js'
 
 const noSessions: readonly Session[] = []
 
-export const useMentionables = () => useQuery(queries.sessions()).data ?? noSessions
+export const useMentionables = () => {
+  const sessions = useQuery(queries.sessions()).data ?? noSessions
+  const agents = useQuery(queries.agents()).data?.agents
+  return useMemo(() => (agents === undefined ? sessions : withParents(sessions, agents)), [sessions, agents])
+}
 
 const icons: Readonly<Record<RefKind, ReactNode>> = {
   agent: <Bot className="size-3.5" />,

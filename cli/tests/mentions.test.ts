@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, refOf, typingMention } from '../src/shared/mentions.js'
+import { choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, refOf, typingMention, withParents } from '../src/shared/mentions.js'
 
 const sessions = [
   { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
@@ -124,5 +124,38 @@ describe('the composer', () => {
   test('the parts join back into the typed text', () => {
     const text = 'x @cmod y @[person+ag_cg4otpowt7am] z'
     expect(composerParts(text, sessions).map((part) => part.text).join('')).toBe(text)
+  })
+})
+
+describe('an agent and its forks', () => {
+  const live = [
+    { id: 'd784a290-3900-4af1-9c53-adf42b208f67', title: 'jarvis', agent: 'ag_aqvskuv4gw6s', parent: '', lastAt: '2026-12-19T16:08:00Z', project: '/dev/parkerlabs' },
+    { id: '6f292af6-0000', title: '@[person+d784a290-3900-4af1-9c53-adf42b208f67] Jarvis tick: give every verdict o', agent: 'ag_aqvskuv4gw6s', parent: 'd784a290-3900-4af1-9c53-adf42b208f67', lastAt: '2026-12-19T16:19:00Z', project: '/dev/parkerlabs' },
+    { id: '192d58a1-0000', title: 'Built: ec7cc49, anyhost 0.23.0. Local gates', agent: 'ag_aqvskuv4gw6s', parent: 'd784a290-3900-4af1-9c53-adf42b208f67', lastAt: '2026-12-19T15:23:00Z', project: '/dev/parkerlabs' },
+    { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', agent: 'ag_b6jsagi5gben', parent: '', lastAt: '2026-12-19T15:49:00Z', project: '/dev/parkerlabs' },
+    { id: '9046810c-0000', title: '@[person+ag_aqvskuv4gw6s] Four list changes from round 1 and 2', agent: 'ag_b6jsagi5gben', parent: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', lastAt: '2026-12-19T16:16:00Z', project: '/dev/parkerlabs' },
+    { id: '2b199c3e-0000', title: 'jarvis: review deploy.yml deletion brief', agent: 'ag_hfs4bug2qkhp', parent: 'b0c1aad3-944c', lastAt: '2026-12-19T16:15:00Z', project: '/dev/dent' },
+  ]
+  const board = { sessions: live, channels: [], threads: [] }
+  const agentRows = (query: string) => choicesFor(query, board).filter((choice) => choice.kind === 'agent').map(({ id, label, insert }) => [id, label, insert])
+
+  test('typing @jar picks the jarvis agent by its own name, before a fork of another agent', () => {
+    expect(agentRows('jar')[0]).toEqual(['ag_aqvskuv4gw6s', 'jarvis', '@jarvis '])
+  })
+
+  test('the project manager is found by a few letters, named as itself', () => {
+    expect(agentRows('proj')[0]).toEqual(['ag_b6jsagi5gben', 'project-manager', '@project-manager '])
+  })
+
+  test("a fork's title never stands in for its agent", () => {
+    expect(agentRows('').map(([, label]) => label)).not.toContain('@[person+d784a290-3900-4af1-9c53-adf42b208f67] Jarvis tick: give every verdict o')
+    expect(plainReferences('@[person+ag_aqvskuv4gw6s] and @[person+ag_b6jsagi5gben]', live)).toBe('@jarvis and @project-manager')
+    expect(encodeMentions('ask @jarvis and @project-manager', live)).toBe('ask @[person+ag_aqvskuv4gw6s] and @[person+ag_b6jsagi5gben]')
+  })
+
+  test('each session learns its parent from the agents listing', () => {
+    const bare = live.map(({ parent: _, ...rest }) => rest)
+    const rows = live.map(({ id, parent }) => ({ id, parent }))
+    expect(withParents<(typeof bare)[number] & { parent?: string }>(bare, rows).map((session) => session.parent)).toEqual(live.map((session) => session.parent))
   })
 })

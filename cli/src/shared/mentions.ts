@@ -1,6 +1,17 @@
 import { keyOf } from './project.js'
 
-export type Mentionable = { readonly id: string; readonly title: string; readonly lastAt: string; readonly agent?: string | undefined; readonly repository?: string | undefined }
+export type Mentionable = { readonly id: string; readonly title: string; readonly lastAt: string; readonly agent?: string | undefined; readonly repository?: string | undefined; readonly parent?: string | undefined }
+
+/** Gives each session the parent the agents listing knows, so an agent is named by its own session, not a fork's. */
+export const withParents = <Each extends Mentionable>(sessions: readonly Each[], rows: readonly { readonly id: string; readonly parent: string }[]): Each[] => {
+  const parents = new Map(rows.map((row) => [row.id, row.parent]))
+  return sessions.map((session) => (session.parent !== undefined || !parents.has(session.id) ? session : { ...session, parent: parents.get(session.id) }))
+}
+
+const isRoot = (session: Mentionable) => session.parent === ''
+
+/** The session that speaks for an agent: its own session over any fork, then the newest. */
+const better = (a: Mentionable, b: Mentionable) => (isRoot(a) !== isRoot(b) ? isRoot(a) : a.lastAt > b.lastAt)
 
 export type RefKind = 'agent' | 'thread' | 'channel' | 'project'
 
@@ -46,7 +57,7 @@ const eachRef = (part: string, draw: (ref: Ref, whole: string) => string) =>
 
 export const linkReferences = (text: string): string => outsideCode(text, (part) => eachRef(part, (ref, whole) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`))
 
-const newest = <Each extends Mentionable>(sessions: readonly Each[]): Each | undefined => [...sessions].sort((a, b) => b.lastAt.localeCompare(a.lastAt))[0]
+const newest = <Each extends Mentionable>(sessions: readonly Each[]): Each | undefined => sessions.reduce<Each | undefined>((best, each) => (best === undefined || better(each, best) ? each : best), undefined)
 
 export const sessionOf = <Each extends Mentionable>(id: string, sessions: readonly Each[]): Each | undefined =>
   newest(id.startsWith('ag_') ? sessions.filter((session) => session.agent === id) : sessions.filter((session) => session.id.slice(0, 8) === id.slice(0, 8)))
@@ -69,12 +80,12 @@ export const agentsOf = <Each extends Mentionable>(sessions: readonly Each[]): E
   const byAgent = new Map<string, Each>()
   for (const session of sessions) {
     const known = byAgent.get(mentionIdOf(session))
-    if (known === undefined || session.lastAt > known.lastAt) byAgent.set(mentionIdOf(session), session)
+    if (known === undefined || better(session, known)) byAgent.set(mentionIdOf(session), session)
   }
   const byTitle = new Map<string, Each>()
   for (const session of byAgent.values()) {
     const known = byTitle.get(session.title)
-    if (known === undefined || session.lastAt > known.lastAt) byTitle.set(session.title, session)
+    if (known === undefined || better(session, known)) byTitle.set(session.title, session)
   }
   return [...byTitle.values()]
 }
@@ -153,7 +164,7 @@ const ranked = <Each>(query: string, rows: readonly Each[], textOf: (row: Each) 
 
 export const choicesFor = (query: string, known: Known): Choice[] => {
   const wanted = query.trim()
-  const agents = ranked(wanted, agentsOf(known.sessions), (session) => session.title, (a, b) => b.lastAt.localeCompare(a.lastAt))
+  const agents = ranked(wanted, agentsOf(known.sessions), (session) => session.title, (a, b) => Number(isRoot(b)) - Number(isRoot(a)) || b.lastAt.localeCompare(a.lastAt))
     .slice(0, 5)
     .map((session): Choice => ({ kind: 'agent', id: mentionIdOf(session), label: session.title, detail: [session.project.split('/').at(-1), session.device?.name].filter(Boolean).join(' · '), insert: isNamable(session.title) ? `@${session.title} ` : `@[person+${mentionIdOf(session)}] ` }))
   const projectKeys = [...new Set(known.sessions.flatMap((session) => keyOf(session.repository) ?? []))].sort()
