@@ -1,14 +1,8 @@
 # cmod-web-ui
 
-This mod is the one browser app for cmod and our mods. It replaces cmod's browser app (`cmod web`) and the inbox's own browser server (`inbox serve`), which keep running unchanged until Jordan approves the swap.
+This mod is the one browser app for cmod and our mods. cmod has no browser app of its own, and the inbox's own browser server (`inbox serve`) still runs beside this one.
 
-Jordan, 12-16, his exact words:
-
-> I want the rest rethought from scratch & made modern and redesigned
-> part of this fix is making sure our web UI is presentable
-> Mod pages drawn as HTML ... a react app using tanstack's stuff, type safe, zod, etc
-> the way our UI mods will work will be that they have optional support for ALL of our functional mods - which they turn on IF the mod is currently installed
-> other mods show nothing; I don't want this to be overdesigned
+The app is redesigned from scratch to look modern and presentable, and nothing is built beyond what a screen needs.
 
 The plan and its review live on the Board, channel `cmod-web-ui`, thread 6a9f9ff3-75a6-48d0-b44c-e41e57558dfa-1.
 
@@ -28,10 +22,10 @@ The plan and its review live on the Board, channel `cmod-web-ui`, thread 6a9f9ff
 - `/api/events` streams cmod serve's events as server-sent events. `lib/events.ts` turns each into TanStack Query invalidations, so screens refetch instead of patching state.
 - `ourMods` in `cli/src/server/mods.ts` lists our mods. A mod outside it shows nothing, Settings included. A section shows only while its mod is on and its interface has a provider (`sectionsOn`).
 - What a session waits on comes from its `waitingFor`, and its choices from `cmod/Terminal`'s `screen`, parsed by `cli/src/server/waiting.ts`. A choice is answered with `cmod/Terminal`'s `press`.
-- `anyhost/Machines` has a provider on every machine, so `callHere` in `cli/src/server/cmod.ts` calls the one on this computer, as anyhost's release note asks. `oneclaude/Pool` goes through it too, and a session's role goes to `roles/Roles` on the machine that runs it, and `followHere` in `cli/src/server/live.ts` follows each one's `Change` again whenever its provider restarts.
+- `anyhost/Machines` has a provider on every machine, so `callHere` in `cli/src/server/cmod.ts` calls the one on this computer. `oneclaude/Pool` goes through it too, and a session's role goes to `roles/Roles` on the machine that runs it, and `followHere` in `cli/src/server/live.ts` follows each one's `Change` again whenever its provider restarts.
 - Each other machine's cmod provides `cmod/Sessions` and `cmod/Terminal`. `cli/src/server/devices.ts` lists and follows those sessions, and `callSession` routes a session's calls to the machine that runs it.
 - `modsNow` in `cli/src/server/mods.ts` caches the mods and sections, and cmod's store and provider changes clear it.
 - `cli/build.ts` writes `cli/build/main.ts`, which imports every built app file with `type: 'file'`, and compiles it per machine into `cli/dist/`, because `bun build --compile` bundles an `.html` entrypoint instead of embedding it.
 - The service keeps its port in `$CMOD_DATA/port`, so its address and bookmark survive restarts. `CMOD_WEB_UI_PORT` overrides it for a development copy.
 - Development: `bun run build:app` in `cli/`, then `CMOD_MOD=cmod-web-ui CMOD_PROGRAM=cmod-web-ui-dev CMOD_WEB_UI_PORT=47300 bun src/main.ts serve`. `bun run dev` serves the app with hot reload on 47301 against that server.
-- The development branch is `main`, and the production branch is `release`. A builder lands validated commits on `main` itself, unsquashed, with `git pull --rebase` and `git push`. No CI runs here, so `bun run check` and `bun test` in `cli/` are the validation. `release` moves only when `cmod publish` ships a version, which pushes `main`, the version tag, and `release`.
+- The development branch is `main`, and the production branch is `release`. No CI runs here, so `bun run check` and `bun test` in `cli/` are the validation.
