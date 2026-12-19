@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-20
+
+### Fixed
+- The Usage page's bars and the sidebar's pool meter show overspending the way the status line does: blue up to even pace, the part used beyond even pace in yellow, the headroom under pace as a lighter track, and red from 95% used.
+
 ## [1.13.0] - 2026-12-19
 
 ### Added
