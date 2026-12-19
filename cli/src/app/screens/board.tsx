@@ -317,7 +317,6 @@ function Folded({ children, isSelected }: { readonly children: ReactNode; readon
     const element = box.current
     if (element === null) return
     const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 2)
-    measure()
     const watcher = new ResizeObserver(measure)
     watcher.observe(element)
     for (const child of element.children) watcher.observe(child)
