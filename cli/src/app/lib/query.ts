@@ -15,6 +15,7 @@ export const queries = {
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
   sessions: () => queryOptions({ queryKey: ['sessions'], queryFn: () => read(api.sessions.$get()) }),
   agents: () => queryOptions({ queryKey: ['sessions', 'agents'], queryFn: () => read(api.agents.$get()) }),
+  projectSections: () => queryOptions({ queryKey: ['sidebar', 'projects'], queryFn: () => read(api.agents.sections.$get()) }),
   session: (id: string) => queryOptions({ queryKey: ['session', id], queryFn: () => read(api.sessions[':id'].$get({ param: { id } })) }),
   messages: (id: string, last: number) => queryOptions({ queryKey: ['messages', id, last], queryFn: () => read(api.sessions[':id'].messages.$get({ param: { id }, query: { last: String(last) } })) }),
   waiting: (id: string) => queryOptions({ queryKey: ['waiting', id], queryFn: () => read(api.sessions[':id'].waiting.$get({ param: { id } })) }),

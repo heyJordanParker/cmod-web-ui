@@ -14,9 +14,7 @@ import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { useVisit } from './session-items.js'
-import { Button } from './ui/button.js'
-import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
-import { Input } from './ui/input.js'
+import { SectionName, useFolded } from './sections.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
 import { AppContextMenu, ContextMenu, MenuActions, sidebarModeKey, type Action } from './ui/context-menu.js'
@@ -131,13 +129,6 @@ function useSidebarSections() {
   return { saved: sidebar.data?.sections ?? [], save: (sections: readonly Section[]) => save.mutate(sections), error: save.error ?? sidebar.error }
 }
 
-const foldedKey = 'cmod-web-ui:folded-sections'
-
-function useFolded(): readonly [ReadonlySet<string>, (id: string) => void] {
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set(JSON.parse(localStorage.getItem(foldedKey) ?? '[]') as string[]))
-  useEffect(() => localStorage.setItem(foldedKey, JSON.stringify([...folded])), [folded])
-  return [folded, (id) => setFolded((before) => (before.has(id) ? new Set([...before].filter((each) => each !== id)) : new Set([...before, id])))]
-}
 
 const dragType = 'text/x-cmod-channel'
 
@@ -190,36 +181,6 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
   )
 }
 
-function SectionName({ title, initial, onDone }: { readonly title: string; readonly initial: string; readonly onDone: (name: string | null) => void }) {
-  const [name, setName] = useState(initial)
-  return (
-    <Dialog open onOpenChange={(open) => !open && onDone(null)}>
-      <DialogPopup className="max-w-sm">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (name.trim() !== '') onDone(name.trim())
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-          </DialogHeader>
-          <DialogPanel>
-            <Input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Section name" />
-          </DialogPanel>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onDone(null)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={name.trim() === ''}>
-              Save
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogPopup>
-    </Dialog>
-  )
-}
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const channels = useQuery(queries.channels())
@@ -228,7 +189,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const [acting, setActing] = useState<{ readonly does: 'create' | 'rename' | 'delete'; readonly channel: string } | null>(null)
   const actions = useChannelActions()
   const navigate = useNavigate()
-  const [folded, fold] = useFolded()
+  const [folded, fold] = useFolded('cmod-web-ui:folded-sections')
   const { saved, save, error } = useSidebarSections()
   const marks = useQuery(queries.readMarks())
   const unread = new Set((marks.data ?? []).filter((mark) => mark.unread > 0 && mark.snoozed === null).map((mark) => mark.channel))
