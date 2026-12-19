@@ -11,6 +11,7 @@ import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
 import { queries, queryClient } from '../lib/query.js'
 import { AgentsNav } from './agents-nav.js'
+import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { useVisit } from './session-items.js'
 import { Button } from './ui/button.js'
@@ -43,10 +44,7 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
           {ahead !== undefined && Math.abs(ahead) >= 0.01 && <span className={cn('ml-1.5', ahead > 0.25 ? 'text-destructive' : ahead > 0.05 ? 'text-warning' : 'text-muted-foreground/70')}>{`${Math.round(Math.abs(ahead) * 100)}% ${ahead > 0 ? 'over' : 'under'}`}</span>}
         </span>
       </span>
-      <span className="relative h-1 overflow-hidden rounded-full bg-border">
-        <span className={cn('absolute inset-y-0 left-0 rounded-full', pool.used >= 0.95 ? 'bg-destructive' : 'bg-primary')} style={{ width: `${Math.min(100, pool.used * 100)}%` }} />
-        <span className="absolute inset-y-0 w-px bg-foreground/60" style={{ left: `${pool.even * 100}%` }} />
-      </span>
+      <PoolBar used={pool.used} even={pool.even} className="h-1" />
     </Link>
   )
 }

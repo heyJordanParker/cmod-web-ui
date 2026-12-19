@@ -5,6 +5,7 @@ import { Header } from '../components/shell.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
+import { PoolBar } from '../components/pool-bar.js'
 
 type Period = 'today' | 'yesterday' | 'week' | 'month' | 'quarter'
 
@@ -57,17 +58,6 @@ function until(at: string | undefined, now: string): string {
 }
 
 const evenOf = (resetsAt: string | undefined, now: string) => (resetsAt === undefined ? undefined : Math.min(1, Math.max(0, 1 - (Date.parse(resetsAt) - Date.parse(now)) / weekMs)))
-
-function Bar({ used, even, tone }: { readonly used: number; readonly even?: number | undefined; readonly tone: string }) {
-  return (
-    <div className="relative h-2 w-full overflow-hidden rounded-full bg-border">
-      <div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.min(100, used * 100)}%` }} />
-      {even !== undefined && <div className="absolute top-0 h-full w-0.5 bg-foreground/70" style={{ left: `${even * 100}%` }} title={`Even pace: ${percent(even)}`} />}
-    </div>
-  )
-}
-
-const toneOf = (used: number, ahead: number | undefined) => (used >= 0.95 ? 'bg-destructive' : ahead !== undefined && ahead > 0.25 ? 'bg-warning' : 'bg-primary')
 
 const agentsLine = (agents: Readonly<Record<string, number>>) =>
   Object.entries(agents)
@@ -205,7 +195,7 @@ function AccountRow({ account, blocks, now }: { readonly account: Account; reado
         {!isBroken && !account.known && <span className="text-xs text-muted-foreground/70">not read yet</span>}
         {!isBroken && account.known && (
           <>
-            <Bar used={account.used} even={even} tone={toneOf(account.used, ahead)} />
+            <PoolBar used={account.used} even={even} />
             <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
               <span className={account.empty ? 'text-destructive' : 'text-foreground tabular-nums'}>{account.empty ? 'empty' : percent(account.used)}</span>
               {ahead !== undefined && <span className={paceColor(ahead)}>{paceText(ahead)}</span>}
@@ -303,7 +293,7 @@ function CodexRow({ account, now }: { readonly account: Codex; readonly now: str
     <li className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
       <span className="truncate font-medium sm:w-44">{account.name}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {account.known && <Bar used={account.used} even={even} tone={toneOf(account.used, ahead)} />}
+        {account.known && <PoolBar used={account.used} even={even} />}
         <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
           {account.known && <span className="text-foreground tabular-nums">{percent(account.used)}</span>}
           {ahead !== undefined && <span className={paceColor(ahead)}>{paceText(ahead)}</span>}
@@ -517,7 +507,7 @@ export function UsageScreen() {
                   <span className="text-muted-foreground">of the pool's week used</span>
                   {pool.pace !== undefined && <span className={cn('font-medium', paceColor(pool.pace))}>{paceText(pool.pace)}</span>}
                 </div>
-                <Bar used={pool.used} even={pool.even} tone={toneOf(pool.used, pool.pace)} />
+                <PoolBar used={pool.used} even={pool.even} />
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
                   {pool.next_refill !== undefined && (
                     <span>
