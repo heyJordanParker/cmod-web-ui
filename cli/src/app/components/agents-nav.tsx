@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { AlarmClock, ChevronRight, Circle, CircleCheck, CircleDashed, CircleHelp, Folder, GitBranch, Layers, SquareStack, type LucideIcon } from 'lucide-react'
+import { AlarmClock, ChevronRight, SquareArrowOutUpRight, Circle, CircleCheck, CircleDashed, CircleHelp, Folder, GitBranch, Layers, SquareStack, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { agentStates, countsOf, noProject, openShelves, type Agent, type AgentState, type Counts, type Shelf } from '../../shared/agents.js'
 import { plainReferences } from '../../shared/mentions.js'
@@ -8,6 +8,8 @@ import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { useMentionables } from './mention.js'
+import { useSessionItems } from './session-items.js'
+import { ContextMenu, type Action } from './ui/context-menu.js'
 
 const stateLooks: Readonly<Record<AgentState, { readonly name: string; readonly icon: LucideIcon; readonly color: string }>> = {
   blocked: { name: 'Needs you', icon: CircleHelp, color: '#fbbf24' },
@@ -114,7 +116,12 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
   const subagents = children.length
   const isFaded = agent.isOffline || agent.shelf === 'settled' || agent.shelf === 'snoozed' || agent.shelf === 'deleted'
   const meta = [projectName, agent.isRemote ? agent.machine : null].filter(Boolean).join(' · ')
+  const navigate = useNavigate()
+  const canMove = useQuery(queries.meta()).data?.sections.includes('machines') === true
+  const { items } = useSessionItems(agent.id, canMove)
+  const open: Action = { label: 'Open', icon: <SquareArrowOutUpRight />, onSelect: () => (onNavigate(), void navigate({ to: '/sessions/$id', params: { id: agent.id } })) }
   return (
+    <ContextMenu items={[open, ...items]}>
     <div className={cn('rounded-lg transition-colors', isSelected ? 'bg-accent' : 'hover:bg-accent/60')}>
       <Link to="/sessions/$id" params={{ id: agent.id }} onClick={onNavigate} data-session={agent.id} className={cn('flex flex-col px-2 py-1', isFaded && 'opacity-70')}>
         <span className="flex h-5 items-center gap-1">
@@ -152,14 +159,28 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
       {isUnfolded && children.length > 0 && (
         <div className="flex flex-col pb-1 pl-6">
           {children.map((child) => (
-            <Link key={child.id} to="/sessions/$id" params={{ id: child.id }} onClick={onNavigate} data-session={child.id} className="flex h-6 items-center gap-2 rounded-control px-2 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span className="min-w-0 flex-1 truncate">{plainReferences(child.title, sessions)}</span>
-              <StateChip agent={child} />
-            </Link>
+            <ChildRow key={child.id} child={child} onNavigate={onNavigate} />
           ))}
         </div>
       )}
     </div>
+    </ContextMenu>
+  )
+}
+
+function ChildRow({ child, onNavigate }: { readonly child: Agent; readonly onNavigate: () => void }) {
+  const sessions = useMentionables()
+  const navigate = useNavigate()
+  const canMove = useQuery(queries.meta()).data?.sections.includes('machines') === true
+  const { items } = useSessionItems(child.id, canMove)
+  const open: Action = { label: 'Open', icon: <SquareArrowOutUpRight />, onSelect: () => (onNavigate(), void navigate({ to: '/sessions/$id', params: { id: child.id } })) }
+  return (
+    <ContextMenu items={[open, ...items]}>
+            <Link to="/sessions/$id" params={{ id: child.id }} onClick={onNavigate} data-session={child.id} className="flex h-6 items-center gap-2 rounded-control px-2 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+              <span className="min-w-0 flex-1 truncate">{plainReferences(child.title, sessions)}</span>
+              <StateChip agent={child} />
+            </Link>
+    </ContextMenu>
   )
 }
 
@@ -214,6 +235,12 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
     onNavigate()
   }
   const row = 'flex h-8 w-full items-center gap-2 rounded-control px-2 text-left transition-colors hover:bg-accent'
+  const projectItems = (project: (typeof projects)[number]): Action[] => [
+    { label: 'Show this project', icon: <Folder />, onSelect: () => pick({ project: project.key, checkout: null }) },
+    ...(project.checkouts.length > 1 ? project.checkouts.map((checkout) => ({ label: checkout.branch || branchOf(checkout.folder), icon: <GitBranch />, onSelect: () => pick({ project: project.key, checkout: checkout.folder }) })) : []),
+    null,
+    { label: 'All projects', icon: <Layers />, onSelect: () => (setFilter({ project: null, checkout: null }), onNavigate()) },
+  ]
   return (
     <>
       {listing.isPending && <p className="px-2.5 py-2 text-xs text-muted-foreground/70">Reading sessions…</p>}
@@ -229,7 +256,8 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
           {projects.map((project) => {
             const inProject = model.tops.filter((agent) => agent.project === project.key)
             return (
-              <div key={project.key}>
+              <ContextMenu key={project.key} items={projectItems(project)}>
+              <div>
                 <button type="button" onClick={() => pick({ project: project.key, checkout: null })} className={cn(row, filter.project === project.key && filter.checkout === null && 'bg-accent')}>
                   <Mark name={project.name} isFolder={project.key === noProject} />
                   <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
@@ -244,6 +272,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                     </button>
                   ))}
               </div>
+              </ContextMenu>
             )
           })}
           <div className="my-2 h-px bg-border" />

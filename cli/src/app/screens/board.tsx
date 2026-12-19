@@ -15,6 +15,7 @@ import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
 import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
+import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
@@ -155,6 +156,19 @@ function useMessageActions(message: BoardMessage, thread: string) {
   return { react, mark, remind, copied, copyLink }
 }
 
+function messageItems({ react, mark, remind, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'remind' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined): Action[] {
+  return [
+    { label: 'React', icon: <SmilePlus />, items: Object.entries(glyphs).map(([emoji, glyph]) => ({ label: glyph, onSelect: () => react.mutate({ emoji, remove: false }) })) },
+    ...(onReply === undefined ? [] : [{ label: 'Reply in thread', icon: <MessageSquareText />, onSelect: onReply }]),
+    { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
+    { label: 'Remind me about this', icon: <AlarmClock />, items: reminders.map((each) => ({ label: each.label, onSelect: () => remind.mutate(each.at().toISOString()) })) },
+    null,
+    { label: 'Copy link', icon: <Link2 />, onSelect: copyLink },
+    { label: 'Copy text', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(withoutFrontMatter(message.text)) },
+    ...(isOwn && onEdit !== undefined ? [{ label: 'Edit message', icon: <Pencil />, onSelect: onEdit }] : []),
+  ]
+}
+
 function useLongPress(onPress: () => void) {
   const timer = useRef<number | undefined>(undefined)
   const start = useRef({ x: 0, y: 0 })
@@ -196,8 +210,8 @@ function useLongPress(onPress: () => void) {
 
 const pressable = 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'
 
-function MessageActions({ message, thread, isOwn, isSheetOpen, onSheetChange, onReply, onEdit }: { readonly message: BoardMessage; readonly thread: string; readonly isOwn: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
-  const { react, mark, remind, copied, copyLink } = useMessageActions(message, thread)
+function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetChange, onReply, onEdit }: { readonly message: BoardMessage; readonly actions: ReturnType<typeof useMessageActions>; readonly isOwn: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+  const { react, mark, remind, copied, copyLink } = actions
   const action = (label: string, icon: ReactNode, onClick?: () => void) => (
     <Tooltip>
       <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={label} onClick={onClick} />}>{icon}</TooltipTrigger>
@@ -360,7 +374,10 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
   const waiting = isWaitingOnYou(message.task) ? message.task?.blocked?.reason : undefined
   const [isSheetOpen, setSheetOpen] = useState(false)
   const press = useLongPress(() => setSheetOpen(true))
+  const actions = useMessageActions(message, message.id)
+  const isOwn = message.by.actor === 'person'
   return (
+    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined)} isTouchSheet>
     <div
       role="button"
       onMouseEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
@@ -403,8 +420,9 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
           </button>
         )}
       </div>
-      <MessageActions message={message} thread={message.id} isOwn={message.by.actor === 'person'} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} />
+      <MessageActions message={message} actions={actions} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} />
     </div>
+    </ContextMenu>
   )
 }
 
@@ -474,7 +492,7 @@ function ReactButton({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function MessageView({ message, thread, isHighlighted = false }: { readonly message: BoardMessage; readonly thread: string; readonly isHighlighted?: boolean }) {
+function MessageView({ message, thread, isHighlighted = false, taskItems = [] }: { readonly message: BoardMessage; readonly thread: string; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[] }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => read(api.board.messages[':id'].edit.$post({ param: { id: message.id }, json: { text } })),
@@ -484,7 +502,11 @@ function MessageView({ message, thread, isHighlighted = false }: { readonly mess
   const author = useAuthor(message)
   const [isSheetOpen, setSheetOpen] = useState(false)
   const press = useLongPress(() => editing === null && setSheetOpen(true))
+  const actions = useMessageActions(message, thread)
+  const isOwn = message.by.actor === 'person'
+  const onEdit = () => setEditing(message.text)
   return (
+    <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, undefined, onEdit), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div {...press.handlers} data-message-id={message.id} className={cn('group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5', isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable)}>
       <span className="mt-1 size-9 shrink-0 self-start">
         <Avatar message={message} name={author} size="large" />
@@ -524,8 +546,9 @@ function MessageView({ message, thread, isHighlighted = false }: { readonly mess
         <Attachments message={message} />
         <Reactions message={message} />
       </div>
-      {editing === null && <MessageActions message={message} thread={thread} isOwn={message.by.actor === 'person'} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onEdit={() => setEditing(message.text)} />}
+      {editing === null && <MessageActions message={message} actions={actions} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onEdit={onEdit} />}
     </div>
+    </ContextMenu>
   )
 }
 
@@ -613,6 +636,10 @@ function ThreadPane({ id }: { readonly id: string }) {
   if (thread.isError) return <div className="flex flex-1 items-center justify-center px-6 text-destructive">{thread.error.message}</div>
   const { message, replies } = thread.data
   const task = message.task
+  const taskItems: Action[] =
+    task === undefined || isDone(task)
+      ? []
+      : [...(task.state === 'blocked' ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -628,24 +655,15 @@ function ThreadPane({ id }: { readonly id: string }) {
                   {isWaitingOnYou(task) ? 'Waiting on you' : (stateNames[task.state] ?? task.state)}
                 </span>
               )}
-              {task !== undefined && !isDone(task) && (
-                <Menu.Root>
-                  <Menu.Trigger aria-label="Task actions" className="ml-auto rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+              {taskItems.length > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<button type="button" aria-label="Task actions" className="ml-auto rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" />}>
                     <Ellipsis className="size-4" />
-                  </Menu.Trigger>
-                  <Menu.Portal>
-                    <Menu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-xl border border-border bg-card p-1 shadow-xl">
-                      {task.state === 'blocked' && (
-                        <Menu.Item className={menuItem} onSelect={() => unblock.mutate()}>
-                          <Circle className="size-4 text-muted-foreground" /> Unblock
-                        </Menu.Item>
-                      )}
-                      <Menu.Item className={menuItem} onSelect={() => setCanceling('')}>
-                        <Ban className="size-4 text-muted-foreground" /> Cancel the task
-                      </Menu.Item>
-                    </Menu.Content>
-                  </Menu.Portal>
-                </Menu.Root>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <MenuActions items={taskItems} />
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
             <LabelEditor message={message} />
@@ -664,7 +682,7 @@ function ThreadPane({ id }: { readonly id: string }) {
           )}
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
           <div className="-mx-4 md:-mx-8">
-            <MessageView message={message} thread={id} isHighlighted={opened?.id === id && message.id === opened.message} />
+            <MessageView message={message} thread={id} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} />
             {replies.length > 0 && (
               <div className="flex items-center gap-3 px-5 py-2 text-[13px] text-muted-foreground">
                 <span>
@@ -910,47 +928,20 @@ const page = 40
 
 const firstScreen = 12
 
-function ChannelMenu({ channel, isDynamic, rules, isChanged, onGone, onSaved }: { readonly channel: string | undefined; readonly isDynamic: boolean; readonly rules: readonly Rule[]; readonly isChanged: boolean; readonly onGone: () => void; readonly onSaved: (path: string) => void }) {
+function useChannelMenu({ channel, isDynamic, rules, onGone, onSaved }: { readonly channel: string | undefined; readonly isDynamic: boolean; readonly rules: readonly Rule[]; readonly onGone: () => void; readonly onSaved: (path: string) => void }) {
   const actions = useChannelActions()
   const [asking, setAsking] = useState<'save' | 'rename' | 'delete' | null>(null)
-  const update = () => {
-    if (channel === undefined) return
-    actions.remove.mutate(channel, { onSuccess: () => actions.create.mutate({ path: channel, rules }, { onSuccess: () => onSaved(channel) }) })
-  }
-  return (
-    <div className="flex items-center gap-1.5">
-      {actions.error !== null && <span className="max-w-48 truncate text-xs text-destructive">{actions.error.message}</span>}
-      {isChanged && isDynamic && (
-        <Button size="sm" onClick={update}>
-          Update<span className="max-sm:hidden"> channel</span>
-        </Button>
-      )}
-      {(isChanged || channel === undefined) && (
-        <Button size="sm" variant={isDynamic ? 'outline' : 'default'} onClick={() => setAsking('save')}>
-          <Bookmark />
-          <span className="max-sm:sr-only">Save as channel</span>
-        </Button>
-      )}
-      {channel !== undefined && (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Channel actions" />}>
-            <Ellipsis />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setAsking('rename')}>
-              <Pencil /> Rename channel
-            </DropdownMenuItem>
-            {!isDynamic && (
-              <DropdownMenuItem onClick={() => actions.archive.mutate(channel, { onSuccess: onGone })}>
-                <Archive /> Archive channel
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem variant="destructive" onClick={() => setAsking('delete')}>
-              <Trash2 /> Delete channel
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+  const items: Action[] =
+    channel === undefined
+      ? []
+      : [
+          { label: 'Rename channel', icon: <Pencil />, onSelect: () => setAsking('rename') },
+          ...(isDynamic ? [] : [{ label: 'Archive channel', icon: <Archive />, onSelect: () => actions.archive.mutate(channel, { onSuccess: onGone }) }]),
+          null,
+          { label: 'Delete channel', icon: <Trash2 />, isDestructive: true, onSelect: () => setAsking('delete') },
+        ]
+  const dialogs = (
+    <>
       {asking === 'save' && (
         <ChannelNameDialog title="Save as a dynamic channel" description="It lists every thread this filter matches, live, on every machine." initial="" action="Save" onDone={(path) => (setAsking(null), path !== null && actions.create.mutate({ path, rules }, { onSuccess: () => onSaved(path) }))} />
       )}
@@ -958,6 +949,41 @@ function ChannelMenu({ channel, isDynamic, rules, isChanged, onGone, onSaved }: 
       {asking === 'delete' && channel !== undefined && (
         <ConfirmDialog title={`Delete #${channel}?`} description={isDynamic ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setAsking(null), isConfirmed && actions.remove.mutate(channel, { onSuccess: onGone }))} />
       )}
+    </>
+  )
+  const update = () => {
+    if (channel === undefined) return
+    actions.remove.mutate(channel, { onSuccess: () => actions.create.mutate({ path: channel, rules }, { onSuccess: () => onSaved(channel) }) })
+  }
+  return { items, dialogs, error: actions.error, update, save: () => setAsking('save') }
+}
+
+function ChannelMenu({ menu, isDynamic, isChanged, isSaved }: { readonly menu: ReturnType<typeof useChannelMenu>; readonly isDynamic: boolean; readonly isChanged: boolean; readonly isSaved: boolean }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {menu.error !== null && <span className="max-w-48 truncate text-xs text-destructive">{menu.error.message}</span>}
+      {isChanged && isDynamic && (
+        <Button size="sm" onClick={menu.update}>
+          Update<span className="max-sm:hidden"> channel</span>
+        </Button>
+      )}
+      {(isChanged || !isSaved) && (
+        <Button size="sm" variant={isDynamic ? 'outline' : 'default'} onClick={menu.save}>
+          <Bookmark />
+          <span className="max-sm:sr-only">Save as channel</span>
+        </Button>
+      )}
+      {menu.items.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Channel actions" />}>
+            <Ellipsis />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <MenuActions items={menu.items} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {menu.dialogs}
     </div>
   )
 }
@@ -1077,6 +1103,7 @@ function BoardStream() {
   const known = (channels.data ?? []).map((each) => each.channel)
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
+  const channelMenu = useChannelMenu({ channel: search.channel, isDynamic, rules: editing, onGone: () => void navigate({ search: {} }), onSaved: (path) => (setEditing(false), void navigate({ search: { channel: path } })) })
 
   useEffect(() => setEditing(false), [search.channel])
   useEffect(() => {
@@ -1160,14 +1187,16 @@ function BoardStream() {
               </TooltipTrigger>
               <TooltipPopup>{search.finished === true ? 'Hide finished work' : 'Show finished work'}</TooltipPopup>
             </Tooltip>
-            <ChannelMenu channel={search.channel} isDynamic={isDynamic} rules={editing} isChanged={isChanged} onGone={() => void navigate({ search: {} })} onSaved={(path) => (setEditing(false), void navigate({ search: { channel: path } }))} />
+            <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} />
           </div>
         }
       >
+        <ContextMenu items={channelMenu.items}>
         <h1 className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
           {isDynamic && <ListFilter className="size-4 shrink-0 text-muted-foreground" />}
           <span className="truncate">{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span>
         </h1>
+        </ContextMenu>
         {shown.length > 0 && <span className="text-xs text-muted-foreground/70 tabular-nums">{shown.length}</span>}
       </Header>
       <div className="flex min-h-0 flex-1">

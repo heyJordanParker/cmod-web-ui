@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Bell, Bot, ChevronRight, Ellipsis, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
+import { Archive, Bell, Bot, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
@@ -12,19 +12,15 @@ import { allowNotifications, notificationState, useNotifications } from '../lib/
 import { queries, queryClient } from '../lib/query.js'
 import { AgentsNav } from './agents-nav.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
+import { useVisit } from './session-items.js'
 import { Button } from './ui/button.js'
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Input } from './ui/input.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/menu.js'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
+import { AppContextMenu, ContextMenu, MenuActions, sidebarModeKey, type Action } from './ui/context-menu.js'
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 
-export function useVisit() {
-  return useMutation({
-    mutationFn: ({ id, at }: { readonly id: string; readonly at?: string }) => read(api.sessions[':id'].visit.$post({ param: { id }, json: at === undefined ? {} : { at } })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['sessions'] }),
-  })
-}
 
 function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
   const usage = useQuery(queries.usage())
@@ -64,7 +60,7 @@ const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 
 
 type Mode = 'agents' | 'board'
 
-const modeKey = 'cmod-web-ui:sidebar-mode'
+const modeKey = sidebarModeKey
 const lastPageKey = 'cmod-web-ui:last-page'
 const modeListeners = new Set<() => void>()
 const modeNow = (): Mode => (localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents')
@@ -149,7 +145,17 @@ const dragType = 'text/x-cmod-channel'
 
 function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, onNavigate, onMove, onDropBefore, onAct }: { readonly channel: string; readonly isDynamic: boolean; readonly section: string; readonly sections: readonly Section[]; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void; readonly onMove: (to: string) => void; readonly onDropBefore: (dragged: string) => void; readonly onAct: (does: 'rename' | 'archive' | 'delete') => void }) {
   const [isOver, setOver] = useState(false)
+  const navigate = useNavigate()
+  const actions: Action[] = [
+    { label: 'Rename channel', icon: <Pencil />, onSelect: () => onAct('rename') },
+    { label: 'Move to', icon: <FolderInput />, items: sections.map((each) => ({ label: each.name, isDisabled: each.id === section, onSelect: () => onMove(each.id) })) },
+    ...(isDynamic ? [] : [{ label: 'Archive channel', icon: <Archive />, onSelect: () => onAct('archive') }]),
+    null,
+    { label: 'Delete channel', icon: <Trash2 />, isDestructive: true, onSelect: () => onAct('delete') },
+  ]
+  const open: Action = { label: 'Open', icon: <Hash />, onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { channel } })) }
   return (
+    <ContextMenu items={[open, null, ...actions]}>
     <div
       draggable
       onDragStart={(event) => event.dataTransfer.setData(dragType, channel)}
@@ -178,23 +184,11 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
           <Ellipsis className="size-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => onAct('rename')}>Rename channel</DropdownMenuItem>
-          {!isDynamic && <DropdownMenuItem onClick={() => onAct('archive')}>Archive channel</DropdownMenuItem>}
-          <DropdownMenuItem variant="destructive" onClick={() => onAct('delete')}>
-            Delete channel
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Move to</DropdownMenuLabel>
-            {sections.map((each) => (
-              <DropdownMenuItem key={each.id} disabled={each.id === section} onClick={() => onMove(each.id)}>
-                {each.name}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
+          <MenuActions items={actions} />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+    </ContextMenu>
   )
 }
 
@@ -245,9 +239,19 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const sections = sectionsOf(saved, named.map((each) => each.channel))
   const move = (channel: string, to: string, before: string | null) => save(moved(sections, channel, to, before))
   const openChannel = useRouterState({ select: (state) => (state.location.pathname === '/board' ? (state.location.search as { readonly channel?: string }).channel : undefined) })
+  const creating: Action[] = [
+    { label: 'Create a channel', onSelect: () => setActing({ does: 'create', channel: '' }) },
+    { label: 'Create a dynamic channel', onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { rules: blankRule } })) },
+    { label: 'Create a section', onSelect: () => setNaming({ id: null, name: '' }) },
+  ]
+  const sectionActions = (id: string, name: string, isBase: boolean): Action[] => [
+    ...creating,
+    ...(isBase ? [] : [{ label: 'Rename section', onSelect: () => setNaming({ id, name }) }, null, { label: 'Delete section', isDestructive: true, onSelect: () => save(sections.filter((each) => each.id !== id)) }]),
+  ]
   const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel)} onNavigate={onNavigate} isDynamic={dynamic.has(channel)} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} onAct={(does) => (does === 'archive' ? actions.archive.mutate(channel, { onSuccess: () => openChannel === channel && void navigate({ to: '/board', search: {} }) }) : setActing({ does, channel }))} />
   return (
-    <>
+    <ContextMenu items={[...creating, null, reload]}>
+    <div className="flex-1">
       {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
       {(error ?? actions.error) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{(error ?? actions.error)?.message}</p>}
       {sections.map((section) => {
@@ -263,6 +267,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
               if (dragged !== '' && !event.defaultPrevented) move(dragged, section.id, null)
             }}
           >
+            <ContextMenu items={sectionActions(section.id, section.name, isBase)}>
             <h2 className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
               <button type="button" onClick={() => fold(section.id)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
                 <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !isFolded && 'rotate-90')} />
@@ -273,18 +278,11 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
                   {isBase ? <Plus className="size-3.5" /> : <Ellipsis className="size-3.5" />}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setActing({ does: 'create', channel: '' })}>Create a channel</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => (onNavigate(), void navigate({ to: '/board', search: { rules: blankRule } }))}>Create a dynamic channel</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setNaming({ id: null, name: '' })}>Create a section</DropdownMenuItem>
-                  {!isBase && <DropdownMenuItem onClick={() => setNaming({ id: section.id, name: section.name })}>Rename section</DropdownMenuItem>}
-                  {!isBase && (
-                    <DropdownMenuItem variant="destructive" onClick={() => save(sections.filter((each) => each.id !== section.id))}>
-                      Delete section
-                    </DropdownMenuItem>
-                  )}
+                  <MenuActions items={sectionActions(section.id, section.name, isBase)} />
                 </DropdownMenuContent>
               </DropdownMenu>
             </h2>
+            </ContextMenu>
             {!isFolded && section.channels.map((channel) => row(channel, section.id))}
             {!isFolded && section.channels.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a channel here</p>}
           </section>
@@ -303,9 +301,12 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
           }}
         />
       )}
-    </>
+    </div>
+    </ContextMenu>
   )
 }
+
+export const reload: Action = { label: 'Reload', icon: <RotateCw />, onSelect: () => location.reload() }
 
 function Sidebar() {
   const { setOpenMobile } = useSidebar()
@@ -335,7 +336,7 @@ function Sidebar() {
           <kbd className="font-sans text-xs text-muted-foreground/70">⌘K</kbd>
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3">
         {sections.has('board') && <ModeSwitch mode={mode} onNavigate={onNavigate} />}
         {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <AgentsNav onNavigate={onNavigate} />}
       </div>
@@ -401,6 +402,7 @@ export function Shell() {
         <Outlet />
       </SidebarInset>
       <CommandMenu />
+      <AppContextMenu />
     </SidebarProvider>
   )
 }
