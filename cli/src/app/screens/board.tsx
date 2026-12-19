@@ -801,6 +801,8 @@ const blankRules: readonly Rule[] = [{ channels: [], labels: [] }]
 
 const page = 40
 
+const firstScreen = 12
+
 function ChannelMenu({ channel, isDynamic, rules, isChanged, onGone, onSaved }: { readonly channel: string | undefined; readonly isDynamic: boolean; readonly rules: readonly Rule[]; readonly isChanged: boolean; readonly onGone: () => void; readonly onSaved: (path: string) => void }) {
   const actions = useChannelActions()
   const [asking, setAsking] = useState<'save' | 'rename' | 'delete' | null>(null)
@@ -873,7 +875,9 @@ export function BoardScreen() {
   const stream = shown.toSorted((a, b) => a.message.createdAt.localeCompare(b.message.createdAt))
   const [shownWindow, setWindow] = useState({ place: '', size: page })
   const openAt = search.thread === undefined ? -1 : stream.findIndex((each) => each.message.id === search.thread)
-  const size = Math.max(shownWindow.place === JSON.stringify([search.channel, search.rules, typed]) ? shownWindow.size : page, openAt === -1 ? 0 : stream.length - openAt)
+  const place = JSON.stringify([search.channel, search.rules, typed])
+  const isSettled = shownWindow.place === place
+  const size = Math.max(isSettled ? shownWindow.size : firstScreen, openAt === -1 ? 0 : stream.length - openAt)
   const visible = stream.slice(-size)
   const older = stream.length - visible.length
   const days = visible.reduce<{ day: string; threads: Listed[] }[]>((groups, each) => {
@@ -891,8 +895,13 @@ export function BoardScreen() {
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
 
-  const place = JSON.stringify([search.channel, search.rules, typed])
   useEffect(() => setEditing(false), [search.channel])
+  useEffect(() => {
+    if (isSettled) return
+    let timer = 0
+    const frame = requestAnimationFrame(() => (timer = window.setTimeout(() => setWindow({ place, size: page }))))
+    return () => (cancelAnimationFrame(frame), window.clearTimeout(timer))
+  }, [place, isSettled])
   useEffect(() => {
     if (search.thread === undefined) return
     const frame = requestAnimationFrame(() => document.querySelector(`[data-thread="${CSS.escape(search.thread ?? '')}"]`)?.scrollIntoView({ block: 'nearest' }))
@@ -996,13 +1005,13 @@ export function BoardScreen() {
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto pt-5 pb-2">
             {listing.isPending && listing.threads.length === 0 && <p className="px-4 py-3 text-muted-foreground/70">Reading the Board…</p>}
             {listing.error !== null && <p className="px-4 py-3 text-destructive">{listing.error.message}</p>}
-            {older > 0 && (
+            {older > 0 && isSettled && (
               <button
                 type="button"
                 onClick={(event) => {
                   const element = streamRef.current
                   const fromBottom = element === null ? 0 : element.scrollHeight - element.scrollTop
-                  setWindow({ place: JSON.stringify([search.channel, search.rules, typed]), size: size + page })
+                  setWindow({ place, size: size + page })
                   requestAnimationFrame(() => element !== null && (element.scrollTop = element.scrollHeight - fromBottom))
                   event.currentTarget.blur()
                 }}

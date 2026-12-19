@@ -73,32 +73,33 @@ const Blockquote: Components['blockquote'] = ({ children }) => {
   )
 }
 
-export const Markdown = memo(function Markdown({ text, onLink }: { readonly text: string; readonly onLink?: ((href: string) => boolean) | undefined }) {
-  const components: Components = {
-    blockquote: Blockquote,
-    pre: Pre,
-    a: ({ href, children }) => {
-      const ref = href === undefined ? undefined : refOf(href)
-      if (ref !== undefined) return <Reference {...ref} />
-      return (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(event) => {
-            if (href !== undefined && onLink?.(href) === true) event.preventDefault()
-          }}
-        >
-          {children}
-        </a>
-      )
-    },
-  }
-  return (
-    <div className="prose-cmod">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]} components={components}>
-        {linkReferences(text)}
-      </ReactMarkdown>
-    </div>
-  )
+const components: Components = {
+  blockquote: Blockquote,
+  pre: Pre,
+  a: ({ href, children }) => {
+    const ref = href === undefined ? undefined : refOf(href)
+    if (ref !== undefined) return <Reference {...ref} />
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    )
+  },
+}
+
+const keptMost = 500
+
+const drawn = new Map<string, ReactElement>()
+
+function drawnOf(text: string): ReactElement {
+  const kept = drawn.get(text)
+  if (kept !== undefined) return kept
+  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeRaw, [rehypeSanitize, schema]], components, children: linkReferences(text) })
+  if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
+  drawn.set(text, element)
+  return element
+}
+
+export const Markdown = memo(function Markdown({ text }: { readonly text: string }) {
+  return <div className="prose-cmod">{drawnOf(text)}</div>
 })
