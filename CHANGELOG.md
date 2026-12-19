@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-19
+
+### Fixed
+- The @ menu closes once you pick, so Enter then sends the message, and a space closes it as in Slack and GitHub. It used to stay open after a pick and through spaces, so Enter picked again instead of sending.
+
 ## [1.12.0] - 2026-12-19
 
 ### Added
