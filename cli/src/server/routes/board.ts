@@ -11,6 +11,10 @@ const ok = z.looseObject({ ok: z.literal(true) })
 
 const id = zValidator('param', z.object({ id: z.string().min(1) }))
 
+const attachmentIds = z.array(z.string().min(1)).max(10).optional()
+
+const attachmentSchema = z.looseObject({ id: z.string(), name: z.string(), type: z.string(), size: z.number() })
+
 const labelQuery = z.union([z.string().min(1), z.array(z.string().min(1))]).optional()
 
 const listOf = (given: string | string[] | undefined) => (given === undefined ? undefined : Array.isArray(given) ? given : [given])
@@ -101,14 +105,15 @@ export const boardRoute = new Hono()
     return c.json(await threadsIn(listOf(channel) ?? [], listOf(label) ?? []))
   })
   .get('/threads/:id', id, async (c) => c.json(await call(threadSchema, board, 'thread', [null, c.req.valid('param').id])))
-  .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional() })), async (c) => {
-    const { channel, text, labels } = c.req.valid('json')
-    return c.json(await call(boardMessageSchema, board, 'post', [null, channel, { text, ...(labels === undefined ? {} : { labels }) }]))
+  .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
+    const { channel, text, labels, attachments } = c.req.valid('json')
+    return c.json(await call(boardMessageSchema, board, 'post', [null, channel, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }) }]))
   })
-  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional() })), async (c) => {
-    const { text, labels } = c.req.valid('json')
-    return c.json(await call(boardMessageSchema, board, 'reply', [null, c.req.valid('param').id, { text, ...(labels === undefined ? {} : { labels }) }]))
+  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
+    const { text, labels, attachments } = c.req.valid('json')
+    return c.json(await call(boardMessageSchema, board, 'reply', [null, c.req.valid('param').id, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }) }]))
   })
+  .post('/attachments', zValidator('json', z.object({ data: z.string().min(1), name: z.string().trim().min(1), type: z.string().optional() })), async (c) => c.json(await call(attachmentSchema, board, 'upload', [null, c.req.valid('json')])))
   .post('/threads/:id/labels', id, zValidator('json', z.object({ set: z.record(z.string().min(1), z.string()).optional(), unset: z.array(z.string().min(1)).optional() })), async (c) => c.json(await call(ok, board, 'label', [null, c.req.valid('param').id, c.req.valid('json')])))
   .post('/messages/:id/edit', id, zValidator('json', z.object({ text: z.string().trim().min(1) })), async (c) => c.json(await call(ok, board, 'edit', [null, c.req.valid('param').id, c.req.valid('json').text])))
   .post('/messages/:id/react', id, zValidator('json', z.object({ emoji: z.string().min(1), remove: z.boolean().optional() })), async (c) => {

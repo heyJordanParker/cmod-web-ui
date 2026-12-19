@@ -6,6 +6,7 @@ import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, Chevr
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { BoardMessage, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
+import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
 import { encodeMentions, plainReferences } from '../../shared/mentions.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
@@ -573,9 +574,13 @@ function ThreadPane({ id }: { readonly id: string }) {
   const { text, setText, clear } = useDraft(`thread:${id}`)
   const sessions = useMentionables()
   const [canceling, setCanceling] = useState<string | null>(null)
+  const attached = useAttachments()
   const reply = useMutation({
-    mutationFn: (words: string) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: { text: words } })),
-    onSuccess: clear,
+    mutationFn: (body: { readonly text: string; readonly attachments?: string[] }) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: body })),
+    onSuccess: () => {
+      clear()
+      attached.clear()
+    },
     onSettled: refresh,
   })
   const unblock = useMutation({ mutationFn: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })), onSettled: refresh })
@@ -683,15 +688,16 @@ function ThreadPane({ id }: { readonly id: string }) {
         className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8"
         onSubmit={(event) => {
           event.preventDefault()
-          if (text.trim() !== '') reply.mutate(encodeMentions(text, sessions))
+          if (attached.canSend(text)) reply.mutate(attached.body(encodeMentions(text, sessions)))
         }}
       >
         {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && <p className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">{task.blocked.reason}</p>}
-        <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60">
+        <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
           <MessageBox value={text} onChange={setText} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
+          <AttachedFiles attached={attached} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
-            <button type="submit" disabled={text.trim() === '' || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
             </button>
@@ -722,10 +728,12 @@ function ThreadPane({ id }: { readonly id: string }) {
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
   const { text, setText, clear } = useDraft(`channel:${channel}`)
   const sessions = useMentionables()
+  const attached = useAttachments()
   const post = useMutation({
-    mutationFn: (words: string) => read(api.board.threads.$post({ json: { channel, text: words } })),
+    mutationFn: (body: { readonly text: string; readonly attachments?: string[] }) => read(api.board.threads.$post({ json: { channel, ...body } })),
     onSuccess: (message) => {
       clear()
+      attached.clear()
       onPosted(message.id)
     },
     onSettled: refresh,
@@ -735,15 +743,16 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (text.trim() !== '') post.mutate(encodeMentions(text, sessions))
+        if (attached.canSend(text)) post.mutate(attached.body(encodeMentions(text, sessions)))
       }}
     >
-      <div className="flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60">
+      <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} />
+        <AttachedFiles attached={attached} />
         {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-          <button type="submit" disabled={text.trim() === '' || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+          <button type="submit" disabled={!attached.canSend(text) || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             Post
           </button>
         </div>
@@ -762,16 +771,18 @@ function BoardHome() {
   const channel = homeChannel(postable, picked)
   const { text, setText, clear } = useDraft('home')
   const sessions = useMentionables()
+  const attached = useAttachments()
   const post = useMutation({
-    mutationFn: (words: string) => read(api.board.threads.$post({ json: { channel, text: words } })),
+    mutationFn: (body: { readonly text: string; readonly attachments?: string[] }) => read(api.board.threads.$post({ json: { channel, ...body } })),
     onSuccess: (message) => {
       localStorage.setItem(homeChannelKey, channel)
       clear()
+      attached.clear()
       void navigate({ search: { channel, thread: message.id } })
     },
     onSettled: refresh,
   })
-  const canPost = text.trim() !== '' && channel !== '' && !post.isPending
+  const canPost = attached.canSend(text) && channel !== '' && !post.isPending
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
@@ -782,12 +793,13 @@ function BoardHome() {
           className="flex w-full max-w-2xl flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (canPost) post.mutate(encodeMentions(text, sessions))
+            if (canPost) post.mutate(attached.body(encodeMentions(text, sessions)))
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
-          <div className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60">
+          <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
             <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." />
+            <AttachedFiles attached={attached} />
             {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-1 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
