@@ -1,11 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, BellOff, CheckCheck, CircleCheck, CircleDot, Circle, Ellipsis } from 'lucide-react'
-import { useState } from 'react'
-import { activityCounts, activityRows, isMention, type ActivityTab } from '../../shared/activity.js'
+import { AlarmClock, BellOff, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { activityCounts, activityFilters, activityRows, filterNames, isMention, nextRow, type ActivityFilter } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage } from '../../shared/board.js'
 import { plainReferences } from '../../shared/mentions.js'
-import { ConfirmDialog } from '../components/channel-actions.js'
 import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
@@ -17,38 +16,60 @@ import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
-import { Avatar, OpenThread, reminders, useAuthor, useMark } from './board.js'
+import { Avatar, OpenThread, reminders, useAuthor } from './board.js'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
 
-const reasonNames: Readonly<Record<string, string>> = { mention: 'Mentioned you', task: 'Your task', thread: 'Following', channel: 'In your channels' }
+const reasonNames: Readonly<Record<string, string>> = { mention: 'Mentioned you', task: 'Your task', thread: 'Thread reply', channel: 'In your channels' }
 
 const reasonOf = (item: ActivityItem) => ['mention', 'task', 'thread', 'channel'].find((reason) => item.reasons.includes(reason)) ?? ''
 
-function useActivityItems(item: ActivityItem): Action[] {
-  const mark = useMark(item.thread)
-  const act = useMutation({
-    mutationFn: (does: 'done' | 'unfollow') => read(does === 'done' ? api.board.inbox[':id'].done.$post({ param: { id: item.thread } }) : api.board.inbox[':id'].unfollow.$post({ param: { id: item.thread } })),
-    onSettled: refresh,
-  })
+export const threadLink = (thread: string) => `${location.origin}/board?thread=${encodeURIComponent(thread)}`
+
+type Act = 'read' | 'unread' | 'done' | 'unfollow'
+
+const actOn = (thread: string, act: Act) => {
+  const param = { param: { id: thread } }
+  if (act === 'read') return read(api.board.inbox[':id'].read.$post(param))
+  if (act === 'unread') return read(api.board.inbox[':id'].unread.$post(param))
+  if (act === 'done') return read(api.board.inbox[':id'].done.$post(param))
+  return read(api.board.inbox[':id'].unfollow.$post(param))
+}
+
+export function useInboxActs() {
+  return useMutation({ mutationFn: ({ threads, act }: { readonly threads: readonly string[]; readonly act: Act }) => Promise.all(threads.map((thread) => actOn(thread, act))), onSettled: refresh })
+}
+
+function useRowItems(item: ActivityItem, channel: string): Action[] {
+  const acts = useInboxActs()
+  const navigate = useNavigate()
   const remind = useMutation({ mutationFn: (until: string) => read(api.board.inbox[':id'].snooze.$post({ param: { id: item.thread }, json: { until } })), onSettled: refresh })
+  const act = (does: Act) => acts.mutate({ threads: [item.thread], act: does })
   return [
-    item.unread > 0 ? { label: 'Mark read', icon: <Circle />, onSelect: () => mark.mutate('read') } : { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
+    item.unread > 0 ? { label: 'Mark as read', icon: <Circle />, onSelect: () => act('read') } : { label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread') },
+    { label: 'Clear', icon: <CircleCheck />, onSelect: () => act('done') },
     { label: 'Remind me about this', icon: <AlarmClock />, items: reminders.map((each) => ({ label: each.label, onSelect: () => remind.mutate(each.at().toISOString()) })) },
-    { label: 'Done', icon: <CircleCheck />, onSelect: () => act.mutate('done') },
     null,
-    { label: 'Unfollow thread', icon: <BellOff />, onSelect: () => act.mutate('unfollow') },
+    { label: 'Copy link', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(threadLink(item.thread)) },
+    { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadLink(item.thread), '_blank', 'noopener') },
+    { label: 'Open channel', icon: <Hash />, onSelect: () => void navigate({ to: '/board', search: { channel } }) },
+    null,
+    { label: 'Turn off notifications for replies', icon: <BellOff />, onSelect: () => act('unfollow') },
   ]
 }
 
-function ActivityRow({ item, first, shown, isSelected, onOpen }: { readonly item: ActivityItem; readonly first: BoardMessage; readonly shown: BoardMessage; readonly isSelected: boolean; readonly onOpen: () => void }) {
+function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSelecting, onOpen, onSelect }: { readonly item: ActivityItem; readonly first: BoardMessage; readonly shown: BoardMessage; readonly isOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly onOpen: () => void; readonly onSelect: () => void }) {
   const sessions = useMentionables()
   const author = useAuthor(shown)
-  const items = useActivityItems(item)
+  const items = useRowItems(item, first.channel)
   const isUnread = item.unread > 0
+  useEffect(() => {
+    if (isFocused) document.querySelector(`[data-activity="${CSS.escape(item.thread)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [isFocused, item.thread])
   return (
     <ContextMenu items={items}>
-      <div role="button" tabIndex={0} data-thread={item.thread} onClick={(event) => (event.target as HTMLElement).closest('button, a, [role=menu]') === null && onOpen()} className={cn('group relative flex cursor-pointer gap-3 border-b border-border px-4 py-3 md:px-5', isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}>
+      <div role="button" tabIndex={-1} data-activity={item.thread} onClick={(event) => (event.target as HTMLElement).closest('button, a, input, [role=menu]') === null && onOpen()} className={cn('group relative flex cursor-pointer gap-3 border-b border-border px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
+        <input type="checkbox" aria-label="Select" checked={isSelected} onChange={onSelect} className={cn('mt-3 size-4 shrink-0 accent-primary', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100')} />
         <span className="mt-0.5 size-9 shrink-0">
           <Avatar message={shown} name={author} size="large" />
         </span>
@@ -80,53 +101,104 @@ function ActivityRow({ item, first, shown, isSelected, onOpen }: { readonly item
   )
 }
 
+const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input:not([type=checkbox]), textarea, [contenteditable]') !== null
+
 export function ActivityScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
-  const tab: ActivityTab = search.tab ?? 'mentions'
+  const filter: ActivityFilter = search.show ?? 'all'
   const activity = useQuery(queries.activity())
   const items = activity.data ?? []
-  const rows = activityRows(items, tab)
+  const rows = activityRows(items, filter).filter((item) => item.first !== null)
   const counts = activityCounts(items)
-  const [isAsking, setAsking] = useState(false)
-  const readAll = useMutation({ mutationFn: () => read(api.board.inbox['read-all'].$post()), onSettled: refresh })
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [focused, setFocused] = useState<string | undefined>(undefined)
+  const [catchingUp, setCatchingUp] = useState(false)
+  const acts = useInboxActs()
   const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
-  const tabButton = (to: ActivityTab, label: string, count: number) => (
-    <button type="button" role="tab" aria-selected={tab === to} onClick={() => void navigate({ search: (before) => ({ ...before, tab: to === 'mentions' ? undefined : to }) })} className={cn('flex items-center gap-1.5 border-b-2 px-1 pb-2 text-[13px]', tab === to ? 'border-foreground font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
-      {label}
-      {count > 0 && <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', to === 'mentions' ? 'bg-destructive text-white' : 'bg-muted text-muted-foreground')}>{count}</span>}
-    </button>
-  )
+  const toggle = (thread: string) => setSelected((before) => (before.has(thread) ? new Set([...before].filter((each) => each !== thread)) : new Set([...before, thread])))
+  const isAll = rows.length > 0 && rows.every((item) => selected.has(item.thread))
+  const unreadOldest = activityRows(items, 'unreads').filter((item) => item.first !== null).reverse()
+  const actOnSelected = (act: Act) => (acts.mutate({ threads: [...selected], act }), setSelected(new Set()))
+  const catchUp = (keep: boolean) => {
+    const current = search.thread
+    if (current !== undefined) acts.mutate({ threads: [current], act: keep ? 'unread' : 'read' })
+    const next = unreadOldest.find((item) => item.thread !== current && (current === undefined || item.at > (items.find((each) => each.thread === current)?.at ?? '')))
+    if (next === undefined) return (setCatchingUp(false), open(undefined))
+    open(next.thread)
+  }
+  useEffect(() => setSelected(new Set()), [filter])
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || document.querySelector('[role=menu], [role=dialog]') !== null) return
+      const threads = rows.map((item) => item.thread)
+      const here = focused ?? search.thread
+      if (catchingUp && (event.key === 'j' || event.key === 'ArrowRight')) return (event.preventDefault(), catchUp(false))
+      if (catchingUp && event.key === 'u') return (event.preventDefault(), catchUp(true))
+      if (catchingUp && event.key === 'Escape') return (event.preventDefault(), setCatchingUp(false), open(undefined))
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') return (event.preventDefault(), setFocused(nextRow(threads, here, event.key === 'ArrowDown' ? 1 : -1)))
+      if (here === undefined) return
+      if (event.key === 'Enter') return (event.preventDefault(), open(here))
+      if (event.key === 'r' || event.key === 'R') return acts.mutate({ threads: [here], act: 'read' })
+      if (event.key === 'c' || event.key === 'C') return (acts.mutate({ threads: [here], act: 'done' }), setFocused(nextRow(threads, here, 1)))
+      if (event.key === 'x' || event.key === 'X') return toggle(here)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
+  const filterButton = (to: ActivityFilter) => {
+    const count = to === 'unreads' ? counts.unread : to === 'mentions' ? counts.mentions : 0
+    return (
+      <button key={to} type="button" role="tab" aria-selected={filter === to} onClick={() => void navigate({ search: (before) => ({ ...before, show: to === 'all' ? undefined : to }) })} className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px]', filter === to ? 'border-foreground/40 bg-accent font-medium text-foreground' : 'border-border text-muted-foreground hover:text-foreground')}>
+        {filterNames[to]}
+        {count > 0 && <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', to === 'mentions' ? 'bg-destructive text-white' : 'bg-muted text-muted-foreground')}>{count}</span>}
+      </button>
+    )
+  }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1">
         <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
           <Header
             actions={
-              <Button size="sm" variant="ghost-muted" disabled={counts.unread === 0} onClick={() => setAsking(true)}>
-                <CheckCheck />
-                <span className="max-sm:sr-only">Mark all read</span>
-              </Button>
+              selected.size > 0 ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[13px] text-muted-foreground tabular-nums">{selected.size} selected</span>
+                  <Button size="sm" variant="ghost-muted" onClick={() => actOnSelected('read')}>
+                    <CheckCheck /> Mark as read
+                  </Button>
+                  <Button size="sm" variant="ghost-muted" onClick={() => actOnSelected('done')}>
+                    <CircleCheck /> Clear
+                  </Button>
+                </div>
+              ) : (
+                <Button size="sm" variant="ghost-muted" disabled={unreadOldest.length === 0} onClick={() => (setCatchingUp(true), open(unreadOldest[0]?.thread))}>
+                  <ListChecks />
+                  <span className="max-sm:sr-only">Catch up ({unreadOldest.length})</span>
+                </Button>
+              )
             }
           >
             <h1 className="font-semibold">Activity</h1>
+            {catchingUp && <span className="text-xs text-muted-foreground">Catching up: j next, u keep unread, Esc stops</span>}
           </Header>
-          <div role="tablist" className="flex shrink-0 gap-4 border-b border-border px-4 pt-3 md:px-5">
-            {tabButton('mentions', 'Mentions', counts.mentions)}
-            {tabButton('all', 'All', counts.unread)}
+          <div role="tablist" className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-4 py-2.5 md:px-5">
+            <input type="checkbox" aria-label="Select all" checked={isAll} onChange={() => setSelected(isAll ? new Set() : new Set(rows.map((item) => item.thread)))} className="mr-1 size-4 shrink-0 accent-primary" />
+            {activityFilters.map(filterButton)}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {activity.isPending && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Reading your activity…</p>}
             {activity.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{activity.error.message}</p>}
             {rows.map((item) =>
-              item.first === null ? null : <ActivityRow key={item.thread} item={item} first={item.first} shown={item.last ?? item.first} isSelected={item.thread === search.thread} onOpen={() => open(item.thread)} />,
+              item.first === null ? null : (
+                <ActivityRow key={item.thread} item={item} first={item.first} shown={item.last ?? item.first} isOpen={item.thread === search.thread} isFocused={item.thread === focused} isSelected={selected.has(item.thread)} isSelecting={selected.size > 0} onOpen={() => (setFocused(item.thread), open(item.thread))} onSelect={() => toggle(item.thread)} />
+              ),
             )}
-            {activity.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{tab === 'mentions' ? 'Nothing mentions you.' : 'Nothing new.'}</p>}
+            {activity.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Nothing here.</p>}
           </div>
         </div>
-        {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => open(undefined)} />}
+        {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => (setCatchingUp(false), open(undefined))} />}
       </div>
-      {isAsking && <ConfirmDialog title={`Mark ${counts.unread} ${counts.unread === 1 ? 'thread' : 'threads'} read?`} description="Every unread thread in Activity becomes read, on every machine." action="Mark all read" onDone={(isConfirmed) => (setAsking(false), isConfirmed && readAll.mutate())} />}
     </div>
   )
 }

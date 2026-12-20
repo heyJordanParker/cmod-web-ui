@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { ruleSchema } from '../shared/board.js'
+import { activityFilters } from '../shared/activity.js'
 import { Shell } from './components/shell.js'
 import { queries, queryClient } from './lib/query.js'
 import { pageSize } from './screens/conversation.js'
@@ -26,7 +27,7 @@ export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path:
 export const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/board',
-  validateSearch: z.object({ view: z.literal('activity').optional(), tab: z.enum(['mentions', 'all']).optional(), channel: z.string().optional(), filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
+  validateSearch: z.object({ view: z.literal('activity').optional(), show: z.enum(activityFilters).optional(), channel: z.string().optional(), filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
   beforeLoad: ({ search }) => {
     if (search.filter !== undefined) throw redirect({ to: '/board', search: { ...search, filter: undefined, channel: search.filter } })
   },

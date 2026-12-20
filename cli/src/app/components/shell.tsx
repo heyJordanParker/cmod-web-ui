@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, Bot, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
+import { Archive, Bell, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { activityCounts } from '../../shared/activity.js'
@@ -15,6 +15,7 @@ import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { useVisit } from './session-items.js'
+import { MarkAllRead, useMarkAllReadKey, useMarkChannelRead } from './mark-all-read.js'
 import { SectionName, useFolded } from './sections.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
@@ -80,6 +81,8 @@ function useMode(): Mode {
 
 function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavigate: () => void }) {
   const navigate = useNavigate()
+  const mentions = useMentionsBadge()
+  const [isAsking, setAsking] = useMarkAllReadKey()
   const go = (to: Mode) => {
     setMode(to)
     void navigate({ href: lastPages()[to] })
@@ -92,7 +95,9 @@ function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavi
       </button>
       <button type="button" role="tab" aria-selected={mode === 'board'} onClick={() => go('board')} className={cn(tab, mode === 'board' && 'bg-card text-foreground shadow-sm')}>
         <MessagesSquare className="size-3.5" /> Board
+        {mentions > 0 && <span className="rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-white tabular-nums">{mentions}</span>}
       </button>
+      {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
     </div>
   )
 }
@@ -144,8 +149,10 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
     { label: 'Delete channel', icon: <Trash2 />, isDestructive: true, onSelect: () => onAct('delete') },
   ]
   const open: Action = { label: 'Open', icon: <Hash />, onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { channel } })) }
+  const markRead = useMarkChannelRead(channel)
+  const read: Action = { label: 'Mark as read', icon: <CheckCheck />, isDisabled: markRead.count === 0, onSelect: markRead.mark }
   return (
-    <ContextMenu items={[open, null, ...actions]}>
+    <ContextMenu items={[open, read, null, ...actions]}>
     <div
       draggable
       onDragStart={(event) => event.dataTransfer.setData(dragType, channel)}
@@ -186,13 +193,34 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
 function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readonly onNavigate: () => void }) {
   const activity = useQuery(queries.activity())
   const counts = activityCounts(activity.data ?? [])
+  const [isAsking, setAsking] = useState(false)
+  const navigate = useNavigate()
+  const items: Action[] = [
+    { label: 'Mark all as read', icon: <CheckCheck />, isDisabled: counts.unread === 0, onSelect: () => setAsking(true) },
+    { label: 'Open Activity', icon: <Bell />, onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { view: 'activity' } })) },
+  ]
   return (
-    <Link to="/board" search={{ view: 'activity' }} onClick={onNavigate} className={cn('mb-3 flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
-      <Bell className="size-3.5 shrink-0" />
-      <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
-      {counts.mentions > 0 ? <span className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.mentions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
-    </Link>
+    <>
+      <ContextMenu items={items}>
+        <Link to="/board" search={{ view: 'activity' }} onClick={onNavigate} className={cn('mb-3 flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
+          <Bell className="size-3.5 shrink-0" />
+          <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
+          {counts.mentions > 0 ? <span className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.mentions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
+        </Link>
+      </ContextMenu>
+      {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
+    </>
   )
+}
+
+function useMentionsBadge(): number {
+  const activity = useQuery(queries.activity())
+  const { mentions } = activityCounts(activity.data ?? [])
+  useEffect(() => {
+    document.title = mentions > 0 ? `(${mentions}) cmod` : 'cmod'
+    void (mentions > 0 ? navigator.setAppBadge?.(mentions) : navigator.clearAppBadge?.())?.catch(() => undefined)
+  }, [mentions])
+  return mentions
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {

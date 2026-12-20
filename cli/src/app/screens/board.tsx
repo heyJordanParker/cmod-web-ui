@@ -16,6 +16,7 @@ import { Button } from '../components/ui/button.js'
 import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
+import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
@@ -649,6 +650,7 @@ function ThreadPane({ id }: { readonly id: string }) {
               <span>{message.channel}</span>
               <span className="text-muted-foreground/70">·</span>
               <span className="font-mono text-xs text-muted-foreground/70">{message.id.split('-').at(-1)}</span>
+              <FollowButton thread={id} />
               {task !== undefined && (
                 <span className="flex items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-xs">
                   <StateIcon task={task} />
@@ -931,10 +933,12 @@ const firstScreen = 12
 function useChannelMenu({ channel, isDynamic, rules, onGone, onSaved }: { readonly channel: string | undefined; readonly isDynamic: boolean; readonly rules: readonly Rule[]; readonly onGone: () => void; readonly onSaved: (path: string) => void }) {
   const actions = useChannelActions()
   const [asking, setAsking] = useState<'save' | 'rename' | 'delete' | null>(null)
+  const markRead = useMarkChannelRead(channel)
   const items: Action[] =
     channel === undefined
       ? []
       : [
+          { label: 'Mark as read', icon: <CheckCheck />, isDisabled: markRead.count === 0, onSelect: markRead.mark },
           { label: 'Rename channel', icon: <Pencil />, onSelect: () => setAsking('rename') },
           ...(isDynamic ? [] : [{ label: 'Archive channel', icon: <Archive />, onSelect: () => actions.archive.mutate(channel, { onSuccess: onGone }) }]),
           null,
@@ -955,7 +959,7 @@ function useChannelMenu({ channel, isDynamic, rules, onGone, onSaved }: { readon
     if (channel === undefined) return
     actions.remove.mutate(channel, { onSuccess: () => actions.create.mutate({ path: channel, rules }, { onSuccess: () => onSaved(channel) }) })
   }
-  return { items, dialogs, error: actions.error, update, save: () => setAsking('save') }
+  return { items, dialogs, error: actions.error, update, save: () => setAsking('save'), markRead: markRead.mark }
 }
 
 function ChannelMenu({ menu, isDynamic, isChanged, isSaved }: { readonly menu: ReturnType<typeof useChannelMenu>; readonly isDynamic: boolean; readonly isChanged: boolean; readonly isSaved: boolean }) {
@@ -996,6 +1000,20 @@ export function BoardScreen() {
 const threadWidthKey = 'cmod-web-ui:thread-width'
 
 /** The Board's thread panel on the right. Its left edge drags to resize it, as the sidebar's right edge does, and the width is kept. */
+function FollowButton({ thread }: { readonly thread: string }) {
+  const activity = useQuery(queries.activity())
+  const isFollowing = activity.data?.some((item) => item.thread === thread && item.reasons.includes('thread')) === true
+  const follow = useMutation({
+    mutationFn: () => read(isFollowing ? api.board.inbox[':id'].unfollow.$post({ param: { id: thread } }) : api.board.inbox[':id'].follow.$post({ param: { id: thread } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }),
+  })
+  return (
+    <button type="button" onClick={() => follow.mutate()} disabled={follow.isPending} className={cn('rounded-md border px-2 py-0.5 text-xs', isFollowing ? 'border-border text-muted-foreground hover:text-foreground' : 'border-primary/50 text-primary hover:bg-primary/10')}>
+      {isFollowing ? 'Following' : 'Follow'}
+    </button>
+  )
+}
+
 export function OpenThread({ id, onClose }: { readonly id: string; readonly onClose: () => void }) {
   const thread = useQuery(queries.thread(id))
   const sessions = useMentionables()
@@ -1165,9 +1183,14 @@ function BoardStream() {
       if (target.closest('input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
       const index = stream.findIndex((each) => each.message.id === search.thread)
       const step = event.key === 'j' || event.key === 'ArrowDown' ? 1 : event.key === 'k' || event.key === 'ArrowUp' ? -1 : 0
-      if (event.key === 'Escape' && search.thread !== undefined) {
+      if (event.key === 'Escape' && !event.shiftKey && search.thread !== undefined) {
         event.preventDefault()
         open(undefined)
+        return
+      }
+      if (event.key === 'Escape' && !event.shiftKey && search.channel !== undefined) {
+        event.preventDefault()
+        channelMenu.markRead()
         return
       }
       if (step === 0) return
