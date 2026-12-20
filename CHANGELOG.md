@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-20
+
+### Added
+- Activity on the Board: one place for every thread that reached you, with a red count of unread mentions in the sidebar. Mentions lists what @mentions you or hands you a task, All lists everything you follow. Each thread can be marked read or unread, reminded about, marked Done or unfollowed, from its ... menu or a right-click, and Mark all read clears everything after one confirm.
+
 ## [1.14.0] - 2026-12-20
 
 ### Added
