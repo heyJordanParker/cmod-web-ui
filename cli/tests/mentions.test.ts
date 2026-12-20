@@ -35,19 +35,12 @@ describe('references to agents, threads, channels, and projects in board message
     ])
   })
 
-  test('a long thread id and a bare agent handle are references too', () => {
-    expect(hrefs('per #af4cf5be-c629-4eb3-87ce-995ba7497689-ha, ask @0ab74aa1')).toEqual([
-      { kind: 'thread', id: 'af4cf5be-c629-4eb3-87ce-995ba7497689-ha' },
-      { kind: 'agent', id: '0ab74aa1' },
-    ])
+  test('a long thread id after # is a reference, and a bare agent handle stays as typed', () => {
+    expect(hrefs('per #af4cf5be-c629-4eb3-87ce-995ba7497689-ha, ask @0ab74aa1')).toEqual([{ kind: 'thread', id: 'af4cf5be-c629-4eb3-87ce-995ba7497689-ha' }])
   })
 
-  test('a thread or message id written bare or alone in backticks is a reference, as #id is', () => {
-    expect(hrefs('Filed th_24udxygwwpst, see `th_7ng25rzdt3o2-e4x` and (th_cxsujclmwlgp-eie).')).toEqual([
-      { kind: 'thread', id: 'th_24udxygwwpst' },
-      { kind: 'thread', id: 'th_7ng25rzdt3o2-e4x' },
-      { kind: 'thread', id: 'th_cxsujclmwlgp-eie' },
-    ])
+  test("only #<id> draws: an id written bare or in backticks stays plain text, as Jordan approved in th_u433li6gtpsc-gyh", () => {
+    expect(hrefs('Filed th_24udxygwwpst, see `th_7ng25rzdt3o2-e4x`, `#th_7ng25rzdt3o2-e4x` and #th_cxsujclmwlgp-eie.')).toEqual([{ kind: 'thread', id: 'th_cxsujclmwlgp-eie' }])
   })
 
   test('a th_ id inside a word, a path or a URL stays as typed', () => {
@@ -55,10 +48,10 @@ describe('references to agents, threads, channels, and projects in board message
   })
 
   test("Jordan's sentence draws each reference cmod found, by cmod's label, at cmod's offsets", () => {
-    const text = 'it at th_xdyghop4zsx3-cvt, and step 5 th_akumgsnut2pa took it'
+    const text = 'it at #th_xdyghop4zsx3-cvt, and step 5 #th_akumgsnut2pa took it'
     const references = [
-      { kind: 'thread', id: 'th_xdyghop4zsx3-cvt', start: 6, end: 25, label: 'Opening a session in Herdr' },
-      { kind: 'thread', id: 'th_akumgsnut2pa', start: 38, end: 53, label: 'The Herdr session pane' },
+      { kind: 'thread', id: 'th_xdyghop4zsx3-cvt', start: 6, end: 26, label: 'Opening a session in Herdr' },
+      { kind: 'thread', id: 'th_akumgsnut2pa', start: 39, end: 55, label: 'The Herdr session pane' },
     ]
     expect(linkReferences(text, references)).toBe('it at [Opening a session in Herdr](#ref/thread/th_xdyghop4zsx3-cvt/Opening%20a%20session%20in%20Herdr), and step 5 [The Herdr session pane](#ref/thread/th_akumgsnut2pa/The%20Herdr%20session%20pane) took it')
     expect(refOf('#ref/thread/th_akumgsnut2pa/The%20Herdr%20session%20pane')).toEqual({ kind: 'thread', id: 'th_akumgsnut2pa', label: 'The Herdr session pane' })
@@ -66,17 +59,18 @@ describe('references to agents, threads, channels, and projects in board message
 
   test('a label holding brackets and parentheses stays one link', () => {
     const label = "@[person+ag_cg4otpowt7am] cmod API gap 2 of 7, from Jarvis's review (#t"
-    const linked = linkReferences('see th_strdiqifypo6 now', [{ kind: 'thread', id: 'th_strdiqifypo6', start: 4, end: 19, label }])
+    const linked = linkReferences('see #th_strdiqifypo6 now', [{ kind: 'thread', id: 'th_strdiqifypo6', start: 4, end: 20, label }])
     expect(refsOf(linked)).toEqual([{ kind: 'thread', id: 'th_strdiqifypo6', label }])
     expect(linked.endsWith(') now')).toBe(true)
   })
 
-  test('a label cmod could only fill with the bare id draws through the app, and the app still finds what cmod missed', () => {
-    const text = 'see th_eg6jenkjftcj and `th_7ng25rzdt3o2-e4x`'
-    expect(refsOf(linkReferences(text, [{ kind: 'thread', id: 'th_eg6jenkjftcj', start: 4, end: 19, label: 'th_eg6jenkjftcj' }]))).toEqual([
-      { kind: 'thread', id: 'th_eg6jenkjftcj' },
-      { kind: 'thread', id: 'th_7ng25rzdt3o2-e4x' },
-    ])
+  test('a bare id cmod still reports stays plain text', () => {
+    expect(linkReferences('Filed th_24udxygwwpst today', [{ kind: 'thread', id: 'th_24udxygwwpst', start: 6, end: 21, label: 'A title' }])).toBe('Filed th_24udxygwwpst today')
+  })
+
+  test('a label cmod could only fill with the bare id draws through the app', () => {
+    const text = 'see #th_eg6jenkjftcj now'
+    expect(refsOf(linkReferences(text, [{ kind: 'thread', id: 'th_eg6jenkjftcj', start: 4, end: 20, label: 'th_eg6jenkjftcj' }]))).toEqual([{ kind: 'thread', id: 'th_eg6jenkjftcj' }])
   })
 
   test('a channel cmod labels by its own path draws from cmod', () => {
@@ -101,7 +95,7 @@ describe('references to agents, threads, channels, and projects in board message
 
   test('a title line names each reference in words', () => {
     expect(plainReferences('@[person+0ab74aa1-6e4f-497f-bb21-98e89a26d0ce] asks @665d8413 about #channel:cmod and #project:acme/php-sharp, cut @[person+0ab74aa1-...] and @[person+99999999-0000]', sessions)).toBe(
-      '@project-manager asks @jarvis about #cmod and php-sharp, cut @project-manager and @99999999',
+      '@project-manager asks @665d8413 about #cmod and php-sharp, cut @project-manager and @99999999',
     )
   })
 

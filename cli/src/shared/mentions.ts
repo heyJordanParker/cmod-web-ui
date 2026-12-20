@@ -32,8 +32,6 @@ const exact = /@\[person\+([^\]\s]+)\]/g
 const handle = /(?<![\w@.-])@([0-9a-f]{8})(?![\w-])/g
 const named = /(?<![\w#&/])#(channel|project):([\w-]+(?:[./][\w-]+)*)/g
 const thread = /(?<![\w#&/])#([0-9a-f]{8}(?:-[0-9a-z]+)+|th_[0-9a-z]+(?:-[0-9a-z]+)?)(?![\w-])/g
-const bareThread = /(?<![\w#&/=.-])(th_[0-9a-z]{12}(?:-[0-9a-z]+)?)(?![\w-])/g
-const codedThread = /^`#?(th_[0-9a-z]{12}(?:-[0-9a-z]+)?)`$/
 
 export const refHref = '#ref/'
 
@@ -52,18 +50,16 @@ export const refOf = (href: string): Ref | undefined => {
   return { kind, id: decodeURIComponent(id), ...(label === undefined ? {} : { label: decodeURIComponent(label) }) }
 }
 
-const outsideCode = (text: string, change: (part: string) => string, changeCode: (part: string) => string = (part) => part) =>
+const outsideCode = (text: string, change: (part: string) => string) =>
   text
     .split(code)
-    .map((part, index) => (index % 2 === 1 ? changeCode(part) : change(part)))
+    .map((part, index) => (index % 2 === 1 ? part : change(part)))
     .join('')
 
 const eachRef = (part: string, draw: (ref: Ref, whole: string) => string, isNamedToo = true) =>
   (isNamedToo ? part.replace(named, (whole, kind: 'channel' | 'project', id: string) => draw({ kind, id }, whole)) : part)
     .replace(exact, (whole, id: string) => draw({ kind: 'agent', id }, whole))
-    .replace(handle, (whole, id: string) => draw({ kind: 'agent', id }, whole))
     .replace(thread, (whole, id: string) => draw({ kind: 'thread', id }, whole))
-    .replace(bareThread, (whole, id: string) => draw({ kind: 'thread', id }, whole))
 
 const linked = (ref: Ref, whole: string) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`
 
@@ -82,7 +78,7 @@ export const referencesIn = (whole: string, references: readonly FoundRef[], sho
 export const linkReferences = (text: string, references?: readonly FoundRef[]): string => {
   const isNamedToo = references === undefined
   const ranges = codeRanges(text)
-  const drawn = (references ?? []).filter((found) => isDrawn(found) && !ranges.some(([start, end]) => found.start < end && found.end > start)).toSorted((a, b) => a.start - b.start)
+  const drawn = (references ?? []).filter((found) => isDrawn(found) && /^(?:#|@\[)/.test(text.slice(found.start, found.end)) && !ranges.some(([start, end]) => found.start < end && found.end > start)).toSorted((a, b) => a.start - b.start)
   let linkedText = ''
   let at = 0
   for (const found of drawn) {
@@ -93,15 +89,7 @@ export const linkReferences = (text: string, references?: readonly FoundRef[]): 
   return linkedText + linkPlain(text.slice(at), isNamedToo)
 }
 
-const linkPlain = (text: string, isNamedToo: boolean): string =>
-  outsideCode(
-    text,
-    (part) => eachRef(part, linked, isNamedToo),
-    (part) => {
-      const id = codedThread.exec(part)?.[1]
-      return id === undefined ? part : linked({ kind: 'thread', id }, id)
-    },
-  )
+const linkPlain = (text: string, isNamedToo: boolean): string => outsideCode(text, (part) => eachRef(part, linked, isNamedToo))
 
 const newest = <Each extends Mentionable>(sessions: readonly Each[]): Each | undefined => sessions.reduce<Each | undefined>((best, each) => (best === undefined || better(each, best) ? each : best), undefined)
 
