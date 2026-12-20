@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { rowsOf, type Group } from '../../shared/rows.js'
 import { router } from '../router.js'
-import { onNotify } from './events.js'
-import { queries } from './query.js'
+import { onNotify, onReminder } from './events.js'
+import { queries, queryClient } from './query.js'
+import { titleOf } from './text.js'
 
 type Permission = NotificationPermission | 'unsupported'
 
@@ -30,7 +31,7 @@ function show(title: string, body: string, to?: string) {
   const notification = new Notification(title, { body, tag: to ?? title })
   notification.onclick = () => {
     window.focus()
-    if (to !== undefined) void router.navigate({ to })
+    if (to !== undefined) void router.navigate({ href: to })
     notification.close()
   }
 }
@@ -46,5 +47,12 @@ export function useNotifications(): void {
     if (before === undefined) return
     for (const row of rows) if (row.group === 'needs' && before.get(row.session.id) !== 'needs') show(`${row.session.title} needs you`, row.reason, `/sessions/${row.session.id}`)
   }, [sessions.data])
+  useEffect(
+    () =>
+      onReminder((thread) =>
+        void queryClient.fetchQuery(queries.thread(thread)).then(({ message }) => show(`Reminder: #${message.channel}`, titleOf(message.text), `/board?thread=${encodeURIComponent(thread)}`)),
+      ),
+    [],
+  )
   useEffect(() => onNotify((event) => show(event.title, event.text, event.place.startsWith('computer:') ? undefined : `/sessions/${event.place}`)), [])
 }

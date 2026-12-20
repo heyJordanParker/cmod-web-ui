@@ -16,7 +16,8 @@ import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
-import { Avatar, OpenThread, reminders, useAuthor } from './board.js'
+import { Avatar, OpenThread, useAuthor } from './board.js'
+import { remindChoices, useRemind } from '../components/remind.js'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
 
@@ -43,12 +44,12 @@ export function useInboxActs() {
 function useRowItems(item: ActivityItem, channel: string): Action[] {
   const acts = useInboxActs()
   const navigate = useNavigate()
-  const remind = useMutation({ mutationFn: (until: string) => read(api.board.inbox[':id'].snooze.$post({ param: { id: item.thread }, json: { until } })), onSettled: refresh })
+  const remind = useRemind(item.thread)
   const act = (does: Act) => acts.mutate({ threads: [item.thread], act: does })
   return [
     item.unread > 0 ? { label: 'Mark as read', icon: <Circle />, onSelect: () => act('read') } : { label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread') },
     { label: 'Clear', icon: <CircleCheck />, onSelect: () => act('done') },
-    { label: 'Remind me about this', icon: <AlarmClock />, items: reminders.map((each) => ({ label: each.label, onSelect: () => remind.mutate(each.at().toISOString()) })) },
+    { label: 'Remind me about this', icon: <AlarmClock />, items: remindChoices(remind.mutate, item.thread) },
     null,
     { label: 'Copy link', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(threadLink(item.thread)) },
     { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadLink(item.thread), '_blank', 'noopener') },

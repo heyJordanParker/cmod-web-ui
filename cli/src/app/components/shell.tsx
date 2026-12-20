@@ -15,6 +15,7 @@ import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { useVisit } from './session-items.js'
+import { CustomReminderHost } from './remind.js'
 import { MarkAllRead, useMarkAllReadKey, useMarkChannelRead } from './mark-all-read.js'
 import { SectionName, useFolded } from './sections.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
@@ -404,6 +405,7 @@ export function Shell() {
         <Outlet />
       </SidebarInset>
       <CommandMenu />
+      <CustomReminderHost />
       <AppContextMenu />
     </SidebarProvider>
   )

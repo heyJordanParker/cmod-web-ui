@@ -10,6 +10,15 @@ export function onNotify(notifier: Notifier): () => void {
   return () => notifiers.delete(notifier)
 }
 
+type Woken = (thread: string) => void
+
+const wokenListeners = new Set<Woken>()
+
+export function onReminder(listener: Woken): () => void {
+  wokenListeners.add(listener)
+  return () => wokenListeners.delete(listener)
+}
+
 export type Connection = 'connecting' | 'live' | 'lost'
 
 const connectionListeners = new Set<(state: Connection) => void>()
@@ -58,6 +67,7 @@ function apply(event: ServerEvent) {
       return
     case 'board': {
       const { channel, thread } = event
+      if (event.event === 'item.woke' && event.reader === 'person' && thread !== undefined) for (const listener of wokenListeners) listener(thread)
       if (channel === undefined || thread === undefined) {
         void queryClient.invalidateQueries({ queryKey: ['board'] })
         return

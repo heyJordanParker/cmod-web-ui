@@ -17,6 +17,7 @@ import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { useMarkChannelRead } from '../components/mark-all-read.js'
+import { remindChoices, useRemind } from '../components/remind.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
@@ -136,33 +137,25 @@ export function useMark(thread: string) {
   })
 }
 
-export const reminders: readonly { readonly label: string; readonly at: () => Date }[] = [
-  { label: 'In 20 minutes', at: () => new Date(Date.now() + 20 * 60_000) },
-  { label: 'In 1 hour', at: () => new Date(Date.now() + 60 * 60_000) },
-  { label: 'In 3 hours', at: () => new Date(Date.now() + 3 * 60 * 60_000) },
-  { label: 'Tomorrow', at: () => new Date(new Date().setHours(24 + 9, 0, 0, 0)) },
-  { label: 'Next week', at: () => new Date(new Date().setHours(24 * ((8 - new Date().getDay()) % 7 || 7) + 9, 0, 0, 0)) },
-]
-
 function useMessageActions(message: BoardMessage, thread: string) {
   const react = useReact(message)
   const mark = useMark(thread)
-  const remind = useMutation({ mutationFn: (until: string) => read(api.board.inbox[':id'].snooze.$post({ param: { id: thread }, json: { until } })), onSettled: markRefresh })
+  const remind = useRemind(thread)
   const [copied, setCopied] = useState(false)
   const copyLink = () => {
     void navigator.clipboard.writeText(`${location.origin}/board?thread=${encodeURIComponent(thread)}&rules=${encodeURIComponent(JSON.stringify([{ channels: [message.channel], labels: [] }]))}`)
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1200)
   }
-  return { react, mark, remind, copied, copyLink }
+  return { react, mark, reminders: remindChoices(remind.mutate, thread), copied, copyLink }
 }
 
-function messageItems({ react, mark, remind, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'remind' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined): Action[] {
+function messageItems({ react, mark, reminders, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined): Action[] {
   return [
     { label: 'React', icon: <SmilePlus />, items: Object.entries(glyphs).map(([emoji, glyph]) => ({ label: glyph, onSelect: () => react.mutate({ emoji, remove: false }) })) },
     ...(onReply === undefined ? [] : [{ label: 'Reply in thread', icon: <MessageSquareText />, onSelect: onReply }]),
     { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
-    { label: 'Remind me about this', icon: <AlarmClock />, items: reminders.map((each) => ({ label: each.label, onSelect: () => remind.mutate(each.at().toISOString()) })) },
+    { label: 'Remind me about this', icon: <AlarmClock />, items: reminders },
     null,
     { label: 'Copy link', icon: <Link2 />, onSelect: copyLink },
     { label: 'Copy text', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(withoutFrontMatter(message.text)) },
@@ -212,7 +205,7 @@ function useLongPress(onPress: () => void) {
 const pressable = 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'
 
 function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetChange, onReply, onEdit }: { readonly message: BoardMessage; readonly actions: ReturnType<typeof useMessageActions>; readonly isOwn: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
-  const { react, mark, remind, copied, copyLink } = actions
+  const { react, mark, copied, copyLink } = actions
   const action = (label: string, icon: ReactNode, onClick?: () => void) => (
     <Tooltip>
       <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={label} onClick={onClick} />}>{icon}</TooltipTrigger>
@@ -251,8 +244,8 @@ function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetChange, o
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Remind me about this</DropdownMenuLabel>
-              {reminders.map((each) => (
-                <DropdownMenuItem key={each.label} onClick={() => remind.mutate(each.at().toISOString())}>
+              {actions.reminders.map((each) => (
+                <DropdownMenuItem key={each.label} onClick={each.onSelect}>
                   {each.label}
                 </DropdownMenuItem>
               ))}
@@ -262,14 +255,14 @@ function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetChange, o
         {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copyLink)}
         {isOwn && onEdit !== undefined && action('Edit message', <Pencil />, onEdit)}
       </div>
-      {isSheetOpen && <ActionSheet message={message} isOwn={isOwn} actions={{ react, mark, remind, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} onEdit={onEdit} />}
+      {isSheetOpen && <ActionSheet message={message} isOwn={isOwn} actions={{ react, mark, reminders: actions.reminders, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} onEdit={onEdit} />}
     </>
   )
 }
 
 const sheetItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[15px] active:bg-accent'
 
-function ActionSheet({ message, isOwn, actions, onClose, onReply, onEdit }: { readonly message: BoardMessage; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'remind' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+function ActionSheet({ message, isOwn, actions, onClose, onReply, onEdit }: { readonly message: BoardMessage; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
   const [isReminding, setReminding] = useState(false)
   const then = (does: () => void) => () => {
     does()
@@ -285,8 +278,8 @@ function ActionSheet({ message, isOwn, actions, onClose, onReply, onEdit }: { re
           {isReminding ? (
             <>
               <div className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">Remind me about this</div>
-              {reminders.map((each) => (
-                <button key={each.label} type="button" className={sheetItem} onClick={then(() => actions.remind.mutate(each.at().toISOString()))}>
+              {actions.reminders.map((each) => (
+                <button key={each.label} type="button" className={sheetItem} onClick={then(each.onSelect)}>
                   {each.label}
                 </button>
               ))}
