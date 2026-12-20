@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-20
+
+### Fixed
+- A reference to a message reads as its author and first line, such as the proposal a wait on you points to, instead of its thread's title.
+- Hover cards, Activity titles and previews show references by name, not as raw ids, and a reference's title drops the mentions it starts with.
+
 ## [1.19.0] - 2026-12-20
 
 ### Changed
