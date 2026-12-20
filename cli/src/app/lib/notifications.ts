@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { rowsOf, type Group } from '../../shared/rows.js'
 import { router } from '../router.js'
+import { isPaused } from '../components/notification-settings.js'
 import { onNotify, onReminder } from './events.js'
 import { queries, queryClient } from './query.js'
 import { titleOf } from './text.js'
@@ -26,8 +27,10 @@ export async function allowNotifications(): Promise<void> {
   for (const listener of listeners) listener()
 }
 
+const isPausedNow = () => isPaused(queryClient.getQueryData(queries.inboxSettings().queryKey)?.paused)
+
 function show(title: string, body: string, to?: string) {
-  if (permissionOf() !== 'granted') return
+  if (permissionOf() !== 'granted' || isPausedNow()) return
   const notification = new Notification(title, { body, tag: to ?? title })
   notification.onclick = () => {
     window.focus()

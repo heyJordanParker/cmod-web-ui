@@ -69,3 +69,21 @@ export const comesBackAt = (until: string, now: Date): string => {
   const day = days === 0 ? 'today' : days === 1 ? 'tomorrow' : days < 7 ? weekdays[wake.getDay()] : dayOf(wake)
   return `${day} at ${clockOf(wake)}`
 }
+
+export const pauseTimes = (now: Date): { readonly label: string; readonly until: string }[] => {
+  const after = (minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString()
+  const at = (days: number) => {
+    const wake = new Date(now.getTime())
+    wake.setDate(wake.getDate() + days)
+    wake.setHours(9, 0, 0, 0)
+    return wake
+  }
+  const monday = at((1 - now.getDay() + 7) % 7 || 7)
+  return [
+    { label: 'For 30 minutes', until: after(30) },
+    { label: 'For 1 hour', until: after(60) },
+    { label: 'For 2 hours', until: after(120) },
+    { label: `Until tomorrow, ${clockOf(at(1))}`, until: at(1).toISOString() },
+    { label: `Until next week, ${weekdays[monday.getDay()]} ${clockOf(monday)}`, until: monday.toISOString() },
+  ]
+}

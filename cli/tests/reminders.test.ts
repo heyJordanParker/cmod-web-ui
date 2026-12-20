@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { comesBackAt, customReminder, reminderTimes } from '../src/shared/reminders.js'
+import { comesBackAt, customReminder, pauseTimes, reminderTimes } from '../src/shared/reminders.js'
 
 const at = (text: string) => new Date(text)
 
@@ -33,5 +33,18 @@ describe('Remind me about a thread, as Herdr snoozes a session', () => {
     expect(comesBackAt(at('2026-12-19T18:00:00').toISOString(), now)).toBe('today at 18:00')
     expect(comesBackAt(at('2026-12-20T09:00:00').toISOString(), now)).toBe('tomorrow at 9:00')
     expect(comesBackAt(at('2026-12-21T09:00:00').toISOString(), now)).toBe('Mon at 9:00')
+  })
+})
+
+describe('Pause notifications, as Slack pauses them', () => {
+  test('on a Saturday at 10:00 the choices are 30 minutes, 1 hour, 2 hours, tomorrow and next week', () => {
+    const now = at('2026-12-19T10:00:00')
+    expect(pauseTimes(now).map((each) => [each.label, each.until])).toEqual([
+      ['For 30 minutes', at('2026-12-19T10:30:00').toISOString()],
+      ['For 1 hour', at('2026-12-19T11:00:00').toISOString()],
+      ['For 2 hours', at('2026-12-19T12:00:00').toISOString()],
+      ['Until tomorrow, 9:00', at('2026-12-20T09:00:00').toISOString()],
+      ['Until next week, Mon 9:00', at('2026-12-21T09:00:00').toISOString()],
+    ])
   })
 })

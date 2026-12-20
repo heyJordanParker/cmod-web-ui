@@ -64,7 +64,15 @@ export const inboxItemSchema = z.looseObject({ thread: z.string(), unread: z.num
 
 export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), older: z.string().nullable() })
 
-export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), last: boardMessageSchema.nullable(), unread: z.number(), reasons: z.array(z.string()), snoozed: z.string().nullable(), at: z.string() })
+export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), last: boardMessageSchema.nullable(), unread: z.number(), unreadFrom: z.string().nullable(), reasons: z.array(z.string()), snoozed: z.string().nullable(), saved: z.string().nullable(), cleared: z.string().nullable(), at: z.string() })
+
+export const levels = ['all', 'mentions', 'mute'] as const
+
+export type Level = (typeof levels)[number]
+
+export const inboxSettingsSchema = z.object({ paused: z.string().nullable(), levels: z.record(z.string(), z.enum(levels)) })
+
+export type InboxSettings = z.infer<typeof inboxSettingsSchema>
 
 export type ActivityItem = z.infer<typeof activityItemSchema>
 

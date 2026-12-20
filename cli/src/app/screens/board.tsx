@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
+import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { BoardMessage, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { remindChoices, useRemind } from '../components/remind.js'
+import { useLevelItems } from '../components/notification-settings.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
@@ -147,15 +148,22 @@ function useMessageActions(message: BoardMessage, thread: string) {
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1200)
   }
-  return { react, mark, reminders: remindChoices(remind.mutate, thread), copied, copyLink }
+  const settle = useMutation({ mutationFn: (does: 'done' | 'save' | 'unsave') => read(api.board.inbox[':id'][does].$post({ param: { id: thread } })), onSettled: markRefresh })
+  return { react, mark, settle, reminders: remindChoices(remind.mutate, thread), copied, copyLink }
 }
 
-function messageItems({ react, mark, reminders, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined): Action[] {
+function messageItems({ react, mark, settle, reminders, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'settle' | 'reminders' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined): Action[] {
   return [
     { label: 'React', icon: <SmilePlus />, items: Object.entries(glyphs).map(([emoji, glyph]) => ({ label: glyph, onSelect: () => react.mutate({ emoji, remove: false }) })) },
     ...(onReply === undefined ? [] : [{ label: 'Reply in thread', icon: <MessageSquareText />, onSelect: onReply }]),
     { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
     { label: 'Remind me about this', icon: <AlarmClock />, items: reminders },
+    ...(message.re === null
+      ? [
+          { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
+          { label: 'Clear', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
+        ]
+      : []),
     null,
     { label: 'Copy link', icon: <Link2 />, onSelect: copyLink },
     { label: 'Copy text', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(withoutFrontMatter(message.text)) },
@@ -447,7 +455,7 @@ function useReact(message: BoardMessage) {
   return useMutation({ mutationFn: ({ emoji, remove }: { readonly emoji: string; readonly remove: boolean }) => read(api.board.messages[':id'].react.$post({ param: { id: message.id }, json: { emoji, remove } })), onSettled: refresh })
 }
 
-const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', eyes: '👀', heart: '❤️', party: '🎉' }
+export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', eyes: '👀', heart: '❤️', party: '🎉' }
 
 const isMine = (value: unknown) => Array.isArray(value) && value.includes('person')
 
@@ -644,6 +652,7 @@ function ThreadPane({ id }: { readonly id: string }) {
               <span className="text-muted-foreground/70">·</span>
               <span className="font-mono text-xs text-muted-foreground/70">{message.id.split('-').at(-1)}</span>
               <FollowButton thread={id} />
+              <ClearButton thread={id} />
               {task !== undefined && (
                 <span className="flex items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-xs">
                   <StateIcon task={task} />
@@ -927,11 +936,13 @@ function useChannelMenu({ channel, isDynamic, rules, onGone, onSaved }: { readon
   const actions = useChannelActions()
   const [asking, setAsking] = useState<'save' | 'rename' | 'delete' | null>(null)
   const markRead = useMarkChannelRead(channel)
+  const notifications = useLevelItems(isDynamic ? undefined : channel)
   const items: Action[] =
     channel === undefined
       ? []
       : [
           { label: 'Mark as read', icon: <CheckCheck />, isDisabled: markRead.count === 0, onSelect: markRead.mark },
+          ...(isDynamic ? [] : [notifications.item]),
           { label: 'Rename channel', icon: <Pencil />, onSelect: () => setAsking('rename') },
           ...(isDynamic ? [] : [{ label: 'Archive channel', icon: <Archive />, onSelect: () => actions.archive.mutate(channel, { onSuccess: onGone }) }]),
           null,
@@ -1003,6 +1014,15 @@ function FollowButton({ thread }: { readonly thread: string }) {
   return (
     <button type="button" onClick={() => follow.mutate()} disabled={follow.isPending} className={cn('rounded-md border px-2 py-0.5 text-xs', isFollowing ? 'border-border text-muted-foreground hover:text-foreground' : 'border-primary/50 text-primary hover:bg-primary/10')}>
       {isFollowing ? 'Following' : 'Follow'}
+    </button>
+  )
+}
+
+function ClearButton({ thread }: { readonly thread: string }) {
+  const clear = useMutation({ mutationFn: () => read(api.board.inbox[':id'].done.$post({ param: { id: thread } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }) })
+  return (
+    <button type="button" onClick={() => clear.mutate()} disabled={clear.isPending} title="Take this thread out of Activity until its next post" className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground">
+      {clear.isSuccess ? 'Cleared' : 'Clear'}
     </button>
   )
 }

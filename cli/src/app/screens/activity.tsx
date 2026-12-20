@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, BellOff, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
+import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { activityCounts, activityFilters, activityRows, filterNames, isMention, nextRow, type ActivityFilter } from '../../shared/activity.js'
+import { activityCounts, activityFilters, activityRows, filterNames, isMention, listOf, nextRow, type ActivityFilter } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage } from '../../shared/board.js'
-import { plainReferences } from '../../shared/mentions.js'
+import { nameOf, plainReferences } from '../../shared/mentions.js'
 import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
@@ -16,24 +16,26 @@ import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
-import { Avatar, OpenThread, useAuthor } from './board.js'
+import { Avatar, glyphs, OpenThread, useAuthor } from './board.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
 
-const reasonNames: Readonly<Record<string, string>> = { mention: 'Mentioned you', task: 'Your task', thread: 'Thread reply', channel: 'In your channels' }
+const reasonNames: Readonly<Record<string, string>> = { mention: 'Mentioned you', task: 'Your task', reaction: 'Reacted to your post', thread: 'Thread reply', channel: 'In your channels' }
 
-const reasonOf = (item: ActivityItem) => ['mention', 'task', 'thread', 'channel'].find((reason) => item.reasons.includes(reason)) ?? ''
+const reasonOf = (item: ActivityItem) => ['mention', 'task', 'reaction', 'thread', 'channel'].find((reason) => item.reasons.includes(reason)) ?? ''
 
 export const threadLink = (thread: string) => `${location.origin}/board?thread=${encodeURIComponent(thread)}`
 
-type Act = 'read' | 'unread' | 'done' | 'unfollow'
+type Act = 'read' | 'unread' | 'done' | 'unfollow' | 'save' | 'unsave'
 
 const actOn = (thread: string, act: Act) => {
   const param = { param: { id: thread } }
   if (act === 'read') return read(api.board.inbox[':id'].read.$post(param))
   if (act === 'unread') return read(api.board.inbox[':id'].unread.$post(param))
   if (act === 'done') return read(api.board.inbox[':id'].done.$post(param))
+  if (act === 'save') return read(api.board.inbox[':id'].save.$post(param))
+  if (act === 'unsave') return read(api.board.inbox[':id'].unsave.$post(param))
   return read(api.board.inbox[':id'].unfollow.$post(param))
 }
 
@@ -50,6 +52,7 @@ function useRowItems(item: ActivityItem, channel: string): Action[] {
     item.unread > 0 ? { label: 'Mark as read', icon: <Circle />, onSelect: () => act('read') } : { label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread') },
     { label: 'Clear', icon: <CircleCheck />, onSelect: () => act('done') },
     { label: 'Remind me about this', icon: <AlarmClock />, items: remindChoices(remind.mutate, item.thread) },
+    item.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
     null,
     { label: 'Copy link', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(threadLink(item.thread)) },
     { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadLink(item.thread), '_blank', 'noopener') },
@@ -57,6 +60,19 @@ function useRowItems(item: ActivityItem, channel: string): Action[] {
     null,
     { label: 'Turn off notifications for replies', icon: <BellOff />, onSelect: () => act('unfollow') },
   ]
+}
+
+function ReactionLine({ item }: { readonly item: ActivityItem }) {
+  const sessions = useMentionables()
+  const thread = useQuery(queries.thread(item.thread))
+  const post = [thread.data?.message, ...(thread.data?.replies ?? [])].find((each) => each?.id === (item.unreadFrom ?? item.thread))
+  if (post === undefined) return <span className="text-[13px] text-muted-foreground/70">Reading the reaction…</span>
+  const who = Object.entries(post.reactions).flatMap(([emoji, actors]) => (Array.isArray(actors) ? actors.filter((actor): actor is string => typeof actor === 'string' && actor !== 'person').map((actor) => `${nameOf(actor.replace(/^person\+/, ''), sessions)} ${glyphs[emoji] ?? `:${emoji}:`}`) : []))
+  return (
+    <span className="line-clamp-2 text-[13px] text-muted-foreground">
+      <span className="font-medium text-foreground/80">{who.join(', ')}</span> on your post: {plainReferences(withoutFrontMatter(post.text).replace(/\s+/g, ' ').trim(), sessions)}
+    </span>
+  )
 }
 
 function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSelecting, onOpen, onSelect }: { readonly item: ActivityItem; readonly first: BoardMessage; readonly shown: BoardMessage; readonly isOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly onOpen: () => void; readonly onSelect: () => void }) {
@@ -78,13 +94,18 @@ function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSele
           <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
             <span className={cn('shrink-0', isMention(item) && 'font-medium text-primary')}>{reasonNames[reasonOf(item)] ?? ''}</span>
             <span className="truncate">#{first.channel}</span>
-            <span className="ml-auto shrink-0 tabular-nums">{ago(item.at)}</span>
+            {item.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
+            <span className={cn('shrink-0 tabular-nums', item.saved === null && 'ml-auto')}>{ago(item.cleared ?? item.at)}</span>
           </div>
           <span className={cn('truncate text-[15px]', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{plainReferences(titleOf(first.text), sessions)}</span>
-          <span className="line-clamp-2 text-[13px] text-muted-foreground">
-            <span className="font-medium text-foreground/80">{author}: </span>
-            {plainReferences(withoutFrontMatter(shown.text).replace(/\s+/g, ' ').trim(), sessions)}
-          </span>
+          {item.reasons.includes('reaction') ? (
+            <ReactionLine item={item} />
+          ) : (
+            <span className="line-clamp-2 text-[13px] text-muted-foreground">
+              <span className="font-medium text-foreground/80">{author}: </span>
+              {plainReferences(withoutFrontMatter(shown.text).replace(/\s+/g, ' ').trim(), sessions)}
+            </span>
+          )}
         </div>
         {isUnread && <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
         <div className="absolute top-2 right-3 hidden group-hover:flex has-[[data-popup-open]]:flex">
@@ -109,8 +130,11 @@ export function ActivityScreen() {
   const navigate = useNavigate({ from: '/board' })
   const filter: ActivityFilter = search.show ?? 'all'
   const activity = useQuery(queries.activity())
+  const list = listOf(filter)
+  const listed = useQuery({ ...queries.activityList(list ?? 'saved'), enabled: list !== undefined })
   const items = activity.data ?? []
-  const rows = activityRows(items, filter).filter((item) => item.first !== null)
+  const shownQuery = list === undefined ? activity : listed
+  const rows = (list === undefined ? activityRows(items, filter) : (listed.data ?? [])).filter((item) => item.first !== null)
   const counts = activityCounts(items)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
@@ -188,14 +212,14 @@ export function ActivityScreen() {
             {activityFilters.map(filterButton)}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {activity.isPending && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Reading your activity…</p>}
-            {activity.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{activity.error.message}</p>}
+            {shownQuery.isPending && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Reading your activity…</p>}
+            {shownQuery.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{shownQuery.error.message}</p>}
             {rows.map((item) =>
               item.first === null ? null : (
                 <ActivityRow key={item.thread} item={item} first={item.first} shown={item.last ?? item.first} isOpen={item.thread === search.thread} isFocused={item.thread === focused} isSelected={selected.has(item.thread)} isSelecting={selected.size > 0} onOpen={() => (setFocused(item.thread), open(item.thread))} onSelect={() => toggle(item.thread)} />
               ),
             )}
-            {activity.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Nothing here.</p>}
+            {shownQuery.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{list === 'saved' ? 'Save a thread from its menu to keep it here.' : list === 'cleared' ? 'Threads you clear show here until their next post.' : 'Nothing here.'}</p>}
           </div>
         </div>
         {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => (setCatchingUp(false), open(undefined))} />}

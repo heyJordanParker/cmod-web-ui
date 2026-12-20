@@ -8,13 +8,23 @@ import { Button } from './ui/button.js'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Input } from './ui/input.js'
 
-let asked: string | null = null
+type Asked = { readonly thread: string } | { readonly pause: true } | null
+
+let asked: Asked = null
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
 
-export const askCustomReminder = (thread: string | null) => {
-  asked = thread
+const ask = (to: Asked) => {
+  asked = to
   for (const listener of listeners) listener()
+}
+
+export const askCustomReminder = (thread: string) => ask({ thread })
+
+export const askCustomPause = () => ask({ pause: true })
+
+export function usePause() {
+  return useMutation({ mutationFn: (until: string | null) => read(api.board.inbox.pause.$put({ json: { until } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }) })
 }
 
 export function useRemind(thread: string) {
@@ -26,8 +36,7 @@ export const remindChoices = (remind: (until: string) => void, thread: string) =
   { label: 'Custom…', onSelect: () => askCustomReminder(thread) },
 ]
 
-function CustomReminderDialog({ thread }: { readonly thread: string }) {
-  const remind = useRemind(thread)
+function CustomTimeDialog({ title, describe, action, onPick }: { readonly title: string; readonly describe: (until: string | null) => string; readonly action: string; readonly onPick: (until: string) => void }) {
   const now = new Date()
   const later = new Date(now.getTime() + 3_600_000)
   const [form, setForm] = useState<CustomReminder>({ mode: 'date', day: dayOf(later), time: timeOf(later), amount: '30', unit: 'minutes' })
@@ -36,19 +45,19 @@ function CustomReminderDialog({ thread }: { readonly thread: string }) {
   const change = (to: Partial<CustomReminder>) => (setForm((before) => ({ ...before, ...to })), setError(null))
   const choice = (isOn: boolean) => cn('rounded-md border px-2.5 py-1 text-[13px]', isOn ? 'border-primary/60 bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground')
   return (
-    <Dialog open onOpenChange={(open) => !open && askCustomReminder(null)}>
+    <Dialog open onOpenChange={(open) => !open && ask(null)}>
       <DialogPopup className="max-w-sm">
         <form
           onSubmit={(event) => {
             event.preventDefault()
             if (until === null) return setError(form.mode === 'date' ? 'Pick a day and time in the future.' : 'Enter an amount above zero.')
-            remind.mutate(until)
-            askCustomReminder(null)
+            onPick(until)
+            ask(null)
           }}
         >
           <DialogHeader>
-            <DialogTitle>Remind me about this</DialogTitle>
-            <DialogDescription>{until === null ? 'Choose when this thread comes back to your Activity.' : `It comes back ${comesBackAt(until, now)}.`}</DialogDescription>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{describe(until === null ? null : comesBackAt(until, now))}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 px-6 pb-6">
             <div role="tablist" className="flex gap-1.5">
@@ -73,7 +82,7 @@ function CustomReminderDialog({ thread }: { readonly thread: string }) {
             ) : (
               <div className="flex items-end gap-2">
                 <label className="flex w-24 flex-col gap-1 text-xs text-muted-foreground">
-                  Remind me in
+                  For
                   <Input type="number" min={1} aria-label="Amount" autoFocus value={form.amount} onChange={(event) => change({ amount: event.target.value })} />
                 </label>
                 <div className="flex gap-1.5 pb-0.5">
@@ -88,10 +97,10 @@ function CustomReminderDialog({ thread }: { readonly thread: string }) {
             {error !== null && <p className="text-xs text-destructive">{error}</p>}
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => askCustomReminder(null)}>
+            <Button type="button" variant="ghost" onClick={() => ask(null)}>
               Cancel
             </Button>
-            <Button type="submit">Remind me</Button>
+            <Button type="submit">{action}</Button>
           </DialogFooter>
         </form>
       </DialogPopup>
@@ -99,7 +108,18 @@ function CustomReminderDialog({ thread }: { readonly thread: string }) {
   )
 }
 
-export function CustomReminderHost() {
-  const thread = useSyncExternalStore(subscribe, () => asked)
-  return thread === null ? null : <CustomReminderDialog key={thread} thread={thread} />
+function CustomReminder({ thread }: { readonly thread: string }) {
+  const remind = useRemind(thread)
+  return <CustomTimeDialog title="Remind me about this" describe={(at) => (at === null ? 'Choose when this thread comes back to your Activity.' : `It comes back ${at}.`)} action="Remind me" onPick={remind.mutate} />
+}
+
+function CustomPause() {
+  const pause = usePause()
+  return <CustomTimeDialog title="Pause notifications" describe={(at) => (at === null ? 'Choose when notifications start again.' : `Notifications start again ${at}.`)} action="Pause" onPick={pause.mutate} />
+}
+
+export function CustomTimeHost() {
+  const shown = useSyncExternalStore(subscribe, () => asked)
+  if (shown === null) return null
+  return 'thread' in shown ? <CustomReminder key={shown.thread} thread={shown.thread} /> : <CustomPause />
 }

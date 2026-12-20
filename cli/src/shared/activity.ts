@@ -1,8 +1,8 @@
-export const activityFilters = ['all', 'unreads', 'mentions', 'threads', 'tasks'] as const
+export const activityFilters = ['all', 'unreads', 'mentions', 'threads', 'tasks', 'reactions', 'saved', 'cleared'] as const
 
 export type ActivityFilter = (typeof activityFilters)[number]
 
-export const filterNames: Readonly<Record<ActivityFilter, string>> = { all: 'All', unreads: 'Unreads', mentions: 'Mentions', threads: 'Threads', tasks: 'Tasks for you' }
+export const filterNames: Readonly<Record<ActivityFilter, string>> = { all: 'All', unreads: 'Unreads', mentions: 'Mentions', threads: 'Threads', tasks: 'Tasks for you', reactions: 'Reactions', saved: 'Saved', cleared: 'Cleared' }
 
 type Item = { readonly thread: string; readonly reasons: readonly string[]; readonly unread: number; readonly at: string }
 
@@ -14,7 +14,12 @@ const kept: Readonly<Record<ActivityFilter, (item: Item) => boolean>> = {
   mentions: (item) => item.reasons.includes('mention'),
   threads: (item) => item.reasons.includes('thread'),
   tasks: (item) => item.reasons.includes('task'),
+  reactions: (item) => item.reasons.includes('reaction'),
+  saved: () => true,
+  cleared: () => true,
 }
+
+export const listOf = (filter: ActivityFilter): 'saved' | 'cleared' | undefined => (filter === 'saved' || filter === 'cleared' ? filter : undefined)
 
 export const activityRows = <Row extends Item>(items: readonly Row[], filter: ActivityFilter): Row[] => items.filter(kept[filter]).toSorted((a, b) => b.at.localeCompare(a.at))
 

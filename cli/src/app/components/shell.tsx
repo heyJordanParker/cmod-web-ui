@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
+import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { activityCounts } from '../../shared/activity.js'
@@ -15,7 +15,8 @@ import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { useVisit } from './session-items.js'
-import { CustomReminderHost } from './remind.js'
+import { CustomTimeHost } from './remind.js'
+import { useLevelItems, usePauseItem } from './notification-settings.js'
 import { MarkAllRead, useMarkAllReadKey, useMarkChannelRead } from './mark-all-read.js'
 import { SectionName, useFolded } from './sections.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
@@ -152,8 +153,11 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
   const open: Action = { label: 'Open', icon: <Hash />, onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { channel } })) }
   const markRead = useMarkChannelRead(channel)
   const read: Action = { label: 'Mark as read', icon: <CheckCheck />, isDisabled: markRead.count === 0, onSelect: markRead.mark }
+  const notifications = useLevelItems(isDynamic ? undefined : channel)
+  const isMuted = notifications.level === 'mute'
+  const menu: Action[] = isDynamic ? [open, read, null, ...actions] : [open, read, notifications.item, null, ...actions]
   return (
-    <ContextMenu items={[open, read, null, ...actions]}>
+    <ContextMenu items={menu}>
     <div
       draggable
       onDragStart={(event) => event.dataTransfer.setData(dragType, channel)}
@@ -174,7 +178,8 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
     >
       <Link to="/board" search={{ channel }} onClick={onNavigate} className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
         {isDynamic ? <ListFilter className="size-3.5 shrink-0 text-muted-foreground/70" /> : <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />}
-        <span className={cn('min-w-0 flex-1 truncate', isUnread && 'font-semibold text-foreground')}>{channel}</span>
+        <span className={cn('min-w-0 flex-1 truncate', isMuted ? 'text-muted-foreground/50' : isUnread && 'font-semibold text-foreground')}>{channel}</span>
+        {isMuted && <BellOff aria-label="Muted" className="size-3 shrink-0 text-muted-foreground/50 group-hover/channel:invisible" />}
         {isDynamic && <span className="group-hover/channel:invisible"><Count channel={channel} /></span>}
       </Link>
       <DropdownMenu>
@@ -182,7 +187,7 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
           <Ellipsis className="size-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <MenuActions items={actions} />
+          <MenuActions items={isDynamic ? actions : [read, notifications.item, null, ...actions]} />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -196,16 +201,20 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
   const counts = activityCounts(activity.data ?? [])
   const [isAsking, setAsking] = useState(false)
   const navigate = useNavigate()
+  const pause = usePauseItem()
   const items: Action[] = [
     { label: 'Mark all as read', icon: <CheckCheck />, isDisabled: counts.unread === 0, onSelect: () => setAsking(true) },
+    pause.item,
+    null,
     { label: 'Open Activity', icon: <Bell />, onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { view: 'activity' } })) },
   ]
   return (
     <>
       <ContextMenu items={items}>
         <Link to="/board" search={{ view: 'activity' }} onClick={onNavigate} className={cn('mb-3 flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
-          <Bell className="size-3.5 shrink-0" />
+          {pause.paused === null ? <Bell className="size-3.5 shrink-0" /> : <BellOff className="size-3.5 shrink-0" aria-label="Notifications paused" />}
           <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
+          {pause.paused !== null && <span className="text-[11px] text-muted-foreground">Paused</span>}
           {counts.mentions > 0 ? <span className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.mentions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
         </Link>
       </ContextMenu>
@@ -405,7 +414,7 @@ export function Shell() {
         <Outlet />
       </SidebarInset>
       <CommandMenu />
-      <CustomReminderHost />
+      <CustomTimeHost />
       <AppContextMenu />
     </SidebarProvider>
   )
