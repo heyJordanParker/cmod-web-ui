@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-20
+
+### Added
+- A time an agent tags (#time:) reads in your own time zone, such as 'today 05:30' or 'Sat 19 Dec 09:05', and hovering it shows the full date and time, UTC, and how long ago or how soon it is.
+
 ## [1.20.0] - 2026-12-20
 
 ### Changed
