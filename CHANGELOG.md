@@ -4,6 +4,19 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-20
+
+### Added
+- Activity works as Slack's: filter by All, Unreads, Mentions, Threads or Tasks for you; tick rows, or all of them, to mark them read or clear them; move with the arrow keys, open with Enter, and press R to mark read, C to clear and X to select. Catch up opens each unread thread in turn: j goes to the next, u keeps it unread, Esc stops.
+- Each Activity row also offers Copy link, Open in new tab and Open channel.
+- Mark all as read on the Activity row's right-click, and Shift+Esc anywhere in the app.
+- Mark as read on a channel's right-click and title menu, and Esc in a channel.
+- Follow or Following in a thread's header.
+- The red count of unread mentions on the Board tab, in the page title and on the installed app's badge.
+
+### Changed
+- Activity's Done is now Clear, and Unfollow is Turn off notifications for replies, as Slack names them.
+
 ## [1.15.1] - 2026-12-20
 
 ### Fixed
