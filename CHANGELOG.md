@@ -4,6 +4,15 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-20
+
+### Added
+- Activity filters Reactions, Saved and Cleared. A reaction row says who reacted with which emoji, and on which of your posts.
+- Save for later on every Activity row and on a channel's thread menu; Saved lists them.
+- Clear in the thread header and on a channel's thread menu, so a thread settles wherever you read it; Cleared lists them until their next post.
+- A channel's right-click sets its notifications: All new posts, Mentions and tasks, or Mute. A muted channel dims and shows a bell-off mark.
+- Pause notifications on the Activity row's right-click, for 30 minutes, 1 hour, 2 hours, until tomorrow, until next week or a custom time. Activity shows Paused, the same menu resumes, and the browser shows no notification while paused.
+
 ## [1.17.0] - 2026-12-20
 
 ### Added
