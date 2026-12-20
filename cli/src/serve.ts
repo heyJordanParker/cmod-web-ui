@@ -18,17 +18,13 @@ export async function run(assets: Assets): Promise<void> {
     return
   }
   const app = webApp(serveAssets(assets))
-  const portFile = process.env['CMOD_DATA'] === undefined ? undefined : Bun.file(`${process.env['CMOD_DATA']}/port`)
-  const savedPort = portFile !== undefined && (await portFile.exists()) ? Number((await portFile.text()).trim()) : 0
-  const listen = (port: number) => Bun.serve({ hostname: '127.0.0.1', port, idleTimeout: 0, fetch: app.fetch })
-  const server = (() => {
-    try {
-      return listen(Number(process.env['CMOD_WEB_UI_PORT'] ?? savedPort))
-    } catch {
-      return listen(0)
-    }
-  })()
-  if (portFile !== undefined && server.port !== savedPort) await Bun.write(portFile, `${server.port}\n`)
+  const port = Number(process.env['CMOD_WEB_UI_PORT'] ?? process.env['CMOD_PORT'])
+  if (!Number.isInteger(port) || port <= 0) {
+    console.error("cmod-web-ui serve needs CMOD_PORT, the port cmod gives its service. Run it as cmod's service, or set CMOD_WEB_UI_PORT for a development copy.")
+    process.exitCode = 2
+    return
+  }
+  const server = Bun.serve({ hostname: '127.0.0.1', port, idleTimeout: 0, fetch: app.fetch })
   console.log(`127.0.0.1:${server.port}`)
   void knowProjects()
   if (process.env['CMOD_WEB_UI_PORT'] === undefined) void provideOpener(server.port ?? 0).catch((error: unknown) => console.error(`cmod-web-ui opens no references: ${error instanceof Error ? error.message : String(error)}`))

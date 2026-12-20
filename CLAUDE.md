@@ -26,6 +26,6 @@ The plan and its review live on the Board, channel `cmod-web-ui`, thread 6a9f9ff
 - Each other machine's cmod provides `cmod/Sessions` and `cmod/Terminal`. `cli/src/server/devices.ts` lists and follows those sessions, and `callSession` routes a session's calls to the machine that runs it.
 - `modsNow` in `cli/src/server/mods.ts` caches the mods and sections, and cmod's store and provider changes clear it.
 - `cli/build.ts` writes `cli/build/main.ts`, which imports every built app file with `type: 'file'`, and compiles it per machine into `cli/dist/`, because `bun build --compile` bundles an `.html` entrypoint instead of embedding it.
-- The service keeps its port in `$CMOD_DATA/port`, so its address and bookmark survive restarts. `CMOD_WEB_UI_PORT` overrides it for a development copy.
+- `src/mod.ts` declares the tailnet port 443 and the target port 47380, so the app answers at https://macbook.tailac0786.ts.net and at 127.0.0.1:47380 through every restart. cmod gives the service `CMOD_PORT`, and a taken port stops the start instead of moving the app. `CMOD_WEB_UI_PORT` sets the port of a development copy.
 - Development: `bun run build:app` in `cli/`, then `CMOD_MOD=cmod-web-ui CMOD_PROGRAM=cmod-web-ui-dev CMOD_WEB_UI_PORT=47300 bun src/main.ts serve`. `bun run dev` serves the app with hot reload on 47301 against that server.
 - The development branch is `main`, and the production branch is `release`. No CI runs here, so `bun run check` and `bun test` in `cli/` are the validation.
