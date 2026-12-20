@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-20
+
+### Changed
+- References in Board posts draw by the names cmod resolves, so threads, messages, agents, channels and projects read as titles and names, including ones the app could not name before.
+- Clicking a reference to a message scrolls to it where it already shows. Otherwise it opens its thread with that message highlighted and in view, without changing the channel you are reading.
+- Hovering a reference shows its card: a message's author, time and text, or a thread's channel, stage, replies and last activity.
+- A wait's reason, such as the one that tags you, draws its references as chips.
+
 ## [1.18.0] - 2026-12-20
 
 ### Added
