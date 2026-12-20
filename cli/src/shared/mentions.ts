@@ -30,6 +30,8 @@ const exact = /@\[person\+([^\]\s]+)\]/g
 const handle = /(?<![\w@.-])@([0-9a-f]{8})(?![\w-])/g
 const named = /(?<![\w#&/])#(channel|project):([\w-]+(?:[./][\w-]+)*)/g
 const thread = /(?<![\w#&/])#([0-9a-f]{8}(?:-[0-9a-z]+)+|th_[0-9a-z]+(?:-[0-9a-z]+)?)(?![\w-])/g
+const bareThread = /(?<![\w#&/=.-])(th_[0-9a-z]{12}(?:-[0-9a-z]+)?)(?![\w-])/g
+const codedThread = /^`#?(th_[0-9a-z]{12}(?:-[0-9a-z]+)?)`$/
 
 export const refHref = '#ref/'
 
@@ -42,10 +44,10 @@ export const refOf = (href: string): Ref | undefined => {
   return { kind: kind as RefKind, id: decodeURIComponent(id) }
 }
 
-const outsideCode = (text: string, change: (part: string) => string) =>
+const outsideCode = (text: string, change: (part: string) => string, changeCode: (part: string) => string = (part) => part) =>
   text
     .split(code)
-    .map((part, index) => (index % 2 === 1 ? part : change(part)))
+    .map((part, index) => (index % 2 === 1 ? changeCode(part) : change(part)))
     .join('')
 
 const eachRef = (part: string, draw: (ref: Ref, whole: string) => string) =>
@@ -54,8 +56,19 @@ const eachRef = (part: string, draw: (ref: Ref, whole: string) => string) =>
     .replace(handle, (whole, id: string) => draw({ kind: 'agent', id }, whole))
     .replace(named, (whole, kind: 'channel' | 'project', id: string) => draw({ kind, id }, whole))
     .replace(thread, (whole, id: string) => draw({ kind: 'thread', id }, whole))
+    .replace(bareThread, (whole, id: string) => draw({ kind: 'thread', id }, whole))
 
-export const linkReferences = (text: string): string => outsideCode(text, (part) => eachRef(part, (ref, whole) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`))
+const linked = (ref: Ref, whole: string) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`
+
+export const linkReferences = (text: string): string =>
+  outsideCode(
+    text,
+    (part) => eachRef(part, linked),
+    (part) => {
+      const id = codedThread.exec(part)?.[1]
+      return id === undefined ? part : linked({ kind: 'thread', id }, id)
+    },
+  )
 
 const newest = <Each extends Mentionable>(sessions: readonly Each[]): Each | undefined => sessions.reduce<Each | undefined>((best, each) => (best === undefined || better(each, best) ? each : best), undefined)
 

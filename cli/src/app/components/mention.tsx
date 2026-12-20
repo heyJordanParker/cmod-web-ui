@@ -43,11 +43,12 @@ function useKnown(): Known {
 
 function ThreadChip({ id }: { readonly id: string }) {
   const thread = useQuery(queries.thread(id))
+  const sessions = useMentionables()
   const message = thread.data?.message
   if (message === undefined) return <span className={chip}>#{id}</span>
   return (
     <Link to="/board" search={{ channel: message.channel, thread: id }} className={cn(chip, "max-w-80")} title={`#${message.channel}`}>
-      <span className="truncate">#{titleOf(message.text)}</span>
+      <span className="truncate">#{plainReferences(titleOf(message.text), sessions)}</span>
     </Link>
   )
 }

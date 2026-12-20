@@ -40,6 +40,18 @@ describe('references to agents, threads, channels, and projects in board message
     ])
   })
 
+  test('a thread or message id written bare or alone in backticks is a reference, as #id is', () => {
+    expect(hrefs('Filed th_24udxygwwpst, see `th_7ng25rzdt3o2-e4x` and (th_cxsujclmwlgp-eie).')).toEqual([
+      { kind: 'thread', id: 'th_24udxygwwpst' },
+      { kind: 'thread', id: 'th_7ng25rzdt3o2-e4x' },
+      { kind: 'thread', id: 'th_cxsujclmwlgp-eie' },
+    ])
+  })
+
+  test('a th_ id inside a word, a path or a URL stays as typed', () => {
+    expect(hrefs('my_th_24udxygwwpst and /tmp/th_24udxygwwpst.png and https://x.dev/board?thread=th_24udxygwwpst')).toEqual([])
+  })
+
   test('a reference inside code, a heading, or a link fragment stays as typed', () => {
     expect(hrefs('run `cmod board reply #6649fe37-349 @[person+0ab74aa1]`\n# Title\nhttps://x.dev/#6649fe37-349 and a#channel:cmod')).toEqual([])
   })
