@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-20
+
+### Fixed
+- Thread ids in Board posts read as the thread's title, whether they are written as #th_…, bare th_…, or `th_…` in backticks. A title shows agents by name instead of their raw mention.
+
 ## [1.15.0] - 2026-12-20
 
 ### Added
