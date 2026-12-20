@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-20
+
+### Added
+- Remind me about this offers Herdr's times, each with the time it lands: in 1 hour, in 3 hours, this evening, tomorrow and next week, and Custom, any date and time or any number of minutes, hours or days.
+- When a reminder comes due, the browser shows a notification with the thread's channel and title, and clicking it opens the thread.
+
 ## [1.16.0] - 2026-12-20
 
 ### Added
