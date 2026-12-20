@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Bot, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
+import { Bot, Clock, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { chipTitle, choicesFor, composerParts, nameOf, plainReferences, withLabels, sessionOf, typingMention, withParents, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
+import { chipTitle, fromNow, timeChip, choicesFor, composerParts, nameOf, plainReferences, withLabels, sessionOf, typingMention, withParents, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries, queryClient } from '../lib/query.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
@@ -23,9 +23,10 @@ const icons: Readonly<Record<RefKind, ReactNode>> = {
   project: <FolderGit2 className="size-3.5" />,
   channel: <Hash className="size-3.5" />,
   thread: <MessageSquareText className="size-3.5" />,
+  time: <Clock className="size-3.5" />,
 }
 
-const groups: Readonly<Record<RefKind, string>> = { agent: 'Agents', project: 'Projects', channel: 'Channels', thread: 'Threads' }
+const groups: Readonly<Record<RefKind, string>> = { agent: 'Agents', project: 'Projects', channel: 'Channels', thread: 'Threads', time: 'Times' }
 
 const chip = 'inline-flex max-w-full items-baseline gap-0.5 whitespace-nowrap rounded bg-primary/12 px-0.5 font-medium text-primary no-underline hover:bg-primary/20'
 
@@ -134,8 +135,29 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
   )
 }
 
+function TimeChip({ instant }: { readonly instant: string }) {
+  const at = new Date(instant)
+  if (Number.isNaN(at.getTime())) return <span className={chip}>{instant}</span>
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<time dateTime={at.toISOString()} className={cn(chip, 'cursor-default')} />}>
+        <Clock className="size-3 self-center" />
+        {timeChip(instant, new Date())}
+      </TooltipTrigger>
+      <TooltipPopup side="top" className="text-[13px]">
+        <span className="flex flex-col gap-0.5 py-0.5">
+          <span className="font-medium">{at.toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+          <span className="text-muted-foreground">{at.toISOString().slice(0, 16).replace('T', ' ')} UTC</span>
+          <span className="text-muted-foreground">{fromNow(instant, new Date())}</span>
+        </span>
+      </TooltipPopup>
+    </Tooltip>
+  )
+}
+
 export function Reference({ kind, id, label }: Ref) {
   const sessions = useMentionables()
+  if (kind === 'time') return <TimeChip instant={id} />
   if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')
     return (

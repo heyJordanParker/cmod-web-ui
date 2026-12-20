@@ -13,7 +13,7 @@ const isRoot = (session: Mentionable) => session.parent === ''
 /** The session that speaks for an agent: its own session over any fork, then the newest. */
 const better = (a: Mentionable, b: Mentionable) => (isRoot(a) !== isRoot(b) ? isRoot(a) : a.lastAt > b.lastAt)
 
-export type RefKind = 'agent' | 'thread' | 'channel' | 'project'
+export type RefKind = 'agent' | 'thread' | 'channel' | 'project' | 'time'
 
 export type Ref = { readonly kind: RefKind; readonly id: string; readonly label?: string | undefined }
 
@@ -35,7 +35,7 @@ const thread = /(?<![\w#&/])#([0-9a-f]{8}(?:-[0-9a-z]+)+|th_[0-9a-z]+(?:-[0-9a-z
 
 export const refHref = '#ref/'
 
-const refKinds: readonly string[] = ['agent', 'thread', 'channel', 'project']
+const refKinds: readonly string[] = ['agent', 'thread', 'channel', 'project', 'time']
 
 const isRefKind = (kind: string): kind is RefKind => refKinds.includes(kind)
 
@@ -226,3 +226,23 @@ export const withLabels = (text: string, references: readonly FoundRef[] | undef
     .reduce((shown, found) => shown.slice(0, found.start) + (sigils[found.kind] ?? '') + (found.label ?? '') + shown.slice(found.end), text)
 
 export const chipTitle = (title: string): string => title.replace(/^(?:@(?:\[person\+[^\]\s]+\]|[\w.-]+)\s+)+/, '')
+
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const two = (value: number) => String(value).padStart(2, '0')
+
+export const timeChip = (instant: string, now: Date): string => {
+  const at = new Date(instant)
+  const clock = `${two(at.getHours())}:${two(at.getMinutes())}`
+  if (at.toDateString() === now.toDateString()) return `today ${clock}`
+  const year = at.getFullYear() === now.getFullYear() ? '' : ` ${at.getFullYear()}`
+  return `${weekdays[at.getDay()]} ${at.getDate()} ${months[at.getMonth()]}${year} ${clock}`
+}
+
+export const fromNow = (instant: string, now: Date): string => {
+  const minutes = Math.round((Date.parse(instant) - now.getTime()) / 60_000)
+  const size = Math.abs(minutes)
+  const span = size < 1 ? '' : size < 60 ? `${size} min` : size < 1440 ? `${Math.round(size / 60)} h` : `${Math.round(size / 1440)} d`
+  if (span === '') return 'now'
+  return minutes > 0 ? `in ${span}` : `${span} ago`
+}

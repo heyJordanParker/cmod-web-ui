@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chipTitle, choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, referencesIn, refOf, typingMention, withLabels, withParents } from '../src/shared/mentions.js'
+import { chipTitle, fromNow, timeChip, choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, referencesIn, refOf, typingMention, withLabels, withParents } from '../src/shared/mentions.js'
 
 const sessions = [
   { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
@@ -230,5 +230,25 @@ describe('reference labels inside text that is shown as plain text', () => {
   test('a chip title drops the mentions it starts with', () => {
     expect(chipTitle("@[person+ag_cg4otpowt7am] @[person+ag_y] cmod API gap 2 of 7")).toBe('cmod API gap 2 of 7')
     expect(chipTitle('@jarvis @cmod Jordan asks jarvis')).toBe('Jordan asks jarvis')
+  })
+})
+
+describe('a time reference, drawn in the reader zone', () => {
+  test('cmod time reference draws as a time chip', () => {
+    const text = 'due #time:2026-12-20T03:30Z sharp'
+    expect(refsOf(linkReferences(text, [{ kind: 'time', id: '2026-12-20T03:30Z', start: 4, end: 27, label: '2026-12-20T03:30Z' }]))).toEqual([{ kind: 'time', id: '2026-12-20T03:30Z', label: '2026-12-20T03:30Z' }])
+  })
+
+  test('today reads as today and its clock, another day as its weekday, date and clock', () => {
+    const now = new Date('2026-12-20T12:00:00')
+    expect(timeChip(new Date('2026-12-20T21:50:00').toISOString(), now)).toBe('today 21:50')
+    expect(timeChip(new Date('2026-12-19T09:05:00').toISOString(), now)).toBe('Sat 19 Dec 09:05')
+    expect(timeChip(new Date('2025-12-19T09:05:00').toISOString(), now)).toBe('Fri 19 Dec 2025 09:05')
+  })
+  test('the card says how far the time is from now, either way', () => {
+    const now = new Date('2026-12-20T12:00:00Z')
+    expect(fromNow('2026-12-20T14:00Z', now)).toBe('in 2 h')
+    expect(fromNow('2026-12-20T11:30Z', now)).toBe('30 min ago')
+    expect(fromNow('2026-12-17T12:00Z', now)).toBe('3 d ago')
   })
 })
