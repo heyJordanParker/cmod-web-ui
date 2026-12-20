@@ -2,7 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
-import { boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, type Channel, type ReadMark } from '../../shared/board.js'
+import { activityItemSchema, activityPageSchema, type ActivityItem, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, type Channel, type ReadMark } from '../../shared/board.js'
 import { call, callHere } from '../cmod.js'
 
 const board = 'cmod/Board'
@@ -87,6 +87,11 @@ export const boardRoute = new Hono()
     return c.json({ ok: true })
   })
   .get('/inbox', async (c) => c.json(await readMarks()))
+  .get('/activity', async (c) => c.json((await call(activityPageSchema, board, 'inboxItems', [null, { limit: 200 }])).items.map((item): ActivityItem => activityItemSchema.parse(item))))
+  .post('/inbox/read-all', async (c) => c.json(await call(z.looseObject({ marked: z.number() }), board, 'inboxMarkAll', [null])))
+  .post('/inbox/:id/done', id, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxDone', [null, c.req.valid('param').id])))
+  .post('/inbox/:id/unfollow', id, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxUnfollow', [null, c.req.valid('param').id])))
+  .post('/inbox/:id/follow', id, async (c) => c.json(await call(z.looseObject({}), board, 'inboxFollow', [null, { id: c.req.valid('param').id }])))
   .post('/inbox/:id/read', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id])))
   .post('/inbox/:id/unread', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id, { unread: true }])))
   .post('/inbox/:id/snooze', id, zValidator('json', z.object({ until: z.iso.datetime().nullable() })), async (c) => c.json(await call(readMark, board, 'inboxSnooze', [null, c.req.valid('param').id, c.req.valid('json').until])))

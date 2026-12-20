@@ -5,6 +5,7 @@ import { Shell } from './components/shell.js'
 import { queries, queryClient } from './lib/query.js'
 import { pageSize } from './screens/conversation.js'
 import { BoardScreen } from './screens/board.js'
+import { ActivityScreen } from './screens/activity.js'
 import { LogScreen } from './screens/log.js'
 import { MachinesScreen } from './screens/machines.js'
 import { NewSessionScreen } from './screens/new.js'
@@ -25,7 +26,7 @@ export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path:
 export const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/board',
-  validateSearch: z.object({ channel: z.string().optional(), filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
+  validateSearch: z.object({ view: z.literal('activity').optional(), tab: z.enum(['mentions', 'all']).optional(), channel: z.string().optional(), filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
   beforeLoad: ({ search }) => {
     if (search.filter !== undefined) throw redirect({ to: '/board', search: { ...search, filter: undefined, channel: search.filter } })
   },
@@ -36,7 +37,7 @@ export const boardRoute = createRoute({
     if (deps.thread !== undefined) void queryClient.prefetchQuery(queries.thread(deps.thread))
     void queryClient.prefetchQuery(queries.drafts())
   },
-  component: BoardScreen,
+  component: () => (boardRoute.useSearch().view === 'activity' ? <ActivityScreen /> : <BoardScreen />),
 })
 
 export const projectRoute = createRoute({

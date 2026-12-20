@@ -1,7 +1,7 @@
-type BoardSearch = { readonly channel?: string; readonly rules?: readonly unknown[]; readonly thread?: string; readonly q?: string; readonly finished?: boolean }
+type BoardSearch = { readonly view?: string; readonly channel?: string; readonly rules?: readonly unknown[]; readonly thread?: string; readonly q?: string; readonly finished?: boolean }
 type ChannelRow = { readonly channel: string; readonly at: string; readonly rules?: readonly unknown[] }
 
-export const isBoardHome = (search: BoardSearch) => search.channel === undefined && search.rules === undefined && search.thread === undefined && search.q === undefined
+export const isBoardHome = (search: BoardSearch) => search.view === undefined && search.channel === undefined && search.rules === undefined && search.thread === undefined && search.q === undefined
 
 export const postableChannels = (channels: readonly ChannelRow[]) =>
   channels

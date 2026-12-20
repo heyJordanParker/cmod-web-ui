@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/
 import { Archive, Bell, Bot, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
+import { activityCounts } from '../../shared/activity.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
@@ -182,6 +183,18 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
 }
 
 
+function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readonly onNavigate: () => void }) {
+  const activity = useQuery(queries.activity())
+  const counts = activityCounts(activity.data ?? [])
+  return (
+    <Link to="/board" search={{ view: 'activity' }} onClick={onNavigate} className={cn('mb-3 flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
+      <Bell className="size-3.5 shrink-0" />
+      <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
+      {counts.mentions > 0 ? <span className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.mentions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
+    </Link>
+  )
+}
+
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const channels = useQuery(queries.channels())
   useEffect(() => void queryClient.prefetchQuery(queries.threads([], [])), [])
@@ -197,6 +210,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const dynamic = new Set(named.filter((each) => each.rules !== undefined).map((each) => each.channel))
   const sections = sectionsOf(saved, named.map((each) => each.channel))
   const move = (channel: string, to: string, before: string | null) => save(moved(sections, channel, to, before))
+  const isActivity = useRouterState({ select: (state) => state.location.pathname === '/board' && (state.location.search as { readonly view?: string }).view === 'activity' })
   const openChannel = useRouterState({ select: (state) => (state.location.pathname === '/board' ? (state.location.search as { readonly channel?: string }).channel : undefined) })
   const creating: Action[] = [
     { label: 'Create a channel', onSelect: () => setActing({ does: 'create', channel: '' }) },
@@ -211,6 +225,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   return (
     <ContextMenu items={[...creating, null, reload]}>
     <div className="flex-1">
+      <ActivityLink isHere={isActivity} onNavigate={onNavigate} />
       {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
       {(error ?? actions.error) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{(error ?? actions.error)?.message}</p>}
       {sections.map((section) => {

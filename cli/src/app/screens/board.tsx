@@ -98,7 +98,7 @@ function useSessionTitle(id: string): string {
   return sessions.data?.find((session) => session.id === id)?.title || id.slice(0, 8)
 }
 
-function useAuthor(message: BoardMessage): string {
+export function useAuthor(message: BoardMessage): string {
   const title = useSessionTitle(message.author.name)
   return isPersonAuthor(message) ? 'Jordan' : title
 }
@@ -107,7 +107,7 @@ const isPersonAuthor = (message: BoardMessage) => message.author.kind === 'perso
 
 const hues = [20, 60, 100, 150, 200, 250, 290, 330]
 
-function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'small' | 'large' }) {
+export function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'small' | 'large' }) {
   const hue = hues[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7) % hues.length] ?? 250
   return (
     <span
@@ -128,14 +128,14 @@ function useReadMarks() {
 
 const markRefresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
 
-function useMark(thread: string) {
+export function useMark(thread: string) {
   return useMutation({
     mutationFn: (does: 'read' | 'unread') => read(does === 'read' ? api.board.inbox[':id'].read.$post({ param: { id: thread } }) : api.board.inbox[':id'].unread.$post({ param: { id: thread } })),
     onSettled: markRefresh,
   })
 }
 
-const reminders: readonly { readonly label: string; readonly at: () => Date }[] = [
+export const reminders: readonly { readonly label: string; readonly at: () => Date }[] = [
   { label: 'In 20 minutes', at: () => new Date(Date.now() + 20 * 60_000) },
   { label: 'In 1 hour', at: () => new Date(Date.now() + 60 * 60_000) },
   { label: 'In 3 hours', at: () => new Date(Date.now() + 3 * 60 * 60_000) },
@@ -996,6 +996,27 @@ export function BoardScreen() {
 const threadWidthKey = 'cmod-web-ui:thread-width'
 
 /** The Board's thread panel on the right. Its left edge drags to resize it, as the sidebar's right edge does, and the width is kept. */
+export function OpenThread({ id, onClose }: { readonly id: string; readonly onClose: () => void }) {
+  const thread = useQuery(queries.thread(id))
+  const sessions = useMentionables()
+  const message = thread.data?.message
+  return (
+    <ThreadPanel>
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3 pt-[env(safe-area-inset-top)] lg:px-4">
+        <button type="button" onClick={onClose} aria-label="Back to the threads" className="-ml-1 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden">
+          <ArrowLeft className="size-4" />
+        </button>
+        <span className="shrink-0 text-[13px] font-semibold">Thread</span>
+        <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground/70">{message === undefined ? '' : `#${message.channel} · ${plainReferences(titleOf(message.text), sessions)}`}</span>
+        <button type="button" onClick={onClose} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-muted-foreground/70 hover:bg-accent hover:text-foreground max-lg:hidden">
+          <X className="size-4" />
+        </button>
+      </div>
+      <ThreadPane key={id} id={id} />
+    </ThreadPanel>
+  )
+}
+
 function ThreadPanel({ children }: { children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const [saved, setSaved] = useState(() => getLocalStorageItem(threadWidthKey, z.number()))
@@ -1160,7 +1181,6 @@ function BoardStream() {
     return () => window.removeEventListener('keydown', onKey)
   })
   const onlyChannel = !isDynamic && rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
-  const openThread = listing.threads.find((each) => each.message.id === search.thread)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header
@@ -1257,21 +1277,7 @@ function BoardStream() {
           </div>
           {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
-        {search.thread !== undefined && (
-          <ThreadPanel>
-            <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3 pt-[env(safe-area-inset-top)] lg:px-4">
-              <button type="button" onClick={() => open(undefined)} aria-label="Back to the threads" className="-ml-1 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden">
-                <ArrowLeft className="size-4" />
-              </button>
-              <span className="shrink-0 text-[13px] font-semibold">Thread</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground/70">{openThread === undefined ? '' : `#${openThread.message.channel} · ${plainReferences(titleOf(openThread.message.text), sessions)}`}</span>
-              <button type="button" onClick={() => open(undefined)} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-muted-foreground/70 hover:bg-accent hover:text-foreground max-lg:hidden">
-                <X className="size-4" />
-              </button>
-            </div>
-            <ThreadPane key={search.thread} id={search.thread} />
-          </ThreadPanel>
-        )}
+        {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => open(undefined)} />}
       </div>
     </div>
   )

@@ -64,6 +64,12 @@ export const inboxItemSchema = z.looseObject({ thread: z.string(), unread: z.num
 
 export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), older: z.string().nullable() })
 
+export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), last: boardMessageSchema.nullable(), unread: z.number(), reasons: z.array(z.string()), snoozed: z.string().nullable(), at: z.string() })
+
+export type ActivityItem = z.infer<typeof activityItemSchema>
+
+export const activityPageSchema = z.looseObject({ items: z.array(activityItemSchema.loose()), older: z.string().nullable() })
+
 export const readMarkSchema = z.object({ thread: z.string(), channel: z.string(), unread: z.number(), unreadFrom: z.string().nullable(), message: z.string().nullable(), snoozed: z.string().nullable() })
 
 export type ReadMark = z.infer<typeof readMarkSchema>
