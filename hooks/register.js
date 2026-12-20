@@ -306,6 +306,7 @@ function readPermissions(steps) {
 var installFix = "Install it in Plugins.";
 var secretFix = "Set it in /config, where Claude Code keeps it in your keychain.";
 var pendingStepsMethod = "cmod:pendingSteps";
+var hookTimesMethod = "cmod:hookTimes";
 var finishStepsMethod = "cmod:finishSteps";
 function instanceFolder(store, mod) {
   return `${store}/instances/${checkedName(mod)}`;
@@ -330,13 +331,13 @@ function preferencesPath(store) {
 function devicePath(store) {
   return `${store}/device.json`;
 }
-var preferenceKeys = ["showsInstalledModErrors", "servesTailnet", "servesApi", "runsAgentsAsSessions", "roundsBarEnds"];
+var preferenceKeys = ["showsInstalledModErrors", "servesTailnet", "servesApi", "roundsBarEnds"];
 function parsePreferences(value, path) {
   if (value !== undefined && (!isObject(value) || preferenceKeys.some((key) => value[key] !== undefined && typeof value[key] !== "boolean")))
     throw new Error(`${path} is not a map of cmod's preferences to true or false. Delete it, and cmod uses its defaults.`);
   const saved = isObject(value) ? value : {};
   const until = saved["profileServeUntil"];
-  return { showsInstalledModErrors: saved["showsInstalledModErrors"] === true, servesTailnet: saved["servesTailnet"] !== false, servesApi: saved["servesApi"] === true, runsAgentsAsSessions: saved["runsAgentsAsSessions"] === true, roundsBarEnds: saved["roundsBarEnds"] === true, ...typeof until === "string" && !Number.isNaN(Date.parse(until)) ? { profileServeUntil: until } : {} };
+  return { showsInstalledModErrors: saved["showsInstalledModErrors"] === true, servesTailnet: saved["servesTailnet"] !== false, servesApi: saved["servesApi"] === true, roundsBarEnds: saved["roundsBarEnds"] === true, ...typeof until === "string" && !Number.isNaN(Date.parse(until)) ? { profileServeUntil: until } : {} };
 }
 var nerdFontTerminals = ["herdr", "ghostty", "WezTerm"];
 function isNerdFontTerminal({ program, ...set }) {
@@ -361,7 +362,7 @@ function readHotkeys(hotkeys) {
     throw new Error(`package.json "cmod.hotkeys" is not a map of hotkeys to their title and optional default combo. ${fix}`);
   return { hotkeys: checkHotkeys('package.json "cmod"', hotkeys) };
 }
-var coreVersion = "23.0.0";
+var coreVersion = "28.0.0";
 var oldestCmodVersion = "20.13.0";
 function hotkeyCommand(mod, hotkey) {
   return `${mod}--${hotkey}`;
@@ -470,22 +471,6 @@ function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 var claudeCodeHarness = HarnessId.parse("claude-code");
-function releaseOf(value) {
-  if (!isObject(value))
-    throw new Error("release takes { idleAfterMs, holdWhileShownMs, maxBackgroundHoldMs }.");
-  const unknown = Object.keys(value).filter((key) => !["idleAfterMs", "holdWhileShownMs", "maxBackgroundHoldMs"].includes(key));
-  if (unknown.length > 0)
-    throw new Error(`release takes idleAfterMs, holdWhileShownMs, and maxBackgroundHoldMs, not ${unknown.join(", ")}.`);
-  const { idleAfterMs, holdWhileShownMs, maxBackgroundHoldMs } = value;
-  const isMs = (given) => typeof given === "number" && Number.isFinite(given) && given >= 0;
-  if (idleAfterMs !== undefined && idleAfterMs !== "never" && !isMs(idleAfterMs))
-    throw new Error("release.idleAfterMs takes milliseconds, or 'never'.");
-  if (holdWhileShownMs !== undefined && holdWhileShownMs !== false && !isMs(holdWhileShownMs))
-    throw new Error("release.holdWhileShownMs takes milliseconds, or false.");
-  if (maxBackgroundHoldMs !== undefined && !isMs(maxBackgroundHoldMs))
-    throw new Error("release.maxBackgroundHoldMs takes milliseconds.");
-  return value;
-}
 var modNamePattern = /^[a-z][a-z0-9-]*$/;
 var metadataLimit = 262144;
 var settingCommands = { color: "color" };
@@ -493,13 +478,16 @@ var chosenSettings = ["title", "model", "effort", "agentType"];
 var textSettings = [...chosenSettings, ...Object.keys(settingCommands)];
 function updateOf(input) {
   if (!isObject(input))
-    throw new Error("update takes { title, color, model, effort, agentType, metadata, release, repositoryUrl }.");
-  const named = [...textSettings, "metadata", "release", "repositoryUrl"];
+    throw new Error("update takes { title, color, model, effort, agentType, metadata, pinned, resting, repositoryUrl }.");
+  const named = [...textSettings, "metadata", "pinned", "resting", "repositoryUrl", "parent"];
   const unknown = Object.keys(input).filter((key) => !named.includes(key));
   if (unknown.length > 0)
-    throw new Error(`update takes title, color, model, effort, agentType, metadata, release, and repositoryUrl, not ${unknown.join(", ")}.`);
-  if (input["release"] !== undefined && input["release"] !== null)
-    releaseOf(input["release"]);
+    throw new Error(`update takes title, color, model, effort, agentType, metadata, pinned, resting, repositoryUrl, and parent, not ${unknown.join(", ")}.`);
+  if (input["parent"] !== undefined && input["parent"] !== null)
+    throw new Error("update takes parent as null, to clear it: a session cannot get a new parent.");
+  for (const mark of ["pinned", "resting"])
+    if (input[mark] !== undefined && typeof input[mark] !== "boolean")
+      throw new Error(`update takes ${mark} as true or false.`);
   if (input["repositoryUrl"] !== undefined && input["repositoryUrl"] !== null && (typeof input["repositoryUrl"] !== "string" || input["repositoryUrl"].trim() === ""))
     throw new Error("update takes repositoryUrl as text, or null to clear a key the folder no longer names.");
   for (const key of textSettings) {
@@ -508,7 +496,7 @@ function updateOf(input) {
       throw new Error(`update takes ${key} as text.`);
   }
   if (Object.values(input).every((value) => value === undefined))
-    throw new Error("update needs a change: title, color, model, effort, agentType, metadata, release, or repositoryUrl.");
+    throw new Error("update needs a change: title, color, model, effort, agentType, metadata, pinned, resting, repositoryUrl, or parent.");
   return input;
 }
 var cmodPluginName = "cmod";
@@ -683,6 +671,34 @@ function bind(imports) {
   chains?.enter(imports);
 }
 
+// node_modules/@cmodjs/core/runtime/hook-times.js
+var times = new Map;
+function hookTimes() {
+  return Object.fromEntries([...times].map(([event, time]) => [event, { ...time }]));
+}
+async function recordHook(event, now, run) {
+  const time = times.get(event) ?? { calls: 0, ownMs: 0, chainMs: 0 };
+  times.set(event, time);
+  const started = now();
+  let chained = 0;
+  try {
+    return await run((chain) => new Proxy(chain, {
+      async apply(target, _this, args) {
+        const begun = now();
+        try {
+          return await target(...args);
+        } finally {
+          chained += now() - begun;
+        }
+      }
+    }));
+  } finally {
+    time.calls += 1;
+    time.chainMs += chained;
+    time.ownMs += now() - started - chained;
+  }
+}
+
 // node_modules/@cmodjs/core/runtime/dependencies.js
 var loadedMethod = "cmod:isLoaded";
 async function answerCall(name, api, e) {
@@ -705,6 +721,17 @@ function withBareRefusals(claude) {
     const message = messageOf(error);
     throw message.startsWith(prefix) ? new Error(message.slice(prefix.length), { cause: error }) : error;
   });
+  return { ...claude, cmod: { call } };
+}
+function timingCalls(claude) {
+  const call = async (input) => {
+    const start = performance.now();
+    try {
+      return await claude.cmod.call(input);
+    } finally {
+      claude.ui.log(`${claude.plugin.name}: cmod.call ${input.to}.${input.method} took ${Math.round(performance.now() - start)} ms`, { to: "debug" });
+    }
+  };
   return { ...claude, cmod: { call } };
 }
 function answeringOwnCalls(claude, router) {
@@ -2267,6 +2294,8 @@ function createModBoard({ served, session, isPersonActing }) {
     post: async (channel, input) => served().post(await writer(), channel, input),
     reply: async (id, input) => served().reply(await writer(), id, input),
     edit: async (id, text, options) => served().edit(await writer(), id, text, options),
+    delete: async (id) => served().delete(await writer(), id),
+    move: async (id, channel) => served().move(await writer(), id, channel),
     label: async (id, change) => served().label(await writer(), id, change),
     react: async (id, emoji, options) => served().react(await writer(), id, emoji, options),
     schedule: async (target, input) => served().schedule(await session(), target, input),
@@ -2274,8 +2303,10 @@ function createModBoard({ served, session, isPersonActing }) {
     cancelSchedule: async (id) => served().cancelSchedule(await session(), id),
     pauseSchedule: async (id) => served().pauseSchedule(await session(), id),
     resumeSchedule: async (id) => served().resumeSchedule(await session(), id),
+    editSchedule: async (id, changes) => served().editSchedule(await session(), id, changes),
     thread: async (id, range) => served().thread(await session(), id, range),
     threads: async (query) => served().threads(await session(), query),
+    typing: async (thread) => served().typing(await writer(), thread),
     channels: async (query) => served().channels(await session(), query),
     createChannel: async (path, options) => served().createChannel(await writer(), path, options),
     renameChannel: async (path, to) => served().renameChannel(await writer(), path, to),
@@ -2287,19 +2318,31 @@ function createModBoard({ served, session, isPersonActing }) {
       list: async (query) => served().tasksList(await session(), query),
       claim: async (target, options) => served().tasksClaim(await session(), target, options),
       renew: async (claim, lease) => served().tasksRenew(await session(), claim.task.id, proof(claim), lease),
+      release: async (claim) => served().tasksRelease(await session(), claim.task.id, proof(claim)),
       complete: async (claim, result) => served().tasksComplete(await session(), claim.task.id, proof(claim), result),
       fail: async (claim, reason) => served().tasksFail(await session(), claim.task.id, proof(claim), reason),
       block: async (target, reason, options) => typeof target === "string" ? served().tasksBlock(await session(), target, reason, options) : served().tasksBlock(await session(), target.task.id, reason, { ...options, proof: proof(target) }),
       unblock: async (id) => served().tasksUnblock(await session(), id),
       cancel: async (id, reason) => served().tasksCancel(await session(), id, reason),
+      reopen: async (id, reason) => served().tasksReopen(await session(), id, reason),
       assign: async (id, actor) => served().tasksAssign(await session(), id, actor)
     },
     inbox: {
       items: async (query) => served().inboxItems(await session(), query),
       mark: async (id, options) => served().inboxMark(await session(), id, options),
+      markAll: async () => served().inboxMarkAll(await session()),
+      catchUp: async (options) => served().inboxCatchUp(await session(), options),
+      pause: async (until) => served().inboxPause(await session(), until),
+      level: async (channel, level) => served().inboxLevel(await session(), channel, level),
       snooze: async (id, until) => served().inboxSnooze(await session(), id, until),
-      follow: async (target) => served().inboxFollow(await session(), target)
+      done: async (id) => served().inboxDone(await session(), id),
+      save: async (id) => served().inboxSave(await session(), id),
+      unsave: async (id) => served().inboxUnsave(await session(), id),
+      settings: async () => served().inboxSettings(await session()),
+      follow: async (target) => served().inboxFollow(await session(), target),
+      unfollow: async (id) => served().inboxUnfollow(await session(), id)
     },
+    labels: async () => served().labels(await session()),
     poll: async (query) => served().poll(await session(), query),
     onEvent: (...args) => served().onEvent(...args),
     beforePost: (...args) => {
@@ -2977,10 +3020,7 @@ function processOf(data) {
 }
 
 // node_modules/@cmodjs/core/runtime/release-policy.js
-var defaultReleasePolicy = { idleAfterMs: 120000, holdWhileShownMs: 90000, maxBackgroundHoldMs: 14400000 };
-function withRelease(global, override) {
-  return { ...global, ...override };
-}
+var defaultReleasePolicy = { idleAfterMs: 86400000, holdWhileShownMs: 90000, maxBackgroundHoldMs: 14400000, restingAfterMs: 300000 };
 
 // node_modules/@cmodjs/core/runtime/sessions.js
 var conversationMethods = {
@@ -2998,6 +3038,7 @@ var conversationMethods = {
   subscribeSession: "cmod:subscribeSession",
   watchBefore: "cmod:watchBefore",
   invalidateOffers: "cmod:invalidateOffers",
+  hold: "cmod:hold",
   act: "cmod:act",
   changed: "cmod:changed",
   before: "cmod:before",
@@ -3009,7 +3050,7 @@ var conversationMethods = {
   harnesses: "cmod:harnesses",
   start: "cmod:start"
 };
-var sessionFields = { id: true, agent: true, branches: true, instance: true, title: true, color: true, project: true, cwd: true, model: true, parent: true, isHeadless: true, metadata: true, startedAt: true, lastAt: true, forkedFrom: true, isRunning: true, agentType: true, repository: true, repositoryUrl: true, root: true, effort: true, contextPercent: true, visitedAt: true, device: true, waitingFor: true, lastTurn: true, openCall: true, restore: true, task: true };
+var sessionFields = { id: true, agent: true, branches: true, instance: true, title: true, color: true, project: true, cwd: true, model: true, parent: true, startedBy: true, isHeadless: true, metadata: true, startedAt: true, lastAt: true, forkedFrom: true, isRunning: true, pinned: true, resting: true, activity: true, agentType: true, repository: true, repositoryUrl: true, root: true, effort: true, contextPercent: true, visitedAt: true, device: true, waitingFor: true, lastTurn: true, openCall: true, restore: true, task: true };
 async function usageOf(claude) {
   const [model, usage] = await Promise.all([claude.session.model(), claude.session.usage()]);
   const { tokens, window, percent } = usage.context;
@@ -3106,7 +3147,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
   let described;
   const ownOnly = (method) => new Error(`${name}: ${method} works only in a mod's own session.`);
   const colored = ({ color: _color, ...data }) => told.session === data.id && told.color !== undefined ? { ...data, color: told.color } : data;
-  const describedAs = ({ parent: _parent, ...data }, { session: _session, ...metadata }) => ({ ...data, ...metadata });
+  const describedAs = (data, { session: _session, ...metadata }) => ({ ...data, ...metadata });
   const withMetadata = (data) => described?.session === data.id ? describedAs(data, described) : data;
   const relist = (told) => {
     const listed = known.get(told.session);
@@ -3395,7 +3436,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       ...Object.fromEntries(Object.keys(sessionFields).map((key) => [key, field(() => read()[key])])),
       native: field(() => nativeOf(read().harness, read().id)),
       process: field(() => processOf(read())),
-      releasePolicy: field(() => withRelease(defaultReleasePolicy, read().release))
+      releasePolicy: field(() => read().release ?? defaultReleasePolicy)
     });
     const session = Object.assign(data, {
       search: (text, matcher) => recordPart(scope()).search(text, matcher),
@@ -3428,7 +3469,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
           throw new Error(`${name}: ${messageOf(error)}`);
         }
         const told = await act(id(), "update", changes, owned);
-        if (changes.release !== undefined)
+        if (changes.pinned !== undefined || changes.resting !== undefined)
           listed(await call(conversationMethods.session, { session: id() }));
         if (told === null)
           return;
@@ -3506,6 +3547,10 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       subscribe: (options = {}) => subscribeTo(id(), options.after),
       async release() {
         await act(id(), "release", null, owned);
+      },
+      async move(options) {
+        const moved = await act(id(), "move", options, owned);
+        return { session: SessionId.parse(moved.session) };
       },
       async visit(at) {
         await act(id(), "visit", at ?? new Date().toISOString(), owned);
@@ -3672,6 +3717,13 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
     caption: (toolCall, text) => claude.ui.notice(toolCall.callId, text),
     async invalidateOffers(options = {}) {
       await call(conversationMethods.invalidateOffers, { breakPromptCache: options.breakPromptCache === true });
+    },
+    waitUntil(promise) {
+      const id = globalThis.crypto.randomUUID();
+      const hold = (isHeld) => call(conversationMethods.hold, { id, isHeld }).catch((error) => report(`session:hold`, isHeld ? "Cannot hold its session awake" : "Cannot let its session go", error));
+      const holding = hold(true);
+      const letGo = () => holding.then(() => hold(false));
+      promise.then(letGo, letGo);
     }
   });
   const failedBefore = (session, event, change, error) => {
@@ -3683,7 +3735,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       known.set(data.id, data);
       return sessionOf(() => known.get(data.id) ?? data, undefined, false, false);
     }
-    current = { ...current, title: current.title || data.title, device: data.device, ...data.agent === undefined ? {} : { agent: data.agent }, ...data.effort === undefined ? {} : { effort: data.effort }, ...data.release === undefined ? {} : { release: data.release }, ...data.process === undefined ? {} : { process: data.process } };
+    current = { ...current, title: current.title || data.title, device: data.device, ...data.agent === undefined ? {} : { agent: data.agent }, ...data.parent === undefined ? {} : { parent: data.parent }, ...data.forkedFrom === undefined ? {} : { forkedFrom: data.forkedFrom }, ...data.effort === undefined ? {} : { effort: data.effort }, ...data.release === undefined ? {} : { release: data.release }, ...data.process === undefined ? {} : { process: data.process } };
     return currentSession;
   };
   return {
@@ -3929,6 +3981,8 @@ function providerClient(name, identity, call, listen) {
 var acceptMs = callDeadline.ms;
 var mailTtlMs = longestMs;
 var sweepMs = mailTtlMs / 10;
+var loggedActions = ["reloadPlugins", "reloadSkills", "restart"];
+var pidActions = ["open", "send", ...loggedActions];
 function passable(method, value, path) {
   if (typeof value === "function" || typeof value === "symbol")
     throw new Error(`${method} returned a value Claude Code cannot pass between plugins: ${path === "" ? "the answer" : path} is a ${typeof value}.`);
@@ -4004,14 +4058,14 @@ function createProviders({ name, call, changed, after, report, held }) {
       checkInterfaceName(named);
       provided.set(named, methods);
       const ready = Promise.resolve(changed());
-      const send = (method, event, payload) => toCmod(method, { interface: named, event, payload });
+      const send = (method, event, payload, options) => toCmod(method, { interface: named, event, payload, ...options?.first === true ? { first: true } : {} });
       return {
         remove() {
           if (provided.get(named) === methods && provided.delete(named))
             changed();
         },
         tell: (event, payload) => void send(interfaceMethods.tell, event, payload).catch(report),
-        ask: (event, payload) => send(interfaceMethods.ask, event, payload),
+        ask: (event, payload, options) => send(interfaceMethods.ask, event, payload, options),
         ready
       };
     },
@@ -4113,6 +4167,7 @@ function createState({ name, initial, session, root, claude, report, changed: re
     });
   };
   const transcriptsKey = `${name}.$transcripts.`;
+  let recordedSession;
   const forgetEndedSessions = async (current) => {
     const stored = await claude.store.keys();
     const ended = async (recorded) => {
@@ -4120,13 +4175,14 @@ function createState({ name, initial, session, root, claude, report, changed: re
       return typeof transcript !== "string" || !await claude.fs.exists(transcript);
     };
     const owners = stored.filter((key) => key.startsWith(transcriptsKey) && key !== `${transcriptsKey}${current}`);
-    await Promise.all(owners.map(async (recorded) => {
+    for (const recorded of owners) {
       if (!await ended(recorded))
-        return;
+        continue;
       const owner = recorded.slice(transcriptsKey.length);
-      await Promise.all(stored.filter((key) => key.startsWith(`${name}.`) && key.endsWith(`.sessions.${owner}`)).map((value) => claude.store.delete(value)));
+      for (const value of stored.filter((key) => key.startsWith(`${name}.`) && key.endsWith(`.sessions.${owner}`)))
+        await claude.store.delete(value);
       await claude.store.delete(recorded);
-    }));
+    }
   };
   const loadGroups = async (only, next) => {
     const loaded = [];
@@ -4187,8 +4243,9 @@ function createState({ name, initial, session, root, claude, report, changed: re
     }),
     moveTo: (nextRoot) => inTurn(async () => nextRoot === projectRoot ? undefined : loadGroups(["project"], { root: nextRoot, session: sessionId })),
     switchSession: (nextSession, source, transcript) => inTurn(async () => {
-      if (Object.keys(declared.session).length > 0) {
+      if (Object.keys(declared.session).length > 0 && nextSession !== recordedSession) {
         await claude.store.set(`${transcriptsKey}${nextSession}`, transcript);
+        recordedSession = nextSession;
         forgetEndedSessions(nextSession).catch((error) => report({ id: "state:sessions", message: "Could not forget the session values of ended sessions", error }));
       }
       if (nextSession === sessionId)
@@ -4286,7 +4343,7 @@ function paneSize(pane, state) {
   }
   return size;
 }
-function times(count) {
+function times2(count) {
   return count === 1 ? "1 time" : `${count} times`;
 }
 function pieceProps(props, given, isFirst) {
@@ -4344,7 +4401,7 @@ async function drawComponent(table, draw, drawDefault, markdown, source) {
     return { failure: threw(error) };
   }
   if (used !== pieces.length)
-    return { failure: `used Default ${times(pieces.length)}, then ${times(used)}, so Claude Code draws its own. A render must draw the same for the same props.` };
+    return { failure: `used Default ${times2(pieces.length)}, then ${times2(used)}, so Claude Code draws its own. A render must draw the same for the same props.` };
   return { drawing: second, isClaudesRow: whole >= 0 };
 }
 function drawPieces(pieces, place) {
@@ -4412,6 +4469,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
   let unheldRequests = 0;
   let collected;
   let collecting = 0;
+  let pressing = 0;
   let handOff;
   let pressLeft;
   let queued;
@@ -5023,10 +5081,13 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
     if (caller !== cmodPluginName && known.id !== "markdown")
       throw new Error(`${name}: ${caller} pressed a button only the cmod plugin draws.`);
     const pressed = async () => {
+      pressing += 1;
       try {
         await run(...args);
       } catch (error) {
         report({ id: known.id, message: "Its button failed", error, isCritical: true });
+      } finally {
+        pressing -= 1;
       }
     };
     if (caller === cmodPluginName)
@@ -5057,7 +5118,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
       }
       await pressLeft;
     },
-    isPersonActing: () => askedDepth > 0 || collecting > 0,
+    isPersonActing: () => askedDepth > 0 || collecting > 0 || pressing > 0,
     async answerInput(run, passInput) {
       const before = unheldRequests;
       const answer = await asked(run);
@@ -6893,6 +6954,8 @@ ${String(asked.input.session)}`, asked);
     if (event === "cmod.call" && call.to === definition.name && mod !== undefined) {
       if (call.method === pendingStepsMethod)
         return { value: await pendingSteps(mod) };
+      if (call.method === hookTimesMethod)
+        return { value: hookTimes() };
       if (call.method === finishStepsMethod) {
         const active = mod;
         const opened = await installer.collect(() => Promise.race([runSteps(active).catch((error) => void toastFailure({ id: "cmod:steps", message: "Could not finish the setup", error, isCritical: true })), installer.shown()]));
@@ -6996,7 +7059,7 @@ async function createMod(definition, runtime) {
   const { router, toaster } = runtime;
   const report = (failure) => void toaster.fail(failure);
   let leavePress = async () => {};
-  const claude = afterPress(answeringOwnCalls(withBareRefusals(runtime.claude), router), () => leavePress());
+  const claude = afterPress(timingCalls(answeringOwnCalls(withBareRefusals(runtime.claude), router)), () => leavePress());
   const added = [];
   const announce = (feature) => {
     added.push(feature);
@@ -7800,7 +7863,7 @@ function claudeCodeSession() {
 var runtime;
 var bound;
 var permissionCheck;
-var registered;
+var registeredKey = Symbol.for("cmodjs.core.registeredMod");
 var handlerOf = (event) => runtime[harnessEventOf(event)];
 function claudeCodeOf($, isInteractive) {
   const session = {
@@ -7896,7 +7959,7 @@ function startMod($, eventInput, passOn) {
   return handlerOf("session.start")("session.start", eventInput, passOn);
 }
 function routeToMod(_$, eventInput, passOn) {
-  return handlerOf(passOn.event)(passOn.event, eventInput, passOn);
+  return recordHook(passOn.event, () => performance.now(), (timed) => handlerOf(passOn.event)(passOn.event, eventInput, timed(passOn)));
 }
 function routeFailure(_$, eventInput, passOn) {
   return handlerOf(passOn.event).failed(passOn.event, eventInput, passOn);
@@ -7916,7 +7979,7 @@ function registerMod(addHook, definition, options) {
 }
 function registerHooks(addHook, definition, options, serve) {
   permissionCheck = undefined;
-  registered = definition;
+  globalThis[registeredKey] = definition;
   bound = claudeCodeSession();
   runtime = createModRuntime(bound.session, definition, bound.ui, { options, permissionRoutes: () => permissionCheck, ...serve === undefined ? {} : { serve } });
   addHook("session.start", startMod);
@@ -8001,7 +8064,7 @@ var staleMs = 15000;
 var retryWithinMs = 1000;
 var provideWithinMs = 60000;
 function program(options) {
-  const { command, environment, singleInstance = false, isService = false, isWebApp = false, processType, socket } = options;
+  const { command, environment, singleInstance = false, isService = false, isWebApp = false, port, targetPort, processType, socket } = options;
   return ({ mod, announce, reserveName }) => {
     const { claude, report, spawnCmod, isInstalledCopy, interfaces } = engineOf(mod);
     const [executable] = command;
@@ -8015,13 +8078,25 @@ function program(options) {
     const isElected = singleInstance || isService;
     if (isWebApp && !isElected)
       throw new Error(`${mod.name}: the web app ${executable} runs a copy per session, and your tailnet reaches one copy per computer. Add singleInstance: true or isService: true.`);
+    if (port !== undefined && !isWebApp)
+      throw new Error(`${mod.name}: ${executable}'s port is the tailnet port of a web app. Add isWebApp: true.`);
+    if (targetPort !== undefined && !isWebApp)
+      throw new Error(`${mod.name}: ${executable}'s targetPort is the listening port of a web app. Add isWebApp: true.`);
+    if (isWebApp && port === undefined)
+      throw new Error(`${mod.name}: the web app ${executable} needs a port, the tailnet port it is served on. Add port: 443.`);
+    for (const [key, value] of [["port", port], ["targetPort", targetPort]]) {
+      if (value !== undefined && !(Number.isInteger(value) && value >= 1 && value <= 65535))
+        throw new Error(`${mod.name}: ${executable}'s ${key} is ${value}. Give a whole number from 1 to 65535.`);
+    }
+    if (port !== undefined && port < 1024 && targetPort === undefined)
+      throw new Error(`${mod.name}: ${executable}'s port ${port} is below 1024, which only root may listen on. Add targetPort, the port it listens on, such as targetPort: 47380.`);
     if (processType !== undefined && !processTypes.includes(processType))
       throw new Error(`${mod.name}: ${executable}'s processType is ${String(processType)}. Give ${processTypes.join(" or ")}.`);
     if (processType !== undefined && !isService)
       throw new Error(`${mod.name}: ${executable}'s processType names the launchd class of a service. Add isService: true.`);
     if (socket !== undefined && !isService)
       throw new Error(`${mod.name}: ${executable}'s socket is held by a service manager. Add isService: true.`);
-    const holderFlags = isWebApp ? ["--web-app"] : [];
+    const holderFlags = port === undefined ? [] : ["--web-app", "--port", String(port), "--target-port", String(targetPort ?? port)];
     const serviceClass = [...processType === undefined ? [] : ["--process-type", processType], ...socket === undefined ? [] : ["--socket", socket]];
     const request = { argv: command, env: { CMOD_DATA: mod.dataFolder, CMOD_CACHE: mod.cacheFolder, ...environment } };
     let state = "stopped";
@@ -8275,15 +8350,15 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-vAANke/release/src/mod.ts
+// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-uRxNp6/release/src/mod.ts
 var cmodWebUi = defineMod({
   name: "cmod-web-ui",
   setup(mod) {
-    mod.use(program({ command: ["cmod-web-ui", "serve"], isService: true, isWebApp: true, processType: "Interactive" }));
+    mod.use(program({ command: ["cmod-web-ui", "serve"], isService: true, isWebApp: true, port: 443, targetPort: 47380, processType: "Interactive" }));
   }
 });
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-vAANke/release/hooks/register.ts
+// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-uRxNp6/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, cmodWebUi, options);
 }

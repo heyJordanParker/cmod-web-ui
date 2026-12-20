@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-20
+
+### Changed
+- The app has one address that stays: https://macbook.tailac0786.ts.net on the tailnet and 127.0.0.1:47380 on this Mac, through restarts, reinstalls and a busy port. It no longer picks a random port. Needs cmod 28.
+- Only the Board's reference form draws as a chip: #<thread or message id>, @[person+<id>], #channel: and #project:. An id written bare or in backticks stays plain text, as in Claude Code and Herdr.
+
 ## [1.19.1] - 2026-12-20
 
 ### Fixed
