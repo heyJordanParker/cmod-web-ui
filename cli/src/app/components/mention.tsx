@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Bot, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { choicesFor, composerParts, nameOf, plainReferences, sessionOf, typingMention, withParents, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
+import { chipTitle, choicesFor, composerParts, nameOf, plainReferences, withLabels, sessionOf, typingMention, withParents, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries, queryClient } from '../lib/query.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
@@ -81,12 +81,12 @@ function ThreadCard({ id }: { readonly id: string }) {
         <span className="text-muted-foreground">
           <span className="font-medium text-foreground">{post.author.name}</span> · {new Date(post.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · #{message.channel}
         </span>
-        <span className="line-clamp-3">{plainReferences(withoutFrontMatter(post.text).replace(/\s+/g, ' ').trim(), sessions)}</span>
+        <span className="line-clamp-3">{plainReferences(withoutFrontMatter(withLabels(post.text, post.references)).replace(/\s+/g, ' ').trim(), sessions)}</span>
       </span>
     )
   return (
     <span className="flex flex-col gap-1 py-0.5">
-      <span className="font-medium">{plainReferences(titleOf(message.text), sessions)}</span>
+      <span className="font-medium">{chipTitle(plainReferences(titleOf(withLabels(message.text, message.references)), sessions))}</span>
       <span className="text-muted-foreground">
         #{message.channel}
         {message.labels['stage'] === undefined ? '' : ` · ${message.labels['stage']}`} · {replies.length} {replies.length === 1 ? 'reply' : 'replies'} · last {ago(last.createdAt)} ago
@@ -95,12 +95,22 @@ function ThreadCard({ id }: { readonly id: string }) {
   )
 }
 
+const isMessageId = (id: string) => !id.startsWith('th_') || id.includes('-')
+
 function ThreadChip({ id, label }: { readonly id: string; readonly label?: string | undefined }) {
   const sessions = useMentionables()
   const isLabeled = label !== undefined && label !== id
-  const thread = useQuery({ ...queries.thread(id), enabled: !isLabeled })
+  const thread = useQuery({ ...queries.thread(id), enabled: !isLabeled || isMessageId(id) })
   const open = useOpenReference()
-  const title = isLabeled ? plainReferences(label, sessions) : thread.data === undefined ? undefined : plainReferences(titleOf(thread.data.message.text), sessions)
+  const post = thread.data === undefined || thread.data.message.id === id ? undefined : thread.data.replies.find((each) => each.id === id)
+  const title =
+    post !== undefined
+      ? `${post.author.name}: ${chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions))}`
+      : isLabeled
+        ? chipTitle(plainReferences(label, sessions))
+        : thread.data === undefined
+          ? undefined
+          : chipTitle(plainReferences(titleOf(withLabels(thread.data.message.text, thread.data.message.references)), sessions))
   return (
     <Tooltip>
       <TooltipTrigger
@@ -115,7 +125,7 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
           />
         }
       >
-        <span className="truncate">#{title ?? id}</span>
+        <span className="truncate">{post === undefined ? '#' : ''}{title ?? id}</span>
       </TooltipTrigger>
       <TooltipPopup side="top" align="start" className="max-w-96 text-[13px]">
         <ThreadCard id={id} />

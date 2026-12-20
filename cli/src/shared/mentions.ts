@@ -67,9 +67,11 @@ const eachRef = (part: string, draw: (ref: Ref, whole: string) => string, isName
 
 const linked = (ref: Ref, whole: string) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`
 
+const isFallback = (found: FoundRef) => (found.kind === 'thread' && found.label === found.id) || (found.kind === 'agent' && found.label !== undefined && found.id.startsWith(found.label))
+
 const codeRanges = (text: string) => [...text.matchAll(new RegExp(code, 'g'))].map((match) => [match.index, match.index + match[0].length] as const)
 
-const isDrawn = (found: FoundRef) => isRefKind(found.kind) && found.label !== undefined && found.label !== found.id
+const isDrawn = (found: FoundRef) => isRefKind(found.kind) && found.label !== undefined && !isFallback(found)
 
 export const referencesIn = (whole: string, references: readonly FoundRef[], shown: string): FoundRef[] => {
   const at = whole.indexOf(shown)
@@ -226,3 +228,13 @@ export const choicesFor = (query: string, known: Known): Choice[] => {
           .map((each): Choice => ({ kind: 'thread', id: each.id, label: each.title, detail: `#${each.channel}`, insert: `#${each.id} ` }))
   return [...agents, ...projects, ...channels, ...threads]
 }
+
+const sigils: Readonly<Record<string, string>> = { agent: '@', thread: '#', channel: '#', project: '' }
+
+export const withLabels = (text: string, references: readonly FoundRef[] | undefined): string =>
+  (references ?? [])
+    .filter((found) => found.label !== undefined && !isFallback(found))
+    .toSorted((a, b) => b.start - a.start)
+    .reduce((shown, found) => shown.slice(0, found.start) + (sigils[found.kind] ?? '') + (found.label ?? '') + shown.slice(found.end), text)
+
+export const chipTitle = (title: string): string => title.replace(/^(?:@(?:\[person\+[^\]\s]+\]|[\w.-]+)\s+)+/, '')

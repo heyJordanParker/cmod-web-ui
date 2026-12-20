@@ -4,7 +4,7 @@ import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CheckCheck, Circle, Circl
 import { useEffect, useState } from 'react'
 import { activityCounts, activityFilters, activityRows, filterNames, isMention, listOf, nextRow, type ActivityFilter } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage } from '../../shared/board.js'
-import { nameOf, plainReferences } from '../../shared/mentions.js'
+import { chipTitle, nameOf, plainReferences, withLabels } from '../../shared/mentions.js'
 import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
@@ -70,7 +70,7 @@ function ReactionLine({ item }: { readonly item: ActivityItem }) {
   const who = Object.entries(post.reactions).flatMap(([emoji, actors]) => (Array.isArray(actors) ? actors.filter((actor): actor is string => typeof actor === 'string' && actor !== 'person').map((actor) => `${nameOf(actor.replace(/^person\+/, ''), sessions)} ${glyphs[emoji] ?? `:${emoji}:`}`) : []))
   return (
     <span className="line-clamp-2 text-[13px] text-muted-foreground">
-      <span className="font-medium text-foreground/80">{who.join(', ')}</span> on your post: {plainReferences(withoutFrontMatter(post.text).replace(/\s+/g, ' ').trim(), sessions)}
+      <span className="font-medium text-foreground/80">{who.join(', ')}</span> on your post: {plainReferences(withoutFrontMatter(withLabels(post.text, post.references)).replace(/\s+/g, ' ').trim(), sessions)}
     </span>
   )
 }
@@ -97,13 +97,13 @@ function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSele
             {item.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
             <span className={cn('shrink-0 tabular-nums', item.saved === null && 'ml-auto')}>{ago(item.cleared ?? item.at)}</span>
           </div>
-          <span className={cn('truncate text-[15px]', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{plainReferences(titleOf(first.text), sessions)}</span>
+          <span className={cn('truncate text-[15px]', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{chipTitle(plainReferences(titleOf(withLabels(first.text, first.references)), sessions))}</span>
           {item.reasons.includes('reaction') ? (
             <ReactionLine item={item} />
           ) : (
             <span className="line-clamp-2 text-[13px] text-muted-foreground">
               <span className="font-medium text-foreground/80">{author}: </span>
-              {plainReferences(withoutFrontMatter(shown.text).replace(/\s+/g, ' ').trim(), sessions)}
+              {plainReferences(withoutFrontMatter(withLabels(shown.text, shown.references)).replace(/\s+/g, ' ').trim(), sessions)}
             </span>
           )}
         </div>

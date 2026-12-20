@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, referencesIn, refOf, typingMention, withParents } from '../src/shared/mentions.js'
+import { chipTitle, choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, referencesIn, refOf, typingMention, withLabels, withParents } from '../src/shared/mentions.js'
 
 const sessions = [
   { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
@@ -77,6 +77,10 @@ describe('references to agents, threads, channels, and projects in board message
       { kind: 'thread', id: 'th_eg6jenkjftcj' },
       { kind: 'thread', id: 'th_7ng25rzdt3o2-e4x' },
     ])
+  })
+
+  test('a channel cmod labels by its own path draws from cmod', () => {
+    expect(refsOf(linkReferences('in #channel:cmod now', [{ kind: 'channel', id: 'cmod', start: 3, end: 16, label: 'cmod' }]))).toEqual([{ kind: 'channel', id: 'cmod', label: 'cmod' }])
   })
 
   test('a reference cmod found inside code stays as typed', () => {
@@ -215,5 +219,22 @@ describe('an agent and its forks', () => {
     const bare = live.map(({ parent: _, ...rest }) => rest)
     const rows = live.map(({ id, parent }) => ({ id, parent }))
     expect(withParents<(typeof bare)[number] & { parent?: string }>(bare, rows).map((session) => session.parent)).toEqual(live.map((session) => session.parent))
+  })
+})
+
+describe('reference labels inside text that is shown as plain text', () => {
+  test('each reference cmod found reads by its label, threads and channels with #, agents with @', () => {
+    const text = 'Jordan answered th_3rtpyseylgb7 (-cvi), ask @[person+ag_x] in #channel:cmod'
+    const references = [
+      { kind: 'thread', id: 'th_3rtpyseylgb7', start: 16, end: 31, label: 'Holder-off click in Herdr' },
+      { kind: 'agent', id: 'ag_x', start: 44, end: 58, label: 'jarvis' },
+      { kind: 'channel', id: 'cmod', start: 62, end: 75, label: 'cmod' },
+    ]
+    expect(withLabels(text, references)).toBe('Jordan answered #Holder-off click in Herdr (-cvi), ask @jarvis in #cmod')
+  })
+
+  test('a chip title drops the mentions it starts with', () => {
+    expect(chipTitle("@[person+ag_cg4otpowt7am] @[person+ag_y] cmod API gap 2 of 7")).toBe('cmod API gap 2 of 7')
+    expect(chipTitle('@jarvis @cmod Jordan asks jarvis')).toBe('Jordan asks jarvis')
   })
 })

@@ -722,7 +722,11 @@ function ThreadPane({ id }: { readonly id: string }) {
           if (attached.canSend(text)) reply.mutate(attached.body(encodeMentions(text, sessions)))
         }}
       >
-        {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && <p className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">{task.blocked.reason}</p>}
+        {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && (
+          <div className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">
+            <Markdown text={task.blocked.reason} />
+          </div>
+        )}
         <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
           <MessageBox value={text} onChange={setText} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
           <AttachedFiles attached={attached} />
