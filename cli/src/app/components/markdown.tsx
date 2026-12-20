@@ -3,7 +3,7 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
-import { linkReferences, refOf } from '../../shared/mentions.js'
+import { linkReferences, referencesIn, refOf, type FoundRef } from '../../shared/mentions.js'
 import { Reference } from './mention.js'
 import { CodeBlock, MermaidBlock } from './rich.js'
 
@@ -91,15 +91,19 @@ const keptMost = 500
 
 const drawn = new Map<string, ReactElement>()
 
-function drawnOf(text: string): ReactElement {
-  const kept = drawn.get(text)
+function drawnOf(text: string, references: readonly FoundRef[] | undefined): ReactElement {
+  const key = references === undefined ? text : `${text}\u0000${JSON.stringify(references)}`
+  const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeRaw, [rehypeSanitize, schema]], components, children: linkReferences(text) })
+  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeRaw, [rehypeSanitize, schema]], components, children: linkReferences(text, references) })
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
-  drawn.set(text, element)
+  drawn.set(key, element)
   return element
 }
 
-export const Markdown = memo(function Markdown({ text }: { readonly text: string }) {
-  return <div className="prose-cmod">{drawnOf(text)}</div>
+type Source = { readonly text: string; readonly references?: readonly FoundRef[] | undefined }
+
+export const Markdown = memo(function Markdown({ text, from }: { readonly text: string; readonly from?: Source | undefined }) {
+  const references = from?.references === undefined ? undefined : referencesIn(from.text, from.references, text)
+  return <div className="prose-cmod">{drawnOf(text, references)}</div>
 })

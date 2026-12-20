@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { BoardMessage, Rule, Task } from '../../shared/board.js'
@@ -340,7 +340,7 @@ function foldedOf(text: string): string {
   return text.slice(0, paragraph > foldedMost / 2 ? paragraph : word > foldedMost / 2 ? word : foldedMost)
 }
 
-function Folded({ text, isSelected }: { readonly text: string; readonly isSelected: boolean }) {
+function Folded({ text, from, isSelected }: { readonly text: string; readonly from: BoardMessage; readonly isSelected: boolean }) {
   const [isWhole, setWhole] = useState(false)
   const folded = foldedOf(text)
   const isCut = folded.length < text.length
@@ -358,7 +358,7 @@ function Folded({ text, isSelected }: { readonly text: string; readonly isSelect
   return (
     <>
       <div ref={box} className={cn('relative text-[15px] leading-[1.46668] text-foreground', !isWhole && 'max-h-[12lh] overflow-hidden')}>
-        <Markdown text={isWhole ? text : folded} />
+        <Markdown text={isWhole ? text : folded} from={from} />
         {!isWhole && (overflows || isCut) && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-background),var(--color-primary)_8%)]' : 'from-background group-hover:from-[color-mix(in_oklab,var(--color-background),var(--color-foreground)_4%)]')} />}
       </div>
       {(overflows || isCut || isWhole) && (
@@ -404,11 +404,13 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
           </span>
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>
-        <Folded text={withoutFrontMatter(message.text)} isSelected={isSelected} />
+        <Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} />
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
             <Hand className="mt-0.5 size-3.5 shrink-0" />
-            <span className="line-clamp-3">Waiting on you: {waiting}</span>
+            <span className="line-clamp-3 min-w-0 [&_.prose-cmod]:inline [&_p]:inline">
+              Waiting on you: <Markdown text={waiting} />
+            </span>
           </p>
         )}
         <Attachments message={message} />
@@ -542,7 +544,7 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [] }:
           </form>
         ) : (
           <div className="text-[15px] leading-[1.46668] text-foreground">
-            <Markdown text={withoutFrontMatter(message.text)} />
+            <Markdown text={withoutFrontMatter(message.text)} from={message} />
           </div>
         )}
         <Attachments message={message} />
@@ -592,10 +594,11 @@ function ThreadPane({ id }: { readonly id: string }) {
   const marks = useQuery(queries.readMarks())
   const [opened, setOpened] = useState<{ readonly id: string; readonly unreadFrom: string | null; readonly message: string | null } | null>(null)
   const replyCount = thread.data?.replies.length
+  const { at } = useSearch({ strict: false })
   useEffect(() => {
     if (marks.data === undefined || opened?.id === id) return
     const known = marks.data.find((each) => each.thread === id)
-    setOpened({ id, unreadFrom: known?.unreadFrom ?? null, message: known?.message ?? null })
+    setOpened({ id, unreadFrom: known?.unreadFrom ?? null, message: at ?? known?.message ?? null })
   }, [id, marks.data])
   useEffect(() => {
     if (replyCount !== undefined && opened?.id === id) mark.mutate('read')
@@ -675,7 +678,9 @@ function ThreadPane({ id }: { readonly id: string }) {
           {task?.blocked != null && (
             <div ref={cardRef} className={cn('rounded-lg border px-3 py-2', isWaitingOnYou(task) ? 'border-needs/40 bg-needs/5' : 'border-border bg-card')}>
               <div className="mb-0.5 text-xs font-medium text-muted-foreground/70">Waits on {task.blocked.kind ?? 'an answer'}</div>
-              <p className="text-[14px] text-foreground">{task.blocked.reason}</p>
+              <div className="text-[14px] text-foreground">
+                <Markdown text={task.blocked.reason} />
+              </div>
             </div>
           )}
           {(task?.result != null || task?.reason != null) && (

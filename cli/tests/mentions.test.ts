@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, refOf, typingMention, withParents } from '../src/shared/mentions.js'
+import { choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, referencesIn, refOf, typingMention, withParents } from '../src/shared/mentions.js'
 
 const sessions = [
   { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
@@ -21,7 +21,9 @@ const known = {
   ],
 }
 
-const hrefs = (text: string) => [...linkReferences(text).matchAll(/\]\((#ref\/[^)]+)\)/g)].map((match) => refOf(match[1] as string))
+const refsOf = (linked: string) => [...linked.matchAll(/\]\((#ref\/[^)]+)\)/g)].map((match) => refOf(match[1] as string))
+
+const hrefs = (text: string) => refsOf(linkReferences(text))
 
 describe('references to agents, threads, channels, and projects in board messages', () => {
   test('each written form draws as a link to its entity', () => {
@@ -50,6 +52,43 @@ describe('references to agents, threads, channels, and projects in board message
 
   test('a th_ id inside a word, a path or a URL stays as typed', () => {
     expect(hrefs('my_th_24udxygwwpst and /tmp/th_24udxygwwpst.png and https://x.dev/board?thread=th_24udxygwwpst')).toEqual([])
+  })
+
+  test("Jordan's sentence draws each reference cmod found, by cmod's label, at cmod's offsets", () => {
+    const text = 'it at th_xdyghop4zsx3-cvt, and step 5 th_akumgsnut2pa took it'
+    const references = [
+      { kind: 'thread', id: 'th_xdyghop4zsx3-cvt', start: 6, end: 25, label: 'Opening a session in Herdr' },
+      { kind: 'thread', id: 'th_akumgsnut2pa', start: 38, end: 53, label: 'The Herdr session pane' },
+    ]
+    expect(linkReferences(text, references)).toBe('it at [Opening a session in Herdr](#ref/thread/th_xdyghop4zsx3-cvt/Opening%20a%20session%20in%20Herdr), and step 5 [The Herdr session pane](#ref/thread/th_akumgsnut2pa/The%20Herdr%20session%20pane) took it')
+    expect(refOf('#ref/thread/th_akumgsnut2pa/The%20Herdr%20session%20pane')).toEqual({ kind: 'thread', id: 'th_akumgsnut2pa', label: 'The Herdr session pane' })
+  })
+
+  test('a label holding brackets and parentheses stays one link', () => {
+    const label = "@[person+ag_cg4otpowt7am] cmod API gap 2 of 7, from Jarvis's review (#t"
+    const linked = linkReferences('see th_strdiqifypo6 now', [{ kind: 'thread', id: 'th_strdiqifypo6', start: 4, end: 19, label }])
+    expect(refsOf(linked)).toEqual([{ kind: 'thread', id: 'th_strdiqifypo6', label }])
+    expect(linked.endsWith(') now')).toBe(true)
+  })
+
+  test('a label cmod could only fill with the bare id draws through the app, and the app still finds what cmod missed', () => {
+    const text = 'see th_eg6jenkjftcj and `th_7ng25rzdt3o2-e4x`'
+    expect(refsOf(linkReferences(text, [{ kind: 'thread', id: 'th_eg6jenkjftcj', start: 4, end: 19, label: 'th_eg6jenkjftcj' }]))).toEqual([
+      { kind: 'thread', id: 'th_eg6jenkjftcj' },
+      { kind: 'thread', id: 'th_7ng25rzdt3o2-e4x' },
+    ])
+  })
+
+  test('a reference cmod found inside code stays as typed', () => {
+    expect(linkReferences('run `cmod board read th_eg6jenkjftcj --json`', [{ kind: 'thread', id: 'th_eg6jenkjftcj', start: 20, end: 35, label: 'Agents show as session titles' }])).toBe('run `cmod board read th_eg6jenkjftcj --json`')
+  })
+
+  test("a shown part of a message keeps only its own references, at its own offsets", () => {
+    const references = [
+      { kind: 'agent', id: 'a', start: 16, end: 20, label: 'jarvis' },
+      { kind: 'agent', id: 'b', start: 30, end: 34, label: 'cmod' },
+    ]
+    expect(referencesIn('---\nx: 1\n---\nHi @[a] and more @[b]', references, 'Hi @[a] and')).toEqual([{ kind: 'agent', id: 'a', start: 3, end: 7, label: 'jarvis' }])
   })
 
   test('a reference inside code, a heading, or a link fragment stays as typed', () => {

@@ -15,7 +15,9 @@ const better = (a: Mentionable, b: Mentionable) => (isRoot(a) !== isRoot(b) ? is
 
 export type RefKind = 'agent' | 'thread' | 'channel' | 'project'
 
-export type Ref = { readonly kind: RefKind; readonly id: string }
+export type Ref = { readonly kind: RefKind; readonly id: string; readonly label?: string | undefined }
+
+export type FoundRef = { readonly kind: string; readonly id: string; readonly start: number; readonly end: number; readonly label?: string | undefined }
 
 export type Choice = Ref & { readonly label: string; readonly detail: string; readonly insert: string }
 
@@ -35,13 +37,19 @@ const codedThread = /^`#?(th_[0-9a-z]{12}(?:-[0-9a-z]+)?)`$/
 
 export const refHref = '#ref/'
 
-const hrefOf = ({ kind, id }: Ref) => `${refHref}${kind}/${encodeURIComponent(id)}`
+const refKinds: readonly string[] = ['agent', 'thread', 'channel', 'project']
+
+const isRefKind = (kind: string): kind is RefKind => refKinds.includes(kind)
+
+const hrefPart = (part: string) => encodeURIComponent(part).replace(/[()]/g, (bracket) => `%${bracket.charCodeAt(0).toString(16).toUpperCase()}`)
+
+const hrefOf = ({ kind, id, label }: Ref) => `${refHref}${kind}/${hrefPart(id)}${label === undefined ? '' : `/${hrefPart(label)}`}`
 
 export const refOf = (href: string): Ref | undefined => {
   if (!href.startsWith(refHref)) return undefined
-  const [kind, id] = href.slice(refHref.length).split('/')
-  if (kind === undefined || id === undefined || !['agent', 'thread', 'channel', 'project'].includes(kind)) return undefined
-  return { kind: kind as RefKind, id: decodeURIComponent(id) }
+  const [kind, id, label] = href.slice(refHref.length).split('/')
+  if (kind === undefined || id === undefined || !isRefKind(kind)) return undefined
+  return { kind, id: decodeURIComponent(id), ...(label === undefined ? {} : { label: decodeURIComponent(label) }) }
 }
 
 const outsideCode = (text: string, change: (part: string) => string, changeCode: (part: string) => string = (part) => part) =>
@@ -50,20 +58,43 @@ const outsideCode = (text: string, change: (part: string) => string, changeCode:
     .map((part, index) => (index % 2 === 1 ? changeCode(part) : change(part)))
     .join('')
 
-const eachRef = (part: string, draw: (ref: Ref, whole: string) => string) =>
-  part
+const eachRef = (part: string, draw: (ref: Ref, whole: string) => string, isNamedToo = true) =>
+  (isNamedToo ? part.replace(named, (whole, kind: 'channel' | 'project', id: string) => draw({ kind, id }, whole)) : part)
     .replace(exact, (whole, id: string) => draw({ kind: 'agent', id }, whole))
     .replace(handle, (whole, id: string) => draw({ kind: 'agent', id }, whole))
-    .replace(named, (whole, kind: 'channel' | 'project', id: string) => draw({ kind, id }, whole))
     .replace(thread, (whole, id: string) => draw({ kind: 'thread', id }, whole))
     .replace(bareThread, (whole, id: string) => draw({ kind: 'thread', id }, whole))
 
 const linked = (ref: Ref, whole: string) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`
 
-export const linkReferences = (text: string): string =>
+const codeRanges = (text: string) => [...text.matchAll(new RegExp(code, 'g'))].map((match) => [match.index, match.index + match[0].length] as const)
+
+const isDrawn = (found: FoundRef) => isRefKind(found.kind) && found.label !== undefined && found.label !== found.id
+
+export const referencesIn = (whole: string, references: readonly FoundRef[], shown: string): FoundRef[] => {
+  const at = whole.indexOf(shown)
+  if (at === -1) return []
+  return references.filter((found) => found.start >= at && found.end <= at + shown.length).map((found) => ({ ...found, start: found.start - at, end: found.end - at }))
+}
+
+export const linkReferences = (text: string, references?: readonly FoundRef[]): string => {
+  const isNamedToo = references === undefined
+  const ranges = codeRanges(text)
+  const drawn = (references ?? []).filter((found) => isDrawn(found) && !ranges.some(([start, end]) => found.start < end && found.end > start)).toSorted((a, b) => a.start - b.start)
+  let linkedText = ''
+  let at = 0
+  for (const found of drawn) {
+    if (found.start < at) continue
+    linkedText += linkPlain(text.slice(at, found.start), isNamedToo) + linked({ kind: found.kind as RefKind, id: found.id, label: found.label }, found.label ?? found.id)
+    at = found.end
+  }
+  return linkedText + linkPlain(text.slice(at), isNamedToo)
+}
+
+const linkPlain = (text: string, isNamedToo: boolean): string =>
   outsideCode(
     text,
-    (part) => eachRef(part, linked),
+    (part) => eachRef(part, linked, isNamedToo),
     (part) => {
       const id = codedThread.exec(part)?.[1]
       return id === undefined ? part : linked({ kind: 'thread', id }, id)

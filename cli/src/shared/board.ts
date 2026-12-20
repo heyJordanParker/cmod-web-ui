@@ -31,6 +31,7 @@ export const boardMessageSchema = z.looseObject({
   author: z.looseObject({ kind: z.string(), handle: z.string(), name: z.string() }),
   by: z.looseObject({ actor: z.string() }),
   task: taskSchema.optional(),
+  references: z.array(z.looseObject({ kind: z.string(), id: z.string(), start: z.number(), end: z.number(), label: z.string().optional() })).optional(),
 })
 
 export type BoardMessage = z.infer<typeof boardMessageSchema>

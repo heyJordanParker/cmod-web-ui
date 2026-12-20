@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Bot, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { choicesFor, composerParts, nameOf, plainReferences, sessionOf, typingMention, withParents, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
-import { queries } from '../lib/query.js'
-import { titleOf } from '../lib/text.js'
+import { queries, queryClient } from '../lib/query.js'
+import { titleOf, withoutFrontMatter } from '../lib/text.js'
+import { ago } from '../lib/time.js'
+import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 import { cn } from '../lib/utils.js'
 
 const noSessions: readonly Session[] = []
@@ -41,21 +43,90 @@ function useKnown(): Known {
   )
 }
 
-function ThreadChip({ id }: { readonly id: string }) {
-  const thread = useQuery(queries.thread(id))
+const flash = (element: Element) => element.animate([{ backgroundColor: 'color-mix(in oklab, var(--color-primary) 22%, transparent)' }, { backgroundColor: 'transparent' }], { duration: 1600, easing: 'ease-out' })
+
+const message = (id: string, tries = 40): void => {
+  const shown = document.querySelector(`[data-message-id="${CSS.escape(id)}"]`)
+  if (shown === null) return void (tries > 0 && window.setTimeout(() => message(id, tries - 1), 75))
+  shown.scrollIntoView({ block: 'center' })
+  flash(shown)
+}
+
+export function useOpenReference() {
+  const navigate = useNavigate()
+  return (id: string) => {
+    const here = document.querySelector(`[data-message-id="${CSS.escape(id)}"]`)
+    if (here !== null) {
+      here.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      flash(here)
+      return
+    }
+    void queryClient
+      .fetchQuery(queries.thread(id))
+      .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...(location.pathname === '/board' ? before : {}), thread: message.id, ...(message.id === id ? {} : { at: id }) }) }))
+      .then(() => message(id))
+  }
+}
+
+function ThreadCard({ id }: { readonly id: string }) {
   const sessions = useMentionables()
-  const message = thread.data?.message
-  if (message === undefined) return <span className={chip}>#{id}</span>
+  const thread = useQuery(queries.thread(id))
+  if (thread.data === undefined) return <span className="text-muted-foreground">Reading…</span>
+  const { message, replies } = thread.data
+  const post = [message, ...replies].find((each) => each.id === id)
+  const last = replies.at(-1) ?? message
+  if (post !== undefined && post.id !== message.id)
+    return (
+      <span className="flex flex-col gap-1 py-0.5">
+        <span className="text-muted-foreground">
+          <span className="font-medium text-foreground">{post.author.name}</span> · {new Date(post.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · #{message.channel}
+        </span>
+        <span className="line-clamp-3">{plainReferences(withoutFrontMatter(post.text).replace(/\s+/g, ' ').trim(), sessions)}</span>
+      </span>
+    )
   return (
-    <Link to="/board" search={{ channel: message.channel, thread: id }} className={cn(chip, "max-w-80")} title={`#${message.channel}`}>
-      <span className="truncate">#{plainReferences(titleOf(message.text), sessions)}</span>
-    </Link>
+    <span className="flex flex-col gap-1 py-0.5">
+      <span className="font-medium">{plainReferences(titleOf(message.text), sessions)}</span>
+      <span className="text-muted-foreground">
+        #{message.channel}
+        {message.labels['stage'] === undefined ? '' : ` · ${message.labels['stage']}`} · {replies.length} {replies.length === 1 ? 'reply' : 'replies'} · last {ago(last.createdAt)} ago
+      </span>
+    </span>
   )
 }
 
-export function Reference({ kind, id }: Ref) {
+function ThreadChip({ id, label }: { readonly id: string; readonly label?: string | undefined }) {
   const sessions = useMentionables()
-  if (kind === 'thread') return <ThreadChip id={id} />
+  const isLabeled = label !== undefined && label !== id
+  const thread = useQuery({ ...queries.thread(id), enabled: !isLabeled })
+  const open = useOpenReference()
+  const title = isLabeled ? plainReferences(label, sessions) : thread.data === undefined ? undefined : plainReferences(titleOf(thread.data.message.text), sessions)
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <a
+            href={`/board?thread=${encodeURIComponent(id)}`}
+            onClick={(event) => {
+              event.preventDefault()
+              open(id)
+            }}
+            className={cn(chip, 'max-w-80')}
+          />
+        }
+      >
+        <span className="truncate">#{title ?? id}</span>
+      </TooltipTrigger>
+      <TooltipPopup side="top" align="start" className="max-w-96 text-[13px]">
+        <ThreadCard id={id} />
+      </TooltipPopup>
+    </Tooltip>
+  )
+}
+
+export function Reference({ kind, id, label }: Ref) {
+  const sessions = useMentionables()
+  if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')
     return (
       <Link to="/board" search={{ channel: id }} className={chip}>
@@ -72,7 +143,7 @@ export function Reference({ kind, id }: Ref) {
     )
   }
   const session = sessionOf(id, sessions)
-  if (session === undefined) return <span className={chip}>@{nameOf(id, sessions)}</span>
+  if (session === undefined) return <span className={chip}>@{label ?? nameOf(id, sessions)}</span>
   return (
     <Link to="/sessions/$id" params={{ id: session.id }} className={chip}>
       @{session.title}
