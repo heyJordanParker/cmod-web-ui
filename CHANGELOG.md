@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.28.1] - 2026-12-22
+
+### Fixed
+- On a Mac, Ctrl+K in a text box deletes to the end of the line again. Only Cmd+K opens the command menu there, and Ctrl+K still opens it on Windows and Linux.
+
 ## [1.28.0] - 2026-12-22
 
 ### Added
