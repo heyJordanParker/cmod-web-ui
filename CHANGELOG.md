@@ -4,6 +4,15 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-22
+
+### Added
+- A button an agent writes in a Board post or a session's reply draws as a button. In a Board post a press answers the author in the thread, and in a session's reply it sends the button's word as your next prompt.
+
+### Fixed
+- Status marks take their color from their word, as in Claude Code: Shipped green, Needs you yellow, Blocked red.
+- An icon an agent writes draws its icon, and the text after it no longer disappears.
+
 ## [1.27.0] - 2026-12-22
 
 ### Added
