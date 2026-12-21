@@ -61,6 +61,7 @@ export function webApp(assets: (path: string) => Response | Promise<Response>) {
       await next()
     })
     .route('/api', api)
+    .all('/api/*', (c) => c.json({ error: `cmod-web-ui has no API at ${c.req.method} ${c.req.path}.` }, 404))
     .get('*', (c) => assets(c.req.path))
     .onError((error, c) => {
       if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)

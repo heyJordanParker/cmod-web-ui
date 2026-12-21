@@ -2,6 +2,7 @@ import { serverEventSchema, type ServerEvent } from '../../shared/schemas.js'
 import { pullDrafts } from './drafts.js'
 import { queryClient } from './query.js'
 import { isSending } from './send.js'
+import { checkVersion } from './version.js'
 
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
 
@@ -98,6 +99,7 @@ function apply(event: ServerEvent) {
 export function followEvents(): void {
   const source = new EventSource('/api/events')
   source.onopen = () => {
+    checkVersion()
     if (connection === 'lost') void queryClient.invalidateQueries()
     setConnection('live')
   }

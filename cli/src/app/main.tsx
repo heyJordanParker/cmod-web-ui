@@ -7,11 +7,13 @@ import { createRoot } from 'react-dom/client'
 import { pullDrafts } from './lib/drafts.js'
 import { followEvents } from './lib/events.js'
 import { queryClient } from './lib/query.js'
+import { loadIfUpdated } from './lib/version.js'
 import { router } from './router.js'
 import './styles.css'
 
 followEvents()
 pullDrafts()
+router.subscribe('onBeforeNavigate', ({ toLocation }) => loadIfUpdated(toLocation.href))
 
 const kept = 24 * 3_600_000
 
