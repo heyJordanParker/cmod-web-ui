@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.24.0] - 2026-12-21
+
+### Fixed
+- A tab left open across a release no longer empties its message box while you type. A removed address now answers "not found" instead of the app's page, which the old tab read as no drafts.
+- An open tab moves onto a new release by itself: at once when no message box has focus, and otherwise on your next click to another screen or when you come back to the tab. Your draft stays in the box.
+
 ## [1.23.0] - 2026-12-21
 
 ### Fixed
