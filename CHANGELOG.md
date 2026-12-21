@@ -4,6 +4,13 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-21
+
+### Fixed
+- Typing in a Board message box on a phone keeps the cursor on the letters you see, so a tap lands where you tap, swipe-typed words no longer split, and the box shows the line you are typing. Letters there are 16px, the size of every other field on a phone.
+- On a Mac that shows scroll bars, a long draft no longer slides the cursor off its letters.
+- A thread stays at its last post while your reply grows, and stays where you scrolled it when you scroll up.
+
 ## [1.21.0] - 2026-12-20
 
 ### Added
