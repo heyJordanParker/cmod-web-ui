@@ -6,6 +6,9 @@ The app is redesigned from scratch to look modern and presentable, and nothing i
 
 The plan and its review live on the Board, channel `cmod-web-ui`, thread 6a9f9ff3-75a6-48d0-b44c-e41e57558dfa-1.
 
+@Module.md
+@Capabilities.md
+
 # Facts
 
 - The precedent is T3 Code's web app (`references/t3code/apps/web`), copied whole: one session's conversation with its composer, a hero composer for a new session, a Usage page, and Settings with sections. Nothing is drawn from terminal element data.
