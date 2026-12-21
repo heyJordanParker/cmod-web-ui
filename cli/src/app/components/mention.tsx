@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Bot, Clock, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { chipTitle, fromNow, timeChip, choicesFor, composerParts, nameOf, plainReferences, withLabels, sessionOf, typingMention, withParents, type Choice, type Known, type Ref, type RefKind } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -183,8 +183,11 @@ export function Reference({ kind, id, label }: Ref) {
   )
 }
 
+const letters = 'px-1.5 text-[14px] leading-normal whitespace-pre-wrap [overflow-wrap:break-word] [scrollbar-gutter:stable] pointer-coarse:text-[16px]'
+
 export function MessageBox({ value, onChange, placeholder }: { readonly value: string; readonly onChange: (value: string) => void; readonly placeholder: string }) {
   const known = useKnown()
+  const listId = useId()
   const box = useRef<HTMLTextAreaElement>(null)
   const drawn = useRef<HTMLDivElement>(null)
   const parts = useMemo(() => composerParts(value, known.sessions), [value, known.sessions])
@@ -228,12 +231,13 @@ export function MessageBox({ value, onChange, placeholder }: { readonly value: s
   return (
     <div className="relative flex flex-col">
       {choices.length > 0 && (
-        <div role="listbox" aria-label="Tag an agent, project, channel, or thread" className="absolute bottom-full left-0 z-30 mb-2 max-h-96 w-96 max-w-full overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-xl">
+        <div id={listId} role="listbox" aria-label="Tag an agent, project, channel, or thread" className="absolute bottom-full left-0 z-30 mb-2 max-h-96 w-96 max-w-full overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-xl">
           {choices.map((choice, index) => (
             <div key={`${choice.kind}:${choice.id}`}>
               {choices[index - 1]?.kind !== choice.kind && <div className="px-2.5 pt-1.5 pb-0.5 text-[11px] font-medium text-muted-foreground/70">{groups[choice.kind]}</div>}
               <button
                 type="button"
+                id={`${listId}-${index}`}
                 role="option"
                 data-kind={choice.kind}
                 aria-selected={index === picked}
@@ -251,7 +255,7 @@ export function MessageBox({ value, onChange, placeholder }: { readonly value: s
         </div>
       )}
       <div className="relative">
-        <div ref={drawn} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap px-1.5 text-[14px] [overflow-wrap:break-word]">
+        <div ref={drawn} aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', letters)}>
           {parts.map((part, index) =>
             part.isTag ? (
               <span key={index} data-tag className="rounded-[3px] bg-primary/12 text-primary ring-2 ring-primary/12">
@@ -281,7 +285,13 @@ export function MessageBox({ value, onChange, placeholder }: { readonly value: s
           onFocus={() => setDismissed(false)}
           rows={2}
           placeholder={placeholder}
-          className="relative field-sizing-content max-h-72 min-h-12 w-full resize-none bg-transparent px-1.5 text-[14px] text-transparent caret-foreground outline-none [overflow-wrap:break-word] placeholder:text-muted-foreground/70 selection:bg-primary/25 selection:text-transparent"
+          aria-label={placeholder}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={choices.length > 0}
+          aria-controls={choices.length > 0 ? listId : undefined}
+          aria-activedescendant={choices.length > 0 ? `${listId}-${picked}` : undefined}
+          className={cn('relative block field-sizing-content max-h-72 min-h-12 w-full resize-none bg-transparent text-transparent caret-foreground outline-none placeholder:text-muted-foreground/70 selection:bg-primary/25 selection:text-transparent', letters)}
         />
       </div>
     </div>

@@ -618,15 +618,29 @@ function ThreadPane({ id }: { readonly id: string }) {
   const unblock = useMutation({ mutationFn: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })), onSettled: refresh })
   const cancel = useMutation({ mutationFn: (reason: string) => read(api.board.tasks[':id'].cancel.$post({ param: { id }, json: { reason } })), onSuccess: () => setCanceling(null), onSettled: refresh })
   const target = opened?.id === id ? (opened.message ?? opened.unreadFrom) : null
+  const scroller = useRef<HTMLDivElement>(null)
+  const isPinned = useRef(true)
   const scrolledFor = useRef<string | null>(null)
   useEffect(() => {
-    if (replyCount === undefined || opened?.id !== id) return
-    const isFirst = scrolledFor.current !== id
+    if (replyCount === undefined || opened?.id !== id || scrolledFor.current === id) return
     scrolledFor.current = id
-    const marked = isFirst && target !== null ? document.querySelector(`[data-message-id="${CSS.escape(target)}"]`) : null
+    const marked = target !== null ? document.querySelector(`[data-message-id="${CSS.escape(target)}"]`) : null
+    isPinned.current = marked === null
     if (marked !== null) marked.scrollIntoView({ block: 'center' })
     else document.querySelector('#thread-end')?.scrollIntoView({ block: 'end' })
   }, [id, replyCount, opened])
+  const isShown = thread.data !== undefined
+  useEffect(() => {
+    const element = scroller.current
+    const content = element?.firstElementChild
+    if (element == null || content == null) return
+    const pin = new ResizeObserver(() => {
+      if (isPinned.current) element.scrollTop = element.scrollHeight
+    })
+    pin.observe(element)
+    pin.observe(content)
+    return () => pin.disconnect()
+  }, [isShown])
   const cardRef = useRef<HTMLDivElement>(null)
   const [isCardSeen, setCardSeen] = useState(false)
   const hasCard = thread.data?.message.task?.blocked != null
@@ -647,7 +661,14 @@ function ThreadPane({ id }: { readonly id: string }) {
       : [...(task.state === 'blocked' ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        ref={scroller}
+        onScroll={(event) => {
+          const element = event.currentTarget
+          isPinned.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48
+        }}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
         <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-5 md:px-8 md:py-8">
           <header className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
@@ -719,7 +740,9 @@ function ThreadPane({ id }: { readonly id: string }) {
         className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8"
         onSubmit={(event) => {
           event.preventDefault()
-          if (attached.canSend(text)) reply.mutate(attached.body(encodeMentions(text, sessions)))
+          if (!attached.canSend(text)) return
+          isPinned.current = true
+          reply.mutate(attached.body(encodeMentions(text, sessions)))
         }}
       >
         {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && (
