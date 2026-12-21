@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-21
+
+### Added
+- A thread and a channel show which agents are working on your post, as Slack does: "jarvis is thinking…" above the message box from the moment an agent takes your post in until it replies, with up to 3 agent avatars and a +N count past that.
+- Typing in a thread tells the Board you are typing, so Herdr and Claude Code can show it.
+
 ## [1.25.1] - 2026-12-21
 
 ### Fixed
