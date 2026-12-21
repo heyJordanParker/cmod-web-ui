@@ -6,12 +6,14 @@ import remarkGfm from 'remark-gfm'
 import { linkReferences, referencesIn, refOf, type FoundRef } from '../../shared/mentions.js'
 import { linkHashtags, labelHref } from '../../shared/labels.js'
 import { Hashtag } from './label.js'
+import { iconOf, toneOf } from '../lib/constructs.js'
 import { Reference } from './mention.js'
+import { PostButton } from './press.js'
 import { CodeBlock, MermaidBlock } from './rich.js'
 
 const schema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'small', 'details', 'summary', 'progress', 'header', 'cite', 'icon'],
+  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'small', 'details', 'summary', 'progress', 'header', 'cite', 'icon', 'button'],
   attributes: {
     ...defaultSchema.attributes,
     mark: ['className', 'class'],
@@ -19,6 +21,7 @@ const schema = {
     details: ['open'],
     header: ['style'],
     icon: ['name'],
+    button: ['value', 'className', 'class'],
     input: ['type', 'checked', 'disabled'],
   },
 }
@@ -75,9 +78,35 @@ const Blockquote: Components['blockquote'] = ({ children }) => {
   )
 }
 
-const components: Components = {
+const classOf = (className: unknown) => (typeof className === 'string' ? className : Array.isArray(className) ? className.join(' ') : '')
+
+const clobbered = 'user-content-'
+
+function IconOf({ name: given, children }: { readonly name?: string | undefined; readonly children?: ReactNode }) {
+  const name = (given ?? '').replace(clobbered, '')
+  const Drawn = iconOf(name)
+  return (
+    <>
+      {Drawn === undefined ? name : <Drawn role="img" aria-label={name} className="inline size-[1.05em] -translate-y-px align-middle" />}
+      {children}
+    </>
+  )
+}
+
+const components = {
   blockquote: Blockquote,
   pre: Pre,
+  mark: ({ className, children }) => (
+    <mark className={classOf(className)} data-tone={toneOf(textOf(children), classOf(className))}>
+      {children}
+    </mark>
+  ),
+  icon: ({ name, children }: { readonly name?: string; readonly children?: ReactNode }) => <IconOf name={name}>{children}</IconOf>,
+  button: ({ value, className, children }) => (
+    <PostButton value={typeof value === 'string' ? value : undefined} className={classOf(className)}>
+      {children}
+    </PostButton>
+  ),
   a: ({ href, children }) => {
     const ref = href === undefined ? undefined : refOf(href)
     if (ref !== undefined) return <Reference {...ref} />
@@ -88,7 +117,7 @@ const components: Components = {
       </a>
     )
   },
-}
+} as Components
 
 const keptMost = 500
 

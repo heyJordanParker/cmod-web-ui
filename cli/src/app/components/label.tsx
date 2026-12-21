@@ -4,7 +4,7 @@ import type { BoardMessage } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { api, read } from '../lib/api.js'
 import { queryClient } from '../lib/query.js'
-import { Button } from './ui/button.js'
+import { PostButton, type Press } from './press.js'
 
 const filterBy = (word: string) => ({ rules: [{ channels: [], labels: [word] }] })
 
@@ -26,21 +26,22 @@ export function LabelPills({ message }: { readonly message: BoardMessage }) {
   ))
 }
 
-export function LabelButtons({ message, thread }: { readonly message: BoardMessage; readonly thread: string }) {
-  const answer = useMutation({
-    mutationFn: (text: string) => read(api.board.threads[':id'].replies.$post({ param: { id: thread }, json: { text } })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] }),
-  })
+export function LabelButtons({ message }: { readonly message: BoardMessage }) {
   const buttons = message.by.actor === 'person' ? [] : definedOf(message).flatMap((each) => each.buttons)
   if (buttons.length === 0) return null
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-1">
       {buttons.map((label) => (
-        <Button key={label} type="button" size="sm" variant="outline" disabled={answer.isPending} onClick={() => answer.mutate(`@[${message.by.actor}] ${label}`)}>
-          {label}
-        </Button>
+        <PostButton key={label}>{label}</PostButton>
       ))}
-      {answer.isError && <span className="text-xs text-destructive">{answer.error.message}</span>}
     </div>
   )
+}
+
+export function useBoardPress(message: BoardMessage, thread: string): Press {
+  const answer = useMutation({
+    mutationFn: (text: string) => read(api.board.threads[':id'].replies.$post({ param: { id: thread }, json: { text } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] }),
+  })
+  return { answer: (label) => answer.mutate(message.by.actor === 'person' ? label : `@[${message.by.actor}] ${label}`), isPending: answer.isPending }
 }

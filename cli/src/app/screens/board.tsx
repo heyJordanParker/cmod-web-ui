@@ -7,7 +7,8 @@ import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEve
 import type { BoardMessage, BoardThreads, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
-import { LabelButtons, LabelPills } from '../components/label.js'
+import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
+import { PressProvider } from '../components/press.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
 import { encodeMentions, nameOf, plainReferences } from '../../shared/mentions.js'
 import { shownAvatars, thinkingLine, type ThreadStatus } from '../../shared/statuses.js'
@@ -541,7 +542,9 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [] }:
   const actions = useMessageActions(message, thread)
   const isOwn = message.by.actor === 'person'
   const onEdit = () => setEditing(message.text)
+  const boardPress = useBoardPress(message, thread)
   return (
+    <PressProvider value={boardPress}>
     <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, undefined, onEdit), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div {...press.handlers} data-message-id={message.id} className={cn('group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5', isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable)}>
       <span className="mt-1 size-9 shrink-0 self-start">
@@ -580,13 +583,14 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [] }:
             <Markdown text={withoutFrontMatter(message.text)} from={message} />
           </div>
         )}
-        <LabelButtons message={message} thread={thread} />
+        <LabelButtons message={message} />
         <Attachments message={message} />
         <Reactions message={message} />
       </div>
       {editing === null && <MessageActions message={message} actions={actions} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onEdit={onEdit} />}
     </div>
     </ContextMenu>
+    </PressProvider>
   )
 }
 

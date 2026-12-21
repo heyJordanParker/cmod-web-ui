@@ -5,6 +5,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
 import type { Message, Session } from '../../shared/schemas.js'
+import { PressProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
@@ -131,6 +132,8 @@ export function Conversation({ session }: { readonly session: Session }) {
   const scroller = useRef<HTMLDivElement>(null)
   const isPinned = useRef(true)
   const hasEarlier = (messages.data?.length ?? 0) >= last
+  const send = useMutation({ mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: prompt } })) })
+  const press = useMemo(() => ({ answer: (label: string) => send.mutate(label), isPending: send.isPending }), [send])
 
   useEffect(() => {
     setLast(pageSize)
@@ -143,6 +146,7 @@ export function Conversation({ session }: { readonly session: Session }) {
   }, [items])
 
   return (
+    <PressProvider value={press}>
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
@@ -178,6 +182,7 @@ export function Conversation({ session }: { readonly session: Session }) {
         </div>
       </div>
     </div>
+    </PressProvider>
   )
 }
 
