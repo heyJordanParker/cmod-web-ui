@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Cpu, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Machine } from '../../shared/schemas.js'
+import { Input } from '../components/ui/input.js'
 import { SettingsPage } from './settings.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
@@ -75,7 +76,7 @@ function AddMachine() {
           if (target.trim() !== '') add.mutate(target.trim(), { onSuccess: () => setTarget('') })
         }}
       >
-        <input value={target} onChange={(event) => setTarget(event.target.value)} placeholder="how ssh reaches it: devbox, me@10.0.0.7" className="flex-1 rounded-md border border-border bg-card px-2.5 py-1.5 text-[13px] focus:border-primary focus:outline-none" />
+        <Input nativeInput aria-label="ssh address" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="how ssh reaches it: devbox, me@10.0.0.7" className="flex-1 sm:text-[13px]" />
         <button type="submit" disabled={target.trim() === '' || add.isPending} className="rounded-md border border-border px-2.5 py-1 text-[13px] hover:bg-accent disabled:opacity-40">
           Add
         </button>

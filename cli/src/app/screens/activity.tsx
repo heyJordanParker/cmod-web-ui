@@ -8,6 +8,7 @@ import { chipTitle, nameOf, plainReferences, withLabels } from '../../shared/men
 import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
+import { Checkbox } from '../components/ui/checkbox.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { api, read } from '../lib/api.js'
@@ -85,8 +86,8 @@ function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSele
   }, [isFocused, item.thread])
   return (
     <ContextMenu items={items}>
-      <div role="button" tabIndex={-1} data-activity={item.thread} onClick={(event) => (event.target as HTMLElement).closest('button, a, input, [role=menu]') === null && onOpen()} className={cn('group relative flex cursor-pointer gap-3 border-b border-border px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
-        <input type="checkbox" aria-label="Select" checked={isSelected} onChange={onSelect} className={cn('mt-3 size-4 shrink-0 accent-primary', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100')} />
+      <div role="button" tabIndex={-1} data-activity={item.thread} onClick={(event) => (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && onOpen()} className={cn('group relative flex cursor-pointer gap-3 border-b border-border px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
+        <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => onSelect()} className={cn('mt-3', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100')} />
         <span className="mt-0.5 size-9 shrink-0">
           <Avatar message={shown} name={author} size="large" />
         </span>
@@ -208,7 +209,7 @@ export function ActivityScreen() {
             {catchingUp && <span className="text-xs text-muted-foreground">Catching up: j next, u keep unread, Esc stops</span>}
           </Header>
           <div role="tablist" className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-4 py-2.5 md:px-5">
-            <input type="checkbox" aria-label="Select all" checked={isAll} onChange={() => setSelected(isAll ? new Set() : new Set(rows.map((item) => item.thread)))} className="mr-1 size-4 shrink-0 accent-primary" />
+            <Checkbox aria-label="Select all" checked={isAll} onCheckedChange={() => setSelected(isAll ? new Set() : new Set(rows.map((item) => item.thread)))} className="mr-1" />
             {activityFilters.map(filterButton)}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">

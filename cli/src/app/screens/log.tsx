@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { ChevronRight, ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import type { LogEntry } from '../../shared/schemas.js'
+import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { cn } from '../lib/utils.js'
 import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
@@ -67,14 +68,14 @@ export function LogScreen() {
       title="Log"
       description="Failures and warnings from our mods, newest first."
       actions={
-        <select value={mod ?? ''} onChange={(event) => void navigate({ to: '/settings/log', search: event.target.value === '' ? {} : { mod: event.target.value } })} className="rounded-control border border-input bg-background px-2 py-1 text-[13px]">
-          <option value="">Every mod</option>
+        <NativeSelect aria-label="Mod" size="sm" value={mod ?? ''} onChange={(event) => void navigate({ to: '/settings/log', search: event.target.value === '' ? {} : { mod: event.target.value } })} className="text-[13px]">
+          <NativeSelectOption value="">Every mod</NativeSelectOption>
           {mods.map((each) => (
-            <option key={each} value={each}>
+            <NativeSelectOption key={each} value={each}>
               {each}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       }
     >
       {log.isPending && <p className="text-muted-foreground">Reading the Log…</p>}

@@ -13,6 +13,8 @@ import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
+import { Input } from '../components/ui/input.js'
+import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
@@ -581,7 +583,7 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
             if (name.trim() !== '' && rest.length > 0) label.mutate({ set: { [name.trim()]: rest.join('=').trim() } })
           }}
         >
-          <input autoFocus value={adding} onChange={(event) => setAdding(event.target.value)} onBlur={() => adding === '' && setAdding(null)} placeholder="stage=review" className="w-40 rounded-md border border-input bg-card px-1.5 py-0.5 text-[12px] outline-none focus:border-primary/60" />
+          <Input nativeInput size="sm" aria-label="Label" autoFocus value={adding} onChange={(event) => setAdding(event.target.value)} onBlur={() => adding === '' && setAdding(null)} placeholder="stage=review" className="w-40 sm:text-[12px]" />
         </form>
       )}
       {label.isError && <span className="text-xs text-destructive">{label.error.message}</span>}
@@ -733,7 +735,7 @@ function ThreadPane({ id }: { readonly id: string }) {
           <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-border bg-card p-5">
             <Dialog.Title className="font-semibold">Cancel this task?</Dialog.Title>
             <Dialog.Description className="text-muted-foreground">The thread stays. Its task closes as canceled with your reason.</Dialog.Description>
-            <input autoFocus value={canceling ?? ''} onChange={(event) => setCanceling(event.target.value)} placeholder="Why it is dropped" className="rounded-md border border-input bg-background px-2.5 py-1.5 outline-none focus:border-primary/60" />
+            <Input nativeInput aria-label="Reason" autoFocus value={canceling ?? ''} onChange={(event) => setCanceling(event.target.value)} placeholder="Why it is dropped" />
             {cancel.isError && <p className="text-[13px] text-destructive">{cancel.error.message}</p>}
             <div className="flex justify-end gap-2">
               <Dialog.Close className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Keep it</Dialog.Close>
@@ -905,16 +907,16 @@ function BoardHome() {
             <AttachedFiles attached={attached} />
             {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-w-0 items-center gap-1 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
+              <label className="flex min-w-0 items-center gap-1 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <span aria-hidden>#</span>
-                <select value={channel} onChange={(event) => setPicked(event.target.value)} aria-label="Channel" className="min-w-0 max-w-56 bg-transparent text-foreground focus:outline-none">
-                  {postable.length === 0 && <option value="">No channel yet</option>}
+                <NativeSelect unstyled value={channel} onChange={(event) => setPicked(event.target.value)} aria-label="Channel" className="h-6.5 max-w-56 text-foreground">
+                  {postable.length === 0 && <NativeSelectOption value="">No channel yet</NativeSelectOption>}
                   {postable.map((each) => (
-                    <option key={each} value={each}>
+                    <NativeSelectOption key={each} value={each}>
                       {each}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <span className="ml-auto text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
               <button type="submit" disabled={!canPost} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
@@ -957,7 +959,7 @@ function ChannelPicker({ rule, known, onChange }: { readonly rule: Rule; readonl
               setTyped('')
             }}
           >
-            <input value={typed} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => event.stopPropagation()} placeholder="Another channel" className="w-full rounded-md border border-input bg-background px-2 py-1 text-[12px] outline-none focus:border-primary/60" />
+            <Input nativeInput size="sm" aria-label="Another channel" value={typed} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => event.stopPropagation()} placeholder="Another channel" className="sm:text-[12px]" />
           </form>
         </Menu.Content>
       </Menu.Portal>
@@ -991,7 +993,7 @@ function RuleRow({ rule, known, onChange, onRemove }: { readonly rule: Rule; rea
             setTyped(null)
           }}
         >
-          <input autoFocus value={typed} onChange={(event) => setTyped(event.target.value)} onBlur={(event) => event.currentTarget.form?.requestSubmit()} placeholder="stage=review|build" className="w-44 rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] outline-none focus:border-primary/60" />
+          <Input nativeInput size="sm" font="mono" aria-label="Filter" autoFocus value={typed} onChange={(event) => setTyped(event.target.value)} onBlur={(event) => event.currentTarget.form?.requestSubmit()} placeholder="stage=review|build" className="w-44 sm:text-[11px]" />
         </form>
       )}
       {onRemove !== undefined && (
@@ -1300,9 +1302,9 @@ function BoardStream() {
         className={search.thread !== undefined ? 'max-lg:hidden' : undefined}
         actions={
           <div className="flex items-center gap-1.5">
-            <label className="flex w-36 items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 focus-within:w-56 focus-within:border-primary/60 max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
+            <label className="flex w-36 items-center rounded-md border border-border bg-card ps-2 focus-within:w-56 focus-within:border-primary/60 max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
               <Search className="size-3.5 shrink-0 text-muted-foreground/70" />
-              <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search" aria-label="Search these threads" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground/70" />
+              <Input nativeInput unstyled size="sm" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search" aria-label="Search these threads" className="min-w-0 flex-1 text-[13px]" />
               {typed !== '' && (
                 <button type="button" aria-label="Clear the search" onClick={() => setTyped('')} className="text-muted-foreground/70 hover:text-foreground">
                   <X className="size-3.5" />

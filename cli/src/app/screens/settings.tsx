@@ -5,6 +5,8 @@ import { BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, Puzzle, ScrollTex
 import { useEffect, useState, type ReactNode } from 'react'
 import type { OptionSpec } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
+import { Input } from '../components/ui/input.js'
+import { Switch } from '../components/ui/switch.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -106,11 +108,11 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
       </div>
       <div className="flex items-center gap-2 sm:w-1/2">
         {spec.type === 'boolean' ? (
-          <button type="button" role="switch" aria-checked={shown === 'true'} onClick={() => save.mutate(shown === 'true' ? 'false' : 'true')} className={cn('relative h-5 w-9 rounded-full transition-colors', shown === 'true' ? 'bg-primary' : 'bg-border')}>
-            <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', shown === 'true' ? 'left-4.5' : 'left-0.5')} />
-          </button>
+          <Switch aria-label={spec.title ?? name} checked={shown === 'true'} onCheckedChange={(checked) => save.mutate(checked ? 'true' : 'false')} />
         ) : (
-          <input
+          <Input
+            aria-label={spec.title ?? name}
+            nativeInput
             type={spec.sensitive === true ? 'password' : spec.type === 'number' ? 'number' : 'text'}
             value={draft}
             placeholder={spec.sensitive === true ? 'Kept secret; type a new value' : spec.default === undefined || spec.default === '' ? '' : String(spec.default)}
@@ -119,7 +121,6 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
             onKeyDown={(event) => {
               if (event.key === 'Enter') commit(draft)
             }}
-            className="w-full rounded-control border border-input bg-background px-2.5 py-1.5 focus:border-primary focus:outline-none"
           />
         )}
         {save.isPending && <span className="text-xs text-muted-foreground/70">Saving</span>}
@@ -163,18 +164,13 @@ export function ModSettings() {
                 <span className="font-medium">{row.isOn ? 'On' : 'Off'}</span>
                 <span className="text-[13px] text-muted-foreground">{row.state}</span>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={row.isOn}
+              <Switch
                 aria-label={row.isOn ? `Turn ${row.name} off` : `Turn ${row.name} on`}
+                checked={row.isOn}
                 disabled={turn.isPending || isSelf || row.isLinked}
-                onClick={() => turn.mutate(!row.isOn)}
+                onCheckedChange={(checked) => turn.mutate(checked)}
                 title={isSelf ? `This page runs on ${row.name}, so it cannot turn ${row.name} off. Run cmod disable ${row.name}.` : undefined}
-                className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50', row.isOn ? 'bg-primary' : 'bg-border')}
-              >
-                <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', row.isOn ? 'left-4.5' : 'left-0.5')} />
-              </button>
+              />
             </div>
             {row.isLinked && !isSelf && <p className="text-[13px] text-muted-foreground">Claude Code loads a linked mod in every session, so it stays on. cmod unlink {row.name} stops loading it.</p>}
             {row.unsatisfied.length > 0 && <p className="text-[13px] text-warning">{row.name} waits on {row.unsatisfied.join(', ')}.</p>}

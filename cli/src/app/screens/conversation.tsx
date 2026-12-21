@@ -284,6 +284,7 @@ function Composer({ session }: { readonly session: Session }) {
           rows={1}
           value={text}
           placeholder={`Message ${session.title || 'this session'}`}
+          aria-label={`Message ${session.title || 'this session'}`}
           className="max-h-60 min-h-6 resize-none bg-transparent px-1 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:outline-none"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {

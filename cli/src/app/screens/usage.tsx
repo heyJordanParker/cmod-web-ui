@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import type { Account, Codex, Tokens } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
+import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -370,13 +371,13 @@ function Optimize() {
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-[13px]">
       <span className="font-medium">Ask an agent to optimize your usage?</span>
       <span className="text-muted-foreground">It gets your last 30 days of usage, by agent, project and model, as a prompt.</span>
-      <select value={target ?? ''} onChange={(event) => setChosen(event.target.value)} className="rounded-md border border-border bg-card px-2 py-1">
+      <NativeSelect aria-label="Session" size="sm" value={target ?? ''} onChange={(event) => setChosen(event.target.value)} className="w-full">
         {running.map((session) => (
-          <option key={session.id} value={session.id}>
+          <NativeSelectOption key={session.id} value={session.id}>
             {session.title || session.id.slice(0, 8)}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
       <div className="flex gap-2">
         <button
           type="button"
@@ -415,13 +416,13 @@ function UsageTable() {
             </button>
           ))}
         </div>
-        <select value={by} onChange={(event) => setBy(event.target.value as Breakdown)} className="rounded-md border border-border bg-card px-2 py-1 text-[13px]">
+        <NativeSelect aria-label="Breakdown" size="sm" value={by} onChange={(event) => setBy(event.target.value as Breakdown)} className="text-[13px]">
           {breakdowns.map(([key, label]) => (
-            <option key={key} value={key}>
+            <NativeSelectOption key={key} value={key}>
               By {label.toLowerCase()}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
         <div className="flex rounded-md border border-border p-0.5">
           {(['cost', 'tokens'] as const).map((key) => (
             <button key={key} type="button" onClick={() => setUnits(key)} className={cn('rounded px-2 py-0.5 text-[13px]', units === key ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}>

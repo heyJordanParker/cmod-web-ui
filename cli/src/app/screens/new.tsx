@@ -3,6 +3,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Folder, Monitor } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Header } from '../components/shell.js'
+import { Input } from '../components/ui/input.js'
+import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
 
@@ -65,6 +67,7 @@ export function NewSessionScreen() {
               rows={3}
               value={prompt}
               placeholder="Describe the task"
+              aria-label="Task"
               className="max-h-80 min-h-18 resize-none bg-transparent px-1 text-[15px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:outline-none"
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={(event) => {
@@ -75,9 +78,9 @@ export function NewSessionScreen() {
               }}
             />
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
+              <label className="flex min-w-0 items-center gap-0.5 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <Folder className="size-3.5 shrink-0" />
-                <input list="folders" value={folder} placeholder={folders[0] ?? 'Folder'} onChange={(event) => setFolder(event.target.value)} className="w-56 min-w-0 bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none" aria-label="Folder" />
+                <Input unstyled size="sm" nativeInput list="folders" value={folder} placeholder={folders[0] ?? 'Folder'} onChange={(event) => setFolder(event.target.value)} className="w-56 text-foreground" aria-label="Folder" />
                 <datalist id="folders">
                   {folders.map((each) => (
                     <option key={each} value={each} />
@@ -85,15 +88,15 @@ export function NewSessionScreen() {
                 </datalist>
               </label>
               {hasMachines && reached.length > 1 && (
-                <label className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent">
+                <label className="flex items-center gap-1.5 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                   <Monitor className="size-3.5 shrink-0" />
-                  <select value={chosenMachine} onChange={(event) => setMachine(event.target.value)} className="bg-transparent text-foreground focus:outline-none" aria-label="Machine">
+                  <NativeSelect unstyled value={chosenMachine} onChange={(event) => setMachine(event.target.value)} className="h-6.5 text-foreground" aria-label="Machine">
                     {reached.map((each) => (
-                      <option key={each.id} value={each.id}>
+                      <NativeSelectOption key={each.id} value={each.id}>
                         {each.name}
-                      </option>
+                      </NativeSelectOption>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
               )}
               <button type="button" onClick={submit} disabled={!canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
