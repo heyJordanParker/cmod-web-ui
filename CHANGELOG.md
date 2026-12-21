@@ -4,6 +4,13 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-21
+
+### Fixed
+- Typing in a Board message box no longer lags: each key redraws only the box, and nothing waits on the server.
+- Drafts live in your browser, so a draft is in the box the instant its thread opens, and it still reaches your other device in about a second, without ever replacing what you are typing.
+- A reply or post you send shows in the thread the moment you send it. If the send fails, it goes away, your text comes back in the box, and the error shows under it.
+
 ## [1.22.0] - 2026-12-21
 
 ### Fixed
