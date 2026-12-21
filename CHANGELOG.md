@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-22
+
+### Added
+- A message with #proposal in its text shows a Proposal pill beside its author, and Approve and Correct under it. A press posts your answer to the author in the thread.
+- The pill and the #proposal chip open the Board filtered to every thread holding a proposal, and Save as channel keeps that list in the sidebar.
+
 ## [1.26.0] - 2026-12-21
 
 ### Added
