@@ -1,5 +1,7 @@
 import { serverEventSchema, type ServerEvent } from '../../shared/schemas.js'
+import { pullDrafts } from './drafts.js'
 import { queryClient } from './query.js'
+import { isSending } from './send.js'
 
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
 
@@ -63,7 +65,7 @@ function apply(event: ServerEvent) {
       return
     case 'keyValue':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
-      void queryClient.invalidateQueries({ queryKey: ['drafts'] })
+      pullDrafts()
       return
     case 'board': {
       const { channel, thread } = event
@@ -72,7 +74,7 @@ function apply(event: ServerEvent) {
         void queryClient.invalidateQueries({ queryKey: ['board'] })
         return
       }
-      void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
+      if (!isSending(thread)) void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
       void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
       void queryClient.invalidateQueries({ queryKey: ['board', 'project'], predicate: ({ queryKey }) => queryKey[3] === channel })
       const dynamic = new Set((queryClient.getQueryData<readonly { readonly channel: string; readonly rules?: unknown }[]>(['board', 'channels']) ?? []).filter((each) => each.rules !== undefined).map((each) => each.channel))
@@ -80,7 +82,7 @@ function apply(event: ServerEvent) {
         queryKey: ['board', 'threads'],
         predicate: ({ queryKey }) => {
           const [, , channels, labels] = queryKey as readonly [string, string, readonly string[], readonly string[]]
-          return channels.length === 0 || labels.length > 0 || channels.some((each) => each === channel || dynamic.has(each))
+          return !isSending(channel) && (channels.length === 0 || labels.length > 0 || channels.some((each) => each === channel || dynamic.has(each)))
         },
       })
       return

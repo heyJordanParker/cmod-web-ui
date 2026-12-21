@@ -64,26 +64,10 @@ const keyValue = 'anyhost/KeyValue'
 
 const store = 'cmod-web-ui'
 
-const draftKey = 'draft:'
-
-async function drafts(): Promise<Record<string, string>> {
-  const found: Record<string, string> = {}
-  for (const [key, value] of Object.entries((await callHere(z.record(z.string(), z.unknown()).nullable(), keyValue, 'all', [store])) ?? {})) {
-    if (key.startsWith(draftKey) && typeof value === 'string') found[key.slice(draftKey.length)] = value
-  }
-  return found
-}
-
 export const boardRoute = new Hono()
   .get('/sidebar', async (c) => c.json(sidebarSchema.parse((await callHere(z.unknown(), keyValue, 'get', [store, 'sidebar'])) ?? { sections: [] })))
   .put('/sidebar', zValidator('json', sidebarSchema), async (c) => {
     await callHere(z.unknown(), keyValue, 'set', [store, 'sidebar', c.req.valid('json')])
-    return c.json({ ok: true })
-  })
-  .get('/drafts', async (c) => c.json(await drafts()))
-  .put('/drafts', zValidator('json', z.object({ key: z.string().min(1), text: z.string() })), async (c) => {
-    const { key, text } = c.req.valid('json')
-    await (text.trim() === '' ? callHere(z.unknown(), keyValue, 'remove', [store, draftKey + key]) : callHere(z.unknown(), keyValue, 'set', [store, draftKey + key, text]))
     return c.json({ ok: true })
   })
   .get('/inbox', async (c) => c.json(await readMarks()))

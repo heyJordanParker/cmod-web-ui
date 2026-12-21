@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
-import type { BoardMessage, Rule, Task } from '../../shared/board.js'
+import type { BoardMessage, BoardThreads, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
@@ -22,6 +22,7 @@ import { useLevelItems } from '../components/notification-settings.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
+import { isLastSend, pendingMessage, sendKey, swappedReply, swappedThread, withoutReply, withoutThread, withReply, withThread, type Thread } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -603,18 +604,7 @@ function ThreadPane({ id }: { readonly id: string }) {
   useEffect(() => {
     if (replyCount !== undefined && opened?.id === id) mark.mutate('read')
   }, [id, replyCount, opened])
-  const { text, setText, clear } = useDraft(`thread:${id}`)
-  const sessions = useMentionables()
   const [canceling, setCanceling] = useState<string | null>(null)
-  const attached = useAttachments()
-  const reply = useMutation({
-    mutationFn: (body: { readonly text: string; readonly attachments?: string[] }) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: body })),
-    onSuccess: () => {
-      clear()
-      attached.clear()
-    },
-    onSettled: refresh,
-  })
   const unblock = useMutation({ mutationFn: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })), onSettled: refresh })
   const cancel = useMutation({ mutationFn: (reason: string) => read(api.board.tasks[':id'].cancel.$post({ param: { id }, json: { reason } })), onSuccess: () => setCanceling(null), onSettled: refresh })
   const target = opened?.id === id ? (opened.message ?? opened.unreadFrom) : null
@@ -736,32 +726,7 @@ function ThreadPane({ id }: { readonly id: string }) {
           <div id="thread-end" />
         </div>
       </div>
-      <form
-        className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!attached.canSend(text)) return
-          isPinned.current = true
-          reply.mutate(attached.body(encodeMentions(text, sessions)))
-        }}
-      >
-        {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && (
-          <div className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">
-            <Markdown text={task.blocked.reason} />
-          </div>
-        )}
-        <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-          <MessageBox value={text} onChange={setText} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
-          <AttachedFiles attached={attached} />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
-            <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-              {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
-              Reply
-            </button>
-          </div>
-        </div>
-      </form>
+      <ThreadComposer id={id} channel={message.channel} task={task} isCardSeen={isCardSeen} onSend={() => (isPinned.current = true)} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
@@ -783,26 +748,103 @@ function ThreadPane({ id }: { readonly id: string }) {
   )
 }
 
+function ThreadComposer({ id, channel, task, isCardSeen, onSend }: { readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly isCardSeen: boolean; readonly onSend: () => void }) {
+  const { text, setText, clear } = useDraft(`thread:${id}`)
+  const sessions = useMentionables()
+  const attached = useAttachments()
+  const queryKey = ['board', 'thread', id]
+  const reply = useMutation({
+    mutationKey: sendKey(id),
+    mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: body })),
+    onMutate: async ({ body }) => {
+      await queryClient.cancelQueries({ queryKey })
+      const pending = pendingMessage(channel, id, body.text)
+      queryClient.setQueryData<Thread>(queryKey, (thread) => withReply(thread, pending))
+      clear()
+      return pending.id
+    },
+    onError: (_error, { draft }, pending) => {
+      if (pending !== undefined) queryClient.setQueryData<Thread>(queryKey, (thread) => withoutReply(thread, pending))
+      setText(draft)
+    },
+    onSuccess: (saved, _sent, pending) => {
+      queryClient.setQueryData<Thread>(queryKey, (thread) => swappedReply(thread, pending, saved))
+      attached.clear()
+    },
+    onSettled: () => {
+      if (isLastSend(id)) void queryClient.invalidateQueries({ queryKey })
+      void queryClient.invalidateQueries({ queryKey: ['board', 'threads'] })
+      void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+    },
+  })
+  return (
+    <form
+      data-draft={`thread:${id}`}
+      className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!attached.canSend(text)) return
+        onSend()
+        reply.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
+      }}
+    >
+      {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && (
+        <div className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">
+          <Markdown text={task.blocked.reason} />
+        </div>
+      )}
+      <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+        <MessageBox value={text} onChange={setText} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
+        <AttachedFiles attached={attached} />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
+          <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
+            Reply
+          </button>
+        </div>
+      </div>
+    </form>
+  )
+}
+
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
   const { text, setText, clear } = useDraft(`channel:${channel}`)
   const sessions = useMentionables()
   const attached = useAttachments()
+  const queryKey = ['board', 'threads', [channel], []]
   const post = useMutation({
-    mutationFn: (body: { readonly text: string; readonly attachments?: string[] }) => read(api.board.threads.$post({ json: { channel, ...body } })),
-    onSuccess: (message) => {
+    mutationKey: sendKey(channel),
+    mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads.$post({ json: { channel, ...body } })),
+    onMutate: async ({ body }) => {
+      await queryClient.cancelQueries({ queryKey })
+      const pending = pendingMessage(channel, null, body.text)
+      queryClient.setQueryData<BoardThreads>(queryKey, (listing) => withThread(listing, pending))
       clear()
-      attached.clear()
-      onPosted(message.id)
+      return pending.id
     },
-    onSettled: refresh,
+    onError: (_error, { draft }, pending) => {
+      if (pending !== undefined) queryClient.setQueryData<BoardThreads>(queryKey, (listing) => withoutThread(listing, pending))
+      setText(draft)
+    },
+    onSuccess: (saved, _sent, pending) => {
+      queryClient.setQueryData<BoardThreads>(queryKey, (listing) => swappedThread(listing, pending, saved))
+      attached.clear()
+      onPosted(saved.id)
+    },
+    onSettled: () => {
+      if (isLastSend(channel)) void queryClient.invalidateQueries({ queryKey: ['board', 'threads'] })
+      void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+    },
   })
   return (
     <form
       className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (attached.canSend(text)) post.mutate(attached.body(encodeMentions(text, sessions)))
+        if (attached.canSend(text)) post.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
       }}
+      data-draft={`channel:${channel}`}
     >
       <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} />
@@ -831,10 +873,12 @@ function BoardHome() {
   const sessions = useMentionables()
   const attached = useAttachments()
   const post = useMutation({
-    mutationFn: (body: { readonly text: string; readonly attachments?: string[] }) => read(api.board.threads.$post({ json: { channel, ...body } })),
+    mutationKey: sendKey(channel),
+    mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads.$post({ json: { channel, ...body } })),
+    onMutate: () => clear(),
+    onError: (_error, { draft }) => setText(draft),
     onSuccess: (message) => {
       localStorage.setItem(homeChannelKey, channel)
-      clear()
       attached.clear()
       void navigate({ search: { channel, thread: message.id } })
     },
@@ -848,10 +892,11 @@ function BoardHome() {
       </Header>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-[12vh]">
         <form
+          data-draft="home"
           className="flex w-full max-w-2xl flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (canPost) post.mutate(attached.body(encodeMentions(text, sessions)))
+            if (canPost) post.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>

@@ -36,7 +36,6 @@ export const boardRoute = createRoute({
     const rules = deps.rules ?? [{ channels: deps.channel === undefined ? [] : [deps.channel], labels: [] }]
     for (const rule of rules) void queryClient.prefetchQuery(queries.threads(rule.channels, rule.labels))
     if (deps.thread !== undefined) void queryClient.prefetchQuery(queries.thread(deps.thread))
-    void queryClient.prefetchQuery(queries.drafts())
   },
   component: () => (boardRoute.useSearch().view === 'activity' ? <ActivityScreen /> : <BoardScreen />),
 })

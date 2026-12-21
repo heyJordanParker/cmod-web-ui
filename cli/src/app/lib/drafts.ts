@@ -1,47 +1,71 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { create } from 'zustand'
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import { taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
 import { api, read } from './api.js'
-import { queries, queryClient } from './query.js'
 
-type Typed = { readonly key: string; readonly text: string }
+type DraftStore = {
+  readonly drafts: Drafts
+  readonly write: (key: string, text: string) => void
+  readonly take: (remote: Drafts) => void
+}
 
-function keep({ key, text }: Typed): void {
-  const { queryKey } = queries.drafts()
-  void queryClient.cancelQueries({ queryKey })
-  queryClient.setQueryData(queryKey, (drafts) => {
-    const { [key]: _old, ...rest } = drafts ?? {}
-    return text.trim() === '' ? rest : { ...rest, [key]: text }
-  })
-  void read(api.board.drafts.$put({ json: { key, text } })).catch(() => queryClient.invalidateQueries({ queryKey }))
+let unwritten: { readonly name: string; readonly value: string } | null = null
+let writing: ReturnType<typeof setTimeout> | undefined
+const flush = () => {
+  clearTimeout(writing)
+  if (unwritten !== null) localStorage.setItem(unwritten.name, unwritten.value)
+  unwritten = null
+}
+addEventListener('pagehide', flush)
+
+const storage: StateStorage = {
+  getItem: (name) => localStorage.getItem(name),
+  setItem: (name, value) => {
+    unwritten = { name, value }
+    clearTimeout(writing)
+    writing = setTimeout(flush, 300)
+  },
+  removeItem: (name) => localStorage.removeItem(name),
+}
+
+const mirrors = new Map<string, ReturnType<typeof setTimeout>>()
+
+function mirror(key: string, draft: Draft): void {
+  clearTimeout(mirrors.get(key))
+  mirrors.set(
+    key,
+    setTimeout(() => {
+      mirrors.delete(key)
+      read(api.drafts.$put({ json: { key, ...draft } })).catch((error: unknown) => console.error(`cmod-web-ui kept the draft ${key} on this device only: ${error instanceof Error ? error.message : String(error)}`))
+    }, 1000),
+  )
+}
+
+const focusedDraft = () => document.activeElement?.closest('[data-draft]')?.getAttribute('data-draft') ?? null
+
+export const useDrafts = create<DraftStore>()(
+  persist(
+    (set) => ({
+      drafts: {},
+      write: (key, text) => {
+        const draft = { text, at: Date.now() }
+        set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
+        mirror(key, draft)
+      },
+      take: (remote) => set(({ drafts }) => ({ drafts: taken(drafts, remote, focusedDraft()) })),
+    }),
+    { name: 'cmod-web-ui:drafts', storage: createJSONStorage(() => storage), partialize: ({ drafts }) => ({ drafts }) },
+  ),
+)
+
+export function pullDrafts(): void {
+  read(api.drafts.$get())
+    .then((remote) => useDrafts.getState().take(remote))
+    .catch((error: unknown) => console.error(`cmod-web-ui read no drafts from your other devices: ${error instanceof Error ? error.message : String(error)}`))
 }
 
 export function useDraft(key: string) {
-  const drafts = useQuery(queries.drafts())
-  const [typed, setTyped] = useState<Typed | null>(null)
-  const unsaved = useRef<Typed | null>(null)
-  const save = () => {
-    const pending = unsaved.current
-    unsaved.current = null
-    if (pending !== null) keep(pending)
-  }
-  useEffect(() => {
-    if (typed === null) return
-    unsaved.current = typed
-    const timer = setTimeout(() => {
-      save()
-      setTyped(null)
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [typed])
-  useEffect(() => save, [key])
-  const text = typed?.key === key ? typed.text : (drafts.data?.[key] ?? '')
-  return {
-    text,
-    setText: (value: string) => setTyped({ key, text: value }),
-    clear: () => {
-      unsaved.current = { key, text: '' }
-      setTyped(null)
-      save()
-    },
-  }
+  const text = useDrafts((state) => state.drafts[key]?.text ?? '')
+  const write = useDrafts((state) => state.write)
+  return { text, setText: (value: string) => write(key, value), clear: () => write(key, '') }
 }

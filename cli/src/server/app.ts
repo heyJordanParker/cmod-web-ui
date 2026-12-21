@@ -5,6 +5,7 @@ import { ZodError } from 'zod'
 import { CommandFailed, NotProvided } from './cmod.js'
 import { hear } from './live.js'
 import { agentsRoute } from './routes/agents.js'
+import { draftsRoute } from './routes/drafts.js'
 import { boardRoute } from './routes/board.js'
 import { instructionsRoute } from './routes/instructions.js'
 import { machinesRoute } from './routes/machines.js'
@@ -28,6 +29,7 @@ const api = new Hono()
   .route('/machines', machinesRoute)
   .route('/usage', usageRoute)
   .route('/board', boardRoute)
+  .route('/drafts', draftsRoute)
   .route('/roles', rolesRoute)
   .route('/projects', projectsRoute)
   .route('/instructions', instructionsRoute)

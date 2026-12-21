@@ -4,16 +4,18 @@ import { del, get, set } from 'idb-keyval'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { pullDrafts } from './lib/drafts.js'
 import { followEvents } from './lib/events.js'
 import { queryClient } from './lib/query.js'
 import { router } from './router.js'
 import './styles.css'
 
 followEvents()
+pullDrafts()
 
 const kept = 24 * 3_600_000
 
-const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'drafts', 'usage', 'machines', 'role', 'log', 'messages', 'project'])
+const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages', 'project'])
 
 const version = '1'
 
