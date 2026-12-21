@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.25.1] - 2026-12-21
+
+### Fixed
+- A thread, channel or project tag opened from Claude Code links to the app's tailnet address, with no port, so the link keeps working after the app restarts and opens on your phone too. Without Tailscale it links to 127.0.0.1 as before.
+
 ## [1.25.0] - 2026-12-21
 
 ### Changed
