@@ -1,6 +1,8 @@
+import { z } from 'zod'
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
-import { connection, providerHere } from './cmod.js'
+import { labelChanges } from '../shared/labels.js'
+import { call, connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
 import { followAgents } from './agents.js'
@@ -91,8 +93,9 @@ export async function follow(): Promise<void> {
     tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })
   })
   cmod.listen('cmod/Board', 'Event', (payload) => {
-    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly channel?: string; readonly thread?: string }; readonly payload?: { readonly thread?: string; readonly reader?: string } }
+    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string; readonly text?: string; readonly labels?: Readonly<Record<string, string>> }; readonly payload?: { readonly thread?: string; readonly reader?: string } }
     const thread = message?.thread ?? woke?.thread
+    if ((type === 'message.posted' || type === 'message.edited') && message?.id !== undefined) void labelHashtags(message.id, message.text ?? '', message.labels ?? {})
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })
   })
   cmod.listen('cmod/Store', 'Change', () => {
@@ -130,3 +133,11 @@ async function followHere(name: string, event: ServerEvent): Promise<void> {
 }
 
 const followedHere: Readonly<Record<string, ServerEvent>> = { 'anyhost/Machines': { type: 'machines' }, 'oneclaude/Pool': { type: 'usage' }, 'roles/Roles': { type: 'roles' }, 'anyhost/KeyValue': { type: 'keyValue' } }
+
+const labeled = z.looseObject({})
+
+async function labelHashtags(id: string, text: string, labels: Readonly<Record<string, string>>): Promise<void> {
+  const { set, unset } = labelChanges(text, labels)
+  if (Object.keys(set).length === 0 && unset.length === 0) return
+  await call(labeled, 'cmod/Board', 'label', [null, id, { set, unset }]).catch((error: unknown) => console.error(`cmod-web-ui could not label ${id} from its hashtags: ${error instanceof Error ? error.message : String(error)}`))
+}

@@ -7,6 +7,7 @@ import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEve
 import type { BoardMessage, BoardThreads, Rule, Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
+import { LabelButtons, LabelPills } from '../components/label.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
 import { encodeMentions, nameOf, plainReferences } from '../../shared/mentions.js'
 import { shownAvatars, thinkingLine, type ThreadStatus } from '../../shared/statuses.js'
@@ -549,6 +550,7 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [] }:
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline gap-2">
           <span className="truncate text-[15px] font-bold text-foreground">{author}</span>
+          <LabelPills message={message} />
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={new Date(message.createdAt).toLocaleString()}>
             {clock(message.createdAt)}
             {message.editedAt !== null && ' (edited)'}
@@ -578,6 +580,7 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [] }:
             <Markdown text={withoutFrontMatter(message.text)} from={message} />
           </div>
         )}
+        <LabelButtons message={message} thread={thread} />
         <Attachments message={message} />
         <Reactions message={message} />
       </div>

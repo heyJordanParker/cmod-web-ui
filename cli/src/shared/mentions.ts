@@ -50,7 +50,7 @@ export const refOf = (href: string): Ref | undefined => {
   return { kind, id: decodeURIComponent(id), ...(label === undefined ? {} : { label: decodeURIComponent(label) }) }
 }
 
-const outsideCode = (text: string, change: (part: string) => string) =>
+export const outsideCode = (text: string, change: (part: string) => string) =>
   text
     .split(code)
     .map((part, index) => (index % 2 === 1 ? part : change(part)))

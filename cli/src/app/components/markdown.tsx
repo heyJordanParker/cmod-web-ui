@@ -4,6 +4,8 @@ import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { linkReferences, referencesIn, refOf, type FoundRef } from '../../shared/mentions.js'
+import { linkHashtags, labelHref } from '../../shared/labels.js'
+import { Hashtag } from './label.js'
 import { Reference } from './mention.js'
 import { CodeBlock, MermaidBlock } from './rich.js'
 
@@ -79,6 +81,7 @@ const components: Components = {
   a: ({ href, children }) => {
     const ref = href === undefined ? undefined : refOf(href)
     if (ref !== undefined) return <Reference {...ref} />
+    if (href?.startsWith(labelHref) === true) return <Hashtag word={href.slice(labelHref.length)} />
     return (
       <a href={href} target="_blank" rel="noopener noreferrer">
         {children}
@@ -95,7 +98,7 @@ function drawnOf(text: string, references: readonly FoundRef[] | undefined): Rea
   const key = references === undefined ? text : `${text}\u0000${JSON.stringify(references)}`
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeRaw, [rehypeSanitize, schema]], components, children: linkReferences(text, references) })
+  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeRaw, [rehypeSanitize, schema]], components, children: linkHashtags(linkReferences(text, references)) })
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
   drawn.set(key, element)
   return element
