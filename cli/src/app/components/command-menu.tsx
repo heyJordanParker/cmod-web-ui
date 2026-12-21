@@ -25,6 +25,8 @@ const subscribe = (listener: () => void) => {
 
 const itemClass = 'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-muted-foreground data-[selected=true]:bg-accent data-[selected=true]:text-foreground'
 
+const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
+
 export function CommandMenu() {
   const open = useSyncExternalStore(subscribe, () => isOpen)
   const navigate = useNavigate()
@@ -32,7 +34,7 @@ export function CommandMenu() {
   const meta = useQuery(queries.meta())
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
+      if (event.key === 'k' && (isMac ? event.metaKey : event.ctrlKey)) {
         event.preventDefault()
         setOpen(!isOpen)
       }
