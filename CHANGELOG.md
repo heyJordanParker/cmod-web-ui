@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-21
+
+### Changed
+- Text fields, selects, checkboxes and switches across the app use the same shadcn parts, with one border and focus ring. Selects still open your phone's own picker, and letter sizes on the Mac stay as they were.
+- Every field has a name a screen reader reads, the session prompt and New's task included.
+
 ## [1.24.0] - 2026-12-21
 
 ### Fixed
