@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { threadStatusSchema } from './statuses.js'
 
 const jsonSchema = z.json()
 
@@ -37,14 +38,14 @@ export const boardMessageSchema = z.looseObject({
 export type BoardMessage = z.infer<typeof boardMessageSchema>
 
 export const threadsSchema = z.looseObject({
-  threads: z.array(z.looseObject({ message: boardMessageSchema, replies: z.number(), last: boardMessageSchema.nullable() })),
+  threads: z.array(z.looseObject({ message: boardMessageSchema, replies: z.number(), last: boardMessageSchema.nullable(), statuses: z.array(threadStatusSchema).default([]) })),
   older: z.string().nullable(),
   unreached: z.array(z.string()).optional(),
 })
 
 export type BoardThreads = z.infer<typeof threadsSchema>
 
-export const threadSchema = z.looseObject({ message: boardMessageSchema, replies: z.array(boardMessageSchema) })
+export const threadSchema = z.looseObject({ message: boardMessageSchema, replies: z.array(boardMessageSchema), statuses: z.array(threadStatusSchema).default([]) })
 
 export type BoardThread = z.infer<typeof threadSchema>
 

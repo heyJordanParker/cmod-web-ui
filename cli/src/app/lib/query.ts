@@ -58,7 +58,7 @@ export const queries = {
       placeholderData: () => {
         for (const [, listing] of queryClient.getQueriesData<{ readonly threads: readonly { readonly message: Thread['message'] }[] }>({ queryKey: ['board', 'threads'] })) {
           const listed = listing?.threads.find((each) => each.message.id === id)
-          if (listed !== undefined) return { message: listed.message, replies: [] }
+          if (listed !== undefined) return { message: listed.message, replies: [], statuses: [] }
         }
         return undefined
       },

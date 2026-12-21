@@ -71,6 +71,12 @@ function apply(event: ServerEvent) {
     case 'board': {
       const { channel, thread } = event
       if (event.event === 'item.woke' && event.reader === 'person' && thread !== undefined) for (const listener of wokenListeners) listener(thread)
+      if (event.event === 'user.typing') return
+      if (event.event === 'thread.status' && thread !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
+        void queryClient.invalidateQueries({ queryKey: ['board', 'threads'] })
+        return
+      }
       if (channel === undefined || thread === undefined) {
         void queryClient.invalidateQueries({ queryKey: ['board'] })
         return

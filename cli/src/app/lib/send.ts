@@ -32,9 +32,9 @@ export const withoutReply = (thread: Thread | undefined, id: string): Thread | u
 export const swappedReply = (thread: Thread | undefined, pending: string, saved: BoardMessage): Thread | undefined =>
   thread === undefined ? undefined : { ...thread, replies: [...thread.replies.filter((each) => each.id !== pending && each.id !== saved.id), saved].sort((a, b) => a.createdAt.localeCompare(b.createdAt)) }
 
-export const withThread = (listing: BoardThreads | undefined, message: BoardMessage): BoardThreads | undefined => (listing === undefined ? undefined : { ...listing, threads: [...listing.threads, { message, replies: 0, last: null }] })
+export const withThread = (listing: BoardThreads | undefined, message: BoardMessage): BoardThreads | undefined => (listing === undefined ? undefined : { ...listing, threads: [...listing.threads, { message, replies: 0, last: null, statuses: [] }] })
 
 export const withoutThread = (listing: BoardThreads | undefined, id: string): BoardThreads | undefined => (listing === undefined ? undefined : { ...listing, threads: listing.threads.filter((each) => each.message.id !== id) })
 
 export const swappedThread = (listing: BoardThreads | undefined, pending: string, saved: BoardMessage): BoardThreads | undefined =>
-  listing === undefined ? undefined : { ...listing, threads: [...listing.threads.filter((each) => each.message.id !== pending && each.message.id !== saved.id), { message: saved, replies: 0, last: null }] }
+  listing === undefined ? undefined : { ...listing, threads: [...listing.threads.filter((each) => each.message.id !== pending && each.message.id !== saved.id), { message: saved, replies: 0, last: null, statuses: [] }] }

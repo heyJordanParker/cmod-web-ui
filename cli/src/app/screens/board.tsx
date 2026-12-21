@@ -8,7 +8,8 @@ import type { BoardMessage, BoardThreads, Rule, Task } from '../../shared/board.
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { MessageBox, useMentionables } from '../components/mention.js'
-import { encodeMentions, plainReferences } from '../../shared/mentions.js'
+import { encodeMentions, nameOf, plainReferences } from '../../shared/mentions.js'
+import { shownAvatars, thinkingLine, type ThreadStatus } from '../../shared/statuses.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
 import { Header } from '../components/shell.js'
@@ -113,15 +114,42 @@ const isPersonAuthor = (message: BoardMessage) => message.author.kind === 'perso
 
 const hues = [20, 60, 100, 150, 200, 250, 290, 330]
 
+const noStatuses: readonly ThreadStatus[] = []
+
+const typingEvery = 3000
+
 export function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'small' | 'large' }) {
+  return <Initial name={name} isPerson={isPersonAuthor(message)} size={size} />
+}
+
+function Initial({ name, isPerson, size, className }: { readonly name: string; readonly isPerson: boolean; readonly size: 'small' | 'large'; readonly className?: string }) {
   const hue = hues[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7) % hues.length] ?? 250
   return (
     <span
-      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : 'size-6 rounded-full text-[11px]', isPersonAuthor(message) ? 'bg-primary text-primary-foreground' : 'text-white/90')}
-      style={isPersonAuthor(message) ? undefined : { backgroundColor: `oklch(0.42 0.09 ${hue})` }}
+      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : 'size-6 rounded-full text-[11px]', isPerson ? 'bg-primary text-primary-foreground' : 'text-white/90', className)}
+      style={isPerson ? undefined : { backgroundColor: `oklch(0.42 0.09 ${hue})` }}
     >
       {name.slice(0, 1)}
     </span>
+  )
+}
+
+function ThinkingLine({ statuses }: { readonly statuses: readonly ThreadStatus[] }) {
+  const sessions = useMentionables()
+  const names = [...new Set(statuses.map((each) => each.actor))].map((actor) => nameOf(actor.replace(/^person\+/, ''), sessions))
+  const line = thinkingLine(names)
+  const { shown, more } = shownAvatars(names)
+  if (line === null) return null
+  return (
+    <div role="status" className="mx-auto flex max-w-3xl items-center gap-2 px-1 pb-1.5 text-xs text-muted-foreground">
+      <span className="flex -space-x-1.5">
+        {shown.map((name) => (
+          <Initial key={name} name={name} isPerson={false} size="small" className="ring-2 ring-background" />
+        ))}
+        {more > 0 && <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground ring-2 ring-background">+{more}</span>}
+      </span>
+      <span>{line}</span>
+    </div>
   )
 }
 
@@ -755,6 +783,14 @@ function ThreadComposer({ id, channel, task, isCardSeen, onSend }: { readonly id
   const sessions = useMentionables()
   const attached = useAttachments()
   const queryKey = ['board', 'thread', id]
+  const statuses = useQuery(queries.thread(id)).data?.statuses ?? noStatuses
+  const typedAt = useRef(0)
+  const type = (next: string) => {
+    setText(next)
+    if (Date.now() - typedAt.current < typingEvery) return
+    typedAt.current = Date.now()
+    read(api.board.threads[':id'].typing.$post({ param: { id } })).catch((error: unknown) => console.error(`cmod-web-ui could not tell the Board you type in ${id}: ${error instanceof Error ? error.message : String(error)}`))
+  }
   const reply = useMutation({
     mutationKey: sendKey(id),
     mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: body })),
@@ -790,13 +826,14 @@ function ThreadComposer({ id, channel, task, isCardSeen, onSend }: { readonly id
         reply.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
       }}
     >
+      <ThinkingLine statuses={statuses} />
       {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && (
         <div className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">
           <Markdown text={task.blocked.reason} />
         </div>
       )}
       <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={setText} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
+        <MessageBox value={text} onChange={type} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
@@ -815,6 +852,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
   const sessions = useMentionables()
   const attached = useAttachments()
   const queryKey = ['board', 'threads', [channel], []]
+  const statuses = useQuery(queries.threads([channel], [])).data?.threads.flatMap((each) => each.statuses) ?? noStatuses
   const post = useMutation({
     mutationKey: sendKey(channel),
     mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads.$post({ json: { channel, ...body } })),
@@ -848,6 +886,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       }}
       data-draft={`channel:${channel}`}
     >
+      <ThinkingLine statuses={statuses} />
       <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} />
         <AttachedFiles attached={attached} />
