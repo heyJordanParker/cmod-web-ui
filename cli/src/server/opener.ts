@@ -22,9 +22,11 @@ type Opener = { readonly kinds: () => string[]; readonly open: (reference: { rea
 
 const provideTyped = provide as unknown as (name: 'cmod/Opener', methods: Opener) => unknown
 
+export const baseOf = (tailnetName: string | undefined, port: number): string => (tailnetName === undefined || tailnetName === '' ? `http://127.0.0.1:${port}` : `https://${tailnetName}`)
+
 export async function provideOpener(port: number): Promise<void> {
   await connection()
-  const base = `http://127.0.0.1:${port}`
+  const base = baseOf(process.env['CMOD_TAILNET_NAME'], port)
   provideTyped('cmod/Opener', {
     kinds: () => openedKinds,
     open: async (reference) => {
