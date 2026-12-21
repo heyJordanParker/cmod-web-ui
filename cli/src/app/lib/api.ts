@@ -1,5 +1,6 @@
 import { DetailedError, hc, parseResponse, type ClientResponse } from 'hono/client'
 import type { Api } from '../../server/app.js'
+import { loadIfUpdated } from './version.js'
 
 export const api = hc<Api>('/api')
 
@@ -16,6 +17,7 @@ export async function read<Response extends ClientResponse<unknown>>(request: Pr
   try {
     return await parseResponse(request)
   } catch (error) {
+    if (error instanceof DetailedError && error.statusCode === 404) loadIfUpdated(location.href)
     if (error instanceof DetailedError) throw new Refused(errorOf(error.detail) ?? error.message)
     throw new Refused(error instanceof Error ? `cmod-web-ui did not answer: ${error.message}` : String(error))
   }
