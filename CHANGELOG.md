@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.42.0] - 2026-12-22
+
+### Added
+
+- The @ and / menus learn what you pick. In each group, what you pick most and latest comes first, in the same order on every device. The words you type still decide first.
+
 ## [1.41.4] - 2026-12-22
 
 ### Fixed
