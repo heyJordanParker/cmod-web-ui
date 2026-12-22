@@ -12,7 +12,7 @@ This is a bug. The Capability he lost is "A person reads the Board as Slack".
 
 **An ordinary opening is not slow.** The phone keeps what it read. With that cache, Activity reads 0.6 MB, and the server answers a thread in 27 ms at the median and 79 ms at worst, over 30 threads.
 
-**The cache is dropped by nearly every second release.** A release that changes the shape of the server's answers drops it. That was 30 of the 65 releases since 12-20, and 21 of the 48 on 12-22, the day Jordan wrote. The next opening on the phone then starts empty: 12.5 MB in 48 reads, with nothing compressed. That is 2.8 MB of script, 2 MB of thread lists, and up to 1.5 MB for one thread. At 5 Mbit/s it is 20 seconds of data, and a thread he presses shares the line with it.
+**The cache is dropped by nearly every second release.** A release drops it on any edit to the files of the server's routes or to four shared files, a comment included. That was 30 of the 65 releases since 12-20, and 21 of the 48 on 12-22, the day Jordan wrote. At least 10 of those 21 changed no answer the phone already held, so it threw away threads it could still read. The next opening on the phone then starts empty: 12.5 MB in 48 reads, with nothing compressed. That is 2.8 MB of script, 2 MB of thread lists, and up to 1.5 MB for one thread. At 5 Mbit/s it is 20 seconds of data, and a thread he presses shares the line with it.
 
 **While it waits, 1.49.0 draws nothing, in three places:**
 
@@ -60,6 +60,8 @@ No change.
 3. **First principles?** Read less, wait for less, and show what is awaited.
 4. **Does today's Architecture support it?** Yes. Hono, which serves the app, holds the compression, and `Loading` and the skeleton exist.
 
+- `cli/vite.config.ts`, `cli/src/app/main.tsx`: the hash of those files goes. The cache is dropped when `keptVersion` changes, a number set by hand, as TanStack Query's `buster` is meant to be used.
+- `cli/tests/kept-answers.ts`, new: one answer of each kind the phone keeps, as the server gave it at `keptVersion`, typed as what the page reads now. `bun run check` fails when the page can no longer read it. The author then makes the new field optional, or raises `keptVersion` and records the answers again. An edit that changes no answer, and a new optional field, pass and drop nothing.
 - `cli/src/server/app.ts`: every answer is compressed. The event stream is not, so each event still arrives at once.
 - `cli/src/app/screens/thread.tsx`: `newIn` of the thread's own read says which post it opens at, and the read of the marks is deleted. `Loading` stands where the posts will be. A thread already on the page stays when a later read of it fails.
 - `cli/src/app/components/rich.tsx`: a picture shows a skeleton until it is drawn.
@@ -74,7 +76,6 @@ Undo: publish 1.49.0 again.
 
 - **A time limit that cuts a read by itself.** A slow thread could be cut and never arrive.
 - **Counting the scroll from the end.** It touches every thread, and no Safari was tested.
-- **Keeping the cache through a release that changes the answers.** The page would draw answers of a shape it cannot read.
 
 ## Verification
 
@@ -83,6 +84,8 @@ In a headless browser at 1440 px and iPhone 15 size, against 1.49.0 and the new 
 - the size of every read as Activity opens, with the cache dropped as a release drops it
 - a thread pressed at once after that, over a line of 5 Mbit/s: when its outline and its posts show
 - a thread whose read never answers: "Try again" shows, and a press brings its posts
+- a page that holds the cache of the build before it, after an edit of a comment in a route: every thread draws from the cache
+- `bun run check` with a required field added to an answer: it fails and names `kept-answers.ts`
 - a thread whose marks' read fails
 - the pictures of a Proposal over a line of 5 Mbit/s with 60 ms delay, on a first and a second visit
 - `bun test`: an answer is compressed, and the event stream is not
@@ -92,6 +95,7 @@ In a headless browser at 1440 px and iPhone 15 size, against 1.49.0 and the new 
 
 Each is shown before the release:
 
+- A release that changes no kept answer leaves the phone's threads in place.
 - After a dropped cache, opening Activity reads a quarter of what it does today.
 - No thread and no picture is empty while it is awaited.
 - A thread whose first read never answers shows its posts after one press.
@@ -102,3 +106,4 @@ Each is shown before the release:
 2. Adds the scroll of a long thread.
 3. Rests on what is measured: the size of the reads, the hidden thread, and the empty pictures. Leaves out the time limit and the scroll, and measures on the phone instead.
 4. Names how often the phone starts empty, and why. Adds "Try again". Deletes the log, and with it the check after the release.
+5. Drops the cache only when the page can no longer read it.
