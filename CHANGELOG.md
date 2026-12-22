@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.4] - 2026-12-22
+
+### Fixed
+
+- A row's menu button has its own place in Activity, so it covers neither the dot nor the time.
+- A thread that waits on you opens at the post that speaks to you, not at a later note to another agent.
+- A row in Activity shows no picture or link address.
+
 ## [1.46.3] - 2026-12-22
 
 ### Fixed
