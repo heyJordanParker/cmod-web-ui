@@ -97,3 +97,17 @@ export async function followSkills(changed: () => void): Promise<void> {
   for (const provider of providers) followed.push((provider['onChange'] as (listener: () => void) => Subscription)(forget))
   forget()
 }
+
+const agentsSchema = z.looseObject({ agents: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable() })) })
+
+/** The agents a session in a folder can run as, the project's own first. On another machine, the folder is its checkout of the same repository. */
+export async function agentsAt(machine: string, folder: string): Promise<{ readonly name: string; readonly description: string; readonly isOwn: boolean }[]> {
+  const [providers, { here, projects }] = await Promise.all([providersOf('cmod/Agents'), skillsNow()])
+  const at = machine === '' ? here : machine
+  const provider = providers.find((each) => each.device.id === at)
+  if (provider === undefined) return []
+  const repository = projects.find((each) => each.machine === here && each.folder === folder)?.repository
+  const there = at === here || repository === undefined || repository === '' ? folder : (projects.find((each) => each.machine === at && each.repository === repository)?.folder ?? folder)
+  const { agents } = agentsSchema.parse(await (provider['list'] as (folder: string) => Promise<unknown>)(there))
+  return agents.map(({ name, description, project }) => ({ name, description, isOwn: project !== null })).toSorted((a, b) => Number(b.isOwn) - Number(a.isOwn) || a.name.localeCompare(b.name))
+}

@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowUp, Folder, Monitor } from 'lucide-react'
+import { ArrowUp, Bot, Check, ChevronDown, Folder, Monitor } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { encodeMentions } from '../../shared/mentions.js'
 import { useMentionables } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { Header } from '../components/shell.js'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { Input } from '../components/ui/input.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { api, read } from '../lib/api.js'
@@ -33,6 +34,10 @@ export function NewSessionScreen() {
   const here = reached.find((each) => each.isHere)?.id ?? ''
   const chosenMachine = machine === '' ? here : machine
   const chosenFolder = folder === '' ? (folders[0] ?? '') : folder
+
+  const [picked, setPicked] = useState('')
+  const agents = useQuery(queries.agentsAt(chosenMachine, chosenFolder)).data ?? []
+  const agent = agents.some((each) => each.name === picked) ? picked : 'cto'
 
   const start = useMutation({
     mutationFn: async () => {
@@ -85,6 +90,26 @@ export function NewSessionScreen() {
                     ))}
                   </NativeSelect>
                 </label>
+              )}
+              {agents.length > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<button type="button" title="The agent that runs the session" className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-foreground hover:bg-accent" />}>
+                    <Bot className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{agent}</span>
+                    <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent side="bottom" align="start" className="w-80">
+                    {agents.map((each) => (
+                      <DropdownMenuItem key={each.name} onClick={() => setPicked(each.name)} className="flex-col items-stretch gap-0.5 py-2">
+                        <span className="flex items-center gap-2">
+                          {each.name}
+                          {each.name === agent && <Check className="ml-auto size-3.5 text-primary" />}
+                        </span>
+                        {each.description.trim() !== '' && <span className="line-clamp-2 text-xs text-muted-foreground">{each.description}</span>}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
               <button type="submit" disabled={!canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
                 <ArrowUp className="size-4" />
