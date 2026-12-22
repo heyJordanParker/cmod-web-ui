@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.48.0] - 2026-12-22
+
 ### Added
 
 - A thread nests. You see the main replies and what is said to you, and a discussion between agents is one line that says how many replies it holds and how many are new. A press opens it, and "Hide replies" folds it again.
