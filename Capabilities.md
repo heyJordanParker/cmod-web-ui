@@ -16,6 +16,7 @@
 - A person filters any channel for a moment, with finished work hidden until they show it.
 - A person arranges the Board sidebar in sections, and every machine shows the same layout.
 - A person reacts to a message, replies in its thread, marks it unread, or has it come back later.
+- A person saves a thread for later, follows it, or clears it from Activity until its next post.
 - A person opens a project's Overview: agents running, tokens per minute and per hour, open tasks, goals, and the newest commits across its checkouts, the same numbers Herdr's Overview shows.
 - A person sees each project's roles and the role each session works in.
 - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.

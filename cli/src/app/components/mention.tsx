@@ -100,7 +100,7 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
               event.preventDefault()
               open(id)
             }}
-            className={cn(chip, 'max-w-80')}
+            className={cn(chip, 'max-w-[min(20rem,100%)]')}
           />
         }
       >

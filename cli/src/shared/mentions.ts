@@ -63,6 +63,12 @@ const eachRef = (part: string, draw: (ref: Ref, whole: string) => string, isName
 
 const linked = (ref: Ref, whole: string) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`
 
+export const refsIn = (text: string): Ref[] => {
+  const found: Ref[] = []
+  outsideCode(text, (part) => eachRef(part, (ref, whole) => (found.push(ref), whole)))
+  return found
+}
+
 const isFallback = (found: FoundRef) => (found.kind === 'thread' && found.label === found.id) || (found.kind === 'agent' && found.label !== undefined && found.id.startsWith(found.label))
 
 const codeRanges = (text: string) => [...text.matchAll(new RegExp(code, 'g'))].map((match) => [match.index, match.index + match[0].length] as const)

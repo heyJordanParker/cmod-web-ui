@@ -1,18 +1,19 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bell, BellRing, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
-import { ownerOf, type BoardMessage, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
+import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
 import { PressProvider } from '../components/press.js'
-import { useMentionables } from '../components/mention.js'
+import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
-import { encodeMentions, nameOf, plainReferences } from '../../shared/mentions.js'
+import { encodeMentions, nameOf, plainReferences, refsIn, timeChip, withLabels } from '../../shared/mentions.js'
+import { labelDefinitions } from '../../shared/labels.js'
 import { shownAvatars, thinkingLine, type ThreadStatus } from '../../shared/statuses.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
@@ -78,18 +79,41 @@ function StateIcon({ task }: { readonly task: Task | undefined }) {
   return icon[task.state] ?? <Circle className="size-3.5 shrink-0 text-muted-foreground/70" />
 }
 
-function LabelChip({ name, value, onRemove }: { readonly name: string; readonly value: string; readonly onRemove?: (() => void) | undefined }) {
-  const title = useSessionTitle(value)
-  const shown = name === 'wake' ? title : (name === 'due' || name === 'snoozed' || name === 'removed') && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : value
+const labelNames: Readonly<Record<string, string>> = { stage: 'Stage', owner: 'Owner', due: 'Due', goal: 'Goal', verdict: 'Verdict', status: 'Status', wake: 'Wakes' }
+
+const labelOrder = ['stage', 'owner', 'due', 'goal', 'verdict', 'status']
+
+const placeOf = (name: string) => (labelOrder.includes(name) ? labelOrder.indexOf(name) : labelOrder.length)
+
+function LabelValue({ name, value }: { readonly name: string; readonly value: string }) {
+  if (value === 'person') return <>Jordan</>
+  if ((name === 'owner' || name === 'wake') && /^(?:ag_|[0-9a-f]{8})/.test(value)) return <Reference kind="agent" id={value} />
+  if (name === 'goal') return <Reference kind="thread" id={value} />
+  if (/^\d{4}-\d\d-\d\dT/.test(value) && !Number.isNaN(Date.parse(value))) return <span title={new Date(value).toLocaleString()}>{timeChip(value, new Date())}</span>
+  return <>{['stage', 'verdict', 'status'].includes(name) ? value.charAt(0).toUpperCase() + value.slice(1) : value}</>
+}
+
+function LabelChip({ name, value, isLate = false, onRemove }: { readonly name: string; readonly value: string; readonly isLate?: boolean; readonly onRemove?: (() => void) | undefined }) {
   return (
-    <span className="group/chip inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground">
-      <span className="text-muted-foreground/70">{name}</span>
-      <span className="truncate text-foreground">{shown}</span>
+    <span className="group/chip relative inline-flex max-w-full items-center gap-1.5 text-[13px]">
+      <span className="shrink-0 text-muted-foreground">{labelNames[name] ?? name}</span>
+      <span className={cn('min-w-0 truncate font-medium text-foreground', isLate && 'text-destructive')}>
+        <LabelValue name={name} value={value} />
+      </span>
       {onRemove !== undefined && (
-        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="text-muted-foreground/70 opacity-0 group-hover/chip:opacity-100 hover:text-destructive focus-visible:opacity-100 max-md:opacity-60">
+        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="absolute top-1/2 -right-3.5 -translate-y-1/2 text-muted-foreground/70 opacity-0 group-hover/chip:opacity-100 hover:text-destructive focus-visible:opacity-100 pointer-coarse:hidden">
           <X className="size-3" />
         </button>
       )}
+    </span>
+  )
+}
+
+function TaskState({ task }: { readonly task: Task }) {
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold', isWaitingOnYou(task) ? 'bg-needs/15 text-needs' : 'bg-foreground/8 text-foreground')}>
+      <StateIcon task={task} />
+      {isWaitingOnYou(task) ? 'Waiting on you' : (stateNames[task.state] ?? task.state)}
     </span>
   )
 }
@@ -533,7 +557,7 @@ function ReactButton({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function MessageView({ message, thread, isHighlighted = false, taskItems = [] }: { readonly message: BoardMessage; readonly thread: string; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[] }) {
+function MessageView({ message, thread, isHighlighted = false, taskItems = [], about }: { readonly message: BoardMessage; readonly thread: string; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => read(api.board.messages[':id'].edit.$post({ param: { id: message.id }, json: { text } })),
@@ -563,6 +587,7 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [] }:
             {message.editedAt !== null && ' (edited)'}
           </span>
         </div>
+        {about}
         {editing !== null ? (
           <form
             className="flex flex-col gap-2"
@@ -610,17 +635,24 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
     onSuccess: () => setAdding(null),
     onSettled: refresh,
   })
-  const sessions = useMentionables()
   const owner = ownerOf(message)
-  const labels = Object.entries(message.labels).filter(([name]) => owner === undefined || name !== 'owner')
-  const chip = ([name, value]: readonly [string, string]) => <LabelChip key={name} name={name} value={value} onRemove={name.startsWith('board.') ? undefined : () => label.mutate({ unset: [name] })} />
+  const task = message.task
+  const labels = Object.entries(message.labels)
+    .filter(([name]) => name !== 'board.task' && name !== 'owner' && labelDefinitions[name] === undefined)
+    .concat(owner === undefined ? (message.labels['owner'] === undefined ? [] : [['owner', message.labels['owner']]]) : [['owner', owner]])
+    .toSorted(([a], [b]) => placeOf(a) - placeOf(b))
+  const removerOf = (name: string) => {
+    if (name === 'owner' && owner !== undefined) return task?.for == null ? undefined : () => assign.mutate(null)
+    return name.startsWith('board.') ? undefined : () => label.mutate({ unset: [name] })
+  }
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {labels.filter(([name]) => name === 'stage').map(chip)}
-      {owner !== undefined && <LabelChip name="owner" value={owner === 'person' ? 'Jordan' : nameOf(owner, sessions)} onRemove={message.task?.for == null ? undefined : () => assign.mutate(null)} />}
-      {labels.filter(([name]) => name !== 'stage').map(chip)}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-1">
+      {task !== undefined && <TaskState task={task} />}
+      {labels.map(([name, value]) => (
+        <LabelChip key={name} name={name} value={value} isLate={name === 'due' && !(task !== undefined && isDone(task)) && Date.parse(value) < Date.now()} onRemove={removerOf(name)} />
+      ))}
       {adding === null ? (
-        <button type="button" onClick={() => setAdding('')} className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground/70 hover:text-foreground">
+        <button type="button" onClick={() => setAdding('')} className="inline-flex items-center gap-1 text-[13px] text-muted-foreground/70 hover:text-foreground">
           <Plus className="size-3" /> Label
         </button>
       ) : (
@@ -643,7 +675,39 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function ThreadPane({ id }: { readonly id: string }) {
+function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: BoardThread }) {
+  const reason = task.blocked?.reason ?? ''
+  const asked = refsIn(reason).find((ref) => ref.kind === 'thread')?.id
+  const here = thread.replies.find((each) => each.id === asked)
+  const elsewhere = useQuery({ ...queries.thread(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
+  const question = here ?? (elsewhere.data === undefined ? undefined : [elsewhere.data.message, ...elsewhere.data.replies].find((each) => each.id === asked))
+  const open = useOpenReference()
+  const isYours = isWaitingOnYou(task)
+  return (
+    <div className={cn('rounded-lg border px-3 py-2', isYours ? 'border-needs/40 bg-needs/5' : 'border-border bg-card')}>
+      <div className={cn('mb-0.5 text-xs font-semibold', isYours ? 'text-needs' : 'text-muted-foreground')}>{isYours ? 'The question for you' : `Waits on ${task.blocked?.kind ?? 'an answer'}`}</div>
+      {isYours && question !== undefined && asked !== undefined ? (
+        <button type="button" onClick={() => open(asked)} className="flex w-full flex-col gap-1 text-left">
+          <span className="line-clamp-4 text-[14px] leading-normal text-foreground">
+            <PlainText message={question} />
+          </span>
+          <span className="text-[13px] font-medium text-primary">Go to the question</span>
+        </button>
+      ) : (
+        <div className="text-[14px] text-foreground">
+          <Markdown text={reason} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PlainText({ message }: { readonly message: BoardMessage }) {
+  const sessions = useMentionables()
+  return <>{plainReferences(withLabels(withoutFrontMatter(message.text), message.references), sessions).replace(/^#+\s+/gm, '').replace(/\[!\w+\]/g, '').replace(/[*`>]/g, '').replace(/^@\S+\s+/, '').replace(/\s+/g, ' ').trim()}</>
+}
+
+function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: () => void }) {
   const thread = useQuery(queries.thread(id))
   const mark = useMark(id)
   const marks = useQuery(queries.readMarks())
@@ -696,8 +760,13 @@ function ThreadPane({ id }: { readonly id: string }) {
     watcher.observe(card)
     return () => watcher.disconnect()
   }, [hasCard])
-  if (thread.isPending) return <div className="flex flex-1 items-center justify-center text-muted-foreground/70">Reading the thread…</div>
-  if (thread.isError) return <div className="flex flex-1 items-center justify-center px-6 text-destructive">{thread.error.message}</div>
+  if (thread.isPending || thread.isError)
+    return (
+      <>
+        <ThreadBar id={id} onClose={onClose} />
+        <div className={cn('flex flex-1 items-center justify-center px-6', thread.isError ? 'text-destructive' : 'text-muted-foreground/70')}>{thread.isError ? thread.error.message : 'Reading the thread…'}</div>
+      </>
+    )
   const { message, replies } = thread.data
   const task = message.task
   const taskItems: Action[] =
@@ -706,6 +775,7 @@ function ThreadPane({ id }: { readonly id: string }) {
       : [...(task.state === 'blocked' ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} />
       <div
         ref={scroller}
         onScroll={(event) => {
@@ -714,50 +784,21 @@ function ThreadPane({ id }: { readonly id: string }) {
         }}
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-5 md:px-8 md:py-8">
-          <header className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-              <span>{message.channel}</span>
-              <span className="text-muted-foreground/70">·</span>
-              <span className="font-mono text-xs text-muted-foreground/70">{message.id.split('-').at(-1)}</span>
-              <FollowButton thread={id} />
-              <ClearButton thread={id} />
-              {task !== undefined && (
-                <span className="flex items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-xs">
-                  <StateIcon task={task} />
-                  {isWaitingOnYou(task) ? 'Waiting on you' : (stateNames[task.state] ?? task.state)}
-                </span>
-              )}
-              {taskItems.length > 0 && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger render={<button type="button" aria-label="Task actions" className="ml-auto rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" />}>
-                    <Ellipsis className="size-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <MenuActions items={taskItems} />
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-            <LabelEditor message={message} />
-          </header>
-          {task?.blocked != null && (
-            <div ref={cardRef} className={cn('rounded-lg border px-3 py-2', isWaitingOnYou(task) ? 'border-needs/40 bg-needs/5' : 'border-border bg-card')}>
-              <div className="mb-0.5 text-xs font-medium text-muted-foreground/70">Waits on {task.blocked.kind ?? 'an answer'}</div>
-              <div className="text-[14px] text-foreground">
-                <Markdown text={task.blocked.reason} />
-              </div>
-            </div>
-          )}
-          {(task?.result != null || task?.reason != null) && (
-            <div className="rounded-lg border border-border bg-card px-3 py-2 text-[14px]">
-              <div className="mb-0.5 text-xs font-medium text-muted-foreground/70">{task.state === 'completed' ? 'Result' : 'Reason'}</div>
-              <Markdown text={task.result ?? task.reason ?? ''} />
-            </div>
-          )}
+        <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8">
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
           <div className="-mx-4 md:-mx-8">
-            <MessageView message={message} thread={id} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} />
+            <MessageView message={message} thread={id} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} about={
+              <>
+                <LabelEditor message={message} />
+                {task?.blocked != null && <div ref={cardRef} className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
+                {(task?.result != null || task?.reason != null) && (
+                  <div className="mb-1 rounded-lg border border-border bg-card px-3 py-2 text-[14px]">
+                    <div className="mb-0.5 text-xs font-semibold text-muted-foreground">{task.state === 'completed' ? 'Result' : 'Reason'}</div>
+                    <Markdown text={task.result ?? task.reason ?? ''} />
+                  </div>
+                )}
+              </>
+            } />
             {replies.length > 0 && (
               <div className="flex items-center gap-3 px-5 py-2 text-[13px] text-muted-foreground">
                 <span>
@@ -1146,7 +1187,6 @@ export function BoardScreen() {
 
 const threadWidthKey = 'cmod-web-ui:thread-width'
 
-/** The Board's thread panel on the right. Its left edge drags to resize it, as the sidebar's right edge does, and the width is kept. */
 function FollowButton({ thread }: { readonly thread: string }) {
   const activity = useQuery(queries.activity())
   const isFollowing = activity.data?.some((item) => item.thread === thread && item.reasons.includes('thread')) === true
@@ -1154,43 +1194,74 @@ function FollowButton({ thread }: { readonly thread: string }) {
     mutationFn: () => read(isFollowing ? api.board.inbox[':id'].unfollow.$post({ param: { id: thread } }) : api.board.inbox[':id'].follow.$post({ param: { id: thread } })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }),
   })
+  const label = isFollowing ? 'Following: every reply reaches your Activity' : 'Follow: get every reply in your Activity'
   return (
-    <button type="button" onClick={() => follow.mutate()} disabled={follow.isPending} className={cn('rounded-md border px-2 py-0.5 text-xs', isFollowing ? 'border-border text-muted-foreground hover:text-foreground' : 'border-primary/50 text-primary hover:bg-primary/10')}>
-      {isFollowing ? 'Following' : 'Follow'}
-    </button>
+    <Tooltip>
+      <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={isFollowing ? 'Following' : 'Follow'} aria-pressed={isFollowing} disabled={follow.isPending} onClick={() => follow.mutate()} />}>{isFollowing ? <BellRing className="text-primary" /> : <Bell />}</TooltipTrigger>
+      <TooltipPopup>{label}</TooltipPopup>
+    </Tooltip>
   )
 }
 
-function ClearButton({ thread }: { readonly thread: string }) {
-  const clear = useMutation({ mutationFn: () => read(api.board.inbox[':id'].done.$post({ param: { id: thread } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }) })
+function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMessage; readonly thread: string; readonly taskItems: readonly Action[] }) {
+  const { mark, settle, reminders, copyLink } = useMessageActions(message, thread)
   return (
-    <button type="button" onClick={() => clear.mutate()} disabled={clear.isPending} title="Take this thread out of Activity until its next post" className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground">
-      {clear.isSuccess ? 'Cleared' : 'Clear'}
-    </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Thread actions" />}>
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <MenuActions
+          items={[
+            { label: 'Copy link', icon: <Link2 />, onSelect: copyLink },
+            { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
+            { label: 'Remind me about this', icon: <AlarmClock />, items: reminders },
+            { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
+            { label: 'Clear from Activity', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
+            ...(taskItems.length > 0 ? [null, ...taskItems] : []),
+          ]}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function ThreadBar({ id, message, taskItems = [], onClose }: { readonly id: string; readonly message?: BoardMessage; readonly taskItems?: readonly Action[]; readonly onClose: () => void }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5 lg:pr-3 lg:pl-5">
+      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Back to the threads" className="-ml-1 lg:hidden">
+        <ArrowLeft />
+      </Button>
+      <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center leading-tight">
+        <span className="text-[15px] font-bold">Thread</span>
+        {message !== undefined && (
+          <Link to="/board" search={{ channel: message.channel, thread: id }} className="w-fit max-w-full truncate text-xs text-muted-foreground no-underline hover:text-foreground hover:underline">
+            #{message.channel}
+          </Link>
+        )}
+      </div>
+      {message !== undefined && (
+        <>
+          <FollowButton thread={id} />
+          <ThreadMenu message={message} thread={id} taskItems={taskItems} />
+        </>
+      )}
+      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Close the thread" title="Close (Esc)" className="max-lg:hidden">
+        <X />
+      </Button>
+    </div>
   )
 }
 
 export function OpenThread({ id, onClose }: { readonly id: string; readonly onClose: () => void }) {
-  const thread = useQuery(queries.thread(id))
-  const sessions = useMentionables()
-  const message = thread.data?.message
   return (
     <ThreadPanel>
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3 pt-[env(safe-area-inset-top)] lg:px-4">
-        <button type="button" onClick={onClose} aria-label="Back to the threads" className="-ml-1 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden">
-          <ArrowLeft className="size-4" />
-        </button>
-        <span className="shrink-0 text-[13px] font-semibold">Thread</span>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground/70">{message === undefined ? '' : `#${message.channel} · ${plainReferences(titleOf(message.text), sessions)}`}</span>
-        <button type="button" onClick={onClose} aria-label="Close the thread" title="Close (Esc)" className="rounded-md p-1 text-muted-foreground/70 hover:bg-accent hover:text-foreground max-lg:hidden">
-          <X className="size-4" />
-        </button>
-      </div>
-      <ThreadPane key={id} id={id} />
+      <ThreadPane key={id} id={id} onClose={onClose} />
     </ThreadPanel>
   )
 }
 
+/** The Board's thread panel on the right. Its left edge drags to resize it, as the sidebar's right edge does, and the width is kept. */
 function ThreadPanel({ children }: { children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const [saved, setSaved] = useState(() => getLocalStorageItem(threadWidthKey, z.number()))

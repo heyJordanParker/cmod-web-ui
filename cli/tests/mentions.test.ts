@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chipTitle, fromNow, timeChip, choicesFor, encodeMentions, linkReferences, partsOf, plainReferences, referencesIn, refOf, withLabels, withParents } from '../src/shared/mentions.js'
+import { chipTitle, fromNow, timeChip, choicesFor, encodeMentions, linkReferences, partsOf, plainReferences, referencesIn, refOf, refsIn, withLabels, withParents } from '../src/shared/mentions.js'
 
 const sessions = [
   { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
@@ -176,6 +176,13 @@ describe('the message box', () => {
   test('the parts join back into the typed text', () => {
     const text = 'x @cmod y @[person+ag_cg4otpowt7am]\n\n/board `#channel:cmod` z '
     expect(partsOf(text, sessions).map((part) => part.text).join('')).toBe(text)
+  })
+})
+
+describe('the post a waiting thread points at', () => {
+  test("is the first reference in the block's reason, and none inside code", () => {
+    expect(refsIn('Your question is in #th_sthdikvx6lhf-2sn7pj').map(({ kind, id }) => [kind, id])).toEqual([['thread', 'th_sthdikvx6lhf-2sn7pj']])
+    expect(refsIn('waits on `#th_sthdikvx6lhf-2sn7pj`')).toEqual([])
   })
 })
 
