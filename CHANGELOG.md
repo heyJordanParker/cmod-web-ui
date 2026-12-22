@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.36.0] - 2026-12-22
+
+### Added
+- A file link in a post or a reply opens the file in a pane over the sidebar, beside its thread: Markdown drawn with its headings, and code in its colors. Links inside the file open in the same pane, Esc closes it, and a refresh keeps it.
+- The file is read on the machine its author runs on, then on your others, and only from inside a git checkout. A file git ignores opens only when it is Markdown.
+
 ## [1.35.0] - 2026-12-22
 
 ### Added
