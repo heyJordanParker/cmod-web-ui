@@ -1,5 +1,4 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bell, BellRing, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
@@ -22,7 +21,7 @@ import { Button } from '../components/ui/button.js'
 import { Input } from '../components/ui/input.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { Textarea } from '../components/ui/textarea.js'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { remindChoices, useRemind } from '../components/remind.js'
@@ -44,8 +43,6 @@ import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { z } from 'zod'
-
-const menuItem = 'flex cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] outline-none data-[highlighted]:bg-accent'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['board'] })
 
@@ -537,26 +534,6 @@ function Reactions({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function ReactButton({ message }: { readonly message: BoardMessage }) {
-  const react = useReact(message)
-  return (
-    <Menu.Root>
-      <Menu.Trigger aria-label="React" className="rounded-md p-1 text-muted-foreground/70 opacity-0 group-hover/message:opacity-100 hover:bg-accent hover:text-foreground data-[state=open]:opacity-100 max-md:opacity-60">
-        <SmilePlus className="size-3.5" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content align="end" sideOffset={4} className="z-50 flex gap-0.5 rounded-xl border border-border bg-card p-1 shadow-xl">
-          {Object.entries(glyphs).map(([emoji, glyph]) => (
-            <Menu.Item key={emoji} onSelect={() => react.mutate({ emoji, remove: false })} className="cursor-pointer rounded-md px-1.5 py-1 outline-none data-[highlighted]:bg-accent">
-              {glyph}
-            </Menu.Item>
-          ))}
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
-  )
-}
-
 function MessageView({ message, thread, isHighlighted = false, taskItems = [], about }: { readonly message: BoardMessage; readonly thread: string; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
@@ -1040,35 +1017,33 @@ function ChannelPicker({ rule, known, onChange }: { readonly rule: Rule; readonl
   const listed = [...new Set([...rule.channels, ...known])]
   const toggle = (channel: string) => onChange({ ...rule, channels: rule.channels.includes(channel) ? rule.channels.filter((each) => each !== channel) : [...rule.channels, channel] })
   return (
-    <Menu.Root>
-      <Menu.Trigger className="flex max-w-56 items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px] hover:bg-accent">
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<button type="button" className="flex max-w-56 items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[12px] hover:bg-accent" />}>
         <span className="truncate">{rule.channels.length === 0 ? 'Every channel' : rule.channels.join(', ')}</span>
         <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content align="start" sideOffset={6} className="z-50 max-h-[60vh] min-w-60 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
-          <Menu.CheckboxItem checked={rule.channels.length === 0} onSelect={(event) => (event.preventDefault(), onChange({ ...rule, channels: [] }))} className={menuItem}>
-            <span className="w-4">{rule.channels.length === 0 && <Check className="size-3.5" />}</span> Every channel
-          </Menu.CheckboxItem>
-          <Menu.Separator className="my-1 h-px bg-border" />
-          {listed.map((channel) => (
-            <Menu.CheckboxItem key={channel} checked={rule.channels.includes(channel)} onSelect={(event) => (event.preventDefault(), toggle(channel))} className={menuItem}>
-              <span className="w-4">{rule.channels.includes(channel) && <Check className="size-3.5" />}</span> {channel}
-            </Menu.CheckboxItem>
-          ))}
-          <form
-            className="p-1"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (typed.trim() !== '' && !rule.channels.includes(typed.trim())) onChange({ ...rule, channels: [...rule.channels, typed.trim()] })
-              setTyped('')
-            }}
-          >
-            <Input nativeInput size="sm" aria-label="Another channel" value={typed} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => event.stopPropagation()} placeholder="Another channel" className="sm:text-[12px]" />
-          </form>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-60">
+        <DropdownMenuCheckboxItem closeOnClick={false} checked={rule.channels.length === 0} onCheckedChange={() => onChange({ ...rule, channels: [] })}>
+          Every channel
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        {listed.map((channel) => (
+          <DropdownMenuCheckboxItem key={channel} closeOnClick={false} checked={rule.channels.includes(channel)} onCheckedChange={() => toggle(channel)}>
+            {channel}
+          </DropdownMenuCheckboxItem>
+        ))}
+        <form
+          className="p-1"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (typed.trim() !== '' && !rule.channels.includes(typed.trim())) onChange({ ...rule, channels: [...rule.channels, typed.trim()] })
+            setTyped('')
+          }}
+        >
+          <Input nativeInput size="sm" aria-label="Another channel" value={typed} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => event.key !== 'Escape' && event.stopPropagation()} placeholder="Another channel" className="sm:text-[12px]" />
+        </form>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

@@ -15,21 +15,33 @@ export type Action = {
   readonly items?: readonly Action[]
 } | null
 
+function SubMenu({ action }: { readonly action: NonNullable<Action> }) {
+  const [isOpen, setOpen] = useState(false)
+  const popup = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!isOpen) return
+    const frame = requestAnimationFrame(() => {
+      if (popup.current?.contains(document.activeElement) === false) popup.current.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [isOpen])
+  return (
+    <MenuSub open={isOpen} onOpenChange={setOpen}>
+      <MenuSubTrigger openOnHover={false} disabled={action.isDisabled}>
+        {action.icon}
+        {action.label}
+      </MenuSubTrigger>
+      <MenuSubPopup ref={popup} title={action.label} onBack={() => setOpen(false)}>
+        <MenuActions items={action.items ?? []} />
+      </MenuSubPopup>
+    </MenuSub>
+  )
+}
+
 export function MenuActions({ items }: { readonly items: readonly Action[] }) {
   return items.map((item, index) => {
     if (item === null) return <MenuSeparator key={`separator-${index}`} />
-    if (item.items !== undefined)
-      return (
-        <MenuSub key={item.label}>
-          <MenuSubTrigger disabled={item.isDisabled}>
-            {item.icon}
-            {item.label}
-          </MenuSubTrigger>
-          <MenuSubPopup>
-            <MenuActions items={item.items} />
-          </MenuSubPopup>
-        </MenuSub>
-      )
+    if (item.items !== undefined) return <SubMenu key={item.label} action={item} />
     return (
       <MenuItem key={item.label} variant={item.isDestructive === true ? 'destructive' : 'default'} disabled={item.isDisabled} onClick={item.onSelect}>
         {item.icon}

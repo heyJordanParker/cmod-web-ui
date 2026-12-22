@@ -1,5 +1,5 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import { CheckIcon, ChevronRightIcon, SearchIcon } from "lucide-react";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon } from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "~/lib/utils";
@@ -391,29 +391,39 @@ function MenuSubTrigger({
   );
 }
 
+const popupEdge = 5;
+
+/** Opens over the row that opened it, as moumen-lab's unlimited-nested-menu does: the row becomes its title, and the title goes back. */
 function MenuSubPopup({
   className,
-  sideOffset = 0,
-  alignOffset,
-  align = "start",
+  title,
+  onBack,
+  children,
   ...props
-}: MenuPrimitive.Popup.Props & {
-  align?: MenuPrimitive.Positioner.Props["align"];
-  sideOffset?: MenuPrimitive.Positioner.Props["sideOffset"];
-  alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
-}) {
-  const defaultAlignOffset = align !== "center" ? -5 : undefined;
-
+}: Omit<MenuPrimitive.Popup.Props, "title"> & { title: React.ReactNode; onBack: () => void }) {
   return (
     <MenuPopup
-      align={align}
-      alignOffset={alignOffset ?? defaultAlignOffset}
-      className={className}
+      align="start"
+      alignOffset={-popupEdge}
+      className={cn("min-w-[calc(var(--anchor-width)+0.625rem)]", className)}
       data-slot="menu-sub-content"
-      side="inline-end"
-      sideOffset={sideOffset}
+      side="bottom"
+      sideOffset={({ anchor }) => -anchor.height - popupEdge}
       {...props}
-    />
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        onClick={onBack}
+        className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-left text-base font-semibold text-foreground outline-none hover:bg-accent sm:min-h-7 sm:text-sm"
+        data-slot="menu-sub-title"
+      >
+        <ChevronLeftIcon className="-mx-0.5 size-4 shrink-0 text-muted-foreground" />
+        {title}
+      </button>
+      <MenuSeparator />
+      {children}
+    </MenuPopup>
   );
 }
 

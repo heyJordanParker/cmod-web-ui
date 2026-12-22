@@ -1,4 +1,3 @@
-import * as Menu from '@radix-ui/react-dropdown-menu'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -14,6 +13,7 @@ import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { useMentionables } from '../components/mention.js'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { MessageBox } from '../components/message-box.js'
 import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
@@ -262,27 +262,25 @@ function RolePicker({ session }: { readonly session: Session }) {
   if (role.data === undefined || role.data.roles.length === 0) return null
   const current = role.data.role ?? role.data.defaultRole
   return (
-    <Menu.Root>
-      <Menu.Trigger className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground" title="The role this session works in">
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<button type="button" className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground" title="The role this session works in" />}>
         <span className="size-2 rounded-full" style={{ background: role.data.roles.find((each) => each.name === current)?.color ?? 'var(--muted-foreground)' }} />
         {current}
         <ChevronDown className="size-3.5" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content side="top" align="start" sideOffset={6} className="z-50 max-h-80 w-72 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-xl">
-          {role.data.roles.map((each) => (
-            <Menu.Item key={each.name} onSelect={() => enter.mutate(each.name)} className="flex cursor-pointer flex-col gap-0.5 rounded-control px-2.5 py-2 outline-none data-[highlighted]:bg-accent">
-              <span className="flex items-center gap-2 text-[13px]">
-                <span className="size-2 rounded-full" style={{ background: each.color ?? 'var(--muted-foreground)' }} />
-                {each.name}
-                {each.name === current && <Check className="ml-auto size-3.5 text-primary" />}
-              </span>
-              {each.description !== '' && <span className="line-clamp-2 pl-4 text-xs text-muted-foreground/70">{each.description}</span>}
-            </Menu.Item>
-          ))}
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-72">
+        {role.data.roles.map((each) => (
+          <DropdownMenuItem key={each.name} onClick={() => enter.mutate(each.name)} className="flex-col items-stretch gap-0.5 py-2">
+            <span className="flex items-center gap-2">
+              <span className="size-2 rounded-full" style={{ background: each.color ?? 'var(--muted-foreground)' }} />
+              {each.name}
+              {each.name === current && <Check className="ml-auto size-3.5 text-primary" />}
+            </span>
+            {each.description !== '' && <span className="line-clamp-2 pl-4 text-xs text-muted-foreground">{each.description}</span>}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
