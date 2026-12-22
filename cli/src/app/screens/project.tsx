@@ -8,6 +8,7 @@ import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
+import { ProjectTabs } from './project-board.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { plainReferences } from '../../shared/mentions.js'
 
@@ -117,7 +118,7 @@ export function ProjectScreen() {
         <h1 className="truncate font-semibold">{name}</h1>
       </Header>
       <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4">
-        <span className="border-b-2 border-primary px-2 py-2 text-[13px] font-medium">Overview</span>
+        <ProjectTabs owner={owner} name={name} on="overview" />
         {agents.data?.running.map((session) => (
           <Link key={session.id} to="/sessions/$id" params={{ id: session.id }} className="max-w-48 truncate border-b-2 border-transparent px-2 py-2 text-[13px] text-muted-foreground hover:text-foreground">
             {session.title}

@@ -10,6 +10,7 @@ import { ActivityScreen } from './screens/activity.js'
 import { LogScreen } from './screens/log.js'
 import { MachinesScreen } from './screens/machines.js'
 import { NewSessionScreen } from './screens/new.js'
+import { ProjectBoardScreen } from './screens/project-board.js'
 import { ProjectScreen } from './screens/project.js'
 import { RolesScreen } from './screens/roles.js'
 import { SessionScreen } from './screens/session.js'
@@ -53,6 +54,8 @@ export const projectRoute = createRoute({
   component: ProjectScreen,
 })
 
+export const projectBoardRoute = createRoute({ getParentRoute: () => rootRoute, path: '/projects/$owner/$name/board', validateSearch: z.object({ thread: z.string().optional() }), loader: ({ params: { owner, name } }) => void queryClient.prefetchQuery(queries.projectWork(owner, name)), component: ProjectBoardScreen })
+
 const usageDefaults = { period: 'today', by: 'account', units: 'cost' } as const
 
 const usageSearch = z.object({
@@ -90,7 +93,7 @@ const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '
 
 export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), loader: () => void queryClient.prefetchQuery(queries.log()), component: LogScreen })
 
-const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, agentsRoute, agentRoute, skillsRoute, skillRoute, machinesRoute, rolesRoute, logRoute])])
+const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, agentsRoute, agentRoute, skillsRoute, skillRoute, machinesRoute, rolesRoute, logRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 
