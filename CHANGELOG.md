@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.43.0] - 2026-12-22
+
+### Changed
+
+- A thread opens at once, however long it is. It draws the replies on screen first and fills in the rest without moving the page.
+- The app reads each list once and then takes only what changed, so an open thread no longer waits behind other reads.
+- The threads at the top of Activity are read before you press them.
+
 ## [1.42.0] - 2026-12-22
 
 ### Added
