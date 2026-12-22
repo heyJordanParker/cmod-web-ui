@@ -35,3 +35,9 @@ Goes to: stays
 ## Point at a Skill
 Sees: its description
 Goes to: stays
+
+# New session
+
+## Open the Agent menu beside the folder and the machine
+Sees: the agents the chosen folder has on the chosen machine, the project's own first, each with its description. The one that runs when nothing is picked is chosen already.
+Goes to: stays
