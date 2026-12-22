@@ -468,8 +468,9 @@ body {
     opacity: 0;
   }
 }
-.command-menu-clip {
-  overflow: hidden;
+.command-menu-list {
+  height: min(var(--cmdk-list-height), 28rem, 60vh);
+  overflow-y: auto;
   transition: height 240ms var(--ease-out-smooth);
 }
 .command-menu-rows {
@@ -485,7 +486,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .command-menu-clip {
+  .command-menu-list {
     transition: none;
   }
   .command-menu-rows {

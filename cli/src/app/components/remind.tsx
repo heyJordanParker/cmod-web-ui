@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { comesBackAt, customReminder, dayOf, reminderTimes, reminderUnits, timeOf, type CustomReminder } from '../../shared/reminders.js'
 import { api, read } from '../lib/api.js'
 import { queryClient } from '../lib/query.js'
+import { remindAt } from '../lib/thread-acts.js'
 import { cn } from '../lib/utils.js'
 import { Button } from './ui/button.js'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from './ui/dialog.js'
@@ -28,7 +29,7 @@ export function usePause() {
 }
 
 export function useRemind(thread: string) {
-  return useMutation({ mutationFn: (until: string) => read(api.board.inbox[':id'].snooze.$post({ param: { id: thread }, json: { until } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }) })
+  return useMutation({ mutationFn: (until: string) => remindAt(thread, until) })
 }
 
 export const remindChoices = (remind: (until: string) => void, thread: string) => [
