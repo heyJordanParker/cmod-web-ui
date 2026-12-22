@@ -63,7 +63,7 @@ export function NewSessionScreen() {
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">What should Claude work on?</h2>
           <div className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-            <MessageBox isFocusedFirst value={prompt} onChange={setPrompt} placeholder="Describe the task" className="max-h-80 min-h-18" />
+            <MessageBox isFocusedFirst value={prompt} onChange={setPrompt} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-0.5 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <Folder className="size-3.5 shrink-0" />

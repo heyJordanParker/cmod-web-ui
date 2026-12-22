@@ -61,6 +61,9 @@ function apply(event: ServerEvent) {
     case 'roles':
       void queryClient.invalidateQueries({ queryKey: ['role'] })
       return
+    case 'skills':
+      void queryClient.invalidateQueries({ queryKey: ['skills'] })
+      return
     case 'agents':
       void queryClient.invalidateQueries({ queryKey: ['sessions', 'agents'] })
       return

@@ -8,12 +8,14 @@ The plan and its review live on the Board, channel `cmod-web-ui`, thread 6a9f9ff
 
 @Module.md
 @Capabilities.md
+@UX.md
+@Precedent.md
 
 # Facts
 
-- The precedent is T3 Code's web app (`references/t3code/apps/web`), copied whole: one session's conversation with its composer, a hero composer for a new session, a Usage page, and Settings with sections. Nothing is drawn from terminal element data.
-- The Agents sidebar copies Herdr's sidebar in cmod-herdr-ui (`herdr/sessions/main.js`), because Jordan asked that the two match: Projects with All projects and each project's state counts, worktrees under a project with two or more checkouts, then the Pinned, Active, and Working cards and the Snoozed, Settled, and Deleted shelves. `cli/src/server/agents.ts` reads the same `anyhost shell` socket Herdr's sidebar reads, and `agentsOfShell` in `cli/src/shared/agents.ts` copies Herdr's shelves, states, counts, and subagent rules. Without anyhost it draws cmod's sessions as Active cards.
-- The sidebar switches between Agents (the T3 Code sidebar above) and Board. The Board copies Slack: a sidebar of channels in sections, a channel read as a message stream with the newest at the bottom, a thread panel on the right, and a composer when one channel is open. Messages draw rich content as T3 Code's ChatMarkdown does, in `cli/src/app/components/rich.tsx`: Shiki code, Mermaid fences, images in a lightbox, and HTML or PDF attachments as sandboxed artifacts.
+- Nothing is drawn from terminal element data.
+- The Agents sidebar copies Herdr's sidebar in cmod-herdr-ui (`herdr/sessions/main.js`): Projects with All projects and each project's state counts, worktrees under a project with two or more checkouts, then the Pinned, Active, and Working cards and the Snoozed, Settled, and Deleted shelves. `cli/src/server/agents.ts` reads the same `anyhost shell` socket Herdr's sidebar reads, and `agentsOfShell` in `cli/src/shared/agents.ts` copies Herdr's shelves, states, counts, and subagent rules. Without anyhost it draws cmod's sessions as Active cards.
+- The sidebar switches between Agents and Board. The Board is a sidebar of channels in sections, a channel read as a message stream with the newest at the bottom, a thread panel on the right, and a composer when one channel is open. Messages draw rich content as T3 Code's ChatMarkdown does, in `cli/src/app/components/rich.tsx`: Shiki code, Mermaid fences, images in a lightbox, and HTML or PDF attachments as sandboxed artifacts.
 - cmod's Board owns every channel. A dynamic channel carries rules instead of threads: each rule is a set of channels (none means every channel) and filter words, a thread matches any rule, and the Board evaluates them, `task.` words included (`task.blocked=jordan`). A filter edited inside a channel is temporary until it is saved as a dynamic channel with `createChannel`. Inbox and Goals are dynamic channels, and nothing in the code knows those names.
 - The sidebar's sections and their channel order live in anyhost/KeyValue (store `cmod-web-ui`, key `sidebar`), so every machine shows the same layout.
 - The app keeps its TanStack Query cache in IndexedDB, and a channel draws from the every-channel thread list until its own read lands, so no read shows a loading line twice.
@@ -27,6 +29,7 @@ The plan and its review live on the Board, channel `cmod-web-ui`, thread 6a9f9ff
 - What a session waits on comes from its `waitingFor`, and its choices from `cmod/Terminal`'s `screen`, parsed by `cli/src/server/waiting.ts`. A choice is answered with `cmod/Terminal`'s `press`.
 - `anyhost/Machines` has a provider on every machine, so `callHere` in `cli/src/server/cmod.ts` calls the one on this computer. `oneclaude/Pool` goes through it too, and a session's role goes to `roles/Roles` on the machine that runs it, and `followHere` in `cli/src/server/live.ts` follows each one's `Change` again whenever its provider restarts.
 - Each other machine's cmod provides `cmod/Sessions` and `cmod/Terminal`. `cli/src/server/devices.ts` lists and follows those sessions, and `callSession` routes a session's calls to the machine that runs it.
+- `readSkills` in `cli/src/server/skills.ts` asks every machine's `cmod/Agents` for each folder its sessions worked in, and `skillsFor` in `cli/src/shared/skills.ts` picks the Skills of a text's readers, for the / list and for the chips alike.
 - `modsNow` in `cli/src/server/mods.ts` caches the mods and sections, and cmod's store and provider changes clear it.
 - `cli/build.ts` writes `cli/build/main.ts`, which imports every built app file with `type: 'file'`, and compiles it per machine into `cli/dist/`, because `bun build --compile` bundles an `.html` entrypoint instead of embedding it.
 - `src/mod.ts` declares the tailnet port 443 and the target port 47380, so the app answers at https://macbook.tailac0786.ts.net and at 127.0.0.1:47380 through every restart. cmod gives the service `CMOD_PORT`, and a taken port stops the start instead of moving the app. `CMOD_WEB_UI_PORT` sets the port of a development copy.

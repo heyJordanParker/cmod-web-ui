@@ -5,24 +5,28 @@ import { Paragraph } from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { splitBlock } from '@tiptap/pm/commands'
+import { PluginKey } from '@tiptap/pm/state'
 import { Fragment, Slice } from '@tiptap/pm/model'
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
-import { Bot, FolderGit2, Hash, MessageSquareText } from 'lucide-react'
+import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, withLabels, type Choice, type Known, type RefKind, type Tag } from '../../shared/mentions.js'
+import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, withLabels, type Choice, type Known, type Tag, type TagKind } from '../../shared/mentions.js'
+import { skillChoices, type Audience } from '../../shared/skills.js'
 import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
 import { useMentionables } from './mention.js'
+import { useSkillsIn, useSkillsOf } from './skill.js'
 
-const icons: Readonly<Record<RefKind, ReactNode>> = {
+const icons: Readonly<Record<TagKind, ReactNode>> = {
   agent: <Bot className="size-4" />,
   project: <FolderGit2 className="size-4" />,
   channel: <Hash className="size-4" />,
   thread: <MessageSquareText className="size-4" />,
   time: null,
+  skill: <SquareSlash className="size-4" />,
 }
 
 function useKnown(): Known {
@@ -68,10 +72,12 @@ const TagNode = Node.create({
   addNodeView: () => ReactNodeViewRenderer(TagView),
 })
 
-type Menu = { readonly query: string; readonly pick: (choice: Choice) => void }
+type Trigger = '@' | '/'
+
+type Menu = { readonly trigger: Trigger; readonly query: string; readonly pick: (choice: Choice) => void }
 
 type Live = {
-  readonly parse: (text: string) => JSONContent
+  readonly parse: (text: string, around?: string) => JSONContent
   readonly lastTag: (text: string) => { readonly text: string; readonly tag: Tag } | undefined
   readonly onMenu: (menu: Menu | null) => void
   readonly onMenuKey: (key: string) => boolean
@@ -96,10 +102,12 @@ const suggestions = (live: { readonly current: Live }) =>
       ]
     },
     addProseMirrorPlugins() {
-      const show = ({ query, command }: SuggestionProps<Choice, Choice>) => live.current.onMenu({ query, pick: command })
-      return [
-        Suggestion<Choice, Choice>({
+      return (['@', '/'] as const).map((trigger) => {
+        const show = ({ query, command }: SuggestionProps<Choice, Choice>) => live.current.onMenu({ trigger, query, pick: command })
+        return Suggestion<Choice, Choice>({
           editor: this.editor,
+          char: trigger,
+          pluginKey: new PluginKey(`suggest${trigger}`),
           dismissOnOutsideClick: false,
           command: ({ editor, range, props: { kind, id, written } }) =>
             void editor
@@ -111,8 +119,8 @@ const suggestions = (live: { readonly current: Live }) =>
               ])
               .run(),
           render: () => ({ onStart: show, onUpdate: show, onExit: () => live.current.onMenu(null), onKeyDown: ({ event }) => live.current.onMenuKey(event.key) }),
-        }),
-      ]
+        })
+      })
     },
   })
 
@@ -216,30 +224,35 @@ function CaretList({ id, editor, isOpen, query, choices, picked, onPick, onHover
   )
 }
 
-export function MessageBox({ value, onChange, placeholder, id, className, isFocusedFirst = false }: { readonly value: string; readonly onChange: (value: string) => void; readonly placeholder: string; readonly id?: string; readonly className?: string; readonly isFocusedFirst?: boolean }) {
+export function MessageBox({ value, onChange, placeholder, audience, id, className, isFocusedFirst = false }: { readonly value: string; readonly onChange: (value: string) => void; readonly placeholder: string; readonly audience: Audience; readonly id?: string; readonly className?: string; readonly isFocusedFirst?: boolean }) {
   const known = useKnown()
   const listId = useId()
   const [menu, setMenu] = useState<Menu | null>(null)
   const [shown, setShown] = useState<Menu | null>(null)
   const [chosen, setChosen] = useState(0)
   const [isFocused, setFocused] = useState(false)
-  const choices = useMemo(() => (shown === null ? [] : choicesFor(shown.query, known, new Date())), [shown, known])
+  const { names, readers, skills } = useSkillsOf(value, audience)
+  const skillsIn = useSkillsIn(audience)
+  const choices = useMemo(() => (shown === null ? [] : shown.trigger === '@' ? choicesFor(shown.query, known, new Date()) : skills === undefined ? [] : skillChoices(shown.query, names, readers, skills)), [shown, known, names, readers, skills])
   const isOpen = menu !== null && isFocused && choices.length > 0
   const picked = Math.min(chosen, Math.max(choices.length - 1, 0))
   const written = useRef(value)
 
   const live = useRef<Live>(null as unknown as Live)
-  const parse = (text: string): JSONContent => ({
-    type: 'doc',
-    content: text.split('\n').map((line) => ({
-      type: 'paragraph',
-      content: partsOf(line, known.sessions).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'tag', attrs: { ...part.tag, written: part.text } })),
-    })),
-  })
+  const parse = (text: string, around = text): JSONContent => {
+    const named = skillsIn(around)
+    return {
+      type: 'doc',
+      content: text.split('\n').map((line) => ({
+        type: 'paragraph',
+        content: partsOf(line, known.sessions, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'tag', attrs: { ...part.tag, written: part.text } })),
+      })),
+    }
+  }
   live.current = {
     parse,
     lastTag: (text) => {
-      const last = partsOf(text, known.sessions).at(-1)
+      const last = partsOf(text, known.sessions, names).at(-1)
       return last?.tag === undefined ? undefined : { text: last.text, tag: last.tag }
     },
     onMenu: (next) => {
@@ -289,7 +302,7 @@ export function MessageBox({ value, onChange, placeholder, id, className, isFocu
       handlePaste: (view, event) => {
         const text = event.clipboardData?.getData('text/plain') ?? ''
         if (text === '') return false
-        const pasted = view.state.schema.nodeFromJSON(live.current.parse(text.replace(/\r\n?/g, '\n')))
+        const pasted = view.state.schema.nodeFromJSON(live.current.parse(text.replace(/\r\n?/g, '\n'), `${written.current} ${text}`))
         view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(pasted.content), 1, 1)).scrollIntoView())
         return true
       },
@@ -308,6 +321,10 @@ export function MessageBox({ value, onChange, placeholder, id, className, isFocu
     editor.commands.setContent(live.current.parse(value), { emitUpdate: false })
     if (editor.isFocused) editor.commands.focus('end')
   }, [editor, value])
+
+  useEffect(() => {
+    if (names.size > 0 && !editor.isFocused) editor.commands.setContent(live.current.parse(written.current), { emitUpdate: false })
+  }, [editor, names])
 
   return (
     <div className="relative" data-message-box>

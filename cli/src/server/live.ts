@@ -1,3 +1,4 @@
+import { followSkills, noticeFolders } from './skills.js'
 import { z } from 'zod'
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
@@ -34,7 +35,9 @@ export async function liveSessions(): Promise<Session[]> {
   await firstSync
   const elsewhere = deviceSessions()
   const moved = new Set(elsewhere.map((session) => session.id))
-  return [...[...sessions.values()].filter((session) => !moved.has(session.id)), ...elsewhere]
+  const live = [...[...sessions.values()].filter((session) => !moved.has(session.id)), ...elsewhere]
+  noticeFolders(live.map((session) => `${session.device?.id ?? ''}\n${session.project || session.cwd}`))
+  return live
 }
 
 const sessionParts = ['running', 'status', 'title', 'metadata', 'deleted', 'visit', 'goal', 'tasks', 'release']
@@ -109,13 +112,16 @@ export async function follow(): Promise<void> {
     const changed = followedHere[name]
     if (changed !== undefined) void followHere(name, changed)
     if (name === 'cmod/Sessions') void followAllDevices()
+    if (name === 'cmod/Agents') void followAllSkills()
     if (name.startsWith('anyhost/')) void followAgents(tell)
   })
   void followAgents(tell)
-  await Promise.all([...Object.entries(followedHere).map(([name, event]) => followHere(name, event)), followAllDevices()])
+  await Promise.all([...Object.entries(followedHere).map(([name, event]) => followHere(name, event)), followAllDevices(), followAllSkills()])
 }
 
 const followAllDevices = () => followDevices(tell).catch((error: unknown) => console.error(`cmod-web-ui follows no other device's sessions: ${error instanceof Error ? error.message : String(error)}`))
+
+const followAllSkills = () => followSkills(() => tell({ type: 'skills' })).catch((error: unknown) => console.error(`cmod-web-ui follows no change of Skills: ${error instanceof Error ? error.message : String(error)}`))
 
 const followed = new Map<string, Subscription>()
 

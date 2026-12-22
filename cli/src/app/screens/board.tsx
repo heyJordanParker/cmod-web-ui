@@ -8,6 +8,8 @@ import { blockersText, isBlocked, isWaitingOnYou, questionIn } from '../../share
 import { threadPath } from '../../shared/links.js'
 import { LinkOrigin } from '../components/file-pane.js'
 import { EditedMenu } from '../components/post-versions.js'
+import { SkillNames, useSkillsOf } from '../components/skill.js'
+import { audienceOf, type Audience } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
@@ -427,7 +429,9 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
   const press = useLongPress(() => setSheetOpen(true))
   const actions = useMessageActions(message, message.id)
   const isOwn = message.by.actor === 'person'
+  const { names } = useSkillsOf(message.text, audienceOf(message))
   return (
+    <SkillNames value={names}>
     <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined)} isTouchSheet>
     <div
       role="button"
@@ -476,6 +480,7 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
       <MessageActions message={message} actions={actions} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} />
     </div>
     </ContextMenu>
+    </SkillNames>
   )
 }
 
@@ -525,7 +530,7 @@ function Reactions({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function MessageView({ message, thread, isHighlighted = false, taskItems = [], about }: { readonly message: BoardMessage; readonly thread: string; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
+function MessageView({ message, thread, audience, isHighlighted = false, taskItems = [], about }: { readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => read(api.board.messages[':id'].edit.$post({ param: { id: message.id }, json: { text } })),
@@ -539,7 +544,9 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [], a
   const isOwn = message.by.actor === 'person'
   const onEdit = () => setEditing(message.text)
   const boardPress = useBoardPress(message, thread)
+  const { names } = useSkillsOf(message.text, audience)
   return (
+    <SkillNames value={names}>
     <PressProvider value={boardPress}>
     <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, undefined, onEdit), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div {...press.handlers} data-message-id={message.id} className={cn('group relative flex gap-2 px-4 py-2 hover:bg-foreground/4 md:px-5', isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable)}>
@@ -590,6 +597,7 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [], a
     </div>
     </ContextMenu>
     </PressProvider>
+    </SkillNames>
   )
 }
 
@@ -754,7 +762,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8">
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
           <div className="-mx-4 md:-mx-8">
-            <MessageView message={message} thread={id} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} about={
+            <MessageView message={message} thread={id} audience={audienceOf(message)} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} about={
               <>
                 <LabelEditor message={message} />
                 {task !== undefined && isBlocked(task) && <div ref={cardRef} className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
@@ -782,7 +790,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
                     New
                   </div>
                 )}
-                <MessageView message={each} thread={id} isHighlighted={opened?.id === id && each.id === opened.message} />
+                <MessageView message={each} thread={id} audience={audienceOf(message)} isHighlighted={opened?.id === id && each.id === opened.message} />
               </Fragment>
             ))}
             {thread.isFetchedAfterMount && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
@@ -790,7 +798,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
           <div id="thread-end" />
         </div>
       </div>
-      <ThreadComposer id={id} channel={message.channel} task={task} isCardSeen={isCardSeen} onSend={() => (isPinned.current = true)} />
+      <ThreadComposer id={id} channel={message.channel} task={task} audience={audienceOf(message)} isCardSeen={isCardSeen} onSend={() => (isPinned.current = true)} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
@@ -812,7 +820,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
   )
 }
 
-function ThreadComposer({ id, channel, task, isCardSeen, onSend }: { readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly isCardSeen: boolean; readonly onSend: () => void }) {
+function ThreadComposer({ id, channel, task, audience, isCardSeen, onSend }: { readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly isCardSeen: boolean; readonly onSend: () => void }) {
   const { text, setText, clear } = useDraft(`thread:${id}`)
   const sessions = useMentionables()
   const attached = useAttachments()
@@ -865,7 +873,7 @@ function ThreadComposer({ id, channel, task, isCardSeen, onSend }: { readonly id
         </div>
       )}
       <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={type} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} />
+        <MessageBox value={text} onChange={type} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
@@ -918,7 +926,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       data-draft={`channel:${channel}`}
     >
       <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} />
+        <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} />
         <AttachedFiles attached={attached} />
         {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
         <div className="flex items-center justify-end gap-2">
@@ -972,7 +980,7 @@ function BoardHome() {
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
           <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-            <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." />
+            <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." audience={{ channel }} />
             <AttachedFiles attached={attached} />
             {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
             <div className="flex flex-wrap items-center gap-2">

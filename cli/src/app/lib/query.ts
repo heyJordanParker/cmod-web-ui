@@ -23,6 +23,7 @@ export const queries = {
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
   file: (path: string, from: string | undefined) => queryOptions({ queryKey: ['file', path, from ?? ''], queryFn: () => read(api.files.$get({ query: { path, from } })), retry: false }),
   versions: (id: string) => queryOptions({ queryKey: ['board', 'versions', id], queryFn: () => read(api.board.messages[':id'].versions.$get({ param: { id } })), staleTime: 0, retry: false }),
+  skills: () => queryOptions({ queryKey: ['skills'], queryFn: () => read(api.skills.$get()) }),
   roles: () => queryOptions({ queryKey: ['role', 'all'], queryFn: () => read(api.roles.$get()) }),
   instructions: (kind: 'agents' | 'skills') => queryOptions({ queryKey: ['instructions', kind], queryFn: () => read(api.instructions[':kind'].$get({ param: { kind } })) }),
   instruction: (kind: 'agents' | 'skills', name: string) => queryOptions({ queryKey: ['instructions', kind, name], queryFn: () => read(api.instructions[':kind'][':name'].$get({ param: { kind, name } })), staleTime: 0 }),

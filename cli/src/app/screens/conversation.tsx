@@ -7,6 +7,7 @@ import { sessionPath } from '../../shared/links.js'
 import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
 import { PressProvider } from '../components/press.js'
 import { LinkOrigin } from '../components/file-pane.js'
+import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { Markdown } from '../components/markdown.js'
 import { ContextMenu, type Action } from '../components/ui/context-menu.js'
 import { api, read } from '../lib/api.js'
@@ -153,6 +154,7 @@ export function Conversation({ session }: { readonly session: Session }) {
   const [last, setLast] = useKeptNumber(place, pageSize)
   const messages = useQuery({ ...queries.messages(session.id, last, at), placeholderData: keepPreviousData })
   const items = useMemo(() => itemsOf(messages.data ?? []), [messages.data])
+  const { names: skillNames } = useSkillsOf('/', { session: session.id })
   const scroller = useRef<HTMLDivElement>(null)
   const isPinned = useRef(at === undefined ? [null, 'end'].includes(keptScroll(place)) : keptScroll(place) === 'end')
   const hasEarlier = (messages.data?.length ?? 0) >= last && last < mostMessages
@@ -194,9 +196,11 @@ export function Conversation({ session }: { readonly session: Session }) {
             </button>
           )}
           <LinkOrigin value={{ session: session.id }}>
+          <SkillNames value={skillNames}>
             {items.map((item) => (
               <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} session={session.id} />
             ))}
+          </SkillNames>
           </LinkOrigin>
           {isWorking(session) && (
             <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
@@ -312,7 +316,7 @@ function Composer({ session }: { readonly session: Session }) {
       {(send.isError || stop.isError) && <p className="px-1 text-xs text-destructive">{(send.error ?? stop.error)?.message}</p>}
       {send.isSuccess && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {session.title} when its turn ends.</p>}
       <div className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${session.title || 'this session'}`} className="min-h-6" />
+        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${session.title || 'this session'}`} audience={{ session: session.id }} className="min-h-6" />
         <div className="flex items-center gap-2">
           <RolePicker session={session} />
           <span className="ml-auto" />

@@ -95,6 +95,14 @@ export const linkReferences = (text: string, references?: readonly FoundRef[]): 
   return linkedText + linkPlain(text.slice(at), isNamedToo)
 }
 
+const link = /(!?\[[^\]]*\]\([^)]*\)|<[^>]*>)/
+
+export const skillHref = '#skill/'
+
+/** Links each `/name` that is a known Skill, outside code, links, and tags. */
+export const linkSkills = (text: string, skills: ReadonlyMap<string, unknown>): string =>
+  skills.size === 0 ? text : outsideCode(text, (part) => part.split(link).map((each, index) => (index % 2 === 1 ? each : each.replace(slashed, (whole, name: string) => (skills.has(name) ? `[${whole}](${skillHref}${name})` : whole)))).join(''))
+
 const linkPlain = (text: string, isNamedToo: boolean): string => outsideCode(text, (part) => eachRef(part, linked, isNamedToo))
 
 const newest = <Each extends Mentionable>(sessions: readonly Each[]): Each | undefined => sessions.reduce<Each | undefined>((best, each) => (best === undefined || better(each, best) ? each : best), undefined)
@@ -145,25 +153,35 @@ export const encodeMentions = (text: string, sessions: readonly Mentionable[]): 
   return outsideCode(text, (part) => part.replace(typed, (_, title: string) => `@[person+${byTitle.get(title)}]`))
 }
 
-export type Tag = { readonly kind: RefKind; readonly id: string }
+export type TagKind = RefKind | 'skill'
+
+export type Tag = { readonly kind: TagKind; readonly id: string }
 
 export type Part = { readonly text: string; readonly tag?: Tag }
 
-export const partsOf = (text: string, sessions: readonly Mentionable[]): Part[] => {
+const slashed = /(?<=^|[\s("])\/([\w-]+(?::[\w-]+)*)(?![\w/:-]|\.\w)/g
+
+const noSkills: ReadonlyMap<string, unknown> = new Map()
+
+export const partsOf = (text: string, sessions: readonly Mentionable[], skills = noSkills): Part[] => {
   const { byTitle, typed } = typedMentions(sessions)
-  const finders: readonly (readonly [RegExp | undefined, (match: RegExpExecArray) => Tag])[] = [
+  const finders: readonly (readonly [RegExp | undefined, (match: RegExpExecArray) => Tag | undefined])[] = [
     [typed, ([, title]) => ({ kind: 'agent', id: byTitle.get(title ?? '') ?? '' })],
     [exact, ([, id]) => ({ kind: 'agent', id: id ?? '' })],
     [handle, ([, id]) => ({ kind: 'agent', id: id ?? '' })],
     [named, ([, kind, id]) => ({ kind: kind === 'channel' ? 'channel' : 'project', id: id ?? '' })],
     [thread, ([, id]) => ({ kind: 'thread', id: id ?? '' })],
+    [slashed, ([, name]) => (skills.has(name ?? '') ? { kind: 'skill', id: name ?? '' } : undefined)],
   ]
   const found: { readonly start: number; readonly end: number; readonly tag: Tag }[] = []
   let at = 0
   for (const [index, part] of text.split(code).entries()) {
     if (index % 2 === 0)
       for (const [pattern, read] of finders)
-        for (const match of pattern === undefined ? [] : part.matchAll(pattern)) found.push({ start: at + match.index, end: at + match.index + match[0].length, tag: read(match) })
+        for (const match of pattern === undefined ? [] : part.matchAll(pattern)) {
+          const tag = read(match)
+          if (tag !== undefined) found.push({ start: at + match.index, end: at + match.index + match[0].length, tag })
+        }
     at += part.length
   }
   const parts: Part[] = []
