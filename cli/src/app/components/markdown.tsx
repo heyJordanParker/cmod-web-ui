@@ -1,5 +1,5 @@
 import { Children, isValidElement, memo, type ReactElement, type ReactNode } from 'react'
-import { TextLink } from './file-pane.js'
+import { TextLink } from './file-preview.js'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'

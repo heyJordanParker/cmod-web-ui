@@ -487,22 +487,22 @@ body {
   margin-right: 0.2em;
   vertical-align: -0.1em;
 }
-.file-pane {
-  animation: file-pane-in 220ms var(--ease-out-smooth);
+.file-preview {
+  animation: file-preview-in 220ms var(--ease-out-smooth);
 }
 @media (min-width: 1024px) {
-  .file-pane {
+  .file-preview {
     right: var(--open-thread, max(0px, 100vw - 760px));
   }
 }
-@keyframes file-pane-in {
+@keyframes file-preview-in {
   from {
     opacity: 0;
     translate: -16px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .file-pane {
+  .file-preview {
     animation-name: tag-in;
   }
 }

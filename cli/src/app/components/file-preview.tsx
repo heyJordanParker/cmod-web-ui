@@ -57,14 +57,14 @@ function MarkdownFile({ text }: { readonly text: string }) {
   )
 }
 
-export function FilePane() {
+export function FilePreview() {
   const { file, from, version } = useSearch({ strict: false }) as { readonly file?: string; readonly from?: string; readonly version?: string }
   if (file !== undefined) return <OpenFile key={file} path={file} from={from} />
   return version === undefined ? null : <OpenVersion key={version} place={version} />
 }
 
 /** Covers the sidebar and the channel up to the open thread, until Esc or its button closes it. */
-export function Pane({ icon, title, detail, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: string; readonly close: string; readonly children: ReactNode }) {
+export function Preview({ icon, title, detail, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: string; readonly close: string; readonly children: ReactNode }) {
   const navigate = useNavigate()
   const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined, version: undefined }) }), [navigate])
   useEffect(() => {
@@ -78,7 +78,7 @@ export function Pane({ icon, title, detail, close, children }: { readonly icon: 
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
   return (
-    <section aria-label={title} className="file-pane fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
+    <section aria-label={title} className="file-preview fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
       <div className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5">
         <span className="shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>
         <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center leading-tight">
@@ -98,7 +98,7 @@ function OpenFile({ path, from }: { readonly path: string; readonly from: string
   const file = useQuery(queries.file(path, from))
   const name = file.data?.name ?? path.split('/').at(-1) ?? path
   return (
-    <Pane icon={<FileText />} title={name} detail={file.data === undefined ? path : `${file.data.place} on ${file.data.machine}, changed ${ago(file.data.changedAt)} ago`} close="Close the file">
+    <Preview icon={<FileText />} title={name} detail={file.data === undefined ? path : `${file.data.place} on ${file.data.machine}, changed ${ago(file.data.changedAt)} ago`} close="Close the file">
       {file.isPending && <p className="px-5 py-6 text-[13px] text-muted-foreground md:px-8">Reading the file…</p>}
       {file.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{file.error.message}</p>}
       {file.data !== undefined && (
@@ -112,6 +112,6 @@ function OpenFile({ path, from }: { readonly path: string; readonly from: string
           )}
         </LinkOrigin>
       )}
-    </Pane>
+    </Preview>
   )
 }

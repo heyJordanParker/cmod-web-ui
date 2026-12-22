@@ -13,7 +13,7 @@ const mostBytes = 1_000_000
 
 const refuse = (problem: string, isMissing = false): FileAnswer => ({ problem, isMissing })
 
-/** Reads one text file of this machine for the file pane, from inside a git checkout only. */
+/** Reads one text file of this machine for the file preview, from inside a git checkout only. */
 export async function readFileHere(asked: string): Promise<FileAnswer> {
   const given = asked.replace(/^~(?=\/)/, homedir())
   if (!isAbsolute(given)) return refuse('A file opens by its full path.')

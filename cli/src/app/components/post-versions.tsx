@@ -8,7 +8,7 @@ import { versionAt, versionPlace } from '../../shared/links.js'
 import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { Markdown } from './markdown.js'
-import { Pane } from './file-pane.js'
+import { Preview } from './file-preview.js'
 import { diffOptions } from './rich.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, MenuItemDetail, MenuItemLabel } from './ui/menu.js'
 
@@ -50,7 +50,7 @@ export function OpenVersion({ place }: { readonly place: string }) {
   const version = versions.data?.[number - 1]
   const before = versions.data?.[number - 2]
   return (
-    <Pane icon={<History />} title={`Version ${number}${versions.data === undefined ? '' : ` of ${versions.data.length}`}`} detail={version === undefined ? '' : `${authorOf(version)}, ${ago(version.at)} ago`} close="Close the version">
+    <Preview icon={<History />} title={`Version ${number}${versions.data === undefined ? '' : ` of ${versions.data.length}`}`} detail={version === undefined ? '' : `${authorOf(version)}, ${ago(version.at)} ago`} close="Close the version">
       {versions.isPending && <p className={`${line} text-muted-foreground`}>Reading the version…</p>}
       {versions.isError && <p className={`${line} text-destructive`}>{versions.error.message}</p>}
       {versions.isSuccess && version === undefined && <p className={`${line} text-destructive`}>This post has no version {number}.</p>}
@@ -66,6 +66,6 @@ export function OpenVersion({ place }: { readonly place: string }) {
           </div>
         </div>
       )}
-    </Pane>
+    </Preview>
   )
 }
