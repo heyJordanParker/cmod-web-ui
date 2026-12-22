@@ -4,6 +4,19 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.45.1] - 2026-12-22
+
+### Changed
+
+- A row in Activity looks as it did: the writer's picture, why it reached you, two lines of the post, the unread dot, and the checkbox. The post's label is the one thing added.
+- A row stays in Unread until you reply, mark it Done, or snooze it. Opening it changes nothing.
+- The reply box has its one Reply button again. ⌘Return sends and opens the next row.
+- "Select all" is back in Activity, and marks every checked row Done.
+
+### Removed
+
+- The Done, Snooze, and Unread buttons above an open thread. E, H, and U do the same, and so does the row's menu.
+
 ## [1.45.0] - 2026-12-22
 
 ### Added
