@@ -95,7 +95,7 @@ export function NewSessionScreen() {
               )}
               {agents.length > 0 && (
                 <DropdownMenu>
-                  <DropdownMenuTrigger render={<button type="button" title="The agent that runs the session" className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-foreground hover:bg-accent" />}>
+                  <DropdownMenuTrigger render={<button type="button" title="The agent that runs the session" className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-base text-foreground hover:bg-accent sm:text-[13px]" />}>
                     <Bot className="size-3.5 shrink-0 text-muted-foreground" />
                     <span className="truncate">{shown ?? 'No agent'}</span>
                     <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />

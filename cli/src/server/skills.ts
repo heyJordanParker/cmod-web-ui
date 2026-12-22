@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
 import { z } from 'zod'
 import type { Skills } from '../shared/skills.js'
-import { inMenuOrder, type StartAgent } from '../shared/start-as.js'
+import { inMenuOrder, isOwnOf, type StartAgent } from '../shared/start-as.js'
 import { call, hereId, providersOf, type Provider } from './cmod.js'
 
 /** The Skills of a folder a person can call. One only an agent can call is refused when a person's text opens with it. */
@@ -99,7 +99,7 @@ export async function followSkills(changed: () => void): Promise<void> {
   forget()
 }
 
-const agentsSchema = z.looseObject({ agents: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable(), isDefault: z.boolean().default(false) })) })
+const agentsSchema = z.looseObject({ agents: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable(), definedBy: z.looseObject({ file: z.looseObject({ path: z.string() }).optional(), folder: z.looseObject({ path: z.string() }).optional() }), isDefault: z.boolean().default(false) })) })
 
 /** The agents a session in a folder can run as, the project's own first. On another machine, the folder is its checkout of the same repository. */
 export async function agentsAt(machine: string, folder: string): Promise<StartAgent[]> {
@@ -110,5 +110,5 @@ export async function agentsAt(machine: string, folder: string): Promise<StartAg
   const repository = projects.find((each) => each.machine === here && each.folder === folder)?.repository
   const there = at === here || repository === undefined || repository === '' ? folder : (projects.find((each) => each.machine === at && each.repository === repository)?.folder ?? folder)
   const { agents } = agentsSchema.parse(await (provider['list'] as (folder: string) => Promise<unknown>)(there))
-  return inMenuOrder(agents.map(({ name, description, project, isDefault }) => ({ name, description, isOwn: project !== null, isDefault })))
+  return inMenuOrder(agents.map((agent) => ({ name: agent.name, description: agent.description, isOwn: isOwnOf(there, agent), isDefault: agent.isDefault })))
 }
