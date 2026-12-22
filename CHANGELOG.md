@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.49.1] - 2026-12-23
+
 ### Fixed
 
 - The @ and / lists are no longer cut off at the top when a phone's keyboard is open.
