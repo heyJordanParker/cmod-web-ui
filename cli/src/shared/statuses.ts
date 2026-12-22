@@ -4,13 +4,5 @@ export const threadStatusSchema = z.looseObject({ actor: z.string(), status: z.l
 
 export type ThreadStatus = z.infer<typeof threadStatusSchema>
 
-const stacked = 3
-
-export const thinkingLine = (names: readonly string[]): string | null => {
-  const [first, second] = names
-  if (first === undefined) return null
-  if (second === undefined) return `${first} is thinking…`
-  return names.length === 2 ? `${first} and ${second} are thinking…` : 'Several agents are thinking…'
-}
-
-export const shownAvatars = <Each>(each: readonly Each[]): { readonly shown: readonly Each[]; readonly more: number } => ({ shown: each.slice(0, stacked), more: Math.max(0, each.length - stacked) })
+/** The agents working on a thread now, each once, in the order they started. */
+export const thinkingIn = (statuses: readonly ThreadStatus[]): string[] => [...new Set(statuses.toSorted((a, b) => a.since.localeCompare(b.since)).map((each) => each.actor.replace(/^person\+/, '')))]

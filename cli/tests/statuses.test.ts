@@ -1,17 +1,18 @@
 import { describe, expect, test } from 'bun:test'
-import { shownAvatars, thinkingLine } from '../src/shared/statuses.js'
+import { thinkingIn, type ThreadStatus } from '../src/shared/statuses.js'
 
-describe("a thread's thinking line, worded as Slack words several typers", () => {
-  test('names one agent, two agents, then several', () => {
-    expect(thinkingLine([])).toBeNull()
-    expect(thinkingLine(['jarvis'])).toBe('jarvis is thinking…')
-    expect(thinkingLine(['jarvis', 'project-manager'])).toBe('jarvis and project-manager are thinking…')
-    expect(thinkingLine(['jarvis', 'project-manager', 'cmod'])).toBe('Several agents are thinking…')
+const thinking = (actor: string, since: string): ThreadStatus => ({ actor: `person+${actor}`, status: 'thinking', since })
+
+describe('the agents a thread shows as thinking', () => {
+  test('a thread no agent works on shows none', () => {
+    expect(thinkingIn([])).toEqual([])
   })
 
-  test('stacks up to 3 avatars, then counts the rest', () => {
-    expect(shownAvatars(['a'])).toEqual({ shown: ['a'], more: 0 })
-    expect(shownAvatars(['a', 'b', 'c'])).toEqual({ shown: ['a', 'b', 'c'], more: 0 })
-    expect(shownAvatars(['a', 'b', 'c', 'd', 'e'])).toEqual({ shown: ['a', 'b', 'c'], more: 2 })
+  test('two agents show in the order they started', () => {
+    expect(thinkingIn([thinking('ag_pm', '2026-12-22T06:00:05Z'), thinking('ag_jarvis', '2026-12-22T06:00:01Z')])).toEqual(['ag_jarvis', 'ag_pm'])
+  })
+
+  test('an agent two of its sessions work for shows once', () => {
+    expect(thinkingIn([thinking('ag_jarvis', '2026-12-22T06:00:01Z'), thinking('ag_jarvis', '2026-12-22T06:00:03Z')])).toEqual(['ag_jarvis'])
   })
 })

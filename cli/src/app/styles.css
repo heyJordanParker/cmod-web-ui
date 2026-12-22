@@ -468,6 +468,9 @@ body {
     opacity: 0;
   }
 }
+.thinking-row {
+  animation: tag-in 160ms var(--ease-out-smooth);
+}
 .file-link {
   display: inline;
   color: var(--color-primary);
