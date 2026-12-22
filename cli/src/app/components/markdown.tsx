@@ -1,16 +1,17 @@
 import { Children, isValidElement, memo, type ReactElement, type ReactNode } from 'react'
 import { TextLink } from './file-pane.js'
-import ReactMarkdown, { type Components } from 'react-markdown'
+import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { linkReferences, linkSkills, referencesIn, refOf, skillHref, type FoundRef } from '../../shared/mentions.js'
 import { linkHashtags, labelHref } from '../../shared/labels.js'
+import { isAttachmentHref, pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
 import { iconOf, toneOf } from '../lib/constructs.js'
 import { Reference } from './mention.js'
 import { PostButton } from './press.js'
-import { CodeBlock, DiffBlock, MermaidBlock } from './rich.js'
+import { CodeBlock, DiffBlock, ImageAttachment, MermaidBlock } from './rich.js'
 import { SkillChip, useSkillNames } from './skill.js'
 
 const schema = {
@@ -27,6 +28,7 @@ const schema = {
     input: ['type', 'checked', 'disabled'],
     code: [...(defaultSchema.attributes?.['code'] ?? []), 'dataMeta'],
   },
+  protocols: { ...defaultSchema.protocols, src: [...(defaultSchema.protocols?.['src'] ?? []), 'attachment'] },
 }
 
 const calloutColors: Readonly<Record<string, string>> = { note: 'var(--info)', tip: 'var(--success)', important: 'var(--merged)', warning: 'var(--warning)', caution: 'var(--destructive)' }
@@ -118,6 +120,7 @@ const components = {
       {children}
     </PostButton>
   ),
+  img: ({ node: _, src, alt = '', ...rest }) => (typeof src === 'string' && isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />),
   a: ({ href, children }) => {
     const ref = href === undefined ? undefined : refOf(href)
     if (ref !== undefined) return <Reference {...ref} />
@@ -135,7 +138,7 @@ function drawnOf(text: string, references: readonly FoundRef[] | undefined, skil
   const key = linkHashtags(linkSkills(linkReferences(text, references), skills))
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [keepMeta, rehypeRaw, [rehypeSanitize, schema]], components, children: key })
+  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [keepMeta, rehypeRaw, [rehypeSanitize, schema]], components, urlTransform: (url, name) => defaultUrlTransform(name === 'src' ? pictureSrc(url) : url), children: key })
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
   drawn.set(key, element)
   return element

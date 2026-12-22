@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bell, BellRing, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
 import { blockersText, isBlocked, isWaitingOnYou, questionIn } from '../../shared/blockers.js'
 import { threadPath } from '../../shared/links.js'
@@ -487,11 +488,12 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
 const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 
 function Attachments({ message }: { readonly message: BoardMessage }) {
-  if (message.attachments.length === 0) return null
+  const attachments = unplaced(message.text, message.attachments)
+  if (attachments.length === 0) return null
   return (
     <div className="mt-1.5 flex flex-col gap-2">
-      {message.attachments.map((attachment) => {
-        const href = `/api/board/attachments/${encodeURIComponent(attachment.id)}`
+      {attachments.map((attachment) => {
+        const href = attachmentHref(attachment.id)
         const isPdf = attachment.type === 'application/pdf' || /\.pdf$/i.test(attachment.name)
         if (attachment.type.startsWith('image/')) return <ImageAttachment key={attachment.id} href={href} name={attachment.name} />
         if (isPdf || attachment.type === 'text/html' || /\.html?$/i.test(attachment.name)) return <ArtifactAttachment key={attachment.id} href={href} name={attachment.name} size={sizeOf(attachment.size)} isPdf={isPdf} />
