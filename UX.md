@@ -78,6 +78,20 @@ Goes to: the next thread
 Sees: the row stay in Unread
 Goes to: stays
 
+# Project Board
+
+## Press Board beside a project's Overview
+Sees: the project's tasks in the columns Triage, Backlog, Todo, Design, Review, Build, Verify, and Done. What waits on them comes first, then what an agent holds. A started task no agent holds says "Nobody on it". Done holds the past day's finished tasks, each with who finished it.
+Goes to: the project's Board
+
+## Swipe on a phone, or press a stage's name
+Sees: one stage at a time, filling the screen
+Goes to: stays
+
+## Press a card
+Sees: its thread beside the columns. On a phone it covers them.
+Goes to: the thread
+
 # File preview
 
 It covers the sidebar and the channel, beside the open thread. On a phone it covers the screen.

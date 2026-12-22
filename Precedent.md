@@ -4,6 +4,7 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 
 - Deviation: the Board copies Slack <- Jordan reads and answers his agents' threads in channels, which T3 Code does not have.
 - Deviation: Activity copies Linear's Inbox <- Jordan asked for an inbox, and the Board's threads and stages already copy Linear.
+- Deviation: a project's Board copies Linear's board view, with Done holding the past day <- Jordan asked for a kanban view of each project.
 - Deviation: the Agents sidebar copies Herdr's in cmod-herdr-ui <- Jordan asked that the two match.
 - Deviation: typing / lists Skills as Claude Code's own menu does, without its commands <- a message cannot run a command.
 - Deviation: the @ and / menus rank as Raycast does, by match and then by frecency <- Jordan asked for it by name.

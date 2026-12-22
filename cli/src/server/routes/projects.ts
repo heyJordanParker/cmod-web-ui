@@ -7,12 +7,15 @@ import { tasksSchema, threadsSchema } from '../../shared/board.js'
 import { checkoutsOf, commitCount, commitsOf, isIn, keyOf, summed, type AgentRow } from '../../shared/project.js'
 import { usageTableSchema } from '../../shared/schemas.js'
 import { call, callHere } from '../cmod.js'
+import { finishedIn } from '../finished.js'
 import { unreachedDevices } from '../devices.js'
 import { liveSessions } from '../live.js'
 
 const pool = 'oneclaude/Pool'
 
 const waitMs = 2_000
+
+const tasksPage = 500
 
 const keptMs = 30_000
 
@@ -100,6 +103,17 @@ const isFirstHour = () => new Date().getHours() === 0
 const param = zValidator('param', z.object({ owner: z.string().min(1), name: z.string().min(1) }))
 
 
+/** Every open task of a channel, page by page. */
+async function openTasks(channel: string): Promise<z.infer<typeof tasksSchema>> {
+  const tasks: z.infer<typeof tasksSchema>['tasks'] = []
+  for (let cursor: string | undefined; ; ) {
+    const page = await call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, limit: tasksPage, ...(cursor === undefined ? {} : { cursor }) }])
+    tasks.push(...page.tasks)
+    if (page.cursor === null || page.tasks.length < tasksPage) return { ...page, tasks }
+    cursor = page.cursor
+  }
+}
+
 export const projectsRoute = new Hono()
   .get('/:owner/:name', param, async (c) => c.json(await projectOf(c.req.valid('param').owner, c.req.valid('param').name)))
   .get('/:owner/:name/agents', param, async (c) => {
@@ -133,7 +147,8 @@ export const projectsRoute = new Hono()
   })
   .get('/:owner/:name/work', param, async (c) => {
     const { key, channel } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
-    const read = Promise.all([call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, limit: 100 }]), call(threadsSchema, 'cmod/Board', 'threads', [null, { channel, label: 'status', limit: 20 }])] as const)
+    const read = Promise.all([openTasks(channel), call(threadsSchema, 'cmod/Board', 'threads', [null, { channel, label: 'status', limit: 20 }])] as const)
     return c.json(await workWithin(key, read, waitMs))
   })
+  .get('/:owner/:name/finished', param, async (c) => c.json(await finishedIn((await projectOf(c.req.valid('param').owner, c.req.valid('param').name)).channel)))
 

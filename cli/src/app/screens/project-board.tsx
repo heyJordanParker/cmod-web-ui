@@ -1,0 +1,159 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { CircleCheck, CircleDashed, CircleDot, CircleSlash, Hand } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Header } from '../components/shell.js'
+import { useNames } from '../lib/names.js'
+import { queries, queryClient } from '../lib/query.js'
+import { inOneLine, titleOf } from '../lib/text.js'
+import { ago } from '../lib/time.js'
+import { cn } from '../lib/utils.js'
+import { projectBoardRoute } from '../router.js'
+import { isBlocked, isWaitingOnYou, type Blocker } from '../../shared/blockers.js'
+import { columnsOf, stageOf, stages, startedStages, type Finished } from '../../shared/project-board.js'
+import type { BoardMessage } from '../../shared/board.js'
+import { chipTitle, plainReferences, sessionOf, withLabels } from '../../shared/mentions.js'
+import { OpenThread } from './board.js'
+
+const columns = [...stages, 'done'] as const
+
+const titleIn = ({ text, references }: Pick<BoardMessage, 'text' | 'references'>, names: ReturnType<typeof useNames>) => inOneLine(chipTitle(plainReferences(titleOf(withLabels(text, references)), names)))
+
+const nameOfStage = (stage: string) => stage.charAt(0).toUpperCase() + stage.slice(1)
+
+export function ProjectTabs({ owner, name, on }: { readonly owner: string; readonly name: string; readonly on: 'overview' | 'board' }) {
+  const look = (isOn: boolean) => cn('border-b-2 px-2 py-2 text-[13px]', isOn ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')
+  return (
+    <>
+      <Link to="/projects/$owner/$name" params={{ owner, name }} className={look(on === 'overview')}>Overview</Link>
+      <Link to="/projects/$owner/$name/board" params={{ owner, name }} className={look(on === 'board')}>Board</Link>
+    </>
+  )
+}
+
+function useNameOf() {
+  const sessions = useNames()
+  return (actor: string) => (actor === 'person' ? 'Jordan' : (sessionOf(actor.replace(/^person\+/, ''), sessions)?.title ?? 'an agent'))
+}
+
+function ThreadTitle({ id }: { readonly id: string }) {
+  const post = useQuery(queries.post(id))
+  const names = useNames()
+  return <>{post.data == null ? 'another thread' : titleIn(post.data.post, names)}</>
+}
+
+function Blocks({ task }: { readonly task: NonNullable<BoardMessage['task']> }) {
+  const nameOf = useNameOf()
+  const names = useNames()
+  const first: Blocker | undefined = task.blockedBy[0]
+  const more = task.blockedBy.length - 1
+  if (isWaitingOnYou(task))
+    return (
+      <p className="flex items-center gap-1.5 text-xs font-medium text-needs">
+        <Hand className="size-3.5 shrink-0" />Waiting on you
+      </p>
+    )
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+      <CircleSlash className="mt-px size-3.5 shrink-0 text-destructive" aria-label="Blocked" />
+      <span className="line-clamp-2 min-w-0 break-words">
+        {first === undefined ? plainReferences(task.blocked?.reason ?? '', names) : first.kind === 'agent' ? `Waits on ${nameOf(first.agent)}` : first.kind === 'check' ? 'Waits on a check' : first.kind === 'person' ? '' : <>Waits on “<ThreadTitle id={first.kind === 'thread' ? first.thread : first.reply} />”</>}
+        {more > 0 && ` and ${more} more`}
+      </span>
+    </p>
+  )
+}
+
+function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessage; readonly done?: Finished | undefined; readonly isOpen: boolean; readonly onOpen: () => void }) {
+  const names = useNames()
+  const nameOf = useNameOf()
+  const task = message.task
+  if (task === undefined) return null
+  const claim = task.claim?.actor
+  const hasStarted = startedStages.has(stageOf(message))
+  return (
+    <button type="button" onClick={onOpen} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} className="flex w-full flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-primary">
+      <span className="line-clamp-3 text-[13px] leading-snug font-medium break-words text-foreground">{titleIn(message, names)}</span>
+      {done === undefined && isBlocked(task) && <Blocks task={task} />}
+      <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
+        {done !== undefined ? <CircleCheck className="size-3.5 shrink-0 text-success" aria-label="Done" /> : claim == null && !hasStarted ? null : claim != null ? <CircleDot className="size-3.5 shrink-0 text-warning" aria-label="In progress" /> : <CircleDashed className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Not started" />}
+        <span className={cn('min-w-0 flex-1 truncate', (claim != null || done !== undefined) && 'text-foreground')}>{done !== undefined ? nameOf(done.by) : claim != null ? nameOf(claim) : hasStarted ? 'Nobody on it' : ''}</span>
+        <span className="shrink-0 tabular-nums">{ago(done?.at ?? message.createdAt)}</span>
+      </span>
+    </button>
+  )
+}
+
+export function ProjectBoardScreen() {
+  const { owner, name } = projectBoardRoute.useParams()
+  const { thread } = projectBoardRoute.useSearch()
+  const navigate = useNavigate()
+  const work = useQuery(queries.projectWork(owner, name))
+  const finished = useQuery(queries.projectFinished(owner, name))
+  const [shown, setShown] = useState<string>('triage')
+  const board = useRef<HTMLDivElement>(null)
+  const open = (id: string | undefined) => void navigate({ to: '/projects/$owner/$name/board', params: { owner, name }, search: id === undefined ? {} : { thread: id } })
+  const inStages = columnsOf((work.data?.tasks ?? []) as readonly BoardMessage[])
+  const done = (finished.data ?? []) as readonly Finished[]
+  const cardsIn = (stage: (typeof columns)[number]): readonly { readonly message: BoardMessage; readonly done?: Finished }[] => (stage === 'done' ? done.map((each) => ({ message: each.message, done: each })) : inStages[stage].map((message) => ({ message })))
+  const failure = work.error ?? finished.error
+  const isRead = work.data !== undefined
+  useEffect(() => {
+    const row = board.current
+    if (row === null) return
+    const watcher = new IntersectionObserver((seen) => seen.forEach((each) => each.isIntersecting && setShown((each.target as HTMLElement).dataset['stage'] ?? 'triage')), { root: row, threshold: 0.6 })
+    for (const column of row.children) watcher.observe(column)
+    return () => watcher.disconnect()
+  }, [isRead])
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.shiftKey || thread === undefined || (event.target as HTMLElement).closest('input, textarea, [contenteditable=true], [role=dialog], [role=menu]') !== null) return
+      event.preventDefault()
+      open(undefined)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
+  const strip = useRef<HTMLElement>(null)
+  useEffect(() => {
+    strip.current?.querySelector('[data-on=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [shown])
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', thread !== undefined && 'max-lg:hidden')}>
+        <Header>
+          <h1 className="truncate font-semibold">{name}</h1>
+        </Header>
+        <nav className="flex shrink-0 gap-1 border-b border-border px-4">
+          <ProjectTabs owner={owner} name={name} on="board" />
+        </nav>
+        {failure !== null && <p className="p-4 text-xs text-destructive">{failure.message}</p>}
+        <nav ref={strip} aria-label="Stages" className="flex shrink-0 gap-1 overflow-x-auto px-3 py-2 md:hidden">
+          {columns.map((stage) => (
+            <button key={stage} type="button" data-on={shown === stage} onClick={() => board.current?.querySelector(`[data-stage=${stage}]`)?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] text-muted-foreground data-[on=true]:bg-foreground/10 data-[on=true]:font-medium data-[on=true]:text-foreground">
+              {nameOfStage(stage)} <span className="tabular-nums opacity-60">{cardsIn(stage).length}</span>
+            </button>
+          ))}
+        </nav>
+        <div ref={board} className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto md:snap-none md:gap-3 md:px-4">
+          {isRead && columns.map((stage) => {
+            const cards = cardsIn(stage)
+            return (
+              <section key={stage} data-stage={stage} data-empty={cards.length === 0} aria-label={nameOfStage(stage)} className="flex min-h-0 w-full shrink-0 snap-start flex-col md:w-auto md:min-w-43 md:flex-1 md:data-[empty=true]:min-w-0 md:data-[empty=true]:flex-none">
+                <h2 className="hidden shrink-0 items-baseline gap-2 px-1 pt-4 pb-2 text-[13px] font-semibold md:flex">
+                  {nameOfStage(stage)}
+                  <span className="font-normal text-muted-foreground tabular-nums">{cards.length}</span>
+                </h2>
+                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-px pb-6 max-md:px-4 max-md:pt-1">
+                  {cards.map(({ message, done: finish }) => <Card key={message.id} message={message} done={finish} isOpen={thread === message.id} onOpen={() => open(message.id)} />)}
+                  {cards.length === 0 && <p className="py-10 text-center text-[13px] text-muted-foreground md:hidden">Nothing in {nameOfStage(stage)}</p>}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      </div>
+      {thread !== undefined && <OpenThread id={thread} onClose={() => open(undefined)} />}
+    </div>
+  )
+}

@@ -19,7 +19,7 @@ import { copyLinkTo } from '../lib/link.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
-import { titleOf, withoutFrontMatter } from '../lib/text.js'
+import { inOneLine, titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { useSwipe } from '../lib/useSwipe.js'
@@ -30,9 +30,6 @@ import { OpenThread, useAuthor } from './board.js'
 const groups: readonly Why[] = ['question', 'tag', 'follow']
 
 const answerFirst = 'Answer it first'
-
-/** A post's text in one line, without the marks of its Markdown. */
-const inOneLine = (text: string) => text.replace(/\[!\w+\]/g, '').replace(/#(?:proposal|question|options)\b/gi, '').replace(/[*`]|(?:^|\s)(?:>|#+)(?=\s)/g, ' ').replace(/\s+/g, ' ').trim()
 
 const isDone = (row: ActivityItem) => row.cleared !== null
 
