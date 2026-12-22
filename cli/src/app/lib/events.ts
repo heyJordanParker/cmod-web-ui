@@ -1,7 +1,8 @@
 import { serverEventSchema, type ServerEvent } from '../../shared/schemas.js'
 import { pullDrafts } from './drafts.js'
 import { checkLists, readAgain, takeChange } from './lists.js'
-import { queryClient } from './query.js'
+import { statusesAfter } from '../../shared/statuses.js'
+import { queries, queryClient } from './query.js'
 import { isSending } from './send.js'
 import { checkVersion } from './version.js'
 
@@ -76,6 +77,9 @@ function apply(event: ServerEvent) {
       return
     case 'agents':
       return
+    case 'status':
+      changeStatus(event)
+      return
     case 'keyValue':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
       void queryClient.invalidateQueries({ queryKey: ['picks'] })
@@ -85,10 +89,6 @@ function apply(event: ServerEvent) {
       const { channel, thread } = event
       if (event.event === 'item.woke' && event.reader === 'person' && thread !== undefined) for (const listener of wokenListeners) listener(thread)
       if (event.event === 'user.typing') return
-      if (event.event === 'thread.status' && thread !== undefined) {
-        void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
-        return
-      }
       if (channel === undefined || thread === undefined) {
         if (event.event !== 'label.changed') void readAgain(event.event.startsWith('item.') ? ['board', 'inbox'] : ['board'])
         return
@@ -107,14 +107,31 @@ function apply(event: ServerEvent) {
   }
 }
 
+let liveSince = Infinity
+
+/** Whether every status since this read has reached the page. */
+export const holdsStatuses = (readAt: number): boolean => readAt > liveSince
+
+function changeStatus({ thread, actor, status, at }: Extract<ServerEvent, { type: 'status' }>): void {
+  const { queryKey } = queries.thread(thread)
+  const state = queryClient.getQueryState(queryKey)
+  if (state?.data === undefined) return
+  queryClient.setQueryData(queryKey, (held) => (held === undefined ? undefined : { ...held, statuses: statusesAfter(held.statuses, actor, status, at) as typeof held.statuses }), { updatedAt: state.dataUpdatedAt })
+  if (state.isInvalidated) void queryClient.invalidateQueries({ queryKey, refetchType: 'none' })
+}
+
 export function followEvents(): void {
   const source = new EventSource('/api/events')
   source.onopen = () => {
     checkVersion()
     if (connection === 'lost') void readAgain([])
+    liveSince = Date.now()
     setConnection('live')
   }
-  source.onerror = () => setConnection('lost')
+  source.onerror = () => {
+    liveSince = Infinity
+    setConnection('lost')
+  }
   source.onmessage = (message) => {
     const parsed = serverEventSchema.safeParse(JSON.parse(message.data as string))
     if (parsed.success) apply(parsed.data)

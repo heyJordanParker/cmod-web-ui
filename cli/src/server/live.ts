@@ -39,13 +39,15 @@ sendChanges(
   () => listeners.size > 0,
 )
 
+const statusChangeSchema = z.object({ createdAt: z.string(), payload: z.object({ thread: z.string(), actor: z.string(), status: z.literal('thinking').nullable() }) })
+
 const readChannels = () => channels().catch((error: unknown) => console.error(`cmod-web-ui read no channels: ${error instanceof Error ? error.message : String(error)}`))
 
 const inboxOnly = /^(?:item|inbox|label|channel\.level|channel\.followed)\b/
 
 /** Brings the lists of the Board up to date after one of its events. */
 function changeLists(event: string, message: BoardMessage | undefined): void {
-  if (event === 'thread.status' || event === 'user.typing') return
+  if (event === 'user.typing') return
   if (event.startsWith('channel.')) void readChannels()
   changed((list) => list === 'activity' || list === 'marks')
   if (event === 'label.changed' || (message === undefined && inboxOnly.test(event))) return
@@ -126,6 +128,12 @@ export async function follow(): Promise<void> {
   })
   cmod.listen('cmod/Board', 'Event', (payload) => {
     const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string; readonly text?: string; readonly labels?: Readonly<Record<string, string>> }; readonly payload?: { readonly thread?: string; readonly reader?: string } }
+    if (type === 'thread.status') {
+      const status = statusChangeSchema.safeParse(payload)
+      if (status.success) tell({ type: 'status', ...status.data.payload, at: status.data.createdAt })
+      else console.error(`cmod-web-ui skips a thread status it does not read: ${status.error.message}`)
+      return
+    }
     const thread = message?.thread ?? woke?.thread
     if ((type === 'message.posted' || type === 'message.edited') && message?.id !== undefined) void labelHashtags(message.id, message.text ?? '', message.labels ?? {})
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data

@@ -40,6 +40,7 @@ import { isLastSend, pendingMessage, sendKey, swappedReply, swappedThread, witho
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { copyLinkTo } from '../lib/link.js'
+import { holdsStatuses } from '../lib/events.js'
 import { readAgain } from '../lib/lists.js'
 import { useNames } from '../lib/names.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
@@ -814,7 +815,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
                 <MessageView message={each} thread={id} audience={audience} isHighlighted={opened?.id === id && each.id === opened.message} />
               </Fragment>
             ))}
-            {thread.isFetchedAfterMount && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
+            {(thread.isFetchedAfterMount || holdsStatuses(thread.dataUpdatedAt)) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
           </div>
           <div id="thread-end" />
         </div>
