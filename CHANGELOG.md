@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-22
+
+### Added
+
+- Every project has a Board beside its Overview: its tasks in one column per stage, each with who holds it, what it waits on, and its age. What waits on you comes first, and a started task with no agent says "Nobody on it".
+- Done holds the tasks finished in the past day, each with who finished it. A press on a card opens its thread beside the columns.
+
+### Fixed
+
+- A project's page counts all its open tasks. It stopped at 100.
+
 ## [1.44.0] - 2026-12-22
 
 ### Added
