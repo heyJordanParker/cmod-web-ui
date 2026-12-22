@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.41.0] - 2026-12-22
+
+### Added
+
+- A prompt a session refuses shows the reason above the box, and its text comes back. With a new draft in the box, the draft stays and "Copy message" holds the refused text.
+
+### Fixed
+
+- A Board post in a session's conversation shows its author and its text again. It showed the raw event since cmod carries it in a new tag.
+
 ## [1.40.3] - 2026-12-22
 
 ### Fixed
