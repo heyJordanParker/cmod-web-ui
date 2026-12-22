@@ -42,11 +42,14 @@ Slack, which the Board already copies. Its Flannel service sits between the clie
 ```text
 Slack                                   ours
 Flannel holds the team's lists          the Bun server holds each list a page asked for
+Flannel applies each change it gets     the server applies each change it gets, for every
+                                        list whose change says enough
 a client gets the whole list once       GET answers the list and its number
 a WebSocket sends each change           /api/events sends the rows that changed
 a client that reconnects reads again    a page that missed a number reads the list again
 a channel opens on its newest page      a thread opens on 12 replies around where it opens
 ```
+- Deviation: Flannel never reads a list again. The server reads Activity and the filtered lists again when the Board changes <- only cmod decides what a filter or Activity holds, and its event does not say.
 - Deviation: Slack draws older messages only as a person scrolls to them. The thread draws them right after it opens <- the browser's own find works in every thread today, and a page that drew only part of it would take that away.
 
 ### API changes
@@ -60,15 +63,38 @@ a channel opens on its newest page      a thread opens on 12 replies around wher
 Nothing outside the app reads these.
 
 ### Architecture
-One way keeps every list current, with no timer:
+One way keeps every list on the page current, with no timer:
 ```text
 a change in cmod or anyhost
-  -> the server reads that list once, on this machine, and compares it by row
+  -> the server updates the list it holds
   -> it sends the rows that differ, numbered
   -> the page puts them in the list it holds
      and reads the whole list only when a number is missing
 ```
-- `cli/src/server/held.ts`, new: holds each list a page asked for while a page is connected. A change during a read starts one more read after it, never a second beside it. The rows sent are the difference of two whole reads, so a filtered list, a label, a finished task, and an event with no message all work the same, and a page's list always equals a whole read.
+How the server learns each change, and what one costs on this Mac at a load of 175:
+```text
+list                     how often        how the server updates it          cost of one change
+agents, 499 rows         up to 1 a second anyhost sends the changed rows,    8 ms in memory
+                                          as it does today
+sessions, 43 rows        3.5 a second     cmod sends the changed session,    under 1 ms in memory
+                                          as it does today
+every thread, 500 rows   1 in 5 seconds   the event carries the message      no read (one takes 120 ms)
+one channel's threads    1 in 5 seconds   the event carries the message      no read
+Activity                 1 in 3 seconds   one read of cmod                   46 ms
+filtered lists           1 in 3 seconds   one read of cmod for each          19 ms
+an agent is thinking     1 in 5 seconds   no list shows it                   nothing
+```
+A pressed thread does not wait behind those reads. 100 reads of one thread from cmod, in the same minute:
+```text
+                                              median
+alone                                         23 ms, then 14 ms
+beside Activity and 2 filtered lists,
+read once a second, 3 times the real rate     38 ms
+beside the every-thread list and Activity,
+read without a pause, as the page asks today  93 ms
+```
+- `cli/src/server/held.ts`, new: holds each list a page asked for while a page is connected, and sends the rows that differ. A change during a read starts one more read after it, never a second beside it.
+- `cli/src/shared/listed.ts`, new: puts an event's message in the row of its thread. A message the row already holds changes nothing, by its `version`. An event with no message, such as a deleted channel, reads the list once.
 - `cli/src/app/lib/rows.ts`, new: puts a change in a list. A number that does not follow the last one reads the list again.
 - A stream that dropped reads every list again when it is back, as `followEvents` in `events.ts` does today.
 - `cli/src/shared/drawn.ts`, new: which replies are drawn first, and which come next. `ThreadPane` in `board.tsx` draws 12 around where the thread opens, then 12 more per frame.
@@ -87,14 +113,19 @@ change, iPhone   89 ms                 never          68 ms                  1 p
 No change.
 
 ## Verification
-- Tests, red first: a changed row, a new row, a gone row, and a new order each reach the page's list, a missed number reads the whole list, and two changes during one read cause one more read.
+- Tests, red first: a reply raises its row's count once however often its event comes, an edit, a label, and a finished task change the row, a new thread joins its own channel's list and no other, and an older version changes nothing. A changed row, a new row, a gone row, and a new order each reach the page's list, a missed number reads the whole list, and two changes during one read cause one more read.
 - After 5 minutes open, and again after the stream was cut for a minute, each list on the page equals a whole read of it.
 - The tables above, measured again on the live app at Mac and iPhone size, beside 1.41.4 in the same minutes, because the computer's load moves both.
 - The first reply on screen is followed on every frame while the rest fills in, and its place changes by at most 2 px, at Mac and iPhone size.
+- 20 presses on 20 threads not opened before, on the live app while about 90 agents work, print each press's time and the time its read waited for its turn, beside 1.41.4 in the same minutes.
 - Left alone for 25 s, the page reads no list, and what it receives is the changed rows only. The check prints both numbers.
 - A post from another session shows in its channel within a second.
 - The browser's find reaches the oldest reply of the 560-reply thread, a link to a reply lands on it, and a refresh stays in place.
 - `bun test` and `bun run check` in `cli/` pass.
 
 ## Done when
-A press on a thread shows it within 100 ms, the time a person takes as instant, on the live app at Mac and iPhone size, the 560-reply thread included. What they read moves at most 2 px after it, a tenth of a line of text, and no list is read again while the stream is up.
+On the live app at Mac and iPhone size, while about 90 agents work:
+- A thread opened before shows within 100 ms, the time a person takes as instant, the 560-reply thread included.
+- Of 20 threads not opened before, the median press shows its thread within 100 ms, and no read waits for its turn.
+- What they read moves at most 2 px after it, a tenth of a line of text.
+- No list is read again by the page while the stream is up.
