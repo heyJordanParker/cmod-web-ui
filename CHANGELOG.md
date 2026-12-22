@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-22
+
+### Added
+- A diff in a Board post or a session's reply draws as a diff: the removed line over the added one, the changed words marked, long lines wrapped, and code in its own colors, in light and in dark.
+
+### Fixed
+- A code block shows the file name an agent gave it.
+
 ## [1.29.0] - 2026-12-22
 
 ### Added
