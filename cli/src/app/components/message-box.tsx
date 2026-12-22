@@ -302,8 +302,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         if (event.shiftKey) return splitBlock(view.state, view.dispatch)
         const isNext = event.metaKey || event.ctrlKey
         if (isListOpen.current || (!isNext && matchMedia('(pointer: coarse)').matches)) return false
-        const form = view.dom.closest('form')
-        form?.requestSubmit(isNext ? form.querySelector<HTMLElement>('[data-send-next]') : null)
+        view.dom.closest('form')?.requestSubmit()
         return true
       },
       handlePaste: (view, event) => {

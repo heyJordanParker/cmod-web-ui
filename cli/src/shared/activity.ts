@@ -11,7 +11,7 @@ export const viewNames: Readonly<Record<ActivityView, string>> = { unread: 'Unre
 /** Why a thread reaches a person: an agent waits on their answer, tagged them, or replied in a thread they follow. */
 export type Why = 'question' | 'tag' | 'follow'
 
-export const groupNames: Readonly<Record<Why, string>> = { question: 'Needs your answer', tag: 'Tagged you', follow: 'Threads you follow' }
+export const whyNames: Readonly<Record<Why, string>> = { question: 'Waits on you', tag: 'Mentioned you', follow: 'Thread reply' }
 
 type Post = Pick<BoardMessage, 'id' | 'createdAt' | 'editedAt' | 'by' | 'labels' | 'references'>
 
@@ -44,7 +44,10 @@ function askedIn(task: Task, since: string | null, posts: readonly Post[]): Post
   return inThread(linked) ?? inThread(/#(th_[\w-]+)/.exec(task.blocked?.reason ?? '')?.[1]) ?? theirs.findLast((each) => labelOf(each) !== null && (each.editedAt ?? each.createdAt) > answered) ?? inThread(questionIn(task, posts)) ?? theirs.at(-1) ?? posts[0]
 }
 
-/** Why a thread reaches the person, and the post that does. A question opens at the post that holds it, not at a note written after it. */
+/**
+ * Why a thread reaches the person, and the post that does. A question opens at the post that holds it, not at a note written after it.
+ * What reaches them stays unread until they reply, and reading it changes nothing.
+ */
 export function reachOf(item: Item, posts: readonly Post[]): { readonly why: Why; readonly post: string; readonly label: string | null; readonly since: string | null; readonly isUnread: boolean } | undefined {
   const { first } = item
   if (first === null) return undefined
@@ -53,12 +56,19 @@ export function reachOf(item: Item, posts: readonly Post[]): { readonly why: Why
     const post = askedIn(first.task, since, posts)
     return post === undefined ? undefined : { why: 'question', post: post.id, label: labelOf(post), since: since ?? post.createdAt, isUnread: true }
   }
+  const since = posts.slice(posts.findLastIndex((each) => each.by.actor === person) + 1)
+  const asked = since.findLast((each) => isTag(each) && labelOf(each) !== null)
+  if (asked !== undefined) return { why: 'question', post: asked.id, label: labelOf(asked), since: asked.createdAt, isUnread: true }
+  const unanswered = since.findLast(isTag)
+  if (unanswered !== undefined) return { why: 'tag', post: unanswered.id, label: null, since: null, isUnread: true }
+  const reply = isFollowed(item) ? since.findLast((each) => each.id !== posts[0]?.id) : undefined
+  if (reply !== undefined) return { why: 'follow', post: reply.id, label: labelOf(reply), since: null, isUnread: true }
   const from = item.unread === 0 ? -1 : posts.findIndex((each) => each.id === item.unreadFrom)
   const fresh = from === -1 ? [] : posts.slice(from).filter((each) => each.by.actor !== person)
   const tag = item.mentions === 0 ? undefined : fresh.filter(isTag).slice(-item.mentions)[0]
   if (tag !== undefined) return { why: 'tag', post: tag.id, label: labelOf(tag), since: null, isUnread: true }
-  const reply = isFollowed(item) ? fresh[0] : undefined
-  if (reply !== undefined) return { why: 'follow', post: reply.id, label: labelOf(reply), since: null, isUnread: true }
+  const again = isFollowed(item) ? fresh[0] : undefined
+  if (again !== undefined) return { why: 'follow', post: again.id, label: labelOf(again), since: null, isUnread: true }
   const tagged = posts.findLast(isTag)
   if (tagged !== undefined) return { why: 'tag', post: tagged.id, label: labelOf(tagged), since: null, isUnread: false }
   const last = posts.at(-1)

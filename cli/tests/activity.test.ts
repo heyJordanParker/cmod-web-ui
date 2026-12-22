@@ -17,16 +17,33 @@ describe('what reaches a person in Activity', () => {
     expect(reachOf(item({ reasons: ['answer', 'task', 'reaction'], unread: 1, mentions: 1, unreadFrom: 'b' }), [post('a', 0), post('b', 1)])).toBeUndefined()
   })
 
-  test('a tag does, at the first post with one they have not read', () => {
-    const posts = [post('a', 0), post('b', 1, { references: tagged }), post('c', 2), post('d', 3, { references: tagged })]
-    expect(reachOf(item({ reasons: ['mention'], unread: 2, mentions: 1, unreadFrom: 'c' }), posts)).toMatchObject({ why: 'tag', post: 'd', isUnread: true })
-    expect(reachOf(item({ reasons: ['mention'] }), posts)).toMatchObject({ why: 'tag', post: 'd', isUnread: false })
+  const twice = [post('a', 0), post('b', 1, { references: tagged }), post('c', 2), post('d', 3, { references: tagged })]
+
+  test('a tag does, at the newest one, and reading it changes nothing', () => {
+    const unread = reachOf(item({ reasons: ['mention'], unread: 3, mentions: 2, unreadFrom: 'b' }), twice)
+    expect(unread).toMatchObject({ why: 'tag', post: 'd', isUnread: true })
+    expect(reachOf(item({ reasons: ['mention'] }), twice)).toEqual(unread)
+  })
+
+  test('a tag stops once they reply, until they mark it unread', () => {
+    const answered = [...twice, post('e', 4, { by: jordan })]
+    expect(reachOf(item({ reasons: ['mention'] }), answered)).toMatchObject({ why: 'tag', post: 'd', isUnread: false })
+    expect(reachOf(item({ reasons: ['mention'], unread: 1, mentions: 1, unreadFrom: 'd' }), answered)).toMatchObject({ why: 'tag', post: 'd', isUnread: true })
+    expect(reachOf(item({ reasons: ['mention'] }), [...answered, post('f', 5, { references: tagged })])).toMatchObject({ post: 'f', isUnread: true })
+  })
+
+  test('a tag in a Proposal, Question, or Options post waits on their answer, also after a later tag', () => {
+    const asked = [post('a', 0), post('b', 1, { references: tagged, labels: { question: 'hashtag' } }), post('c', 2, { references: tagged })]
+    expect(reachOf(item({ reasons: ['mention'] }), asked)).toMatchObject({ why: 'question', post: 'b', label: 'question', since: '2026-12-22T10:01:00Z' })
+    expect(reachOf(item({ reasons: ['mention'] }), [...asked, post('d', 3, { by: jordan })])).toMatchObject({ why: 'tag', isUnread: false })
   })
 
   test('a reply does in a thread they followed by hand, and not in one they posted or are assigned to', () => {
     const [reasons, posts] = [['thread'], [post('a', 0), post('b', 1)]]
     const unread = { reasons, unread: 1, unreadFrom: 'b' }
     expect(reachOf(item(unread), posts)).toMatchObject({ why: 'follow', post: 'b', isUnread: true })
+    expect(reachOf(item({ reasons }), posts)).toMatchObject({ why: 'follow', post: 'b', isUnread: true })
+    expect(reachOf(item({ reasons }), [...posts, post('c', 2, { by: jordan })])).toMatchObject({ why: 'follow', isUnread: false })
     expect(reachOf(item(unread, { by: jordan }), posts)).toBeUndefined()
     expect(reachOf(item(unread, { task: { state: 'ready', for: 'person', blockedBy: [] } }), posts)).toBeUndefined()
   })

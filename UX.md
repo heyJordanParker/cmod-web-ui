@@ -51,7 +51,7 @@ Goes to: stays
 # Activity
 
 ## Open Activity
-Sees: Unread, in three groups: Needs your answer, the longest wait first, then Tagged you and Threads you follow, the newest first. A row shows its post's label, its writer, the channel, its age, the thread's title, and the post. With nothing unread: "Nothing needs you."
+Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, why it is there, its post's label, the channel, its age, the thread's title, two lines of the post, and a dot while it is unread. With nothing unread: "Nothing needs you."
 Goes to: Activity
 
 ## Press All, Saved, Snoozed, or Done
@@ -59,23 +59,27 @@ Sees: those threads in one list, the newest first. A snoozed row says when it co
 Goes to: stays
 
 ## Press a row, or move with J, K, or an arrow key and press Return
-Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in the list until another one opens.
+Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in its place and unread, however often it opens, until you reply, mark it Done, or snooze it.
 Goes to: the thread
 
-## Press "Send and open the next", or ⌘Return
+## Press ⌘Return in the reply box
 Sees: the reply sent, and the next row's thread. After the last: "Nothing needs you."
 Goes to: the next thread
 
-## Mark a row Done, with E, its button, or a swipe to the left on a phone
+## Mark a row Done, with E, its menu, or a swipe to the left on a phone
 Sees: the row leave, and with its thread open, the next one. On a row that needs an answer, Done is grey, and the swipe says "Answer it first".
 Goes to: the next thread
 
-## Snooze a row, with H or its button
+## Snooze a row, with H or its menu
 Sees: the times to pick, then the row leave until then, or until an agent asks again
 Goes to: the next thread
 
-## Mark a thread unread, with U or its button
-Sees: the row stay in Unread
+## Mark a row unread, with U or its menu
+Sees: the row back in Unread, after you replied
+Goes to: stays
+
+## Check a row, or "Select all"
+Sees: how many are selected, and Done for all of them
 Goes to: stays
 
 # Project Board

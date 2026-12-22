@@ -46,7 +46,7 @@ A row is never stored. It is worked out from the log and Jordan's record, so a r
 | --- | --- | --- | --- |
 | Open question | the thread's log | an agent's post first holds Jordan's tag and one of the three labels, by a new post or an edit | Jordan replies to that post, or posts in the thread to no post in particular. The tag or label is edited out, the post is deleted, or the thread closes |
 | Question from a block, until `--by jordan` goes | the thread's log | the block. Its post is the agent's last one before it, its label Question | the same, or the block is lifted |
-| Read posts | the read record | Jordan opens the thread | Unread |
+| Read posts, which no row depends on | the read record | Jordan opens the thread | Unread |
 | Followed | Jordan's record | Jordan follows | Jordan unfollows |
 | Done | Jordan's record, as a time. A close is read from the thread's log | Jordan marks it, or the thread closes | a tag after that time, or a reply after it in an open thread Jordan follows |
 | Snoozed | Jordan's record, as a time | Jordan snoozes | its time, or a question opened after Jordan snoozed |
@@ -122,23 +122,22 @@ cmod's Board, for the wait and the answer that ends it.
 ```diff
 + # Activity
 + ## Open Activity
-+ Sees: Unread, in three groups: Needs your answer, the longest wait first, then Tagged you and
-+ Threads you follow, the newest first. A row shows its post's label, its writer, the channel, its
-+ age, the thread's title, and the post. With nothing unread: "Nothing needs you."
++ Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention
++ you, then replies in threads you follow. A row is the one of 1.43.5, with its post's label added. With nothing unread: "Nothing needs you."
 + ## Press All, Saved, Snoozed, or Done
 + Sees: those threads in one list, the newest first. A snoozed row says when it comes back.
 + ## Press a row, or move with J, K, or an arrow key and press Return
 + Sees: the thread at the post that put the row there, highlighted, the reply box under it. The
-+ row stays in the list until the next one opens.
-+ ## Send and open the next, with its button or ⌘↵
++ row stays, however often it opens, until Jordan replies, marks it Done, or snoozes it.
++ ## Press ⌘↵ in the reply box
 + Sees: the reply sent under the post it answers, and the next row's thread. With a second question
 + in the same thread, that one is next. After the last: "Nothing needs you."
-+ ## Mark Done, with E, the button, or a swipe to the left on a phone
++ ## Mark Done, with E, the row's menu, or a swipe to the left on a phone
 + Sees: the row leave, and with its thread open, the next one. A row that needs an answer stays,
-+ and its button and its swipe are grey and say "Answer it first".
-+ ## Snooze, with H or the button
++ and its menu item and its swipe are grey and say "Answer it first".
++ ## Snooze, with H or the row's menu
 + Sees: the times to pick, then the row leave until then, or until an agent asks again
-+ ## Mark unread, with U or the button
++ ## Mark unread, with U or the row's menu
 + Sees: the row stay in Unread
 ```
 
@@ -185,3 +184,4 @@ Each line of Done when in #th_a2fcilq7wtid holds, with a snoozed question out of
 1. The first design.
 2. Jarvis's eight gaps closed: one source for a question, its states, and what else changes for Jordan.
 3. The screen ships before cmod's fields, because Jordan refused the wait.
+4. The row and the reply box are the ones of 1.43.5, with the label added. A row stays until a reply or Done, and ⌘Return is a shortcut without a button. Jordan refused the new row, the new button, and a row that leaves once opened.

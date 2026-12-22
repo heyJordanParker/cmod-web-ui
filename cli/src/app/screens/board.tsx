@@ -27,7 +27,6 @@ import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../componen
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
 import { Input } from '../components/ui/input.js'
-import { Kbd } from '../components/ui/kbd.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../components/ui/menu.js'
@@ -815,7 +814,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
           <div id="thread-end" />
         </div>
       </div>
-      <ThreadComposer id={id} channel={message.channel} audience={audienceOf(message)} onSend={() => (isPinned.current = true)} onNext={inbox?.onNext} />
+      <ThreadComposer id={id} channel={message.channel} task={task} audience={audienceOf(message)} onSend={() => (isPinned.current = true)} onNext={inbox?.onNext} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
@@ -837,12 +836,13 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   )
 }
 
-function ThreadComposer({ id, channel, audience, onSend, onNext }: { readonly id: string; readonly channel: string; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
+function ThreadComposer({ id, channel, task, audience, onSend, onNext }: { readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const { text, setText, clear } = useDraft(`thread:${id}`)
   const sessions = useMentionables()
   const attached = useAttachments()
   const queryKey = ['board', 'thread', id]
   const typedAt = useRef(0)
+  const isNextAsked = useRef(false)
   const type = (next: string) => {
     setText(next)
     if (Date.now() - typedAt.current < typingEvery) return
@@ -875,32 +875,25 @@ function ThreadComposer({ id, channel, audience, onSend, onNext }: { readonly id
   return (
     <form
       data-draft={`thread:${id}`}
+      onKeyDownCapture={(event) => (isNextAsked.current = event.key === 'Enter' && (event.metaKey || event.ctrlKey))}
       className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8"
       onSubmit={(event) => {
         event.preventDefault()
         if (!attached.canSend(text)) return
         onSend()
-        const isNext = (event.nativeEvent as SubmitEvent).submitter?.hasAttribute('data-send-next') === true
+        const isNext = (event.nativeEvent as SubmitEvent).submitter === null && isNextAsked.current
         reply.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text }, isNext && onNext !== undefined ? { onSuccess: onNext } : {})
       }}
     >
       <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={type} placeholder="Reply in the thread" audience={audience} />
+        <MessageBox value={text} onChange={type} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
-          <span className="flex items-center gap-2">
-            <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className={cn('press flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] font-medium disabled:opacity-40', onNext === undefined ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-accent')}>
-              {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
-              {onNext === undefined ? 'Reply' : 'Send'}
-            </button>
-            {onNext !== undefined && (
-              <button type="submit" data-send-next disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-                Send and open the next
-                <Kbd className="bg-primary-foreground/15 text-primary-foreground pointer-coarse:hidden">⌘↵</Kbd>
-              </button>
-            )}
-          </span>
+          <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
+            Reply
+          </button>
         </div>
       </div>
     </form>
