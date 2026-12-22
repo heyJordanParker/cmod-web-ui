@@ -4,6 +4,13 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.3] - 2026-12-22
+
+### Fixed
+
+- A row in Activity shows its menu button in place of the unread dot while you point at it, not on top of it.
+- A row shows what its writer says, without the words they quote and without code or tags.
+
 ## [1.46.2] - 2026-12-22
 
 ### Changed
