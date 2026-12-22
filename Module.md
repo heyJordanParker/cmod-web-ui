@@ -11,6 +11,6 @@ cmod-web-ui is the one browser app for cmod and our mods, served by its own prog
 ## Depends on
 
 - cmod serve: `cmod/Board`, `cmod/Agents`, `cmod/Sessions`, `cmod/Terminal`, `cmod/UI`, and `cmod/Store`, for the Board, each project's Skills, every session, its terminal, mod views, and mod settings.
-- anyhost: `anyhost/Machines`, `anyhost/KeyValue`, and its `anyhost shell` socket, for machines, the shared sidebar layout and drafts, and the Agents sidebar.
+- anyhost: `anyhost/Machines`, `anyhost/KeyValue`, and its `anyhost shell` socket, for machines, the shared sidebar layout, drafts, and picks, and the Agents sidebar.
 - oneclaude: `oneclaude/Pool`, for the Usage page.
 - roles: `roles/Roles`, for each session's role.

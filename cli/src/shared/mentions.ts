@@ -1,3 +1,4 @@
+import { byPicks, type Picks } from './picks.js'
 import { keyOf } from './project.js'
 
 export type Mentionable = { readonly id: string; readonly title: string; readonly lastAt: string; readonly agent?: string | undefined; readonly repository?: string | undefined; readonly parent?: string | undefined }
@@ -228,9 +229,9 @@ export const ranked = <Each>(query: string, rows: readonly Each[], textOf: (row:
 
 const mostThreads = 50
 
-export const choicesFor = (query: string, known: Known, now: Date): Choice[] => {
+export const choicesFor = (query: string, known: Known, now: Date, picks: Picks = {}): Choice[] => {
   const wanted = query.trim()
-  const agents = ranked(wanted, agentsOf(known.sessions), (session) => session.title, (a, b) => Number(isRoot(b)) - Number(isRoot(a)) || b.lastAt.localeCompare(a.lastAt)).map(
+  const agents = ranked(wanted, agentsOf(known.sessions), (session) => session.title, byPicks(picks, (session) => `agent:${mentionIdOf(session)}`, (a, b) => Number(isRoot(b)) - Number(isRoot(a)) || b.lastAt.localeCompare(a.lastAt))).map(
     (session): Choice => ({
       group: 'Agents',
       kind: 'agent',
@@ -242,12 +243,12 @@ export const choicesFor = (query: string, known: Known, now: Date): Choice[] => 
     }),
   )
   const projectKeys = [...new Set(known.sessions.flatMap((session) => keyOf(session.repository) ?? []))].sort()
-  const projects = ranked(wanted, projectKeys, (key) => key.split('/').at(-1) ?? key, () => 0).map((key): Choice => ({ group: 'Projects', kind: 'project', id: key, label: key.split('/').at(-1) ?? key, detail: key.split('/')[0] ?? '', written: `#project:${key}` }))
-  const channels = ranked(wanted, [...known.channels].sort(), (path) => path, () => 0).map((path): Choice => ({ group: 'Channels', kind: 'channel', id: path, label: path, detail: '', written: `#channel:${path}` }))
+  const projects = ranked(wanted, projectKeys, (key) => key.split('/').at(-1) ?? key, byPicks(picks, (key) => `project:${key}`, () => 0)).map((key): Choice => ({ group: 'Projects', kind: 'project', id: key, label: key.split('/').at(-1) ?? key, detail: key.split('/')[0] ?? '', written: `#project:${key}` }))
+  const channels = ranked(wanted, [...known.channels].sort(), (path) => path, byPicks(picks, (path) => `channel:${path}`, () => 0)).map((path): Choice => ({ group: 'Channels', kind: 'channel', id: path, label: path, detail: '', written: `#channel:${path}` }))
   const threads =
     wanted === ''
       ? []
-      : ranked(wanted, known.threads, (each) => each.title, (a, b) => b.at.localeCompare(a.at), 2)
+      : ranked(wanted, known.threads, (each) => each.title, byPicks(picks, (each) => `thread:${each.id}`, (a, b) => b.at.localeCompare(a.at)), 2)
           .slice(0, mostThreads)
           .map((each): Choice => ({ group: 'Threads', kind: 'thread', id: each.id, label: each.title, detail: [`#${each.channel}`, each.stage, fromNow(each.at, now)].filter(Boolean).join(' · '), written: `#${each.id}` }))
   return [...agents, ...projects, ...channels, ...threads]

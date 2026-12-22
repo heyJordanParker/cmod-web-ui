@@ -13,7 +13,9 @@ import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash } from 'lucide-re
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, withLabels, type Choice, type Known, type Tag, type TagKind } from '../../shared/mentions.js'
+import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
+import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
@@ -86,6 +88,7 @@ type Live = {
 
 /** Puts a name's chip where it was typed. The caret goes inside the space after it, because an iPhone types before a chip that opens the line otherwise. */
 const putTag = (editor: Editor, chain: ChainedCommands, range: Range, attrs: Tag & { readonly written: string }): void => {
+  countPick(attrs)
   chain
     .focus()
     .insertContentAt(range, [
@@ -245,7 +248,10 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const [isFocused, setFocused] = useState(false)
   const { names, readers, skills } = useSkillsOf(value, audience)
   const skillsIn = useSkillsIn(audience)
-  const choices = useMemo(() => (shown === null ? [] : shown.trigger === '@' ? choicesFor(shown.query, known, new Date()) : skills === undefined ? [] : skillChoices(shown.query, names, readers, skills)), [shown, known, names, readers, skills])
+  const picks = useQuery(queries.picks()).data
+  const order = useRef<Picks>({})
+  if (menu === null) order.current = picks ?? {}
+  const choices = useMemo(() => (shown === null ? [] : shown.trigger === '@' ? choicesFor(shown.query, known, new Date(), order.current) : skills === undefined ? [] : skillChoices(shown.query, names, readers, skills, order.current)), [shown, known, names, readers, skills])
   const isOpen = menu !== null && isFocused && choices.length > 0
   const picked = Math.min(chosen, Math.max(choices.length - 1, 0))
   const written = useRef(value)

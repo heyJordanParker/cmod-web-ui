@@ -16,6 +16,7 @@
 - A person reads the Board as Slack: channels in sections, each a stream of threads, a thread beside it, and a composer that posts with Return.
 - A person creates, renames, archives, and deletes channels, and saves a filter of channels and labels as a dynamic channel every Board client lists.
 - A person types / in any message box to find any Skill the agent it goes to can run, and sends it as one.
+- A person finds what they pick most and latest first in the @ and / menus, on every device.
 - A person filters any channel for a moment, with finished work hidden until they show it.
 - A person arranges the Board sidebar in sections, and every machine shows the same layout.
 - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.

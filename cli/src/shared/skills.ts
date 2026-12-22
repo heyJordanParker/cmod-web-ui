@@ -1,3 +1,4 @@
+import { byPicks, type Picks } from './picks.js'
 import { z } from 'zod'
 import { ownerOf } from './board.js'
 import { keyOf } from './project.js'
@@ -60,8 +61,8 @@ export const skillsFor = (readers: readonly Reader[], { session, place }: Audien
   return found
 }
 
-export const skillChoices = (query: string, known: ReadonlyMap<string, readonly Reader[]>, readers: readonly Reader[], skills: Skills): Choice[] =>
-  ranked(query, [...known.keys()], (name) => name, (a, b) => a.localeCompare(b)).map((name) => {
+export const skillChoices = (query: string, known: ReadonlyMap<string, readonly Reader[]>, readers: readonly Reader[], skills: Skills, picks: Picks = {}): Choice[] =>
+  ranked(query, [...known.keys()], (name) => name, byPicks(picks, (name) => `skill:${name}`, (a, b) => a.localeCompare(b))).map((name) => {
     const having = known.get(name) ?? []
     const only = having.length < readers.length ? having.map((reader) => reader.name).filter(Boolean).join(', ') : ''
     return { group: 'Skills', kind: 'skill', id: name, label: `/${name}`, detail: `${only === '' ? '' : `Only ${only}. `}${skills.descriptions[name] ?? ''}`, written: `/${name}` }

@@ -3,11 +3,11 @@
 The box in a thread, a channel, a new message, a session, and a new session.
 
 ## Type @ at the start, or after a space, a bracket, or a quote
-Sees: a list at the cursor of agents, projects, and channels, and threads once they type a word, narrowed as they type
+Sees: a list at the cursor of agents, projects, and channels, and threads once they type a word, narrowed as they type. In each group, what they pick most and latest comes first.
 Goes to: stays
 
 ## Type / at the start, or after a space, ( or "
-Sees: a list at the cursor of the Skills whoever reads the message can run, each name with its description, A to Z, narrowed as they type. With two readers, a Skill only one has names that agent.
+Sees: a list at the cursor of the Skills whoever reads the message can run, each name with its description, narrowed as they type. What they pick most and latest comes first, then the rest A to Z. With two readers, a Skill only one has names that agent.
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click

@@ -12,6 +12,7 @@ const readThread = (id: string) => read(api.board.threads[':id'].$get({ param: {
 type Thread = Awaited<ReturnType<typeof readThread>>
 
 export const queries = {
+  picks: () => queryOptions({ queryKey: ['picks'], queryFn: () => read(api.picks.$get()) }),
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
   sessions: () => queryOptions({ queryKey: ['sessions'], queryFn: () => read(api.sessions.$get()) }),
   agents: () => queryOptions({ queryKey: ['sessions', 'agents'], queryFn: () => read(api.agents.$get()) }),

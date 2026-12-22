@@ -72,6 +72,7 @@ function apply(event: ServerEvent) {
       return
     case 'keyValue':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
+      void queryClient.invalidateQueries({ queryKey: ['picks'] })
       pullDrafts()
       return
     case 'board': {
