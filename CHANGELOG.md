@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.40.3] - 2026-12-22
+
+### Fixed
+
+- The / list leaves out each Skill only an agent can call, such as /principle-one-way. A session whose prompt opens with one refuses it.
+
 ## [1.40.2] - 2026-12-22
 
 ### Fixed
