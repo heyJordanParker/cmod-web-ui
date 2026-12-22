@@ -2,11 +2,12 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
-import { inboxSettingsSchema, levels, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema, type ReadMark } from '../../shared/board.js'
+import { inboxSettingsSchema, levels, boardMessageSchema, downloadSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema } from '../../shared/board.js'
 import { activityOf, allActivity } from '../activity.js'
 import { channels } from '../channels.js'
 import { call, callHere } from '../cmod.js'
 import { answer, changed } from '../held.js'
+import { forgetMarks, readMarks, readPosts, readThread } from '../marks.js'
 import { sizesIn } from '../picture-sizes.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadsList } from '../../shared/changes.js'
@@ -38,20 +39,6 @@ const channelPath = zValidator('param', z.object({ path: z.string().min(1) }))
 
 const channelAnswer = z.looseObject({ path: z.string() })
 
-async function inboxItems<Item>(schema: z.ZodType<{ items: Item[]; older: string | null }>, list: Readonly<Record<string, true>>): Promise<Item[]> {
-  const items: Item[] = []
-  for (let before: string | undefined; ; ) {
-    const page = await call(schema, board, 'inboxItems', [null, { limit: 500, ...list, ...(before === undefined ? {} : { before }) }])
-    items.push(...page.items)
-    if (page.older === null) return items
-    before = page.older
-  }
-}
-
-const readMarksOf = async (list: Readonly<Record<string, true>>): Promise<ReadMark[]> => (await inboxItems(inboxPageSchema, list)).map((item) => ({ thread: item.thread, channel: item.first?.channel ?? '', unread: item.unread, unreadFrom: item.unreadFrom, message: item.message, snoozed: item.snoozed }))
-
-const readMarks = async (): Promise<ReadMark[]> => (await Promise.all([readMarksOf({}), readMarksOf({ snoozed: true })])).flat()
-
 const readMark = z.looseObject({ id: z.string() })
 
 const keyValue = 'anyhost/KeyValue'
@@ -66,7 +53,9 @@ export const boardRoute = new Hono()
   })
   .use('/inbox/*', async (c, next) => {
     await next()
-    if (c.req.method !== 'GET') changed((list) => list === 'activity' || list === 'marks')
+    if (c.req.method === 'GET') return
+    forgetMarks()
+    changed((list) => list === 'activity' || list === 'marks')
   })
   .get('/inbox', async (c) => c.json(await answer('marks', readMarks)))
   .get('/activity', zValidator('query', z.object({ list: z.enum(['all', 'saved', 'snoozed', 'done']).optional() })), async (c) => {
@@ -83,7 +72,10 @@ export const boardRoute = new Hono()
   .post('/inbox/:id/save', id, async (c) => c.json(await call(z.looseObject({}), board, 'inboxSave', [null, c.req.valid('param').id])))
   .post('/inbox/:id/unsave', id, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxUnsave', [null, c.req.valid('param').id])))
   .post('/inbox/read-all', async (c) => c.json(await call(z.looseObject({ marked: z.number() }), board, 'inboxMarkAll', [null])))
-  .post('/inbox/:id/done', id, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxDone', [null, c.req.valid('param').id])))
+  .post('/inbox/:id/done', id, async (c) => {
+    await readThread(c.req.valid('param').id)
+    return c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxDone', [null, c.req.valid('param').id]))
+  })
   .post('/inbox/:id/unfollow', id, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxUnfollow', [null, c.req.valid('param').id])))
   .post('/inbox/:id/follow', id, async (c) => c.json(await call(z.looseObject({}), board, 'inboxFollow', [null, { id: c.req.valid('param').id }])))
   .post('/inbox/:id/read', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id])))
@@ -110,6 +102,12 @@ export const boardRoute = new Hono()
     const thread = await call(threadSchema, board, 'thread', [null, c.req.valid('param').id])
     const [linked, sizes] = await Promise.all([linkedIn(thread), sizesIn(thread)])
     return c.json({ thread, linked, sizes })
+  })
+  .post('/threads/:id/read', id, zValidator('json', z.object({ posts: z.array(z.string().min(1)).min(1) })), async (c) => {
+    await readPosts(c.req.valid('json').posts)
+    forgetMarks(c.req.valid('param').id)
+    changed((list) => list === 'marks')
+    return c.json({ ok: true })
   })
   .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
     const { channel, text, labels, attachments } = c.req.valid('json')

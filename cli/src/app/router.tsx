@@ -28,7 +28,7 @@ export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path:
 export const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/board',
-  validateSearch: z.object({ view: z.literal('activity').optional(), show: z.enum(activityViews).optional().catch(undefined), channel: z.string().optional(), filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), at: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
+  validateSearch: z.object({ view: z.literal('activity').optional(), show: z.enum(activityViews).optional().catch(undefined), channel: z.string().optional(), filter: z.string().optional(), rules: z.array(ruleSchema).optional(), thread: z.string().optional(), at: z.string().optional(), under: z.string().optional(), q: z.string().optional(), finished: z.boolean().optional() }),
   beforeLoad: ({ search }) => {
     if (search.filter !== undefined) throw redirect({ to: '/board', search: { ...search, filter: undefined, channel: search.filter } })
   },
@@ -57,7 +57,7 @@ export const projectRoute = createRoute({
 export const projectBoardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects/$owner/$name/board',
-  validateSearch: z.object({ thread: z.string().optional() }),
+  validateSearch: z.object({ thread: z.string().optional(), under: z.string().optional() }),
   loader: ({ params: { owner, name } }) => {
     void queryClient.prefetchQuery(queries.projectWork(owner, name))
     void queryClient.prefetchQuery(queries.projectFinished(owner, name))

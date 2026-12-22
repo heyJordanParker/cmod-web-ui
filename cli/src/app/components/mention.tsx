@@ -44,7 +44,7 @@ export function useOpenReference() {
     }
     void queryClient
       .fetchQuery(queries.thread(id))
-      .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...besidePlace(location.pathname === '/board' ? before : {}, localStorage.getItem(boardPlaceKey), message.channel), thread: message.id, at: message.id === id ? undefined : id }) }))
+      .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...besidePlace(location.pathname === '/board' ? before : {}, localStorage.getItem(boardPlaceKey), message.channel), thread: message.id, at: message.id === id ? undefined : id, under: undefined }) }))
       .then(() => message(id))
   }
 }

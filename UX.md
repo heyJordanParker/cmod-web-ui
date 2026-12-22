@@ -41,7 +41,31 @@ Goes to: stays
 # Thread
 
 ## Press a thread in a channel or in Activity
-Sees: its newest replies, or the first one they have not read, at once and in place. The rest are drawn above and below without moving the page.
+Sees: its main replies, oldest first, and open under them what is said to the person. A discussion between agents is one line: who wrote in it, how many replies, how many are new, and the age of the last. It opens at the first new reply that is open, or at the newest replies when there is none, at once and in place. A new reply in a folded discussion never moves where it opens.
+Goes to: the thread
+
+## Press a folded discussion
+Sees: its replies, in place under the post they answer. They count as read now.
+Goes to: stays
+
+## Press "Hide replies" under an opened discussion
+Sees: it as one line again
+Goes to: stays
+
+## Press Reply on a post
+Sees: the message box under that post and its replies, with "Reply to" and its writer's name. Return sends, and the reply stands under the post, in view on every level. Esc or Cancel closes the box and keeps the text.
+Goes to: stays
+
+## Press "Continue this thread", the folded line of a post on the third level
+Sees: that post on top, with everything under it. "Back to the whole thread" and the browser's Back return to the same place, with the same discussions open.
+Goes to: stays
+
+## Refresh, or come back to the tab after a new version loaded
+Sees: the same discussions open and hidden, and the same post at the same height. Opening another thread and coming back starts fresh.
+Goes to: stays
+
+## Open a link to a folded reply
+Sees: the way down to it open, and the reply highlighted, on every level
 Goes to: the thread
 
 ## Read a thread while someone else types in it
@@ -54,6 +78,12 @@ Goes to: stays
 
 ## Point at a Skill
 Sees: its description
+Goes to: stays
+
+# Channels
+
+## Look at the channels
+Sees: a channel's name in white while a thread they take part in holds a new reply that is open when they press it. New replies in folded discussions show only as "3 new" on their own line. The dot on a thread in the channel follows the same rule.
 Goes to: stays
 
 # Activity

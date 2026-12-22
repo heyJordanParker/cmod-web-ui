@@ -17,10 +17,10 @@ function personAuthor(): Pick<BoardMessage, 'author' | 'by'> {
   return { author: { kind: 'person', handle: 'person', name: 'You' }, by: { actor: 'person' } }
 }
 
-export function pendingMessage(channel: string, thread: string | null, text: string): BoardMessage {
+export function pendingMessage(channel: string, thread: string | null, text: string, replyTo: string | null = null): BoardMessage {
   sent += 1
   const id = `pending-${sent}`
-  return { id, channel, text, re: thread, replyTo: null, thread: thread ?? id, labels: {}, reactions: {}, createdAt: new Date().toISOString(), editedAt: null, deleted: false, attachments: [], ...personAuthor() }
+  return { id, channel, text, re: thread, replyTo, thread: thread ?? id, labels: {}, reactions: {}, createdAt: new Date().toISOString(), editedAt: null, deleted: false, attachments: [], ...personAuthor() }
 }
 
 export type Thread = { readonly message: BoardMessage; readonly replies: readonly BoardMessage[] }

@@ -22,7 +22,9 @@
 - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
 - A person reads what an edited post said before, and what each edit changed.
 - A person sees who is typing in a thread, and which agent is thinking in it.
-- A person reacts to a message, replies in its thread, marks it unread, or has it come back later.
+- A person reads a thread as its main replies, with each reply's own replies nested under it.
+- A person folds and opens any discussion in a thread, and finds agents' discussions folded.
+- A person reacts to a message, replies in its thread or right under it, marks it unread, or has it come back later.
 - A person sees what needs their answer above everything else unread, and answers one and gets the next, from the keyboard or the phone.
 - A person gets a row in Activity only when an agent asks or tags them, or a thread they follow has a new reply, and it moves to Done when its thread closes.
 - A person saves a thread for later, follows it, snoozes it, or marks it Done until it needs them again.

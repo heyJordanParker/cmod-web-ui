@@ -1,6 +1,7 @@
 import type { Level } from '../../shared/board.js'
 import { api, read } from './api.js'
 import { readAgain } from './lists.js'
+import { queries, queryClient } from './query.js'
 
 const refreshing = <Answer>(queryKey: readonly string[], answer: Promise<Answer>) => answer.finally(() => void readAgain(queryKey))
 
@@ -25,3 +26,11 @@ export const assignTo = (id: string, to: string | null) => refreshing(board, rea
 export const unblockTask = (id: string) => refreshing(board, read(api.board.tasks[':id'].unblock.$post({ param: { id } })))
 
 export const cancelTask = (id: string, reason: string) => refreshing(board, read(api.board.tasks[':id'].cancel.$post({ param: { id }, json: { reason } })))
+
+/** Reads the posts just drawn. What the page counts as new changes with it. */
+export async function readPosts(id: string, posts: readonly string[]): Promise<void> {
+  await read(api.board.threads[':id'].read.$post({ param: { id }, json: { posts: [...posts] } }))
+  const { queryKey } = queries.thread(id)
+  const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt
+  queryClient.setQueryData(queryKey, (held) => (held === undefined ? undefined : { ...held, unread: held.unread.filter((each) => !posts.includes(each)) }), updatedAt === undefined ? {} : { updatedAt })
+}

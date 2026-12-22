@@ -14,7 +14,7 @@ import { isBlocked, isWaitingOnYou, type Blocker } from '../../shared/blockers.j
 import { columnsOf, stageOf, stages, startedStages, type Finished } from '../../shared/project-board.js'
 import type { BoardMessage } from '../../shared/board.js'
 import { chipTitle, plainReferences, sessionOf, withLabels } from '../../shared/mentions.js'
-import { OpenThread } from './board.js'
+import { OpenThread } from './thread.js'
 
 const columns = [...stages, 'done'] as const
 

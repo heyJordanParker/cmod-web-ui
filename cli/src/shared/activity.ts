@@ -25,7 +25,7 @@ const labelOf = (post: Pick<Post, 'labels'> | undefined): string | null => Objec
 
 const isAnswered = ({ by, reactions }: Post) => by.actor === person || Object.values(reactions).some((actors) => Array.isArray(actors) && actors.includes(person))
 
-const isTag = (post: Post) => post.by.actor !== person && (post.references ?? []).some(({ kind }) => kind === 'person')
+export const isTag = (post: Post) => post.by.actor !== person && (post.references ?? []).some(({ kind }) => kind === 'person')
 
 /** The Board follows a thread for whoever posted it or is assigned to it. Only the rest were followed by hand. */
 export const isFollowed = ({ reasons, first }: Pick<Item, 'reasons' | 'first'>): boolean => reasons.includes('thread') && first?.by.actor !== person && first?.task?.for !== person

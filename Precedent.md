@@ -3,6 +3,7 @@
 cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session's conversation with its composer, a hero composer for a new session, a Usage page, and Settings with sections.
 
 - Deviation: the Board copies Slack <- Jordan reads and answers his agents' threads in channels, which T3 Code does not have.
+- Deviation: a thread nests, where Slack stops at one level <- Jordan asked to read the main replies without the agents' discussions.
 - Deviation: Activity copies Linear's Inbox <- Jordan asked for an inbox, and the Board's threads and stages already copy Linear.
 - Deviation: a project's Board copies Linear's board view, with Done holding the past day <- Jordan asked for a kanban view of each project.
 - Deviation: the Agents sidebar copies Herdr's in cmod-herdr-ui <- Jordan asked that the two match.

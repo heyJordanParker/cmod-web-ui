@@ -8,6 +8,7 @@ import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
 import { forgetReach, settleClosed } from './activity.js'
 import { followAgents } from './agents.js'
+import { forgetMarks } from './marks.js'
 import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
 import { filterOf, isThreadsList } from '../shared/changes.js'
 import { changePost } from './posts.js'
@@ -153,7 +154,10 @@ export async function follow(): Promise<void> {
       changePost(changedMessage)
       if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })
     }
-    if (thread !== undefined) forgetReach(thread)
+    if (thread !== undefined) {
+      forgetReach(thread)
+      forgetMarks(thread)
+    }
     if (closing.has(type) && thread !== undefined) void settleClosed(thread)
     changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })

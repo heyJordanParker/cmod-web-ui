@@ -84,7 +84,7 @@ export const queries = {
       queryFn: () => readThread(id),
       placeholderData: () => {
         const listed = listedOf(id)
-        return listed === undefined ? undefined : { message: listed.message, replies: [], statuses: [] }
+        return listed === undefined ? undefined : { message: listed.message, replies: [], unread: [], statuses: [] }
       },
     }),
 }

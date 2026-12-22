@@ -53,7 +53,7 @@ export const threadsSchema = z.looseObject({
 
 export type BoardThreads = z.infer<typeof threadsSchema>
 
-export const threadSchema = z.looseObject({ message: boardMessageSchema, replies: z.array(boardMessageSchema), statuses: z.array(threadStatusSchema).default([]) })
+export const threadSchema = z.looseObject({ message: boardMessageSchema, replies: z.array(boardMessageSchema), unread: z.array(z.string()).default([]), statuses: z.array(threadStatusSchema).default([]) })
 
 export type BoardThread = z.infer<typeof threadSchema>
 
@@ -70,7 +70,7 @@ export type Rule = z.infer<typeof ruleSchema>
 
 export const downloadSchema = z.looseObject({ id: z.string(), name: z.string(), type: z.string(), size: z.number(), data: z.string() })
 
-export const inboxItemSchema = z.looseObject({ thread: z.string(), unread: z.number(), unreadFrom: z.string().nullable(), message: z.string().nullable(), snoozed: z.string().nullable(), first: z.looseObject({ channel: z.string() }).nullable() })
+export const inboxItemSchema = z.looseObject({ thread: z.string(), snoozed: z.string().nullable(), first: z.looseObject({ channel: z.string() }).nullable() })
 
 export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), older: z.string().nullable() })
 
@@ -102,9 +102,8 @@ export type ActivityItem = {
 
 export const activityPageSchema = z.looseObject({ items: z.array(activityItemSchema.loose()), older: z.string().nullable() })
 
-export const readMarkSchema = z.object({ thread: z.string(), channel: z.string(), unread: z.number(), unreadFrom: z.string().nullable(), message: z.string().nullable(), snoozed: z.string().nullable() })
-
-export type ReadMark = z.infer<typeof readMarkSchema>
+/** What is new in a thread as a person opens it: how many posts, and the first of them from the top. A snoozed thread is here with nothing new too. */
+export type ReadMark = { readonly thread: string; readonly channel: string; readonly unread: number; readonly unreadFrom: string | null; readonly snoozed: string | null }
 
 export const sectionSchema = z.object({ id: z.string().min(1), name: z.string().trim().min(1), channels: z.array(z.string().min(1)) })
 

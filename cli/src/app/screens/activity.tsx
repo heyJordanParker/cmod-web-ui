@@ -25,7 +25,8 @@ import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { useSwipe } from '../lib/useSwipe.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
-import { Avatar, OpenThread, useAuthor } from './board.js'
+import { Avatar, useAuthor } from '../components/post.js'
+import { OpenThread } from './thread.js'
 import { Loading } from '../components/loading.js'
 
 const answerFirst = 'Answer it first'
@@ -189,7 +190,7 @@ export function ActivityScreen() {
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [snoozing, setSnoozing] = useState<string | null>(null)
   const inbox = useInboxActs()
-  const openThread = useCallback((row: ActivityItem | undefined) => (setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id }) })), [navigate])
+  const openThread = useCallback((row: ActivityItem | undefined) => (setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate])
   /** Leaves a row that is answered, done, or snoozed: its thread gives way to the next one. */
   const leave = (thread: string) => {
     const next = rowAfter(rows, thread)
