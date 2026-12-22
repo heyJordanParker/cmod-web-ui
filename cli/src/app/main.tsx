@@ -19,8 +19,6 @@ const kept = 24 * 3_600_000
 
 const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages', 'project'])
 
-const version = '1'
-
 const persister = createAsyncStoragePersister({ storage: { getItem: get, setItem: set, removeItem: del }, key: 'cmod-web-ui:cache' })
 
 const root = document.getElementById('root')
@@ -28,7 +26,7 @@ if (root === null) throw new Error('index.html has no #root for the app to draw 
 
 createRoot(root).render(
   <StrictMode>
-    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: kept, buster: version, dehydrateOptions: { shouldDehydrateQuery: (query) => query.state.status === 'success' && keptQueries.has(String(query.queryKey[0])) } }}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: kept, buster: __APP_VERSION__, dehydrateOptions: { shouldDehydrateQuery: (query) => query.state.status === 'success' && keptQueries.has(String(query.queryKey[0])) } }}>
       <RouterProvider router={router} />
     </PersistQueryClientProvider>
   </StrictMode>,
