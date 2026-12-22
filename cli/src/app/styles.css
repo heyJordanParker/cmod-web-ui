@@ -445,18 +445,14 @@ body {
   }
 }
 .message-tag {
-  display: inline-block;
-  max-width: min(100%, 20rem);
-  vertical-align: bottom;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   border-radius: 5px;
   padding-inline: 4px;
   font-weight: 500;
   color: var(--primary);
   background: color-mix(in oklab, var(--primary) 12%, transparent);
   animation: tag-in 200ms var(--ease-out-smooth);
-}
-.ProseMirror-selectednode .message-tag {
-  background: color-mix(in oklab, var(--primary) 22%, transparent);
 }
 .message-box .suggestion {
   border-radius: 4px;
