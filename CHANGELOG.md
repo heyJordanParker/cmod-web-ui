@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-22
+
+### Changed
+- A thread opens as Slack opens one: its channel in the bar, its author first, then its state and labels in plain words. A goal shows its title, an owner links to the agent, and a late due is red.
+- Follow is a bell in the bar. Clear, Unblock, and Cancel the task share one menu with Copy link, Mark unread, Remind me, and Save for later.
+- A thread that waits on you shows the first lines of the question, and Go to the question opens it.
+
+### Fixed
+- A long reference no longer makes a thread scroll sideways on a phone.
+
 ## [1.32.1] - 2026-12-22
 
 ### Fixed
