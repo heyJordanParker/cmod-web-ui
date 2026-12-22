@@ -14,8 +14,6 @@ const hashOf = (files: string) => {
 
 const version = hashOf('{src/**/*,package.json}')
 
-const shapes = hashOf('src/{shared/{activity,board,schemas,statuses}.ts,server/routes/*.ts}')
-
 const versionFile: Plugin = {
   name: 'cmod-web-ui:version',
   generateBundle() {
@@ -26,7 +24,7 @@ const versionFile: Plugin = {
 export default defineConfig({
   root: 'src/app',
   plugins: [react(), tailwindcss(), versionFile],
-  define: { __APP_VERSION__: JSON.stringify(version), __SHAPES__: JSON.stringify(shapes) },
+  define: { __APP_VERSION__: JSON.stringify(version) },
   resolve: { alias: { '~': fileURLToPath(new URL('./src/app', import.meta.url)) } },
   build: {
     outDir: '../../build/app',

@@ -1,6 +1,7 @@
 import type { ServerEvent } from '../shared/schemas.js'
 import { heldAt } from './held.js'
 import { Hono } from 'hono'
+import { compress } from 'hono/compress'
 import { HTTPException } from 'hono/http-exception'
 import { streamSSE } from 'hono/streaming'
 import { ZodError } from 'zod'
@@ -62,6 +63,7 @@ export type Api = typeof api
 
 export function webApp(assets: (path: string) => Response | Promise<Response>) {
   return new Hono()
+    .use(compress())
     .use(async (c, next) => {
       const host = c.req.header('host') ?? ''
       const hostName = host.replace(/:\d+$/, '')

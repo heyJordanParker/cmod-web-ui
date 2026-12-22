@@ -1,6 +1,6 @@
 import { refresh, useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
-import { linesOf, type Line } from '../../shared/tree.js'
+import { linesOf, newIn, type Line } from '../../shared/tree.js'
 import { readPosts } from '../lib/thread-acts.js'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -323,15 +323,41 @@ const Writer = ({ post }: { readonly post: BoardMessage }) => (
   </span>
 )
 
+/** How long a thread is awaited before the person can ask for it again. */
+const longWait = 5_000
+
+/** Stands where a thread's posts will be. A read that failed, or that never answers, is asked again by a press. */
+function AwaitedPosts({ id, error, className }: { readonly id: string; readonly error: Error | null; readonly className?: string }) {
+  const [isLong, setLong] = useState(false)
+  useEffect(() => {
+    if (isLong) return
+    const timer = window.setTimeout(() => setLong(true), longWait)
+    return () => window.clearTimeout(timer)
+  }, [isLong])
+  const again = async () => {
+    setLong(false)
+    await queryClient.cancelQueries({ queryKey: queries.thread(id).queryKey, exact: true })
+    await queryClient.refetchQueries({ queryKey: queries.thread(id).queryKey, exact: true })
+  }
+  return (
+    <div className={cn('flex flex-col', className)}>
+      {error === null ? <Loading shape="posts" /> : <p className="px-6 pt-16 text-center text-destructive">{error.message}</p>}
+      {(isLong || error !== null) && (
+        <Button size="sm" variant="outline" onClick={() => void again()} className="mt-3 self-center">
+          Try again
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
   const thread = useQuery(queries.thread(id))
-  const marks = useQuery(queries.readMarks())
   const navigate = useNavigate()
   const { at, under } = useSearch({ strict: false })
-  const newFrom = marks.data === undefined ? undefined : (marks.data.find((each) => each.thread === id)?.unreadFrom ?? null)
-  const [opened, setOpened] = useState(newFrom)
-  if (opened === undefined && newFrom !== undefined) setOpened(newFrom)
   const isRead = thread.data !== undefined && !(thread.isPlaceholderData && listedOf(id)?.replies !== 0)
+  const [opened, setOpened] = useState<string | null>()
+  if (opened === undefined && isRead) setOpened(newIn(thread.data)[0] ?? null)
   const [canceling, setCanceling] = useState<string | null>(null)
   const unblock = useMutation({ mutationFn: () => unblockTask(id) })
   const cancel = useMutation({ mutationFn: (reason: string) => cancelTask(id, reason), onSuccess: () => setCanceling(null) })
@@ -383,11 +409,11 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   const answer = useCallback((post: string | undefined) => (stay(), setAnswering(post)), [stay])
   const first = thread.data?.message
   const audience = useMemo(() => (first === undefined ? {} : audienceOf(first)), [first])
-  if (thread.isPending || thread.isError)
+  if (thread.data === undefined)
     return (
       <>
         <ThreadBar id={id} onClose={onClose} buttons={inbox?.buttons} />
-        {thread.isError ? <div className="flex flex-1 items-center justify-center px-6 text-destructive">{thread.error.message}</div> : <Loading shape="posts" />}
+        <AwaitedPosts id={id} error={thread.error} />
       </>
     )
   const { message, replies } = thread.data
@@ -401,7 +427,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
       <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} buttons={inbox?.buttons} />
       <div
         ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+        className="relative min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
       >
         <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isReady && 'invisible')}>
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
@@ -473,6 +499,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
           </div>
           <div id="thread-end" />
         </div>
+        {!isReady && <AwaitedPosts id={id} error={thread.error} className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
       </div>
       <ThreadComposer id={id} channel={message.channel} task={task} audience={audience} onSend={toEnd} onNext={inbox?.onNext} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
