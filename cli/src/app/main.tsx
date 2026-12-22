@@ -1,3 +1,4 @@
+import './prototype/threads.js'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { del, get, set } from 'idb-keyval'
@@ -9,6 +10,7 @@ import { followEvents } from './lib/events.js'
 import { queryClient } from './lib/query.js'
 import { router } from './router.js'
 import './styles.css'
+import './prototype/answers.css'
 
 followEvents()
 pullDrafts()

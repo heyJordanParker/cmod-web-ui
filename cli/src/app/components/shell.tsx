@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { SettingsPanel } from '../prototype/settings.js'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -425,6 +426,7 @@ export function Shell() {
       </SidebarFrame>
       <SidebarInset className="h-dvh min-h-0 overflow-hidden">
         <Outlet />
+        <SettingsPanel />
       </SidebarInset>
       <FilePreview />
       <CommandMenu />

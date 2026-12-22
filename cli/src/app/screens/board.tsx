@@ -57,6 +57,10 @@ import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { z } from 'zod'
 import { Loading } from '../components/loading.js'
+import { AnswerList, askingIn, choicesOf, withoutChoices, type Choice } from '../prototype/answers.js'
+import { useSettings } from '../prototype/settings.js'
+
+const isTry = (id: string) => id.startsWith('th_try_')
 
 const refresh = () => readAgain(['board'])
 
@@ -600,11 +604,11 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
         ) : (
           <div className="text-[15px] leading-[1.46668] text-foreground">
             <LinkOrigin value={{ session: message.author.handle }}>
-              <Markdown text={withoutFrontMatter(message.text)} from={message} />
+              <Markdown text={withoutFrontMatter(isTry(thread) ? withoutChoices(message.text) : message.text)} from={message} />
             </LinkOrigin>
           </div>
         )}
-        <LabelButtons message={message} />
+        {!isTry(thread) && <LabelButtons message={message} />}
         <Attachments message={message} />
         <Reactions message={message} />
       </div>
@@ -822,7 +826,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
           <div id="thread-end" />
         </div>
       </div>
-      <ThreadComposer id={id} channel={message.channel} task={task} audience={audienceOf(message)} onSend={() => (isPinned.current = true)} onNext={inbox?.onNext} />
+      <ThreadComposer key={id} id={id} asking={isTry(id) ? askingIn([message, ...replies]) : undefined} channel={message.channel} task={task} audience={audienceOf(message)} onSend={() => (isPinned.current = true)} onNext={inbox?.onNext} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
@@ -844,7 +848,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   )
 }
 
-function ThreadComposer({ id, channel, task, audience, onSend, onNext }: { readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
+function ThreadComposer({ id, asking, channel, task, audience, onSend, onNext }: { readonly id: string; readonly asking: BoardMessage | undefined; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const { text, setText, clear } = useDraft(`thread:${id}`)
   const sessions = useMentionables()
   const attached = useAttachments()
@@ -859,31 +863,76 @@ function ThreadComposer({ id, channel, task, audience, onSend, onNext }: { reado
   }
   const reply = useMutation({
     mutationKey: sendKey(id),
-    mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: body })),
-    onMutate: async ({ body }) => {
+    mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string; readonly isQuick?: boolean }) => read(api.board.threads[':id'].replies.$post({ param: { id }, json: body })),
+    onMutate: async ({ body, isQuick }) => {
       await queryClient.cancelQueries({ queryKey })
       const pending = pendingMessage(channel, id, body.text)
       queryClient.setQueryData<Thread>(queryKey, (thread) => withReply(thread, pending))
-      clear()
+      if (isQuick !== true) clear()
       return pending.id
     },
     onError: (_error, { draft }, pending) => {
       if (pending !== undefined) queryClient.setQueryData<Thread>(queryKey, (thread) => withoutReply(thread, pending))
       setText(draft)
     },
-    onSuccess: (saved, _sent, pending) => {
+    onSuccess: (saved, { isQuick }, pending) => {
       queryClient.setQueryData<Thread>(queryKey, (thread) => swappedReply(thread, pending, saved))
-      attached.clear()
+      if (isQuick !== true) attached.clear()
     },
     onSettled: () => {
       if (isLastSend(id)) void queryClient.invalidateQueries({ queryKey })
       void readAgain(['board', 'inbox'])
     },
   })
+  const { settings } = useSettings()
+  const choices = useMemo(() => (asking === undefined ? [] : choicesOf(asking)), [asking])
+  const [pickedAt, setPickedAt] = useState<number | null>(null)
+  const [isUnfolded, setUnfolded] = useState(false)
+  const [isFocused, setFocused] = useState(false)
+  const isTouch = matchMedia('(pointer: coarse)').matches
+  const isTyping = text !== '' || (isTouch && isFocused)
+  useEffect(() => {
+    if (!isTyping) setUnfolded(false)
+  }, [isTyping])
+  const isButton = choices.length === 1 && settings.approve === 'button'
+  const isListed = choices.length > 0 && !isButton && !(isTyping && settings.typing === 'hide')
+  const at = isListed && text === '' && pickedAt !== null && pickedAt < choices.length ? pickedAt : null
+  const pick = ({ label }: Choice, isNext = false) => {
+    setPickedAt(null)
+    onSend()
+    reply.mutate({ body: { text: `@[${asking?.by.actor}] ${label}` }, draft: text, isQuick: true }, isNext && onNext !== undefined ? { onSuccess: onNext } : {})
+  }
+  const onKeys = (event: React.KeyboardEvent) => {
+    if (!isListed || text !== '' || event.nativeEvent.isComposing || (event.target as HTMLElement).closest('[data-message-box]') === null) return
+    const taken = () => (event.preventDefault(), event.stopPropagation())
+    const digit = settings.numbers && !event.metaKey && !event.ctrlKey && !event.altKey ? Number(event.key) : Number.NaN
+    if (event.key === 'ArrowUp') {
+      taken()
+      const recommended = choices.findIndex((each) => each.isRecommended)
+      setPickedAt(at === null ? (settings.start === 'last' ? choices.length - 1 : Math.max(recommended, 0)) : Math.max(at - 1, 0))
+    } else if (at !== null && event.key === 'ArrowDown') {
+      taken()
+      setPickedAt(at === choices.length - 1 ? null : at + 1)
+    } else if (at !== null && event.key === 'Escape') {
+      taken()
+      setPickedAt(null)
+    } else if (at !== null && event.key === 'Enter' && !event.shiftKey) {
+      taken()
+      pick(choices[at]!, event.metaKey || event.ctrlKey)
+    } else if (choices.length > 1 && digit >= 1 && digit <= choices.length) {
+      taken()
+      pick(choices[digit - 1]!)
+    } else if (event.key.length === 1) setPickedAt(null)
+  }
   return (
     <form
       data-draft={`thread:${id}`}
-      onKeyDownCapture={(event) => (isNextAsked.current = event.key === 'Enter' && (event.metaKey || event.ctrlKey))}
+      onKeyDownCapture={(event) => {
+        isNextAsked.current = event.key === 'Enter' && (event.metaKey || event.ctrlKey)
+        onKeys(event)
+      }}
+      onFocus={(event) => setFocused(event.target.closest('[data-message-box]') !== null)}
+      onBlur={() => setFocused(false)}
       className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8"
       onSubmit={(event) => {
         event.preventDefault()
@@ -893,15 +942,25 @@ function ThreadComposer({ id, channel, task, audience, onSend, onNext }: { reado
         reply.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text }, isNext && onNext !== undefined ? { onSuccess: onNext } : {})
       }}
     >
-      <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+      <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+        {isListed && <AnswerList choices={choices} at={at} isFolded={isTyping && !isUnfolded && settings.typing === 'fold'} settings={settings} onUnfold={() => setUnfolded(true)} onPick={(choice) => pick(choice)} />}
+        <div className="flex flex-col gap-2 p-2">
         <MessageBox value={text} onChange={type} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
+          <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">{at !== null ? '↵ sends this answer · Esc goes back to typing' : isListed && text === '' ? '↑ quick answers · ↵ sends · ⇧↵ new line' : '↵ sends · ⇧↵ new line'}</span>}</span>
+          <div className="flex gap-2">
+          {isButton && (
+            <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => pick(choices[0]!)} className="press rounded-md border border-input px-3 py-1 text-[13px] font-medium">
+              {choices[0]!.label}
+            </button>
+          )}
           <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
             Reply
           </button>
+          </div>
+        </div>
         </div>
       </div>
     </form>
