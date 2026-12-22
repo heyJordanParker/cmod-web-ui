@@ -4,6 +4,23 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.1] - 2026-12-22
+
+### Changed
+
+- The app never reloads while you look at it. A new version loads when you switch to another tab or app and back.
+- No screen says "Reading…" or "Loading…". What the app already holds shows at once, and a slow read shows the outline of what comes.
+- All, Saved, Snoozed, and Done in Activity are read before you press them.
+- With a thread open in Activity, J and K open the next and the previous one.
+
+### Added
+
+- "Catch up" is back in Activity. It opens the first unread thread.
+
+### Fixed
+
+- A restart of the app's server no longer shows an error in an open page.
+
 ## [1.46.0] - 2026-12-22
 
 ### Added
