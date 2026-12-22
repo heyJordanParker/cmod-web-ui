@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.2] - 2026-12-22
+
+### Changed
+
+- The filters in Activity are tabs with a line under the open one, as Overview and Board are in a project. "Select all" shows once you check a row.
+
+### Fixed
+
+- A reaction of yours to a post takes its row out of Unread, as a reply does.
+
 ## [1.46.1] - 2026-12-22
 
 ### Changed
