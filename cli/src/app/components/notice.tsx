@@ -1,0 +1,64 @@
+import { Toast } from '@base-ui/react/toast'
+import { X } from 'lucide-react'
+
+const notices = Toast.createToastManager()
+
+let settled: { readonly id: string; readonly undos: readonly (() => void)[] } | undefined
+
+const saysOf = (did: string, count: number) => ({ title: `${count} ${did}`, timeout: 5000, actionProps: { children: 'Undo', onClick: undoLast }, onRemove: () => (settled = undefined) })
+
+/** Says what the last presses did, as one notice with one Undo for all of them. The answer takes a refused press out of it. */
+export function noticeUndo(did: string, undo: () => void): () => void {
+  const undos = [...(settled?.undos ?? []), undo]
+  if (settled === undefined) settled = { id: notices.add(saysOf(did, 1)), undos }
+  else {
+    settled = { id: settled.id, undos }
+    notices.update(settled.id, saysOf(did, undos.length))
+  }
+  return () => {
+    if (settled?.undos.includes(undo) !== true) return
+    const left = settled.undos.filter((each) => each !== undo)
+    if (left.length === 0) return notices.close(settled.id)
+    settled = { id: settled.id, undos: left }
+    notices.update(settled.id, saysOf(did, left.length))
+  }
+}
+
+export function undoLast(): boolean {
+  if (settled === undefined) return false
+  const { id, undos } = settled
+  settled = undefined
+  notices.close(id)
+  for (const undo of undos) undo()
+  return true
+}
+
+export const noticeRefused = (what: string, why: string): void => void notices.add({ title: what, description: why, timeout: 8000 })
+
+function Shown() {
+  const { toasts } = Toast.useToastManager()
+  return toasts.map((toast) => (
+    <Toast.Root key={toast.id} toast={toast} role="status" aria-modal={undefined} className="notice">
+      <Toast.Content className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-col">
+          <Toast.Title className="text-[13px] font-medium" />
+          <Toast.Description className="text-xs text-muted-foreground" />
+        </div>
+        <Toast.Action className="rounded-md px-2 py-1 text-[13px] font-medium text-primary hover:bg-foreground/6" />
+        <Toast.Close aria-label="Dismiss" className="-mr-1 rounded-md p-1 text-muted-foreground hover:bg-foreground/6">
+          <X className="size-3.5" />
+        </Toast.Close>
+      </Toast.Content>
+    </Toast.Root>
+  ))
+}
+
+export const Notices = () => (
+  <Toast.Provider toastManager={notices} limit={3}>
+    <Toast.Portal>
+      <Toast.Viewport className="notices">
+        <Shown />
+      </Toast.Viewport>
+    </Toast.Portal>
+  </Toast.Provider>
+)

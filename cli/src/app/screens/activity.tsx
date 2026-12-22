@@ -28,8 +28,13 @@ import { boardRoute } from '../router.js'
 import { Avatar, useAuthor } from '../components/post.js'
 import { OpenThread } from './thread.js'
 import { Loading } from '../components/loading.js'
+import { noticeRefused, noticeUndo, undoLast } from '../components/notice.js'
+import { useRowMotion } from '../lib/row-motion.js'
 
 const answerFirst = 'Answer it first'
+
+/** On a phone a thread covers the list, so it slides in, and back out. The phone's own back swipe already moves the page. */
+const screenMove = (was: boolean, is: boolean) => (was === is || !matchMedia('(max-width: 1023px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches ? {} : { viewTransition: { types: [is ? 'screen-in' : 'screen-out'] } })
 
 const isDone = (row: ActivityItem) => row.cleared !== null
 
@@ -106,7 +111,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
           className="group relative cursor-pointer touch-pan-y bg-background"
         >
           <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'group-hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
-            <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className={cn('mt-3', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100 pointer-coarse:hidden')} />
+            {isSelecting && <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className="mt-3" />}
             <span className="mt-0.5 size-9 shrink-0">
               <Avatar message={row.post} name={author} size="large" />
             </span>
@@ -116,7 +121,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
                 {label !== undefined && <span className="shrink-0 rounded-md bg-needs/15 px-1.5 py-px text-[11px] font-semibold text-needs">{label.name}</span>}
                 <span className="truncate">#{row.first.channel}</span>
                 {row.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
-                <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto')}>{time}</span>
+                <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto', !isSelecting && 'pointer-fine:group-hover:opacity-0')}>{time}</span>
               </div>
               <span className={cn('truncate text-[15px]', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{title}</span>
               <span className="line-clamp-2 text-[13px] text-muted-foreground">
@@ -126,7 +131,12 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
             </div>
             <span className={cn('mt-2 size-2 shrink-0 rounded-full group-hover:opacity-0 group-has-[[data-popup-open]]:opacity-0', isUnread && 'bg-primary', isSnoozing && 'opacity-0')} {...(isUnread && { 'aria-label': 'Unread' })} />
           </div>
-          <div className={cn('absolute top-2 right-3 group-hover:flex has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden')}>
+          <div className={cn('absolute top-2 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && 'pointer-fine:group-hover:flex')}>
+            {canBeDone(row) && (
+              <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title="Done (E)" onClick={() => acts.done(row)}>
+                <CircleCheck />
+              </Button>
+            )}
             {isSnoozing && <SnoozeMenu thread={row.thread} onClose={() => acts.snooze(null)} onSnoozed={() => acts.snoozed(row.thread)} />}
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Activity actions" />}>
@@ -174,8 +184,11 @@ export function ActivityScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
   const view: ActivityView = search.show ?? 'unread'
-  const activity = useQuery(queries.activity())
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set())
+  const held = useQuery(queries.activity())
+  const activity = useMemo(() => ({ ...held, data: held.data?.filter((row) => !leaving.has(row.thread)) }), [held.data, held.isPending, leaving])
   const listed = useQuery({ ...queries.activityList(view === 'unread' ? 'all' : view), enabled: view !== 'unread' })
+  const isStill = useRef(false)
   const asked = view === 'unread' ? activity : listed
   const waiting = activity.data ?? []
   const unread = useMemo(() => unreadRows(activity.data ?? []), [activity.data])
@@ -185,12 +198,13 @@ export function ActivityScreen() {
     before.current = { view, rows }
   }, [view, rows])
   const rowsRef = useRef<HTMLDivElement>(null)
+  useRowMotion(rowsRef, rows.map((row) => row.thread).join(' '), isStill)
   useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess, endsAtBottom: false })
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [snoozing, setSnoozing] = useState<string | null>(null)
   const inbox = useInboxActs()
-  const openThread = useCallback((row: ActivityItem | undefined) => (setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate])
+  const openThread = useCallback((row: ActivityItem | undefined) => (setFocused(row?.thread), void navigate({ ...screenMove(document.querySelector('form[data-draft^="thread:"]') !== null, row !== undefined), search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate])
   /** Leaves a row that is answered, done, or snoozed: its thread gives way to the next one. */
   const leave = (thread: string) => {
     const next = rowAfter(rows, thread)
@@ -199,7 +213,10 @@ export function ActivityScreen() {
   }
   const markDone = (row: ActivityItem) => {
     if (!canBeDone(row)) return
-    inbox.mutate({ ids: [row.thread], act: 'done' })
+    const back = () => setLeaving((was) => new Set([...was].filter((each) => each !== row.thread)))
+    setLeaving((was) => new Set([...was, row.thread]))
+    const forget = noticeUndo('done', () => (back(), inbox.mutate({ ids: [row.post.id], act: 'unread' })))
+    inboxAct(row.thread, 'done').catch((error: unknown) => (back(), forget(), noticeRefused('Not done', error instanceof Error ? error.message : String(error))))
     leave(row.thread)
   }
   const latest = useRef({ leave, markDone })
@@ -233,19 +250,21 @@ export function ActivityScreen() {
   const openRow = rows.find((row) => row.thread === search.thread)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'z' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !isTyping(event.target) && undoLast()) return event.preventDefault()
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || document.querySelector('[role=menu], [role=dialog]') !== null) return
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
       const here = focused ?? search.thread
       const does = (run: () => void) => (event.preventDefault(), run())
       if (key === 'j' || key === 'ArrowDown') return does(() => step(1))
       if (key === 'k' || key === 'ArrowUp') return does(() => step(-1))
+      if (key === 'Escape' && selected.size > 0) return does(() => setSelected(new Set()))
       if (key === 'Escape' && search.thread !== undefined) return does(() => openThread(undefined))
       const row = rows.find((each) => each.thread === here)
       if (row === undefined) return
       if (key === 'Enter') return does(() => openThread(row))
       if (key === 'x') return does(() => acts.select(row.thread))
       if (isDone(row)) return
-      if (key === 'e') return does(() => markDone(row))
+      if (key === 'e') return does(() => ((isStill.current = canBeDone(row)), markDone(row)))
       if (key === 'h') return does(() => setSnoozing(row.thread))
       if (key === 'u') return does(() => inbox.mutate({ ids: [row.post.id], act: 'unread' }))
     }
@@ -291,7 +310,7 @@ export function ActivityScreen() {
               )
             })}
           </div>
-          <div ref={rowsRef} className="min-h-0 flex-1 overflow-y-auto">
+          <div ref={rowsRef} className="relative min-h-0 flex-1 overflow-y-auto">
             {asked.isPending && <Loading shape="posts" />}
             {asked.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{asked.error.message}</p>}
             {inbox.isError && <p className="px-5 py-2 text-[13px] text-destructive">{inbox.error.message}</p>}
