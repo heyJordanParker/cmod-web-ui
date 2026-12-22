@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.49.0] - 2026-12-22
+
 ### Changed
 
 - Every time reads how long ago it was or how far away it is, as "5m ago" or "in 2h", the same as in Claude Code and Herdr. Over 30 days away it reads as a date.
