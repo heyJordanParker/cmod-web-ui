@@ -12,13 +12,13 @@ import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
 import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, refsIn, withLabels, type Choice, type Known, type Tag, type TagKind } from '../../shared/mentions.js'
+import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, refsIn, withLabels, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
-import { tagOf, tagsIn, TagMark, type TagAttrs } from '../lib/tag.js'
+import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
 import { useMentionables } from './mention.js'
@@ -67,6 +67,7 @@ type Menu = { readonly trigger: Trigger; readonly query: string; readonly pick: 
 
 type Live = {
   readonly parse: (text: string, pasted?: { readonly around: string }) => JSONContent
+  readonly typedPartsOf: (text: string) => readonly Part[]
   readonly labelOf: (tag: Tag, written: string) => string
   readonly choicesOf: (trigger: Trigger, query: string) => readonly Choice[]
   readonly onMenu: (menu: Menu | null) => void
@@ -83,6 +84,8 @@ const putTag = (chain: ChainedCommands, range: Range, attrs: TagAttrs): void => 
 }
 
 const plainText = (node: Node | null) => (node?.isText && tagOf(node) === undefined ? (node.text ?? '') : '')
+
+const typedNames = (live: { readonly current: Live }) => Extension.create({ name: 'typedNames', addProseMirrorPlugins: () => [typedTags((text) => live.current.typedPartsOf(text))] })
 
 const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
@@ -247,17 +250,18 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const live = useRef<Live>(null as unknown as Live)
   const parse = (text: string, pasted?: { readonly around: string }): JSONContent => {
     const named = skillsIn(pasted?.around ?? text)
-    const typedNames = pasted === undefined ? [] : known.sessions
+    const agents = pasted === undefined ? [] : known.sessions
     return {
       type: 'doc',
       content: text.split('\n').map((line) => ({
         type: 'paragraph',
-        content: partsOf(line, typedNames, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+        content: partsOf(line, agents, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
       })),
     }
   }
   live.current = {
     parse,
+    typedPartsOf: (text) => partsOf(text, known.sessions, names),
     labelOf,
     choicesOf,
     onMenu: (next) => {
@@ -280,7 +284,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   change.current = onChange
 
   const editor = useEditor({
-    extensions: useMemo(() => [Document, Paragraph, WrittenText, UndoRedo, TagMark, suggestions(live)], []),
+    extensions: useMemo(() => [Document, Paragraph, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
@@ -331,6 +335,8 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   useEffect(() => {
     if (names.size > 0 && !editor.isFocused) editor.commands.setContent(live.current.parse(written.current), { emitUpdate: false })
   }, [editor, names])
+
+  useEffect(() => editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false)), [editor, names, known.sessions])
 
   useEffect(() => {
     const { tr, schema } = editor.state

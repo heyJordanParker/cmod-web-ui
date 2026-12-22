@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Changed
+
+- The whole name of an agent or a Skill, typed without picking it, turns into a tag in the message box as you type it.
+
 ### Fixed
 
 - A time in the title of a thread that a row names shows on your clock too.

@@ -18,8 +18,12 @@ Goes to: stays
 Sees: that one letter change, the chip turn into plain text, and the list open again on what is left
 Goes to: stays
 
+## Type the whole name of an agent or a Skill
+Sees: it as a chip at once, with nothing picked. The post tags it.
+Goes to: stays
+
 ## Leave the list without a pick, with Esc or by typing on
-Sees: what they typed, as plain text. A whole agent name still tags that agent once posted.
+Sees: what they typed, as plain text, unless it is a whole name
 Goes to: stays
 
 ## Put the cursor back in a typed name

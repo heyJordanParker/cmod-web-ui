@@ -1,7 +1,8 @@
 import { Mark, mergeAttributes } from '@tiptap/core'
 import type { Mark as MarkOf, Node } from '@tiptap/pm/model'
 import { Plugin, type EditorState, type Transaction } from '@tiptap/pm/state'
-import type { Tag } from '../../shared/mentions.js'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import type { Part, Tag } from '../../shared/mentions.js'
 
 /** A tag is its name as text, so it is typed in and deleted letter by letter. `written` is what the message says for it. */
 export type TagAttrs = Tag & { readonly label: string; readonly written: string }
@@ -30,6 +31,37 @@ export const freeEdited = (state: EditorState): Transaction | null => {
   }
   return tr.docChanged ? tr : null
 }
+
+/** Where each whole name typed without a pick stands. A picked tag is skipped, and a name inside code is none. */
+export const typedIn = (doc: Node, partsOf: (text: string) => readonly Part[]): { readonly from: number; readonly to: number; readonly tag: Tag }[] => {
+  let text = ''
+  const lines: { readonly at: number; readonly from: number }[] = []
+  doc.forEach((line, offset) => {
+    if (lines.length > 0) text += '\n'
+    lines.push({ at: text.length, from: offset + 1 })
+    line.forEach((node) => (text += tagOf(node) === undefined ? (node.text ?? '') : '\0'.repeat(node.nodeSize)))
+  })
+  if (!/[@/]/.test(text)) return []
+  const found: { from: number; to: number; tag: Tag }[] = []
+  let at = 0
+  for (const part of partsOf(text)) {
+    if (part.tag?.kind === 'agent' || part.tag?.kind === 'skill') {
+      const line = lines.findLast((each) => each.at <= at)!
+      const from = line.from + at - line.at
+      found.push({ from, to: from + part.text.length, tag: part.tag })
+    }
+    at += part.text.length
+  }
+  return found
+}
+
+/** Draws a whole typed name as the chip its post will show. It stays text, so it is typed on and deleted as text. */
+export const typedTags = (partsOf: (text: string) => readonly Part[]) =>
+  new Plugin({
+    props: {
+      decorations: ({ doc }) => DecorationSet.create(doc, typedIn(doc, partsOf).map(({ from, to, tag }) => Decoration.inline(from, to, { 'data-tag': tag.kind, class: 'message-tag' }))),
+    },
+  })
 
 export const TagMark = Mark.create({
   name: 'tag',
