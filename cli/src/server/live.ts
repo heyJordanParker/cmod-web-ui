@@ -91,6 +91,7 @@ export async function follow(): Promise<void> {
     },
   )
   cmod.listen('cmod/Sessions', 'Change', (payload) => tell({ type: 'messages', session: (payload as SessionChange).session }), { matcher: { part: 'messages' } })
+  cmod.listen('cmod/Sessions', 'Change', (payload) => tell({ type: 'mail', session: (payload as SessionChange).session }), { matcher: { part: 'mail' } })
   cmod.listen('cmod/UI', 'Notify', (payload) => {
     const { session, title, text } = payload as { readonly session: string; readonly title?: string; readonly text?: string }
     tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })

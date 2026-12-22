@@ -1,9 +1,10 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench } from 'lucide-react'
+import { keepPreviousData, useMutation, useQueries, useQuery } from '@tanstack/react-query'
+import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
 import { sessionPath } from '../../shared/links.js'
+import { giveBack, stillRefused, type Refused, type Sent } from '../../shared/refused.js'
 import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
 import { PressProvider } from '../components/press.js'
 import { LinkOrigin } from '../components/file-pane.js'
@@ -294,16 +295,37 @@ function RolePicker({ session }: { readonly session: Session }) {
 function Composer({ session }: { readonly session: Session }) {
   const mentionables = useMentionables()
   const [text, setText] = useState('')
+  const [sent, setSent] = useState<readonly Sent[]>([])
+  const [refused, setRefused] = useState<readonly Refused[]>([])
+  const mail = useQueries({ queries: sent.map((each) => queries.mail(session.id, each.mail)) })
+  useEffect(() => {
+    const answered = sent.flatMap((each, index) => {
+      const { deliveredAt, failure } = mail[index]?.data ?? {}
+      return deliveredAt === undefined && failure === undefined ? [] : [{ sent: each, failure }]
+    })
+    if (answered.length === 0) return
+    setSent((before) => before.filter((each) => !answered.some((one) => one.sent.mail === each.mail)))
+    let box = text
+    for (const { sent: each, failure } of answered) {
+      if (failure === undefined) continue
+      const back = giveBack(box, each, failure)
+      box = back.box
+      setRefused((before) => [...before, back.refused])
+    }
+    if (box !== text) setText(box)
+  }, [mail, sent, text])
   const send = useMutation({
-    mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: prompt } })),
-    onSuccess: () => {
-      setText('')
+    mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: encodeMentions(prompt, mentionables) } })),
+    onSuccess: ({ id }, prompt) => {
+      setText((now) => (now === prompt ? '' : now))
+      setSent((before) => [...before, { mail: id, text: prompt }])
+      setRefused((before) => stillRefused(before, prompt))
       void queryClient.invalidateQueries({ queryKey: ['messages', session.id] })
     },
   })
   const stop = useMutation({ mutationFn: () => read(api.sessions[':id'].stop.$post({ param: { id: session.id } })) })
   const submit = () => {
-    if (text.trim() !== '' && !send.isPending) send.mutate(encodeMentions(text, mentionables))
+    if (text.trim() !== '' && !send.isPending) send.mutate(text)
   }
   return (
     <form
@@ -314,7 +336,23 @@ function Composer({ session }: { readonly session: Session }) {
       }}
     >
       {(send.isError || stop.isError) && <p className="px-1 text-xs text-destructive">{(send.error ?? stop.error)?.message}</p>}
-      {send.isSuccess && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {session.title} when its turn ends.</p>}
+      {refused.map(({ mail: id, reason, text: kept }) => (
+        <div key={id} role="alert" className="flex items-start gap-2 px-1 text-xs">
+          <p className="min-w-0 flex-1 text-destructive [overflow-wrap:anywhere]">
+            {reason}
+            {kept !== undefined && <span className="text-muted-foreground"> Your new draft was kept.</span>}
+          </p>
+          {kept !== undefined && (
+            <button type="button" onClick={() => void navigator.clipboard.writeText(kept)} className="shrink-0 font-medium text-foreground hover:underline">
+              Copy message
+            </button>
+          )}
+          <button type="button" onClick={() => setRefused((before) => before.filter((each) => each.mail !== id))} aria-label="Dismiss" className="shrink-0 text-muted-foreground hover:text-foreground">
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ))}
+      {send.isSuccess && refused.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {session.title} when its turn ends.</p>}
       <div className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
         <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${session.title || 'this session'}`} audience={{ session: session.id }} className="min-h-6" />
         <div className="flex items-center gap-2">

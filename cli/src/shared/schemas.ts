@@ -87,6 +87,7 @@ export type OptionSpec = z.infer<typeof optionSpecSchema>
 export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('sessions') }),
   z.object({ type: z.literal('messages'), session: z.string() }),
+  z.object({ type: z.literal('mail'), session: z.string() }),
   z.object({ type: z.literal('notify'), place: z.string(), title: z.string(), text: z.string() }),
   z.object({ type: z.literal('mods') }),
   z.object({ type: z.literal('machines') }),

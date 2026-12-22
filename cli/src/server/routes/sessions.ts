@@ -9,6 +9,8 @@ import { callSession, heldSession, providerOn } from '../devices.js'
 import { keysFor, waitingOf } from '../waiting.js'
 import { liveSessions } from '../live.js'
 
+const mailSchema = z.looseObject({ deliveredAt: z.string().optional(), failure: z.string().optional() })
+
 const caller = { caller: 'cmod-web-ui' }
 
 const sessionOf = async (id: string) => heldSession(id) ?? (await call(sessionSchema, 'cmod/Sessions', 'session', [id]))
@@ -44,7 +46,13 @@ export const sessions = new Hono()
   })
   .post('/:id/prompt', zValidator('json', z.object({ text: z.string().trim().min(1) })), async (c) => {
     const { text } = c.req.valid('json')
-    return c.json(await callSession(z.looseObject({ state: z.string() }), 'cmod/Sessions', 'send', c.req.param('id'), [c.req.param('id'), { type: 'prompt', text, as: 'person' }, caller]))
+    return c.json(await callSession(z.looseObject({ id: z.number(), state: z.string() }), 'cmod/Sessions', 'send', c.req.param('id'), [c.req.param('id'), { type: 'prompt', text, as: 'person' }, caller]))
+  })
+  .get('/:id/mail/:mail', zValidator('param', z.object({ id: z.string(), mail: z.coerce.number().int() })), async (c) => {
+    const { id, mail } = c.req.valid('param')
+    const [sent] = await callSession(z.array(mailSchema), 'cmod/Sessions', 'read', id, [id, 'mail', { id: mail }])
+    if (sent === undefined) throw new HTTPException(404, { message: `Session ${id} has no message ${mail}.` })
+    return c.json(sent)
   })
   .get('/:id/waiting', async (c) => c.json(await waitingNow(c.req.param('id'))))
   .post('/:id/answer', zValidator('json', z.object({ choice: z.number().int().min(0) })), async (c) => {

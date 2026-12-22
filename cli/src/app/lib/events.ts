@@ -49,6 +49,9 @@ function apply(event: ServerEvent) {
       void queryClient.invalidateQueries({ queryKey: ['messages', event.session] })
       void queryClient.invalidateQueries({ queryKey: ['history', event.session] })
       return
+    case 'mail':
+      void queryClient.invalidateQueries({ queryKey: ['mail', event.session] })
+      return
     case 'notify':
       for (const notifier of notifiers) notifier(event)
       return

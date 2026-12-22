@@ -60,6 +60,7 @@ export async function followDevices(tell: Tell): Promise<void> {
         devices.set(id, device)
         device.subscriptions.push(listen(provider, 'Change')({ part: sessionParts }, () => relist(id, tell)))
         device.subscriptions.push(listen(provider, 'Change')({ part: 'messages' }, (payload) => tell({ type: 'messages', session: (payload as { readonly session: string }).session })))
+        device.subscriptions.push(listen(provider, 'Change')({ part: 'mail' }, (payload) => tell({ type: 'mail', session: (payload as { readonly session: string }).session })))
         await list(device).catch(failed(device))
       }),
   )

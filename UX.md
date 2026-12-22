@@ -22,6 +22,10 @@ Goes to: stays
 Sees: its agents, channels, threads, and Skills as chips
 Goes to: stays
 
+## Send a session a prompt it refuses
+Sees: the reason in red above the box, and the text back in the box. With new text already there, that text stays, and the reason carries "Copy message" for the refused one until it is dismissed.
+Goes to: stays
+
 # Thread
 
 ## Read a message
