@@ -6,13 +6,14 @@ import { NativeSelect, NativeSelectOption } from '../components/ui/native-select
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
+import { usageRoute, type UsageSearch } from '../router.js'
 import { PoolBar } from '../components/pool-bar.js'
 
-type Period = 'today' | 'yesterday' | 'week' | 'month' | 'quarter'
+type Period = UsageSearch['period']
 
-type Breakdown = 'account' | 'model' | 'agent' | 'project' | 'time'
+type Breakdown = UsageSearch['by']
 
-type Units = 'cost' | 'tokens'
+type Units = UsageSearch['units']
 
 const periods: readonly (readonly [Period, string])[] = [
   ['today', 'Today'],
@@ -397,9 +398,9 @@ function Optimize() {
 }
 
 function UsageTable() {
-  const [period, setPeriod] = useState<Period>('today')
-  const [by, setBy] = useState<Breakdown>('account')
-  const [units, setUnits] = useState<Units>('cost')
+  const { period, by, units } = usageRoute.useSearch()
+  const navigate = usageRoute.useNavigate()
+  const choose = (choice: { readonly period?: Period; readonly by?: Breakdown; readonly units?: Units }) => void navigate({ search: (before) => ({ ...before, ...choice }), replace: true })
   const table = useQuery(queries.usageTable({ period, by, units }))
   const shown = (counts: Tokens, kind: keyof Tokens) => (units === 'cost' ? dollars.format(counts[kind]) : compact.format(counts[kind]))
   const total = (counts: Tokens) => (units === 'cost' ? dollars.format(sumOf(counts)) : compact.format(sumOf(counts)))
@@ -411,12 +412,12 @@ function UsageTable() {
         <h2 className="mr-auto text-xs font-medium text-muted-foreground/70 uppercase">Usage</h2>
         <div className="flex rounded-md border border-border p-0.5">
           {periods.map(([key, label]) => (
-            <button key={key} type="button" onClick={() => setPeriod(key)} className={cn('rounded px-2 py-0.5 text-[13px]', period === key ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            <button key={key} type="button" onClick={() => choose({ period: key })} className={cn('rounded px-2 py-0.5 text-[13px]', period === key ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}>
               {label}
             </button>
           ))}
         </div>
-        <NativeSelect aria-label="Breakdown" size="sm" value={by} onChange={(event) => setBy(event.target.value as Breakdown)} className="text-[13px]">
+        <NativeSelect aria-label="Breakdown" size="sm" value={by} onChange={(event) => choose({ by: event.target.value as Breakdown })} className="text-[13px]">
           {breakdowns.map(([key, label]) => (
             <NativeSelectOption key={key} value={key}>
               By {label.toLowerCase()}
@@ -425,7 +426,7 @@ function UsageTable() {
         </NativeSelect>
         <div className="flex rounded-md border border-border p-0.5">
           {(['cost', 'tokens'] as const).map((key) => (
-            <button key={key} type="button" onClick={() => setUnits(key)} className={cn('rounded px-2 py-0.5 text-[13px]', units === key ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            <button key={key} type="button" onClick={() => choose({ units: key })} className={cn('rounded px-2 py-0.5 text-[13px]', units === key ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}>
               {key === 'cost' ? 'API prices' : 'Tokens'}
             </button>
           ))}

@@ -1,5 +1,6 @@
 import { provide } from '@cmodjs/core/mod.js'
 import { threadSchema } from '../shared/board.js'
+import { threadPath } from '../shared/links.js'
 import { call, connection } from './cmod.js'
 
 export const openedKinds = ['thread', 'channel', 'project']
@@ -15,7 +16,7 @@ export async function hrefOf(base: string, kind: string, id: string): Promise<st
     (thread) => thread.message.channel,
     () => undefined,
   )
-  return `${base}/board?${channel === undefined ? '' : `channel=${encodeURIComponent(channel)}&`}thread=${encodeURIComponent(id)}`
+  return `${base}${threadPath(id, { channel })}`
 }
 
 type Opener = { readonly kinds: () => string[]; readonly open: (reference: { readonly kind: string; readonly id: string }) => Promise<{ href: string } | null> }
@@ -24,9 +25,13 @@ const provideTyped = provide as unknown as (name: 'cmod/Opener', methods: Opener
 
 export const baseOf = (tailnetName: string | undefined, port: number): string => (tailnetName === undefined || tailnetName === '' ? `http://127.0.0.1:${port}` : `https://${tailnetName}`)
 
-export async function provideOpener(port: number): Promise<void> {
+export const portNow = (): number => Number(process.env['CMOD_WEB_UI_PORT'] ?? process.env['CMOD_PORT'])
+
+export const addressNow = (): string => baseOf(process.env['CMOD_TAILNET_NAME'], portNow())
+
+export async function provideOpener(): Promise<void> {
   await connection()
-  const base = baseOf(process.env['CMOD_TAILNET_NAME'], port)
+  const base = addressNow()
   provideTyped('cmod/Opener', {
     kinds: () => openedKinds,
     open: async (reference) => {

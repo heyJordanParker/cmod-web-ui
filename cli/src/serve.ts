@@ -1,7 +1,7 @@
 import { webApp } from './server/app.js'
 import { serveAssets, type Assets } from './server/assets.js'
 import { follow } from './server/live.js'
-import { provideOpener } from './server/opener.js'
+import { portNow, provideOpener } from './server/opener.js'
 import { knowProjects } from './server/routes/projects.js'
 
 export const version = '0.1.0'
@@ -18,7 +18,7 @@ export async function run(assets: Assets): Promise<void> {
     return
   }
   const app = webApp(serveAssets(assets))
-  const port = Number(process.env['CMOD_WEB_UI_PORT'] ?? process.env['CMOD_PORT'])
+  const port = portNow()
   if (!Number.isInteger(port) || port <= 0) {
     console.error("cmod-web-ui serve needs CMOD_PORT, the port cmod gives its service. Run it as cmod's service, or set CMOD_WEB_UI_PORT for a development copy.")
     process.exitCode = 2
@@ -27,6 +27,6 @@ export async function run(assets: Assets): Promise<void> {
   const server = Bun.serve({ hostname: '127.0.0.1', port, idleTimeout: 0, fetch: app.fetch })
   console.log(`127.0.0.1:${server.port}`)
   void knowProjects()
-  if (process.env['CMOD_WEB_UI_PORT'] === undefined) void provideOpener(server.port ?? 0).catch((error: unknown) => console.error(`cmod-web-ui opens no references: ${error instanceof Error ? error.message : String(error)}`))
+  if (process.env['CMOD_WEB_UI_PORT'] === undefined) void provideOpener().catch((error: unknown) => console.error(`cmod-web-ui opens no references: ${error instanceof Error ? error.message : String(error)}`))
   await follow()
 }

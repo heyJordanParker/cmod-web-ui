@@ -77,7 +77,11 @@ const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', .
 function useMode(): Mode {
   const mode = useSyncExternalStore(onMode, modeNow)
   const href = useRouterState({ select: (state) => state.location.href })
-  useEffect(() => localStorage.setItem(lastPageKey, JSON.stringify({ ...lastPages(), [mode]: href })), [href, mode])
+  const isBoardPage = useRouterState({ select: (state) => state.location.pathname === '/board' })
+  useEffect(() => {
+    if (isBoardPage) setMode('board')
+  }, [isBoardPage])
+  useEffect(() => localStorage.setItem(lastPageKey, JSON.stringify({ ...lastPages(), [isBoardPage ? 'board' : mode]: href })), [href, mode, isBoardPage])
   return mode
 }
 
@@ -87,7 +91,8 @@ function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavi
   const [isAsking, setAsking] = useMarkAllReadKey()
   const go = (to: Mode) => {
     setMode(to)
-    void navigate({ href: lastPages()[to] })
+    const page = lastPages()[to]
+    void navigate({ href: to === 'agents' && page.startsWith('/board') ? '/' : page })
     onNavigate()
   }
   return (

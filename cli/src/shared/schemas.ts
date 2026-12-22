@@ -48,6 +48,8 @@ export const messageSchema = z.looseObject({
 
 export type Message = z.infer<typeof messageSchema>
 
+export const mostMessages = 20_000
+
 export const modSchema = z.looseObject({
   name: z.string(),
   version: z.string(),

@@ -2,6 +2,7 @@ import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu
 import { useNavigate } from '@tanstack/react-router'
 import { Copy, ExternalLink, Link2, PenLine, RotateCw, SquarePen } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react'
+import { copyLinkTo } from '../../lib/link.js'
 import { fallbackMenu, surfaceMenu, type Click, type Fallback } from '../../../shared/context-menu.js'
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuSub, MenuSubPopup, MenuSubTrigger } from './menu.js'
 
@@ -111,7 +112,7 @@ export function AppContextMenu() {
       return [
         { label: 'Open', icon: <Link2 />, onSelect: () => [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].find((anchor) => anchor.href === menu.href)?.click() },
         { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(menu.href, '_blank', 'noopener') },
-        { label: 'Copy link', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(menu.href) },
+        { label: 'Copy link', icon: <Copy />, onSelect: () => copyLinkTo(menu.href) },
       ]
     if (menu.kind === 'selection') return [{ label: 'Copy', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(menu.text) }]
     return menu.items.map((item) =>

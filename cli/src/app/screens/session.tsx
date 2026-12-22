@@ -35,6 +35,7 @@ function SessionMenu({ session, canMove }: { readonly session: Session; readonly
 
 export function SessionScreen() {
   const { id } = sessionRoute.useParams()
+  const { at } = sessionRoute.useSearch()
   const sessions = useQuery(queries.sessions())
   const meta = useQuery(queries.meta())
   const listed = sessions.data?.find((session) => session.id === id)
@@ -67,7 +68,7 @@ export function SessionScreen() {
         </ContextMenu>
         {!session.isRunning && <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Ended</span>}
       </Header>
-      <Conversation session={session} />
+      <Conversation key={`${session.id} ${at ?? ''}`} session={session} />
     </div>
   )
 }

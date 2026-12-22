@@ -17,7 +17,7 @@ export const queries = {
   agents: () => queryOptions({ queryKey: ['sessions', 'agents'], queryFn: () => read(api.agents.$get()) }),
   projectSections: () => queryOptions({ queryKey: ['sidebar', 'projects'], queryFn: () => read(api.agents.sections.$get()) }),
   session: (id: string) => queryOptions({ queryKey: ['session', id], queryFn: () => read(api.sessions[':id'].$get({ param: { id } })) }),
-  messages: (id: string, last: number) => queryOptions({ queryKey: ['messages', id, last], queryFn: () => read(api.sessions[':id'].messages.$get({ param: { id }, query: { last: String(last) } })) }),
+  messages: (id: string, last: number, holding?: string) => queryOptions({ queryKey: ['messages', id, last, ...(holding === undefined ? [] : [holding])], queryFn: () => read(api.sessions[':id'].messages.$get({ param: { id }, query: { last: String(last), ...(holding === undefined ? {} : { holding }) } })) }),
   waiting: (id: string) => queryOptions({ queryKey: ['waiting', id], queryFn: () => read(api.sessions[':id'].waiting.$get({ param: { id } })) }),
   role: (id: string) => queryOptions({ queryKey: ['role', id], queryFn: () => read(api.sessions[':id'].role.$get({ param: { id } })) }),
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),

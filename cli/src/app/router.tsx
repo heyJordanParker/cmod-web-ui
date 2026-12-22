@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, redirect, stripSearchParams } from '@tanstack/react-router'
 import { z } from 'zod'
 import { ruleSchema } from '../shared/board.js'
 import { activityFilters } from '../shared/activity.js'
@@ -21,7 +21,7 @@ const rootRoute = createRootRoute({ component: Shell })
 
 const newRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewSessionScreen })
 
-export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sessions/$id', loader: ({ params }) => void queryClient.prefetchQuery(queries.messages(params.id, pageSize)), component: SessionScreen })
+export const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sessions/$id', validateSearch: z.object({ at: z.string().optional() }), loaderDeps: ({ search }) => ({ at: search.at }), loader: ({ params, deps }) => void queryClient.prefetchQuery(queries.messages(params.id, pageSize, deps.at)), component: SessionScreen })
 
 
 export const boardRoute = createRoute({
@@ -53,9 +53,19 @@ export const projectRoute = createRoute({
   component: ProjectScreen,
 })
 
-const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage', loader: () => {
+const usageDefaults = { period: 'today', by: 'account', units: 'cost' } as const
+
+const usageSearch = z.object({
+  period: z.enum(['today', 'yesterday', 'week', 'month', 'quarter']).default(usageDefaults.period),
+  by: z.enum(['account', 'model', 'agent', 'project', 'time']).default(usageDefaults.by),
+  units: z.enum(['cost', 'tokens']).default(usageDefaults.units),
+})
+
+export type UsageSearch = z.infer<typeof usageSearch>
+
+export const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage', validateSearch: usageSearch, search: { middlewares: [stripSearchParams(usageDefaults)] }, loaderDeps: ({ search }) => search, loader: ({ deps }) => {
     void queryClient.prefetchQuery(queries.usage())
-    void queryClient.prefetchQuery(queries.usageTable({ period: 'today', by: 'account', units: 'cost' }))
+    void queryClient.prefetchQuery(queries.usageTable(deps))
   }, component: UsageScreen })
 
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsLayout })

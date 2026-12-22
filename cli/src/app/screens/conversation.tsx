@@ -1,15 +1,20 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowUp, Check, ChevronDown, ChevronRight, Loader2, ShieldQuestion, Square, Wrench } from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
-import type { Message, Session } from '../../shared/schemas.js'
+import { sessionPath } from '../../shared/links.js'
+import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
 import { PressProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
+import { ContextMenu, type Action } from '../components/ui/context-menu.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
+import { copyLinkTo } from '../lib/link.js'
 import { queries, queryClient } from '../lib/query.js'
+import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
+import { sessionRoute } from '../router.js'
 import { clock } from '../lib/time.js'
 
 type Item =
@@ -100,20 +105,33 @@ function Calls({ item }: { readonly item: Extract<Item, { kind: 'calls' }> }) {
   )
 }
 
-const ItemView = memo(function ItemView({ item }: { readonly item: Item }) {
+const copyItems = (session: string, message: Message, text: string): Action[] => [
+  { label: 'Copy link', icon: <Link2 />, onSelect: () => copyLinkTo(sessionPath(session, message.id)) },
+  { label: 'Copy text', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(text) },
+]
+
+const ItemView = memo(function ItemView({ item, session }: { readonly item: Item; readonly session: string }) {
   switch (item.kind) {
     case 'prompt':
       return (
-        <div className="flex flex-col items-end gap-1">
+        <ContextMenu items={copyItems(session, item.message, item.text)}>
+        <div data-message-id={item.message.id} className="flex flex-col items-end gap-1">
           {item.from !== undefined && <span className="px-1 text-xs text-muted-foreground/70">From {item.from}</span>}
           <div className="max-h-96 max-w-[85%] overflow-y-auto rounded-2xl bg-popover px-4 py-2.5">
             <Markdown text={item.text} />
           </div>
           <span className="px-1 text-xs text-muted-foreground/70 opacity-0 transition-opacity group-hover/thread:opacity-100">{clock(item.message.at)}</span>
         </div>
+        </ContextMenu>
       )
     case 'reply':
-      return <Markdown text={item.message.text ?? ''} />
+      return (
+        <ContextMenu items={copyItems(session, item.message, item.message.text ?? '')}>
+          <div data-message-id={item.message.id}>
+            <Markdown text={item.message.text ?? ''} />
+          </div>
+        </ContextMenu>
+      )
     case 'notice':
       return <div className="text-[13px] text-muted-foreground/70">{item.message.text}</div>
     case 'command':
@@ -126,19 +144,26 @@ const ItemView = memo(function ItemView({ item }: { readonly item: Item }) {
 export const pageSize = 300
 
 export function Conversation({ session }: { readonly session: Session }) {
-  const [last, setLast] = useState(pageSize)
-  const messages = useQuery({ ...queries.messages(session.id, last), placeholderData: keepPreviousData })
+  const { at } = sessionRoute.useSearch()
+  const place = `session ${session.id} ${at ?? ''}`
+  const [last, setLast] = useKeptNumber(place, pageSize)
+  const messages = useQuery({ ...queries.messages(session.id, last, at), placeholderData: keepPreviousData })
   const items = useMemo(() => itemsOf(messages.data ?? []), [messages.data])
   const scroller = useRef<HTMLDivElement>(null)
-  const isPinned = useRef(true)
-  const hasEarlier = (messages.data?.length ?? 0) >= last
+  const isPinned = useRef(at === undefined ? [null, 'end'].includes(keptScroll(place)) : keptScroll(place) === 'end')
+  const hasEarlier = (messages.data?.length ?? 0) >= last && last < mostMessages
   const send = useMutation({ mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: prompt } })) })
   const press = useMemo(() => ({ answer: (label: string) => send.mutate(label), isPending: send.isPending }), [send])
 
-  useEffect(() => {
-    setLast(pageSize)
-    isPinned.current = true
-  }, [session.id])
+  useKeptScroll(scroller, place, {
+    isReady: messages.data !== undefined,
+    start: (element) => {
+      const marked = at === undefined ? null : element.querySelector(`[data-message-id="${CSS.escape(at)}"]`)
+      isPinned.current = marked === null
+      if (marked === null) element.scrollTop = element.scrollHeight
+      else marked.scrollIntoView({ block: 'center' })
+    },
+  })
 
   useLayoutEffect(() => {
     const element = scroller.current
@@ -160,12 +185,12 @@ export function Conversation({ session }: { readonly session: Session }) {
           {messages.isPending && <p className="text-muted-foreground">Reading the conversation…</p>}
           {messages.isError && <p className="text-destructive">{messages.error.message}</p>}
           {hasEarlier && (
-            <button type="button" disabled={messages.isFetching} onClick={() => setLast(last + pageSize)} className="self-center rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50">
+            <button type="button" disabled={messages.isFetching} onClick={() => setLast(Math.min((messages.data?.length ?? last) + pageSize, mostMessages))} className="self-center rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50">
               {messages.isFetching ? 'Loading…' : 'Show earlier messages'}
             </button>
           )}
           {items.map((item) => (
-            <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} />
+            <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} session={session.id} />
           ))}
           {isWorking(session) && (
             <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">

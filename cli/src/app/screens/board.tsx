@@ -5,6 +5,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { ownerOf, type BoardMessage, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
+import { threadPath } from '../../shared/links.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
@@ -30,7 +31,9 @@ import { useDraft } from '../lib/drafts.js'
 import { isLastSend, pendingMessage, sendKey, swappedReply, swappedThread, withoutReply, withoutThread, withReply, withThread, type Thread } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
+import { copyLinkTo } from '../lib/link.js'
 import { queries, queryClient } from '../lib/query.js'
+import { keptScroll, useKeptScroll } from '../lib/useKeptScroll.js'
 import { ago, clock } from '../lib/time.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
@@ -177,7 +180,7 @@ function useMessageActions(message: BoardMessage, thread: string) {
   const remind = useRemind(thread)
   const [copied, setCopied] = useState(false)
   const copyLink = () => {
-    void navigator.clipboard.writeText(`${location.origin}/board?thread=${encodeURIComponent(thread)}&rules=${encodeURIComponent(JSON.stringify([{ channels: [message.channel], labels: [] }]))}`)
+    copyLinkTo(threadPath(thread, { channel: message.channel, at: message.re === null ? undefined : message.id }))
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1200)
   }
@@ -657,18 +660,19 @@ function ThreadPane({ id }: { readonly id: string }) {
   const [canceling, setCanceling] = useState<string | null>(null)
   const unblock = useMutation({ mutationFn: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })), onSettled: refresh })
   const cancel = useMutation({ mutationFn: (reason: string) => read(api.board.tasks[':id'].cancel.$post({ param: { id }, json: { reason } })), onSuccess: () => setCanceling(null), onSettled: refresh })
-  const target = opened?.id === id ? (opened.message ?? opened.unreadFrom) : null
+  const target = at ?? (opened?.id === id ? (opened.message ?? opened.unreadFrom) : null)
   const scroller = useRef<HTMLDivElement>(null)
-  const isPinned = useRef(true)
-  const scrolledFor = useRef<string | null>(null)
-  useEffect(() => {
-    if (replyCount === undefined || opened?.id !== id || scrolledFor.current === id) return
-    scrolledFor.current = id
-    const marked = target !== null ? document.querySelector(`[data-message-id="${CSS.escape(target)}"]`) : null
-    isPinned.current = marked === null
-    if (marked !== null) marked.scrollIntoView({ block: 'center' })
-    else document.querySelector('#thread-end')?.scrollIntoView({ block: 'end' })
-  }, [id, replyCount, opened])
+  const place = `thread ${id} ${at ?? ''}`
+  const isPinned = useRef([null, 'end'].includes(keptScroll(place)))
+  useKeptScroll(scroller, place, {
+    isReady: replyCount !== undefined && opened?.id === id,
+    start: (element) => {
+      const marked = target === null ? null : element.querySelector(`[data-message-id="${CSS.escape(target)}"]`)
+      isPinned.current = marked === null
+      if (marked === null) element.scrollTop = element.scrollHeight
+      else marked.scrollIntoView({ block: 'center' })
+    },
+  })
   const isShown = thread.data !== undefined
   useEffect(() => {
     const element = scroller.current
@@ -1307,27 +1311,16 @@ function BoardStream() {
     const frame = requestAnimationFrame(() => document.querySelector(`[data-thread="${CSS.escape(search.thread ?? '')}"]`)?.scrollIntoView({ block: 'nearest' }))
     return () => cancelAnimationFrame(frame)
   }, [search.thread])
-  useEffect(() => {
-    const element = streamRef.current
-    if (element === null || listing.isPending) return
-    const selected = search.thread === undefined ? null : element.querySelector(`[data-thread="${CSS.escape(search.thread)}"]`)
-    const scrollKey = `cmod-web-ui:scroll:${place}`
-    const saved = sessionStorage.getItem(scrollKey)
-    const settle = () => (saved !== null ? (element.scrollTop = Number(saved)) : selected === null ? (element.scrollTop = element.scrollHeight) : selected.scrollIntoView({ block: 'center' }))
-    const keep = () => sessionStorage.setItem(scrollKey, String(element.scrollTop))
-    settle()
-    const watcher = new ResizeObserver(settle)
-    for (const child of element.children) watcher.observe(child)
-    const stop = window.setTimeout(() => watcher.disconnect(), 1500)
-    element.addEventListener('wheel', () => watcher.disconnect(), { once: true })
-    element.addEventListener('touchstart', () => watcher.disconnect(), { once: true })
-    if (!listing.isPlaceholder) element.addEventListener('scroll', keep, { passive: true })
-    return () => {
-      window.clearTimeout(stop)
-      watcher.disconnect()
-      element.removeEventListener('scroll', keep)
-    }
-  }, [place, listing.isPending, listing.isPlaceholder])
+  useKeptScroll(streamRef, place, {
+    isReady: !listing.isPending,
+    isSaving: !listing.isPlaceholder,
+    isLasting: true,
+    start: (element) => {
+      const selected = search.thread === undefined ? null : element.querySelector(`[data-thread="${CSS.escape(search.thread)}"]`)
+      if (selected === null) element.scrollTop = element.scrollHeight
+      else selected.scrollIntoView({ block: 'center' })
+    },
+  })
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement

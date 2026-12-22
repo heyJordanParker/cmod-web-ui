@@ -2,13 +2,14 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { here } from '../cmod.js'
+import { addressNow } from '../opener.js'
 import { modsNow, optionsOf, ourModSchema, readLog, removeMod, setOption, turnMod } from '../mods.js'
 
 const named = zValidator('param', z.object({ name: ourModSchema }))
 
 export const meta = new Hono().get('/', async (c) => {
   const [{ mods, sections }, device] = await Promise.all([modsNow(), here()])
-  return c.json({ mods, sections, device, tailnet: process.env['CMOD_TAILNET_NAME'] ?? null })
+  return c.json({ mods, sections, device, address: addressNow() })
 })
 
 export const mods = new Hono()

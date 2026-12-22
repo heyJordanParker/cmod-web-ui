@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { activityCounts, activityFilters, activityRows, filterNames, isMention, listOf, nextRow, type ActivityFilter } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage } from '../../shared/board.js'
+import { threadPath } from '../../shared/links.js'
 import { chipTitle, nameOf, plainReferences, withLabels } from '../../shared/mentions.js'
 import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
@@ -12,9 +13,11 @@ import { Checkbox } from '../components/ui/checkbox.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { api, read } from '../lib/api.js'
+import { copyLinkTo } from '../lib/link.js'
 import { queries, queryClient } from '../lib/query.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
+import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
 import { Avatar, glyphs, OpenThread, useAuthor } from './board.js'
@@ -25,8 +28,6 @@ const refresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox
 const reasonNames: Readonly<Record<string, string>> = { mention: 'Mentioned you', task: 'Your task', reaction: 'Reacted to your post', thread: 'Thread reply', channel: 'In your channels' }
 
 const reasonOf = (item: ActivityItem) => ['mention', 'task', 'reaction', 'thread', 'channel'].find((reason) => item.reasons.includes(reason)) ?? ''
-
-export const threadLink = (thread: string) => `${location.origin}/board?thread=${encodeURIComponent(thread)}`
 
 type Act = 'read' | 'unread' | 'done' | 'unfollow' | 'save' | 'unsave'
 
@@ -55,8 +56,8 @@ function useRowItems(item: ActivityItem, channel: string): Action[] {
     { label: 'Remind me about this', icon: <AlarmClock />, items: remindChoices(remind.mutate, item.thread) },
     item.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
     null,
-    { label: 'Copy link', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(threadLink(item.thread)) },
-    { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadLink(item.thread), '_blank', 'noopener') },
+    { label: 'Copy link', icon: <Copy />, onSelect: () => copyLinkTo(threadPath(item.thread)) },
+    { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadPath(item.thread), '_blank', 'noopener') },
     { label: 'Open channel', icon: <Hash />, onSelect: () => void navigate({ to: '/board', search: { channel } }) },
     null,
     { label: 'Turn off notifications for replies', icon: <BellOff />, onSelect: () => act('unfollow') },
@@ -136,6 +137,8 @@ export function ActivityScreen() {
   const items = activity.data ?? []
   const shownQuery = list === undefined ? activity : listed
   const rows = (list === undefined ? activityRows(items, filter) : (listed.data ?? [])).filter((item) => item.first !== null)
+  const rowsRef = useRef<HTMLDivElement>(null)
+  useKeptScroll(rowsRef, `activity ${filter}`, { isReady: shownQuery.isSuccess, endsAtBottom: false })
   const counts = activityCounts(items)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
@@ -212,7 +215,7 @@ export function ActivityScreen() {
             <Checkbox aria-label="Select all" checked={isAll} onCheckedChange={() => setSelected(isAll ? new Set() : new Set(rows.map((item) => item.thread)))} className="mr-1" />
             {activityFilters.map(filterButton)}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div ref={rowsRef} className="min-h-0 flex-1 overflow-y-auto">
             {shownQuery.isPending && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Reading your activity…</p>}
             {shownQuery.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{shownQuery.error.message}</p>}
             {rows.map((item) =>

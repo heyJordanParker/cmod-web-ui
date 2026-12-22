@@ -1,7 +1,8 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { messageSchema, sessionSchema } from '../../shared/schemas.js'
+import { messageSchema, mostMessages, sessionSchema } from '../../shared/schemas.js'
+import { messagesHolding } from '../messages.js'
 import { HTTPException } from 'hono/http-exception'
 import { call, NotProvided } from '../cmod.js'
 import { callSession, heldSession, providerOn } from '../devices.js'
@@ -36,8 +37,9 @@ export const sessions = new Hono()
     return c.json({ session: started.id })
   })
   .get('/:id', async (c) => c.json(await sessionOf(c.req.param('id'))))
-  .get('/:id/messages', zValidator('query', z.object({ last: z.coerce.number().int().min(1).max(2000).default(300), turn: z.string().optional() })), async (c) => {
-    const { last, turn } = c.req.valid('query')
+  .get('/:id/messages', zValidator('query', z.object({ last: z.coerce.number().int().min(1).max(mostMessages).default(300), turn: z.string().optional(), holding: z.string().optional() })), async (c) => {
+    const { last, turn, holding } = c.req.valid('query')
+    if (holding !== undefined) return c.json(await messagesHolding(holding, last, (count) => callSession(z.array(messageSchema), 'cmod/Sessions', 'read', c.req.param('id'), [c.req.param('id'), 'messages', { last: count }])))
     return c.json(await callSession(z.array(messageSchema), 'cmod/Sessions', 'read', c.req.param('id'), [c.req.param('id'), 'messages', turn === undefined ? { last } : { turn }]))
   })
   .post('/:id/prompt', zValidator('json', z.object({ text: z.string().trim().min(1) })), async (c) => {
