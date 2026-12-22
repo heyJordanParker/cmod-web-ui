@@ -161,8 +161,9 @@ function CaretList({ id, editor, isOpen, query, choices, picked, onPick, onHover
       const caret = editor.view.coordsAtPos(editor.state.selection.head)
       const view = window.visualViewport
       const [top, width, tall] = [view?.offsetTop ?? 0, view?.width ?? innerWidth, view?.height ?? innerHeight]
-      const above = caret.top - top - gap - edge
-      const below = top + tall - caret.bottom - gap - edge
+      const frame = element.offsetHeight - (list.current?.parentElement?.offsetHeight ?? 0)
+      const above = caret.top - top - parseFloat(getComputedStyle(element).scrollMarginTop) - gap - edge - frame
+      const below = top + tall - caret.bottom - gap - edge - frame
       const wanted = list.current?.scrollHeight ?? 0
       const isAbove = below < Math.min(wanted, 320) && above > below
       const left = Math.max(edge, Math.min(caret.left - 12, width - element.offsetWidth - edge))
@@ -180,9 +181,11 @@ function CaretList({ id, editor, isOpen, query, choices, picked, onPick, onHover
     } else place()
     wasOpen.current = true
     window.visualViewport?.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('scroll', place)
     window.addEventListener('scroll', place, true)
     return () => {
       window.visualViewport?.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('scroll', place)
       window.removeEventListener('scroll', place, true)
     }
   }, [editor, isOpen, query, choices])
