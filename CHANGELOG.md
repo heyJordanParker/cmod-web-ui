@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.43.1] - 2026-12-22
+
+### Fixed
+
+- A thread an agent works on opens with its "is thinking…" row in place, instead of moving up a moment later.
+
 ## [1.43.0] - 2026-12-22
 
 ### Changed
