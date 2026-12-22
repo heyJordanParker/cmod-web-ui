@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-22
+
+### Added
+
+- A thread shows who types in it, as "Diana is typing…", where it shows which agent is thinking. The line goes when they post, or 10 seconds after their last sign of typing.
+
 ## [1.45.1] - 2026-12-22
 
 ### Changed
