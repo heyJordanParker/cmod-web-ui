@@ -4,6 +4,13 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.40.0] - 2026-12-22
+
+### Added
+
+- Typing / in any message box lists the Skills the agent it goes to can run, from that agent's own project and machine, each with its description. A picked, typed, or pasted Skill becomes a chip, and the text sent stays /name.
+- A Skill in a post or a reply draws as a chip when whoever it went to can run it, and pointing at it shows what it does.
+
 ## [1.39.0] - 2026-12-22
 
 ### Added
