@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.41.3] - 2026-12-22
+
+### Fixed
+
+- A picture an agent places inside a post draws where the text puts it, and opens full size with a press. It drew as a broken image.
+
+### Removed
+
+- Settings no longer lists the inbox mod, which is gone.
+
 ## [1.41.2] - 2026-12-22
 
 ### Fixed
