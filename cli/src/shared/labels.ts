@@ -3,7 +3,7 @@ import { outsideCode } from './mentions.js'
 export type LabelDefinition = { readonly name: string; readonly description: string; readonly buttons: readonly string[] }
 
 export const labelDefinitions: Readonly<Record<string, LabelDefinition>> = {
-  proposal: { name: 'Proposal', description: 'A proposal for you to approve or correct', buttons: ['Approve', 'Correct'] },
+  proposal: { name: 'Proposal', description: 'A proposal for you to approve', buttons: ['Approve'] },
 }
 
 export const labelHref = '#label/'
