@@ -1,22 +1,26 @@
 # Start a session as an agent
 
 ## Problem
-Every session started from the web app runs as the default agent. A person who wants cto, or a project's orchestrator, has to start it in a terminal. cmod's catalog now holds every agent of a folder on each machine, 17 for this project on this Mac, and the new session box offers none of them. Typing @cto there lists running sessions.
+A person cannot choose which agent runs a session they start from the web app. It names none, so Claude Code runs the one its own settings name. On this Mac that is `cto`, from the `agent` key of ~/.claude/settings.json, and no project overrides it. A person who wants dent's orchestrator, or a debugger, has to start it in a terminal. The new session box does not say which agent will answer either.
 
-Source: Jordan, 12-20, in #th_2vzzdihrh3w2, on the web app losing agent tagging: "BOTH agent formats should be supported". cmod handed this part over in #th_a7pun56ncqgz-2zuopj.
+Source: cmod's ask in #th_a7pun56ncqgz-2zuopj, the last part of Jordan's "BOTH agent formats should be supported" in #th_2vzzdihrh3w2: cmod's catalog lists every agent, and the web app lets a person start none of them.
 
 ## Modules
 - cmod-web-ui: no change to Module.md.
   - Capabilities: "A person starts a session in a folder, on any machine, with a prompt", changed below.
-  - Depends on: `cmod/Agents`, whose `agents` it starts to read, and `anyhost/Machines`, whose `start` it calls today.
-- anyhost: `anyhost/Machines.start(machine, folder, prompt)` names no agent. Its owner adds it, asked in #th_7ze74cluikz7.
-Overlaps: none. The @ list of the Board's boxes is #th_46n3a4vfkaz4, and tags agents that have a session.
+  - Depends on: `cmod/Agents` of each machine, which `cli/src/server/skills.ts` already reads through `providersOf`, for the agents of a folder. `anyhost/Machines`, whose `start` it already calls for every machine, this one included.
+- anyhost: `anyhost/Machines.start` gains `options?: { agentType?: string }`, as its owner answered in #th_7ze74cluikz7-2zwrpj.
+- cmod and cmod-claude-code: `cmod/Agents.list(folder)` also answers which agent runs when a start names none. Asked in #th_7ze74cluikz7.
+Overlaps: none. Tagging an agent with @ is #th_46n3a4vfkaz4.
 
 ## Capability changes
 ```diff
  cmod-web-ui/Capabilities.md
 -- A person starts a session in a folder, on any machine, with a prompt.
 +- A person starts a session as any agent a folder has, on any machine, with a prompt.
+
+ anyhost/Capabilities.md
++ A mod starts a session on any machine as a named agent.
 ```
 
 ## UX changes
@@ -25,42 +29,41 @@ Overlaps: none. The @ list of the Board's boxes is #th_46n3a4vfkaz4, and tags ag
 +# New session
 +
 +## Open the Agent menu beside the folder and the machine
-+Sees: Default, then the agents the chosen folder has on the chosen machine, the project's own first, each with its description
-+Goes to: stays
-+
-+## Type @ and an agent's name
-+Sees: those agents as the list's first group, "Start as", above the running ones. A pick sets the Agent menu and leaves no text behind.
++Sees: the agents the chosen folder has on the chosen machine, the project's own first, each with its description. The one that runs when nothing is picked is chosen already.
 +Goes to: stays
 ```
 ```text
  [ Fix the failing release check                                          ]
- [ ~/Developer/cmod-web-ui    This Mac    cto v                     start ]
-                                         +--------------------------------+
-                                         | Default                        |
-                                         | cmod-web-ui-orchestrator       |
-                                         | cto                            |
-                                         | debugger ...                   |
-                                         +--------------------------------+
+ [ ~/Developer/dent    This Mac    cto v                            start ]
+                                   +--------------------------------------+
+                                   | dent-orchestrator                    |
+                                   |   dent's orchestrator. Owns its ...  |
+                                   | cto                                ✓ |
+                                   |   Software engineer and CTO who ...  |
+                                   | debugger ...                         |
+                                   +--------------------------------------+
 ```
-A folder or machine that lacks the chosen agent sets the menu back to Default.
+A folder or a machine that lacks the picked agent sets the menu back to the one that runs by default. @ keeps its one meaning in every box: it tags.
 
 ## Precedent
-T3 Code's hero composer: what runs the session is chosen in the composer's footer, beside where it runs (`apps/web/src/components/chat/ProviderModelPicker.tsx`).
+T3 Code's hero composer: what runs the session is chosen in the composer's footer, beside where it runs (`apps/web/src/components/chat/ProviderModelPicker.tsx`), and @ stays a reference.
 - Deviation: the menu lists agents, not models <- an agent carries its own model and effort.
-- Deviation: @ sets the same choice <- Jordan's ask was about the @ list.
 - Local: the menu is the one `RolePicker` in `cli/src/app/screens/conversation.tsx` uses, a name with its description.
 
 ## Architecture
-- `cli/src/server/routes/skills.ts` gains a sibling route that answers `cmod/Agents.list(folder)` of the chosen machine: each agent's name, description, and whether it is the project's own.
-- `cli/src/app/screens/new.tsx`: one `agent` state, read by the menu and set by the menu or the @ list. Starting sends it.
-- `cli/src/app/components/message-box.tsx`: an optional list of agents to start as, shown as the first group. The other boxes pass none.
-- `cli/src/server/routes/sessions.ts` and `cli/src/server/routes/machines.ts`: a start takes `agent`, and passes it as `agentType` to `cmod/Sessions.start`, and to `anyhost/Machines.start` in the form its owner gives.
+The catalog of another machine is reached today: `providersOf('cmod/Agents')` answers one provider per machine, and `readSkills` calls `list(folder)` on each. The agents read uses the same provider.
+
+- `cli/src/server/skills.ts` and its route: a read of one machine and one folder answers each agent's name, description, and whether it is the project's own, with the name that runs by default. On another machine the folder is that machine's checkout of the same repository, which `readSkills` already knows, because `anyhost/Machines.start` runs the session there. Without one, the machine's shared agents show.
+- `cli/src/app/screens/new.tsx`: one `agent` state, set by the menu. A start sends it only when the person picked it.
+- `cli/src/server/routes/machines.ts` passes it as `options.agentType` to `anyhost/Machines.start`. `cli/src/server/routes/sessions.ts`, used without anyhost, passes it as `agentType` to `cmod/Sessions.start`.
+
+Release order: cmod and cmod-claude-code name the default agent, anyhost 0.29.0 takes `agentType`, then the web app shows the menu.
 
 ## Verification
-- Tests, red first: a chosen agent the new folder lacks falls back to Default, and the @ list puts agents to start as first.
-- Live, at Mac size and iPhone 15 size: the menu's names equal `cmod/Agents.list` for cmod-web-ui and dent on this Mac, and for one folder of another machine.
-- Live: a session started as tester on this Mac shows tester as its agent in `cmod sessions list`, and one with Default shows what it shows today. Both are ended.
+- Tests, red first: the project's own agents come first, a picked agent the new folder lacks falls back to the default, and an untouched menu sends no agent.
+- Live, at Mac size and iPhone 15 size: the menu's names equal `cmod/Agents.list` for cmod-web-ui and dent on this Mac, and for dent's checkout on another machine.
+- Live: a session started as tester shows tester in `cmod sessions list`, on this Mac and on dev-nbg-1. One with the menu untouched shows the agent the menu showed. Each is ended, the one on dev-nbg-1 by anyhost's owner.
 - `bun test` in `cli/` passes.
 
 ## Done when
-In the new session box a person picks any agent the chosen folder has on the chosen machine, from the menu or with @, and the session starts as that agent.
+The new session box shows which agent will run, and a person picks any other the chosen folder has on the chosen machine. The session runs as that agent.
