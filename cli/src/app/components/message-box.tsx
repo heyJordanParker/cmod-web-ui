@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { mergeAttributes, Extension, InputRule, Node, type Editor, type JSONContent } from '@tiptap/core'
+import { mergeAttributes, Extension, InputRule, Node, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
 import { Document } from '@tiptap/extension-document'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
@@ -84,6 +84,21 @@ type Live = {
   readonly onMenuKey: (key: string) => boolean
 }
 
+/** Puts a name's chip where it was typed. The caret goes inside the space after it, because an iPhone types before a chip that opens the line otherwise. */
+const putTag = (editor: Editor, chain: ChainedCommands, range: Range, attrs: Tag & { readonly written: string }): void => {
+  chain
+    .focus()
+    .insertContentAt(range, [
+      { type: 'tag', attrs },
+      { type: 'text', text: ' ' },
+    ])
+    .run()
+  queueMicrotask(() => {
+    const { node, offset } = editor.view.domAtPos(editor.state.selection.head, -1)
+    if (node.nodeType === globalThis.Node.TEXT_NODE) document.getSelection()?.collapse(node, offset)
+  })
+}
+
 const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
     name: 'tagSuggestions',
@@ -95,9 +110,9 @@ const suggestions = (live: { readonly current: Live }) =>
             const last = live.current.lastTag(typed.slice(0, -1))
             return last === undefined ? null : { index: typed.length - 1 - last.text.length, text: last.text + typed.slice(-1), data: { tag: last.tag, written: last.text } }
           },
-          handler: ({ state, range, match }) => {
+          handler: ({ chain, range, match }) => {
             const { tag, written } = (match as unknown as { readonly data: { readonly tag: Tag; readonly written: string } }).data
-            state.tr.replaceWith(range.from, range.to, [state.schema.nodes['tag']!.create({ ...tag, written }), state.schema.text(' ')])
+            putTag(this.editor, chain(), range, { ...tag, written })
           },
         }),
       ]
@@ -110,15 +125,7 @@ const suggestions = (live: { readonly current: Live }) =>
           char: trigger,
           pluginKey: new PluginKey(`suggest${trigger}`),
           dismissOnOutsideClick: false,
-          command: ({ editor, range, props: { kind, id, written } }) =>
-            void editor
-              .chain()
-              .focus()
-              .insertContentAt(range, [
-                { type: 'tag', attrs: { kind, id, written } },
-                { type: 'text', text: ' ' },
-              ])
-              .run(),
+          command: ({ editor, range, props: { kind, id, written } }) => putTag(editor, editor.chain(), range, { kind, id, written }),
           render: () => ({ onStart: show, onUpdate: show, onExit: () => live.current.onMenu(null), onKeyDown: ({ event }) => live.current.onMenuKey(event.key) }),
         })
       })
