@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Added
+
+- You pick which agent a new session starts as, from the agents of its folder, beside the folder and the machine.
+
 ## [1.46.8] - 2026-12-22
 
 ### Changed

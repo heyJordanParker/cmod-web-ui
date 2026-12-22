@@ -8,7 +8,7 @@
 - A person links to any place in the web app, down to one message, and a refresh keeps them there.
 - A person answers what a session waits on, a permission or a question in its terminal, with one click on its choices.
 - A person switches the role a session works in.
-- A person starts a session in a folder, on any machine, with a prompt.
+- A person starts a session as any agent a folder has, on any machine, with a prompt.
 - A person gets a browser notification when a session starts to need them.
 - A person sees the account pool's week, each account with its pace, refill, and actions, the weekly resets, and the cost by period, on one Usage page.
 - A person turns each of our mods on or off, removes it, and sets its options in Settings.

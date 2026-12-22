@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
 import { z } from 'zod'
 import type { Skills } from '../shared/skills.js'
+import { inMenuOrder, type StartAgent } from '../shared/start-as.js'
 import { call, hereId, providersOf, type Provider } from './cmod.js'
 
 /** The Skills of a folder a person can call. One only an agent can call is refused when a person's text opens with it. */
@@ -98,10 +99,10 @@ export async function followSkills(changed: () => void): Promise<void> {
   forget()
 }
 
-const agentsSchema = z.looseObject({ agents: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable() })) })
+const agentsSchema = z.looseObject({ agents: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable(), isDefault: z.boolean().default(false) })) })
 
 /** The agents a session in a folder can run as, the project's own first. On another machine, the folder is its checkout of the same repository. */
-export async function agentsAt(machine: string, folder: string): Promise<{ readonly name: string; readonly description: string; readonly isOwn: boolean }[]> {
+export async function agentsAt(machine: string, folder: string): Promise<StartAgent[]> {
   const [providers, { here, projects }] = await Promise.all([providersOf('cmod/Agents'), skillsNow()])
   const at = machine === '' ? here : machine
   const provider = providers.find((each) => each.device.id === at)
@@ -109,5 +110,5 @@ export async function agentsAt(machine: string, folder: string): Promise<{ reado
   const repository = projects.find((each) => each.machine === here && each.folder === folder)?.repository
   const there = at === here || repository === undefined || repository === '' ? folder : (projects.find((each) => each.machine === at && each.repository === repository)?.folder ?? folder)
   const { agents } = agentsSchema.parse(await (provider['list'] as (folder: string) => Promise<unknown>)(there))
-  return agents.map(({ name, description, project }) => ({ name, description, isOwn: project !== null })).toSorted((a, b) => Number(b.isOwn) - Number(a.isOwn) || a.name.localeCompare(b.name))
+  return inMenuOrder(agents.map(({ name, description, project, isDefault }) => ({ name, description, isOwn: project !== null, isDefault })))
 }

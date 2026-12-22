@@ -127,3 +127,9 @@ Goes to: the file preview
 ## Press Esc or the close button
 Sees: what the file preview covered
 Goes to: the thread
+
+# New session
+
+## Open the Agent menu beside the folder and the machine
+Sees: the agents the chosen folder has on the chosen machine, the project's own first, each with its description. The one that runs when nothing is picked is chosen already.
+Goes to: stays

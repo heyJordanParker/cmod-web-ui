@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Bot, Check, ChevronDown, Folder, Monitor } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { encodeMentions } from '../../shared/mentions.js'
+import { startingAs } from '../../shared/start-as.js'
 import { useMentionables } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { Header } from '../components/shell.js'
@@ -36,13 +37,13 @@ export function NewSessionScreen() {
   const chosenMachine = machine === '' ? here : machine
   const chosenFolder = folder === '' ? (folders[0] ?? '') : folder
 
-  const [picked, setPicked] = useState('')
+  const [picked, setPicked] = useState<string>()
   const agents = useQuery(queries.agentsAt(chosenMachine, chosenFolder)).data ?? []
-  const agent = agents.some((each) => each.name === picked) ? picked : 'cto'
+  const { shown, named } = startingAs(agents, picked)
 
   const start = useMutation({
     mutationFn: async () => {
-      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), mentionables) }
+      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), mentionables), ...(named === undefined ? {} : { agent: named }) }
       return hasMachines && chosenMachine !== '' ? read(api.machines[':machine'].sessions.$post({ param: { machine: chosenMachine }, json })) : read(api.sessions.$post({ json }))
     },
     onSuccess: (started) => {
@@ -96,7 +97,7 @@ export function NewSessionScreen() {
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<button type="button" title="The agent that runs the session" className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-foreground hover:bg-accent" />}>
                     <Bot className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{agent}</span>
+                    <span className="truncate">{shown ?? 'No agent'}</span>
                     <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="bottom" align="start" className="w-80">
@@ -104,7 +105,7 @@ export function NewSessionScreen() {
                       <DropdownMenuItem key={each.name} onClick={() => setPicked(each.name)} className="flex-col items-stretch gap-0.5 py-2">
                         <span className="flex items-center gap-2">
                           {each.name}
-                          {each.name === agent && <Check className="ml-auto size-3.5 text-primary" />}
+                          {each.name === shown && <Check className="ml-auto size-3.5 text-primary" />}
                         </span>
                         {each.description.trim() !== '' && <span className="line-clamp-2 text-xs text-muted-foreground">{each.description}</span>}
                       </DropdownMenuItem>

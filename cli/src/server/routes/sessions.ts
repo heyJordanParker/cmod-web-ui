@@ -34,9 +34,9 @@ const roleSchema = z.looseObject({ role: z.string().nullable() })
 
 export const sessions = new Hono()
   .get('/', async (c) => c.json(await answer('sessions', liveSessions)))
-  .post('/', zValidator('json', z.object({ folder: z.string().trim().min(1), prompt: z.string().trim().min(1) })), async (c) => {
-    const { folder, prompt } = c.req.valid('json')
-    const started = await call(z.looseObject({ id: z.string() }), 'cmod/Sessions', 'start', [{ cwd: folder, prompt }])
+  .post('/', zValidator('json', z.object({ folder: z.string().trim().min(1), prompt: z.string().trim().min(1), agent: z.string().min(1).optional() })), async (c) => {
+    const { folder, prompt, agent } = c.req.valid('json')
+    const started = await call(z.looseObject({ id: z.string() }), 'cmod/Sessions', 'start', [{ cwd: folder, prompt, ...(agent === undefined ? {} : { agentType: agent }) }])
     return c.json({ session: started.id })
   })
   .get('/:id', async (c) => c.json(await sessionOf(c.req.param('id'))))
