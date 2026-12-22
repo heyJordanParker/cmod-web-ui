@@ -49,8 +49,8 @@ describe('a tag after an edit', () => {
   })
   test('a deleted letter makes it plain text that opens the list', () => {
     expect(left('agent', '@jarvis', '@jarvi')).toBe('@jarvi')
-    expect(left('channel', '#cmod', '#cmo')).toBe('@cmo')
-    expect(left('project', 'anyhost', 'anyhos')).toBe('@anyhos')
+    expect(left('channel', '@cmod', '@cmo')).toBe('@cmo')
+    expect(left('project', '@anyhost', '@anyhos')).toBe('@anyhos')
   })
-  test('a deleted first letter leaves the rest as it is', () => expect(left('channel', '#cmod', 'cmod')).toBe('cmod'))
+  test('a deleted first letter leaves the rest as it is', () => expect(left('channel', '@cmod', 'cmod')).toBe('cmod'))
 })

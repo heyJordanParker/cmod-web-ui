@@ -130,8 +130,8 @@ describe('references to agents, threads, channels, and projects in board message
 describe('the @ menu', () => {
   test('lists agents, projects, channels, then threads, each inserting its written form', () => {
     expect(choicesFor('php', known, now).map(({ kind, label, written }) => [kind, label, written])).toEqual([
-      ['agent', 'php#', '@php#'],
-      ['agent', 'PHP# laws lane builder', '@PHP# laws lane builder'],
+      ['agent', 'php#', '@[person+345d8519-d589-441b-947d-8f4fe33a0aaa]'],
+      ['agent', 'PHP# laws lane builder', '@[person+11111111-2222-3333-4444-555555555555]'],
       ['project', 'php-sharp', '#project:acme/php-sharp'],
       ['channel', 'php-sharp', '#channel:php-sharp'],
     ])
@@ -151,8 +151,8 @@ describe('the @ menu', () => {
       expect(choicesFor(typed, known, now).find((choice) => choice.kind === 'agent')?.label).toBe('cmod-web-ui')
   })
 
-  test('one agent row per agent, the newest session, inserting its name', () => {
-    expect(choicesFor('cmod-web', known, now).filter((choice) => choice.kind === 'agent').map(({ id, written }) => [id, written])).toEqual([['ag_bf5ng32m3ghm', '@cmod-web-ui']])
+  test('one agent row per agent, the newest session, inserting its id', () => {
+    expect(choicesFor('cmod-web', known, now).filter((choice) => choice.kind === 'agent').map(({ id, written }) => [id, written])).toEqual([['ag_bf5ng32m3ghm', '@[person+ag_bf5ng32m3ghm]']])
   })
 
   test('threads match by title once something is typed', () => {
@@ -199,11 +199,11 @@ describe('an agent and its forks', () => {
   const agentRows = (query: string) => choicesFor(query, board, now).filter((choice) => choice.kind === 'agent').map(({ id, label, written }) => [id, label, written])
 
   test('typing @jar picks the jarvis agent by its own name, before a fork of another agent', () => {
-    expect(agentRows('jar')[0]).toEqual(['ag_aqvskuv4gw6s', 'jarvis', '@jarvis'])
+    expect(agentRows('jar')[0]).toEqual(['ag_aqvskuv4gw6s', 'jarvis', '@[person+ag_aqvskuv4gw6s]'])
   })
 
   test('the project manager is found by a few letters, named as itself', () => {
-    expect(agentRows('proj')[0]).toEqual(['ag_b6jsagi5gben', 'project-manager', '@project-manager'])
+    expect(agentRows('proj')[0]).toEqual(['ag_b6jsagi5gben', 'project-manager', '@[person+ag_b6jsagi5gben]'])
   })
 
   test("a fork's title never stands in for its agent", () => {

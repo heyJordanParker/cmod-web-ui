@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { Extension, InputRule, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
+import { Extension, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
 import { Document } from '@tiptap/extension-document'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
@@ -48,40 +48,37 @@ function useKnown(): Known {
   )
 }
 
-const longestTitle = 48
-
-/** The name each tag shows. A thread shows its title once it is known. */
+/** The name each tag shows, opened by what opens its list, so an edited one is a typed name. A thread shows its title once it is known. */
 function useLabels(text: string, { sessions, threads }: Known): (tag: Tag, written: string) => string {
   const ids = [...new Set(refsIn(text).flatMap((ref) => (ref.kind === 'thread' ? [ref.id] : [])))]
   const posts = useQueries({ queries: ids.map((id) => queries.post(id)) })
   return ({ kind, id }, written) => {
     if (kind === 'agent') return `@${nameOf(id, sessions)}`
-    if (kind === 'channel') return `#${id}`
-    if (kind === 'project') return id.split('/').at(-1) || written
+    if (kind === 'channel') return `@${id}`
+    if (kind === 'project') return `@${id.split('/').at(-1) || id}`
     if (kind !== 'thread') return written
     const post = posts[ids.indexOf(id)]?.data?.post
     const title = (threads.find((each) => each.id === id)?.title ?? (post === undefined ? '' : chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions)))).trim()
-    return title === '' ? `#${id}` : title.length > longestTitle ? `${title.slice(0, longestTitle).trimEnd()}…` : title
+    return `@${title === '' ? id : title}`
   }
 }
 
 type Menu = { readonly trigger: Trigger; readonly query: string; readonly pick: (choice: Choice) => void }
 
 type Live = {
-  readonly parse: (text: string, around?: string) => JSONContent
+  readonly parse: (text: string, pasted?: { readonly around: string }) => JSONContent
   readonly labelOf: (tag: Tag, written: string) => string
   readonly choicesOf: (trigger: Trigger, query: string) => readonly Choice[]
-  readonly lastTag: (text: string) => { readonly text: string; readonly tag: Tag } | undefined
   readonly onMenu: (menu: Menu | null) => void
   readonly onMenuKey: (key: string) => boolean
 }
 
 /** Puts a name's chip where it was typed, and the caret right after it. */
-const putTag = (chain: ChainedCommands, range: Range, attrs: TagAttrs, after = ''): void => {
+const putTag = (chain: ChainedCommands, range: Range, attrs: TagAttrs): void => {
   countPick(attrs)
   chain
     .focus()
-    .insertContentAt(range, [{ type: 'text', text: attrs.label, marks: [{ type: 'tag', attrs }] }, ...(after === '' ? [] : [{ type: 'text', text: after }])])
+    .insertContentAt(range, [{ type: 'text', text: attrs.label, marks: [{ type: 'tag', attrs }] }])
     .run()
 }
 
@@ -90,23 +87,6 @@ const plainText = (node: Node | null) => (node?.isText && tagOf(node) === undefi
 const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
     name: 'tagSuggestions',
-    addInputRules() {
-      return [
-        new InputRule({
-          undoable: false,
-          find: (typed) => {
-            if (!/\s$/.test(typed)) return null
-            const last = live.current.lastTag(typed.slice(0, -1))
-            return last === undefined ? null : { index: typed.length - 1 - last.text.length, text: last.text + typed.slice(-1), data: { tag: last.tag, written: last.text } }
-          },
-          handler: ({ state, chain, range, match }) => {
-            if (state.doc.rangeHasMark(range.from, range.to, state.schema.marks['tag']!)) return null
-            const { tag, written } = (match as unknown as { readonly data: { readonly tag: Tag; readonly written: string } }).data
-            putTag(chain(), range, { ...tag, written, label: live.current.labelOf(tag, written) }, ' ')
-          },
-        }),
-      ]
-    },
     addProseMirrorPlugins() {
       return (['@', '/'] as const).map((trigger) => {
         const show = ({ query, command }: SuggestionProps<Choice, Choice>) => live.current.onMenu({ trigger, query, pick: command })
@@ -265,13 +245,14 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const labelOf = useLabels(value, known)
 
   const live = useRef<Live>(null as unknown as Live)
-  const parse = (text: string, around = text): JSONContent => {
-    const named = skillsIn(around)
+  const parse = (text: string, pasted?: { readonly around: string }): JSONContent => {
+    const named = skillsIn(pasted?.around ?? text)
+    const typedNames = pasted === undefined ? [] : known.sessions
     return {
       type: 'doc',
       content: text.split('\n').map((line) => ({
         type: 'paragraph',
-        content: partsOf(line, known.sessions, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+        content: partsOf(line, typedNames, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
       })),
     }
   }
@@ -279,10 +260,6 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     parse,
     labelOf,
     choicesOf,
-    lastTag: (text) => {
-      const last = partsOf(text, known.sessions, names).at(-1)
-      return last?.tag === undefined ? undefined : { text: last.text, tag: last.tag }
-    },
     onMenu: (next) => {
       setMenu(next)
       if (next === null) return
@@ -330,7 +307,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       handlePaste: (view, event) => {
         const text = event.clipboardData?.getData('text/plain') ?? ''
         if (text === '') return false
-        const pasted = view.state.schema.nodeFromJSON(live.current.parse(text.replace(/\r\n?/g, '\n'), `${written.current} ${text}`))
+        const pasted = view.state.schema.nodeFromJSON(live.current.parse(text.replace(/\r\n?/g, '\n'), { around: `${written.current} ${text}` }))
         view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(pasted.content), 1, 1)).scrollIntoView())
         return true
       },

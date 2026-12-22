@@ -17,21 +17,16 @@ export const tagsIn = (doc: Node): { readonly from: number; readonly text: strin
   return found
 }
 
-/** Turns each tag whose name was edited back into plain text that opens the list, and frees text typed against a whole one. */
+/** Turns each tag whose name was edited back into plain text, and frees text typed against a whole one. */
 export const freeEdited = (state: EditorState): Transaction | null => {
   const { tr } = state
   for (const { from, text, mark } of tagsIn(state.doc).toReversed()) {
-    const { label, kind } = mark.attrs as TagAttrs
+    const { label } = mark.attrs as TagAttrs
     if (text === label) continue
     const to = from + text.length
     if (text.startsWith(label)) tr.removeMark(from + label.length, to, mark)
     else if (text.endsWith(label)) tr.removeMark(from, to - label.length, mark)
-    else {
-      tr.removeMark(from, to, mark)
-      if (kind === 'agent' || kind === 'skill' || text[0] !== label[0]) continue
-      if (label.startsWith('#')) tr.replaceWith(from, from + 1, state.schema.text('@'))
-      else tr.insert(from, state.schema.text('@'))
-    }
+    else tr.removeMark(from, to, mark)
   }
   return tr.docChanged ? tr : null
 }
