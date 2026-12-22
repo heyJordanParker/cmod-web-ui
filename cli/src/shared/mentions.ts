@@ -199,7 +199,7 @@ const closeness = (text: string, wanted: string): number | undefined => {
   return startsWords(text, wanted) ? 3 : undefined
 }
 
-const ranked = <Each>(query: string, rows: readonly Each[], textOf: (row: Each) => string, newer: (a: Each, b: Each) => number, worst = 3) => {
+export const ranked = <Each>(query: string, rows: readonly Each[], textOf: (row: Each) => string, newer: (a: Each, b: Each) => number, worst = 3) => {
   const wanted = squash(query)
   return rows
     .map((row) => ({ row, score: closeness(textOf(row), wanted) }))
