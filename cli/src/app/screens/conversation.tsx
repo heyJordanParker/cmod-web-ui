@@ -6,6 +6,7 @@ import { promptOf } from '../../shared/prompts.js'
 import { sessionPath } from '../../shared/links.js'
 import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
 import { PressProvider } from '../components/press.js'
+import { LinkOrigin } from '../components/file-pane.js'
 import { Markdown } from '../components/markdown.js'
 import { ContextMenu, type Action } from '../components/ui/context-menu.js'
 import { api, read } from '../lib/api.js'
@@ -192,9 +193,11 @@ export function Conversation({ session }: { readonly session: Session }) {
               {messages.isFetching ? 'Loading…' : 'Show earlier messages'}
             </button>
           )}
-          {items.map((item) => (
-            <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} session={session.id} />
-          ))}
+          <LinkOrigin value={{ session: session.id }}>
+            {items.map((item) => (
+              <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} session={session.id} />
+            ))}
+          </LinkOrigin>
           {isWorking(session) && (
             <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
               <Loader2 className="size-3.5 shrink-0 animate-spin" />

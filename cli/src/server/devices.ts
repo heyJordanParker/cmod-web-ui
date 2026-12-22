@@ -70,6 +70,10 @@ export const unreachedDevices = (): string[] => [...devices.values()].filter((de
 
 export const deviceSessions = (): Session[] => [...devices.values()].flatMap((device) => device.listed)
 
+export const deviceNames = (): Map<string, string> => new Map([...devices.values()].map(({ sessions: { device } }) => [device.id, device.name]))
+
+export const sessionDevice = (start: string): string | undefined => [...devices.values()].find((device) => device.listed.some((listed) => listed.id.startsWith(start)))?.sessions.device.id
+
 const holderOf = (session: string) => [...devices.values()].find((device) => device.listed.some((listed) => listed.id === session))
 
 export const heldSession = (session: string): Session | undefined => holderOf(session)?.listed.find((listed) => listed.id === session)

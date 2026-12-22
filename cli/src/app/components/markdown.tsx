@@ -1,4 +1,5 @@
 import { Children, isValidElement, memo, type ReactElement, type ReactNode } from 'react'
+import { TextLink } from './file-pane.js'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
@@ -120,11 +121,7 @@ const components = {
     const ref = href === undefined ? undefined : refOf(href)
     if (ref !== undefined) return <Reference {...ref} />
     if (href?.startsWith(labelHref) === true) return <Hashtag word={href.slice(labelHref.length)} />
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        {children}
-      </a>
-    )
+    return <TextLink href={href}>{children}</TextLink>
   },
 } as Components
 

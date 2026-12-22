@@ -17,7 +17,7 @@ import { ModSettings, ModsList, SettingsLayout } from './screens/settings.js'
 import { InstructionEditor, InstructionsList } from './screens/instructions.js'
 import { UsageScreen } from './screens/usage.js'
 
-const rootRoute = createRootRoute({ component: Shell })
+const rootRoute = createRootRoute({ component: Shell, validateSearch: z.object({ file: z.string().optional(), from: z.string().optional() }) })
 
 const newRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewSessionScreen })
 

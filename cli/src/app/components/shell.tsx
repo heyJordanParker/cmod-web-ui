@@ -15,6 +15,7 @@ import { queries, queryClient } from '../lib/query.js'
 import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
+import { FilePane } from './file-pane.js'
 import { useVisit } from './session-items.js'
 import { CustomTimeHost } from './remind.js'
 import { useLevelItems, usePauseItem } from './notification-settings.js'
@@ -420,6 +421,7 @@ export function Shell() {
       <SidebarInset className="h-dvh min-h-0 overflow-hidden">
         <Outlet />
       </SidebarInset>
+      <FilePane />
       <CommandMenu />
       <CustomTimeHost />
       <AppContextMenu />

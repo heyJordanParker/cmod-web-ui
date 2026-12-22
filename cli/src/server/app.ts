@@ -5,6 +5,7 @@ import { ZodError } from 'zod'
 import { CommandFailed, NotProvided } from './cmod.js'
 import { hear } from './live.js'
 import { agentsRoute } from './routes/agents.js'
+import { filesRoute } from './routes/files.js'
 import { draftsRoute } from './routes/drafts.js'
 import { boardRoute } from './routes/board.js'
 import { instructionsRoute } from './routes/instructions.js'
@@ -33,6 +34,7 @@ const api = new Hono()
   .route('/roles', rolesRoute)
   .route('/projects', projectsRoute)
   .route('/instructions', instructionsRoute)
+  .route('/files', filesRoute)
   .get('/events', (c) =>
     streamSSE(c, async (stream) => {
       let open = true

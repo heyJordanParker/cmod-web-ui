@@ -468,6 +468,41 @@ body {
     opacity: 0;
   }
 }
+.file-link {
+  display: inline;
+  color: var(--color-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.file-link:hover {
+  text-decoration: underline;
+}
+.file-link > svg {
+  display: inline;
+  width: 0.875em;
+  height: 0.875em;
+  margin-right: 0.2em;
+  vertical-align: -0.1em;
+}
+.file-pane {
+  animation: file-pane-in 220ms var(--ease-out-smooth);
+}
+@media (min-width: 1024px) {
+  .file-pane {
+    right: var(--open-thread, max(0px, 100vw - 760px));
+  }
+}
+@keyframes file-pane-in {
+  from {
+    opacity: 0;
+    translate: -16px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .file-pane {
+    animation-name: tag-in;
+  }
+}
 .command-menu-list {
   height: min(var(--cmdk-list-height), 28rem, 60vh);
   overflow-y: auto;

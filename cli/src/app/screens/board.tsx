@@ -5,6 +5,7 @@ import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bell, BellRing, Bookma
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
+import { LinkOrigin } from '../components/file-pane.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
@@ -412,7 +413,9 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
   return (
     <>
       <div ref={box} className={cn('relative text-[15px] leading-[1.46668] text-foreground', !isWhole && 'max-h-[12lh] overflow-hidden')}>
-        <Markdown text={isWhole ? text : folded} from={from} />
+        <LinkOrigin value={{ session: from.author.handle }}>
+          <Markdown text={isWhole ? text : folded} from={from} />
+        </LinkOrigin>
         {!isWhole && (overflows || isCut) && <div className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t to-transparent', isSelected ? 'from-[color-mix(in_oklab,var(--color-background),var(--color-primary)_8%)]' : 'from-background group-hover:from-[color-mix(in_oklab,var(--color-background),var(--color-foreground)_4%)]')} />}
       </div>
       {(overflows || isCut || isWhole) && (
@@ -582,7 +585,9 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [], a
           </form>
         ) : (
           <div className="text-[15px] leading-[1.46668] text-foreground">
-            <Markdown text={withoutFrontMatter(message.text)} from={message} />
+            <LinkOrigin value={{ session: message.author.handle }}>
+              <Markdown text={withoutFrontMatter(message.text)} from={message} />
+            </LinkOrigin>
           </div>
         )}
         <LabelButtons message={message} />
@@ -1235,9 +1240,17 @@ function ThreadPanel({ children }: { children: ReactNode }) {
   useEffect(() => {
     const board = panel.current?.parentElement
     if (!board) return
-    const watcher = new ResizeObserver(() => setBoardWidth(board.getBoundingClientRect().width))
+    const page = document.documentElement.style
+    const watcher = new ResizeObserver(() => {
+      setBoardWidth(board.getBoundingClientRect().width)
+      page.setProperty('--open-thread', `${panel.current?.offsetWidth ?? 0}px`)
+    })
     watcher.observe(board)
-    return () => watcher.disconnect()
+    if (panel.current !== null) watcher.observe(panel.current)
+    return () => {
+      watcher.disconnect()
+      page.removeProperty('--open-thread')
+    }
   }, [])
   const resize = useResizeDrag<HTMLDivElement>((event) => {
     const node = panel.current
