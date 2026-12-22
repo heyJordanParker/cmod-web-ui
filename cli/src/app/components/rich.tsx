@@ -112,6 +112,20 @@ const purifier = DOMPurify(window)
 
 const cleanSvg = (svg: string): Node => purifier.sanitize(svg, { FORBID_ATTR: ['href', 'xlink:href', 'src', 'srcset'], FORBID_TAGS: ['a', 'image', 'foreignObject', 'style'], USE_PROFILES: { svg: true, svgFilters: true }, RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment()
 
+function typeOf<Type>(detect: (code: string) => Type | null, code: string): Type | null {
+  try {
+    return detect(code)
+  } catch {
+    return null
+  }
+}
+
+async function drawnByMermaid(code: string): Promise<string> {
+  const { default: mermaid } = await import('mermaid')
+  mermaid.initialize({ startOnLoad: false, theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default', securityLevel: 'strict', fontFamily: 'inherit' })
+  return (await mermaid.render(`mermaid${crypto.randomUUID()}`, code)).svg
+}
+
 function Diagram({ code, onError, className }: { readonly code: string; readonly onError: (message: string) => void; readonly className?: string }) {
   const container = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -120,7 +134,13 @@ function Diagram({ code, onError, className }: { readonly code: string; readonly
     const failed = (error: unknown) => isLive && onError(error instanceof Error ? error.message : String(error))
     void import('pele/lazy')
       .then(async ({ detectType, load, mount }) => {
-        await load(detectType(code))
+        const type = typeOf(detectType, code)
+        if (type === null) {
+          const svg = await drawnByMermaid(code)
+          if (isLive && container.current !== null) container.current.innerHTML = svg
+          return
+        }
+        await load(type)
         if (isLive && container.current !== null) mounted = mount(container.current, code, { links: false, images: false, zoom: false, autoDirection: false, sanitize: cleanSvg, onError: failed })
       })
       .catch(failed)
@@ -129,7 +149,7 @@ function Diagram({ code, onError, className }: { readonly code: string; readonly
       mounted?.destroy()
     }
   }, [code])
-  return <div ref={container} className={cn('flex w-full justify-center', className)} />
+  return <div ref={container} className={cn('flex w-full justify-center [&_svg]:max-w-full', className)} />
 }
 
 export function MermaidBlock({ code, title }: { readonly code: string; readonly title: string | undefined }) {
