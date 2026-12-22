@@ -34,6 +34,7 @@ import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { copyLinkTo } from '../lib/link.js'
 import { queries, queryClient } from '../lib/query.js'
+import { assignTo, cancelTask, changeLabels, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { keptScroll, useKeptScroll } from '../lib/useKeptScroll.js'
 import { ago, clock } from '../lib/time.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
@@ -187,13 +188,8 @@ function useReadMarks() {
   return new Map((marks.data ?? []).map((mark) => [mark.thread, mark]))
 }
 
-const markRefresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
-
 export function useMark(thread: string) {
-  return useMutation({
-    mutationFn: (does: 'read' | 'unread') => read(does === 'read' ? api.board.inbox[':id'].read.$post({ param: { id: thread } }) : api.board.inbox[':id'].unread.$post({ param: { id: thread } })),
-    onSettled: markRefresh,
-  })
+  return useMutation({ mutationFn: (does: 'read' | 'unread') => inboxAct(thread, does) })
 }
 
 function useMessageActions(message: BoardMessage, thread: string) {
@@ -206,7 +202,7 @@ function useMessageActions(message: BoardMessage, thread: string) {
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1200)
   }
-  const settle = useMutation({ mutationFn: (does: 'done' | 'save' | 'unsave') => read(api.board.inbox[':id'][does].$post({ param: { id: thread } })), onSettled: markRefresh })
+  const settle = useMutation({ mutationFn: (does: 'done' | 'save' | 'unsave') => inboxAct(thread, does) })
   return { react, mark, settle, reminders: remindChoices(remind.mutate, thread), copied, copyLink }
 }
 
@@ -603,14 +599,12 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [], a
 function LabelEditor({ message }: { readonly message: BoardMessage }) {
   const [adding, setAdding] = useState<string | null>(null)
   const label = useMutation({
-    mutationFn: (change: { readonly set?: Record<string, string>; readonly unset?: string[] }) => read(api.board.threads[':id'].labels.$post({ param: { id: message.id }, json: change })),
+    mutationFn: (change: LabelChange) => changeLabels(message.id, change),
     onSuccess: () => setAdding(null),
-    onSettled: refresh,
   })
   const assign = useMutation({
-    mutationFn: (to: string | null) => read(api.board.tasks[':id'].assign.$post({ param: { id: message.id }, json: { to } })),
+    mutationFn: (to: string | null) => assignTo(message.id, to),
     onSuccess: () => setAdding(null),
-    onSettled: refresh,
   })
   const owner = ownerOf(message)
   const task = message.task
@@ -700,8 +694,8 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
     if (replyCount !== undefined && opened?.id === id) mark.mutate('read')
   }, [id, replyCount, opened])
   const [canceling, setCanceling] = useState<string | null>(null)
-  const unblock = useMutation({ mutationFn: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })), onSettled: refresh })
-  const cancel = useMutation({ mutationFn: (reason: string) => read(api.board.tasks[':id'].cancel.$post({ param: { id }, json: { reason } })), onSuccess: () => setCanceling(null), onSettled: refresh })
+  const unblock = useMutation({ mutationFn: () => unblockTask(id) })
+  const cancel = useMutation({ mutationFn: (reason: string) => cancelTask(id, reason), onSuccess: () => setCanceling(null) })
   const target = at ?? (opened?.id === id ? (opened.message ?? opened.unreadFrom) : null)
   const scroller = useRef<HTMLDivElement>(null)
   const place = `thread ${id} ${at ?? ''}`
@@ -1165,10 +1159,7 @@ const threadWidthKey = 'cmod-web-ui:thread-width'
 function FollowButton({ thread }: { readonly thread: string }) {
   const activity = useQuery(queries.activity())
   const isFollowing = activity.data?.some((item) => item.thread === thread && item.reasons.includes('thread')) === true
-  const follow = useMutation({
-    mutationFn: () => read(isFollowing ? api.board.inbox[':id'].unfollow.$post({ param: { id: thread } }) : api.board.inbox[':id'].follow.$post({ param: { id: thread } })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }),
-  })
+  const follow = useMutation({ mutationFn: () => inboxAct(thread, isFollowing ? 'unfollow' : 'follow') })
   const label = isFollowing ? 'Following: every reply reaches your Activity' : 'Follow: get every reply in your Activity'
   return (
     <Tooltip>

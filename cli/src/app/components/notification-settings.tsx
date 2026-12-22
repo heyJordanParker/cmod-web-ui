@@ -2,8 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Bell, BellOff, Check } from 'lucide-react'
 import { levels, type Level } from '../../shared/board.js'
 import { comesBackAt, pauseTimes } from '../../shared/reminders.js'
-import { api, read } from '../lib/api.js'
-import { queries, queryClient } from '../lib/query.js'
+import { notifyAbout } from '../lib/thread-acts.js'
+import { queries } from '../lib/query.js'
 import { askCustomPause, usePause } from './remind.js'
 import type { Action } from './ui/context-menu.js'
 
@@ -17,7 +17,7 @@ export function useInboxSettings() {
 
 export function useLevelItems(channel: string | undefined): { readonly level: Level; readonly item: Action } {
   const settings = useInboxSettings()
-  const setLevel = useMutation({ mutationFn: (level: Level) => read(api.board.inbox.level.$put({ json: { channel: channel ?? '', level } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] }) })
+  const setLevel = useMutation({ mutationFn: (level: Level) => notifyAbout(channel ?? '', level) })
   const level = (channel === undefined ? undefined : settings?.levels[channel]) ?? 'mentions'
   return {
     level,

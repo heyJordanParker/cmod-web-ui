@@ -12,9 +12,9 @@ import { Button } from '../components/ui/button.js'
 import { Checkbox } from '../components/ui/checkbox.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
-import { api, read } from '../lib/api.js'
 import { copyLinkTo } from '../lib/link.js'
-import { queries, queryClient } from '../lib/query.js'
+import { queries } from '../lib/query.js'
+import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
@@ -23,33 +23,19 @@ import { boardRoute } from '../router.js'
 import { Avatar, glyphs, OpenThread, useAuthor } from './board.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 
-const refresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
-
 const reasonNames: Readonly<Record<string, string>> = { mention: 'Mentioned you', task: 'Your task', reaction: 'Reacted to your post', thread: 'Thread reply', channel: 'In your channels' }
 
 const reasonOf = (item: ActivityItem) => ['mention', 'task', 'reaction', 'thread', 'channel'].find((reason) => item.reasons.includes(reason)) ?? ''
 
-type Act = 'read' | 'unread' | 'done' | 'unfollow' | 'save' | 'unsave'
-
-const actOn = (thread: string, act: Act) => {
-  const param = { param: { id: thread } }
-  if (act === 'read') return read(api.board.inbox[':id'].read.$post(param))
-  if (act === 'unread') return read(api.board.inbox[':id'].unread.$post(param))
-  if (act === 'done') return read(api.board.inbox[':id'].done.$post(param))
-  if (act === 'save') return read(api.board.inbox[':id'].save.$post(param))
-  if (act === 'unsave') return read(api.board.inbox[':id'].unsave.$post(param))
-  return read(api.board.inbox[':id'].unfollow.$post(param))
-}
-
 export function useInboxActs() {
-  return useMutation({ mutationFn: ({ threads, act }: { readonly threads: readonly string[]; readonly act: Act }) => Promise.all(threads.map((thread) => actOn(thread, act))), onSettled: refresh })
+  return useMutation({ mutationFn: ({ threads, act }: { readonly threads: readonly string[]; readonly act: InboxAct }) => Promise.all(threads.map((thread) => inboxAct(thread, act))) })
 }
 
 function useRowItems(item: ActivityItem, channel: string): Action[] {
   const acts = useInboxActs()
   const navigate = useNavigate()
   const remind = useRemind(item.thread)
-  const act = (does: Act) => acts.mutate({ threads: [item.thread], act: does })
+  const act = (does: InboxAct) => acts.mutate({ threads: [item.thread], act: does })
   return [
     item.unread > 0 ? { label: 'Mark as read', icon: <Circle />, onSelect: () => act('read') } : { label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread') },
     { label: 'Clear', icon: <CircleCheck />, onSelect: () => act('done') },
@@ -148,7 +134,7 @@ export function ActivityScreen() {
   const toggle = (thread: string) => setSelected((before) => (before.has(thread) ? new Set([...before].filter((each) => each !== thread)) : new Set([...before, thread])))
   const isAll = rows.length > 0 && rows.every((item) => selected.has(item.thread))
   const unreadOldest = activityRows(items, 'unreads').filter((item) => item.first !== null).reverse()
-  const actOnSelected = (act: Act) => (acts.mutate({ threads: [...selected], act }), setSelected(new Set()))
+  const actOnSelected = (act: InboxAct) => (acts.mutate({ threads: [...selected], act }), setSelected(new Set()))
   const catchUp = (keep: boolean) => {
     const current = search.thread
     if (current !== undefined) acts.mutate({ threads: [current], act: keep ? 'unread' : 'read' })

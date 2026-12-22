@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { activityCounts } from '../../shared/activity.js'
 import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
+import { inboxAct } from '../lib/thread-acts.js'
 import { ConfirmDialog } from './channel-actions.js'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
@@ -29,6 +30,6 @@ export function useMarkAllReadKey(): readonly [boolean, (isAsking: boolean) => v
 export function useMarkChannelRead(channel: string | undefined) {
   const marks = useQuery(queries.readMarks())
   const unread = (marks.data ?? []).filter((mark) => mark.channel === channel && mark.unread > 0).map((mark) => mark.thread)
-  const marking = useMutation({ mutationFn: () => Promise.all(unread.map((thread) => read(api.board.inbox[':id'].read.$post({ param: { id: thread } })))), onSettled: refresh })
+  const marking = useMutation({ mutationFn: () => Promise.all(unread.map((thread) => inboxAct(thread, 'read'))), onSettled: refresh })
   return { count: unread.length, mark: () => unread.length > 0 && marking.mutate() }
 }
