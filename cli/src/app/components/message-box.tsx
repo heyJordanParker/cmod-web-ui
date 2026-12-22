@@ -118,7 +118,7 @@ const suggestions = (live: { readonly current: Live }) =>
 
 const textOf = (editor: Editor) => editor.getText({ blockSeparator: '\n' })
 
-function Underlined({ label, query }: { readonly label: string; readonly query: string }) {
+export function Underlined({ label, query }: { readonly label: string; readonly query: string }) {
   const range = matchIn(label, query)
   if (range === undefined) return <>{label}</>
   return (

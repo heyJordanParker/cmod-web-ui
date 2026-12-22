@@ -7,7 +7,7 @@ import { queries, queryClient } from '../lib/query.js'
 import { askCustomPause, usePause } from './remind.js'
 import type { Action } from './ui/context-menu.js'
 
-const levelNames: Readonly<Record<Level, string>> = { all: 'All new posts', mentions: 'Mentions and tasks', mute: 'Mute' }
+export const levelNames: Readonly<Record<Level, string>> = { all: 'All new posts', mentions: 'Mentions and tasks', mute: 'Mute' }
 
 export const isPaused = (paused: string | null | undefined) => paused !== null && paused !== undefined && Date.parse(paused) > Date.now()
 
