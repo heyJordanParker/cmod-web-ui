@@ -13,12 +13,15 @@ Source, in the order he wrote it:
 > EVERYTHING needs to use optimistic updates and everything needs to be reviewed and made sure it does AND that it does so cleanly; review all implicit state machines in the web app too & make sure there's no bullshit & bespoke creative nonsense.
 > <cite>Jordan, in #th_qtxh2fmstfny</cite>
 
+> Also screens need proper animations and transitions (precedented and copied from a good project, not creative work)
+> <cite>Jordan, in #th_2o3k6zspskxu-3hs2pj</cite>
+
 > I don't want to review but make sure those are snappy & tight. I want 30% faster than Apple animations (ROUGHLY this isn't a hard rule). Also follow emil's skills on animation design.
 > <cite>Jordan, in #th_f4f5nrzuzqij-3mf3pj</cite>
 
 The rest of the first post, text selection with quotes and the labels, follows in #th_a4es4b7asxuu and #th_ezcnyamdwk62, in his order.
 
-No press of Done was timed: the wait is read from the code of `markDone`.
+No press of Done was timed in 1.49.1: the wait is read from the code of `markDone`.
 
 ## cmod-web-ui
 
@@ -32,10 +35,12 @@ No press of Done was timed: the wait is read from the code of `markDone`.
 ```diff
 +- Deviation: Activity's Done works as T3 Code's Settle, where the rest of Activity copies Linear's Inbox <- Jordan named T3 Code's nightly for it.
 ```
-Read at T3 Code c1336dd8. Three parts are copied:
+Read at T3 Code c1336dd8. Four parts are copied:
 - **`threadCommandQueue.ts`**: the list on screen is the server's list with the changes not yet confirmed put on top. A refused change is taken off. An accepted one stays until the server's list has reached it. Presses on one thread run in order.
 - **`Sidebar.motion.ts`**: a row that leaves fades out, and the rows under it slide into its place, in 150 ms with ease-out.
 - **`showThreadUndoNotice.ts`**: one notice, "Settled 3 threads", with Undo.
+
+- **`draftHeroTransition.ts`**: on a phone, one screen turns into the next through the browser's view transitions.
 
 One part is not copied: T3 Code opens the next thread after the server accepts. Ours opens it at the press, as today.
 
@@ -46,7 +51,7 @@ none in `Module.md`. Inside the app, a write answers with the number its lists h
 No change. Undo of Done is `inboxMark` with `unread`, which the Board has.
 
 ## Overlaps
-- #th_264feadsin7i: its motion of rows, posts, and cards is in this design.
+- #th_264feadsin7i: its motion is in this design, the screens and the items both.
 - #th_kirvg5ntmqru: its checkbox is in this design, because it is the same row.
 - #th_7pkkw6clfizj decides which rows may leave, and by which act. This design changes no such rule.
 
@@ -85,10 +90,13 @@ Outside select mode a row starts at its picture, with no space held for a checkb
 | A row or a card leaves or arrives by a pointer or the server | T3 Code's: 150 ms, ease-out, fade and slide |
 | The same by a key: E, H, ⌘Return | None. The row is gone in the next frame |
 | A post or a reply arrives | A 150 ms fade, no slide, so nothing being read moves |
+| A thread opens over the list on a phone, or the back arrow closes it | 240 ms on the app's drawer curve: it slides in from the right, and back out the same way |
+| The phone's own back swipe | None of ours, because the phone moves the page itself |
+| A thread opens beside the list on a Mac, or one thread gives way to the next | None. T3 Code's desktop panels have none by default, and the next thread is read at once |
 | Swipe | Follows the finger, then the gap closes with the rows. The green strip goes with the row |
 | Dialogs and sheets close | Their `ease-in` becomes ease-out, at 120 and 150 ms |
 
-- Apple's default spring answers in 300 to 400 ms, so 30% off is 210 to 280 ms. Nothing here is slower, and rows are faster, because they are used all day.
+- Apple's default spring answers in 300 to 400 ms, so 30% off is 210 to 280 ms. The screens take 240 ms. Rows are faster, because they are used all day.
 - Emil's rule is no motion on what a key does. Jordan also wants no row to vanish. So the key gets no motion, and the pointer, the swipe, and the server's own changes do.
 - With reduced motion set, only the fades stay.
 
@@ -104,9 +112,23 @@ Outside select mode a row starts at its picture, with no space held for a checkb
 - `cli/src/app/lib/lists.ts`: gives each list with those changes on top. `waiting`, `isSending`, and the 100 ms timer are deleted.
 - `cli/src/app/lib/send.ts`: a pending post becomes one such change. `withReply`, `withoutReply`, `swappedReply`, and the three for threads are deleted.
 - `cli/src/app/lib/row-motion.ts`, new: T3 Code's `Sidebar.motion.ts` without its drag and its sections.
-- `cli/src/app/components/notice.tsx`, new: the one notice, on Base UI's toast, which the app has and T3 Code uses.
+- `cli/src/app/components/notice.tsx`, new: the one notice, on Base UI's toast, which the app has and T3 Code uses. It has the role `status`, because the app's keys stop while a dialog is open.
+- `cli/src/app/screens/activity.tsx`, `board.tsx`: a thread that opens over a list passes the view transition to the router.
 
 Undo: publish 1.49.1 again.
+
+### The prototype
+
+The branch `prototype/th_qtxh2fmstfny` holds Done, its motion, Undo, the select mode, and the phone's screens on the real rows. It keeps the leaving rows in the screen's own state, which the build replaces with `pending.ts`. In headless Chrome, with every inbox write held 5 seconds in the page:
+
+| Press | Result |
+| --- | --- |
+| Done by a pointer | The row is gone after 11 to 18 ms, and 15 rows move |
+| E ten times, with real keys | 10 rows leave, with no motion. ⌘Z brings all 10 back |
+| A refused Done | The row is back, and a notice gives the reason |
+| A swipe on a phone | The row is gone 200 ms after letting go |
+| A thread opens on a phone, then back | It stands still 386 ms and 287 ms after the press |
+
 
 ### Every write
 
@@ -151,8 +173,9 @@ In a headless browser at 1440 px and iPhone 15 size, one at a time, with every w
 - A refused press goes back and says why.
 - Undo brings the rows back.
 - No row holds space for a checkbox until one item is selected.
-- Rows, posts, and cards move as in the table.
+- Rows, posts, cards, and the phone's screens move as in the table.
 
 ## Revisions
 
 1. The first design.
+2. Adds the screens, from Jordan's own words, and what the prototype showed.
