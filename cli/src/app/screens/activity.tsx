@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
+import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { activityCounts, activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
@@ -40,7 +40,7 @@ function useInboxActs() {
 
 type RowActs = { readonly open: (row: ActivityItem) => void; readonly select: (thread: string) => void; readonly done: (row: ActivityItem) => void; readonly snooze: (thread: string | null) => void; readonly snoozed: (thread: string) => void }
 
-function useRowItems(row: ActivityItem, { done, snoozed }: RowActs): Action[] {
+function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Action[] {
   const acts = useInboxActs()
   const navigate = useNavigate()
   const remind = useRemind(row.thread)
@@ -53,6 +53,7 @@ function useRowItems(row: ActivityItem, { done, snoozed }: RowActs): Action[] {
           { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => remind.mutate(until, { onSuccess: () => snoozed(row.thread) }), row.thread) },
           ...(row.isUnread ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
         ]),
+    { label: 'Select', icon: <SquareCheck />, onSelect: () => select(row.thread) },
     row.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
     null,
     { label: 'Copy link', icon: <Copy />, onSelect: () => copyLinkTo(threadPath(row.thread)) },
@@ -104,7 +105,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
           className="group relative cursor-pointer touch-pan-y bg-background"
         >
           <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'group-hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
-            <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className={cn('mt-3', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100')} />
+            <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className={cn('mt-3', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100 pointer-coarse:hidden')} />
             <span className="mt-0.5 size-9 shrink-0">
               <Avatar message={row.post} name={author} size="large" />
             </span>

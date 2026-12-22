@@ -90,7 +90,7 @@ Goes to: stays
 Sees: the first unread thread. J and K open the next and the previous one.
 Goes to: the thread
 
-## Check a row
+## Check a row, or pick Select in its menu, which a long press opens on a phone
 Sees: how many are selected, "Select all", and Done for all of them
 Goes to: stays
 
