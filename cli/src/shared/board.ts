@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Why } from './activity.js'
 import { blockerSchema } from './blockers.js'
 import { threadStatusSchema } from './statuses.js'
 
@@ -83,7 +84,21 @@ export const inboxSettingsSchema = z.object({ paused: z.string().nullable(), lev
 
 export type InboxSettings = z.infer<typeof inboxSettingsSchema>
 
-export type ActivityItem = z.infer<typeof activityItemSchema>
+export type ActivityItem = {
+  readonly thread: string
+  readonly first: BoardMessage
+  /** The post that put the thread in Activity. */
+  readonly post: BoardMessage
+  readonly why: Why | null
+  readonly label: string | null
+  readonly since: string | null
+  readonly isUnread: boolean
+  readonly reasons: readonly string[]
+  readonly snoozed: string | null
+  readonly saved: string | null
+  readonly cleared: string | null
+  readonly at: string
+}
 
 export const activityPageSchema = z.looseObject({ items: z.array(activityItemSchema.loose()), older: z.string().nullable() })
 

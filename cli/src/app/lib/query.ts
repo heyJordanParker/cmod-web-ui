@@ -72,7 +72,7 @@ export const queries = {
   projectWork: (owner: string, name: string) => queryOptions({ queryKey: ['board', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].work.$get({ param: { owner, name } })) }),
   readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: (): Promise<Whole<typeof api.board.inbox.$get>> => wholeList('marks', () => read(api.board.inbox.$get()))(), ...heldOptions('marks') }),
   activity: () => queryOptions({ queryKey: ['board', 'inbox', 'activity'], queryFn: (): Promise<Whole<typeof api.board.activity.$get>> => wholeList('activity', () => read(api.board.activity.$get({ query: {} })))(), ...heldOptions('activity') }),
-  activityList: (list: 'cleared' | 'saved') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: async (): Promise<Whole<typeof api.board.activity.$get>> => (await read(api.board.activity.$get({ query: { list } }))).list }),
+  activityList: (list: 'all' | 'saved' | 'snoozed' | 'done') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: async (): Promise<Whole<typeof api.board.activity.$get>> => (await read(api.board.activity.$get({ query: { list } }))).list }),
   inboxSettings: () => queryOptions({ queryKey: ['board', 'settings'], queryFn: () => read(api.board.inbox.settings.$get()) }),
   /** One post, from its thread when this page holds it. It is read again only when a post was edited. */
   post: (id: string) => queryOptions({ queryKey: ['post', id], queryFn: () => readPost(id), initialData: () => postIn(queryClient.getQueryData<Thread>(['board', 'thread', id.split('-')[0] ?? id]), id), staleTime: Infinity }),

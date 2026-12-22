@@ -48,6 +48,36 @@ Goes to: stays
 Sees: its description
 Goes to: stays
 
+# Activity
+
+## Open Activity
+Sees: Unread, in three groups: Needs your answer, the longest wait first, then Tagged you and Threads you follow, the newest first. A row shows its post's label, its writer, the channel, its age, the thread's title, and the post. With nothing unread: "Nothing needs you."
+Goes to: Activity
+
+## Press All, Saved, Snoozed, or Done
+Sees: those threads in one list, the newest first. A snoozed row says when it comes back.
+Goes to: stays
+
+## Press a row, or move with J, K, or an arrow key and press Return
+Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in the list until another one opens.
+Goes to: the thread
+
+## Press "Send and open the next", or ⌘Return
+Sees: the reply sent, and the next row's thread. After the last: "Nothing needs you."
+Goes to: the next thread
+
+## Mark a row Done, with E, its button, or a swipe to the left on a phone
+Sees: the row leave, and with its thread open, the next one. On a row that needs an answer, Done is grey, and the swipe says "Answer it first".
+Goes to: the next thread
+
+## Snooze a row, with H or its button
+Sees: the times to pick, then the row leave until then, or until an agent asks again
+Goes to: the next thread
+
+## Mark a thread unread, with U or its button
+Sees: the row stay in Unread
+Goes to: stays
+
 # File preview
 
 It covers the sidebar and the channel, beside the open thread. On a phone it covers the screen.

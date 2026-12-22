@@ -300,8 +300,10 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       handleKeyDown: (view, event) => {
         if (event.key !== 'Enter' || event.isComposing) return false
         if (event.shiftKey) return splitBlock(view.state, view.dispatch)
-        if (isListOpen.current || matchMedia('(pointer: coarse)').matches) return false
-        view.dom.closest('form')?.requestSubmit()
+        const isNext = event.metaKey || event.ctrlKey
+        if (isListOpen.current || (!isNext && matchMedia('(pointer: coarse)').matches)) return false
+        const form = view.dom.closest('form')
+        form?.requestSubmit(isNext ? form.querySelector<HTMLElement>('[data-send-next]') : null)
         return true
       },
       handlePaste: (view, event) => {

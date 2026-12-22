@@ -37,6 +37,9 @@ const blockerText = (blocker: Blocker): string => {
 
 export const blockersText = (task: Blocked): string => [...(task.blocked == null ? [] : [task.blocked.reason]), ...task.blockedBy.map(blockerText)].join('\n\n')
 
+/** When the person was first asked, or null when the block keeps no time. */
+export const waitingSince = (task: Blocked): string | null => task.blockedBy.find((blocker) => blocker.kind === 'person')?.since ?? null
+
 export const questionIn = (task: Blocked, posts: readonly Post[]): string | undefined => {
   const asked = task.blockedBy.find((blocker) => blocker.kind === 'person')
   return asked === undefined ? undefined : posts.findLast((post) => post.by.actor === asked.by && post.createdAt <= asked.since)?.id

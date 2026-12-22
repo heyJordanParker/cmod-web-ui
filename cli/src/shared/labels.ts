@@ -4,6 +4,8 @@ export type LabelDefinition = { readonly name: string; readonly description: str
 
 export const labelDefinitions: Readonly<Record<string, LabelDefinition>> = {
   proposal: { name: 'Proposal', description: 'A proposal for you to approve', buttons: ['Approve'] },
+  options: { name: 'Options', description: 'Options for you to pick from', buttons: [] },
+  question: { name: 'Question', description: 'A question for you to answer', buttons: [] },
 }
 
 export const labelHref = '#label/'

@@ -4,6 +4,28 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-12-22
+
+### Added
+
+- Activity works like an inbox. Unread holds what needs your answer on top, then posts that tag you, then threads you follow. All, Saved, Snoozed, and Done are beside it.
+- A row opens at the post that is for you. "Send and open the next", or ⌘Return, answers it and shows the next one.
+- E marks a row Done, H snoozes it, and U marks it unread. On a phone, a swipe to the left marks it Done.
+- A thread's row moves to Done when the thread closes, and a new tag brings it back.
+- Posts with #question and #options get a label, as #proposal does.
+
+### Changed
+
+- The red number counts only the threads that wait on your answer.
+- An answer that does not tag you, a reaction, and a task no longer add a row.
+- "Clear" is now Done, and "Remind me about this" is Snooze, in every menu.
+
+### Removed
+
+- The Mentions, Threads, Tasks for you, and Reactions filters, and Catch up, which Unread replaces.
+- "All new posts" in a channel's Notifications menu, because a channel's posts no longer reach Activity by themselves.
+- The line above a thread's reply box that said it waits on your answer.
+
 ## [1.43.5] - 2026-12-22
 
 ### Fixed

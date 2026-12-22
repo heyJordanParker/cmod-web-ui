@@ -6,6 +6,7 @@ import { labelChanges } from '../shared/labels.js'
 import { call, connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
+import { forgetReach, settleClosed } from './activity.js'
 import { followAgents } from './agents.js'
 import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
 import { filterOf, isThreadsList } from '../shared/changes.js'
@@ -42,6 +43,8 @@ sendChanges(
 const statusChangeSchema = z.object({ createdAt: z.string(), payload: z.object({ thread: z.string(), actor: z.string(), status: z.literal('thinking').nullable() }) })
 
 const readChannels = () => channels().catch((error: unknown) => console.error(`cmod-web-ui read no channels: ${error instanceof Error ? error.message : String(error)}`))
+
+const closing: ReadonlySet<string> = new Set(['task.completed', 'task.canceled', 'task.failed'])
 
 const inboxOnly = /^(?:item|inbox|label|channel\.level|channel\.followed)\b/
 
@@ -137,7 +140,11 @@ export async function follow(): Promise<void> {
     const thread = message?.thread ?? woke?.thread
     if ((type === 'message.posted' || type === 'message.edited') && message?.id !== undefined) void labelHashtags(message.id, message.text ?? '', message.labels ?? {})
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
-    if (changedMessage !== undefined) changePost(changedMessage)
+    if (changedMessage !== undefined) {
+      changePost(changedMessage)
+      forgetReach(changedMessage.thread)
+    }
+    if (closing.has(type) && thread !== undefined) void settleClosed(thread)
     changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })
   })

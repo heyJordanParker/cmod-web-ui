@@ -19,6 +19,7 @@ import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { encodeMentions, nameOf, plainReferences, refsIn, timeChip, withLabels } from '../../shared/mentions.js'
+import { isFollowed } from '../../shared/activity.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { thinkingIn } from '../../shared/statuses.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
@@ -26,6 +27,7 @@ import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../componen
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
 import { Input } from '../components/ui/input.js'
+import { Kbd } from '../components/ui/kbd.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../components/ui/menu.js'
@@ -211,11 +213,11 @@ function messageItems({ react, mark, settle, reminders, copyLink }: Pick<ReturnT
     { label: 'React', icon: <SmilePlus />, items: Object.entries(glyphs).map(([emoji, glyph]) => ({ label: glyph, onSelect: () => react.mutate({ emoji, remove: false }) })) },
     ...(onReply === undefined ? [] : [{ label: 'Reply in thread', icon: <MessageSquareText />, onSelect: onReply }]),
     { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
-    { label: 'Remind me about this', icon: <AlarmClock />, items: reminders },
+    { label: 'Snooze', icon: <AlarmClock />, items: reminders },
     ...(message.re === null
       ? [
           { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
-          { label: 'Clear', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
+          { label: 'Done', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
         ]
       : []),
     null,
@@ -336,7 +338,7 @@ function ActionSheet({ message, isOwn, actions, onClose, onReply, onEdit }: { re
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
         <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(event) => event.preventDefault()} className="sheet fixed inset-x-0 bottom-0 z-50 flex flex-col gap-1 rounded-t-2xl border-t border-border bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none">
           <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
-          <Dialog.Title className="sr-only">{isReminding ? 'Remind me about this' : 'Message actions'}</Dialog.Title>
+          <Dialog.Title className="sr-only">{isReminding ? 'Snooze' : 'Message actions'}</Dialog.Title>
           {isReminding ? (
             <>
               <div className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">Remind me about this</div>
@@ -691,7 +693,10 @@ function PlainText({ message }: { readonly message: BoardMessage }) {
   return <>{plainReferences(withLabels(withoutFrontMatter(message.text), message.references), sessions).replace(/^#+\s+/gm, '').replace(/\[!\w+\]/g, '').replace(/[*`>]/g, '').replace(/^@\S+\s+/, '').replace(/\s+/g, ' ').trim()}</>
 }
 
-function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: () => void }) {
+/** What Activity adds to an open thread: its row's buttons, and the way to the next row. */
+export type InActivity = { readonly buttons: ReactNode; readonly onNext: () => void }
+
+function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
   const thread = useQuery(queries.thread(id))
   const mark = useMark(id)
   const marks = useQuery(queries.readMarks())
@@ -730,7 +735,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
       const marked = target === null ? null : element.querySelector(`[data-message-id="${CSS.escape(target)}"]`)
       isPinned.current = marked === null
       if (marked === null) element.scrollTop = element.scrollHeight
-      else marked.scrollIntoView({ block: 'center' })
+      else marked.scrollIntoView({ block: marked.clientHeight > element.clientHeight ? 'start' : 'center' })
     },
   })
   const isShown = thread.data !== undefined
@@ -747,20 +752,10 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
     pin.observe(content)
     return () => pin.disconnect()
   }, [isShown])
-  const cardRef = useRef<HTMLDivElement>(null)
-  const [isCardSeen, setCardSeen] = useState(false)
-  const hasCard = isBlocked(thread.data?.message.task)
-  useEffect(() => {
-    const card = cardRef.current
-    if (card === null) return
-    const watcher = new IntersectionObserver(([entry]) => setCardSeen(entry?.isIntersecting ?? false))
-    watcher.observe(card)
-    return () => watcher.disconnect()
-  }, [hasCard])
   if (thread.isPending || thread.isError)
     return (
       <>
-        <ThreadBar id={id} onClose={onClose} />
+        <ThreadBar id={id} onClose={onClose} buttons={inbox?.buttons} />
         <div className={cn('flex flex-1 items-center justify-center px-6', thread.isError ? 'text-destructive' : 'text-muted-foreground/70')}>{thread.isError ? thread.error.message : 'Reading the thread…'}</div>
       </>
     )
@@ -772,7 +767,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
       : [...(isBlocked(task) ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} />
+      <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} buttons={inbox?.buttons} />
       <div
         ref={scroller}
         onScroll={(event) => {
@@ -787,7 +782,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
             <MessageView message={message} thread={id} audience={audienceOf(message)} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} about={
               <>
                 <LabelEditor message={message} />
-                {task !== undefined && isBlocked(task) && <div ref={cardRef} className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
+                {task !== undefined && isBlocked(task) && <div className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
                 {(task?.result != null || task?.reason != null) && (
                   <div className="mb-1 rounded-lg border border-border bg-card px-3 py-2 text-[14px]">
                     <div className="mb-0.5 text-xs font-semibold text-muted-foreground">{task.state === 'completed' ? 'Result' : 'Reason'}</div>
@@ -820,7 +815,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
           <div id="thread-end" />
         </div>
       </div>
-      <ThreadComposer id={id} channel={message.channel} task={task} audience={audienceOf(message)} isCardSeen={isCardSeen} onSend={() => (isPinned.current = true)} />
+      <ThreadComposer id={id} channel={message.channel} audience={audienceOf(message)} onSend={() => (isPinned.current = true)} onNext={inbox?.onNext} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
@@ -842,7 +837,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
   )
 }
 
-function ThreadComposer({ id, channel, task, audience, isCardSeen, onSend }: { readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly isCardSeen: boolean; readonly onSend: () => void }) {
+function ThreadComposer({ id, channel, audience, onSend, onNext }: { readonly id: string; readonly channel: string; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const { text, setText, clear } = useDraft(`thread:${id}`)
   const sessions = useMentionables()
   const attached = useAttachments()
@@ -885,23 +880,27 @@ function ThreadComposer({ id, channel, task, audience, isCardSeen, onSend }: { r
         event.preventDefault()
         if (!attached.canSend(text)) return
         onSend()
-        reply.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
+        const isNext = (event.nativeEvent as SubmitEvent).submitter?.hasAttribute('data-send-next') === true
+        reply.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text }, isNext && onNext !== undefined ? { onSuccess: onNext } : {})
       }}
     >
-      {isWaitingOnYou(task) && !isCardSeen && (
-        <div className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">
-          <Markdown text={task?.blocked?.reason ?? 'This thread waits on your answer.'} />
-        </div>
-      )}
       <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={type} placeholder={isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} />
+        <MessageBox value={text} onChange={type} placeholder="Reply in the thread" audience={audience} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground/70">{reply.isError ? <span className="text-destructive">{reply.error.message}</span> : <span className="pointer-coarse:hidden">↵ sends · ⇧↵ new line</span>}</span>
-          <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-            {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
-            Reply
-          </button>
+          <span className="flex items-center gap-2">
+            <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className={cn('press flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] font-medium disabled:opacity-40', onNext === undefined ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-accent')}>
+              {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
+              {onNext === undefined ? 'Reply' : 'Send'}
+            </button>
+            {onNext !== undefined && (
+              <button type="submit" data-send-next disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+                Send and open the next
+                <Kbd className="bg-primary-foreground/15 text-primary-foreground pointer-coarse:hidden">⌘↵</Kbd>
+              </button>
+            )}
+          </span>
         </div>
       </div>
     </form>
@@ -1179,7 +1178,7 @@ const threadWidthKey = 'cmod-web-ui:thread-width'
 
 function FollowButton({ thread }: { readonly thread: string }) {
   const activity = useQuery(queries.activity())
-  const isFollowing = activity.data?.some((item) => item.thread === thread && item.reasons.includes('thread')) === true
+  const isFollowing = activity.data?.some((item) => item.thread === thread && isFollowed(item)) === true
   const follow = useMutation({ mutationFn: () => inboxAct(thread, isFollowing ? 'unfollow' : 'follow') })
   const label = isFollowing ? 'Following: every reply reaches your Activity' : 'Follow: get every reply in your Activity'
   return (
@@ -1202,9 +1201,9 @@ function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMes
           items={[
             { label: 'Copy link', icon: <Link2 />, onSelect: copyLink },
             { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
-            { label: 'Remind me about this', icon: <AlarmClock />, items: reminders },
+            { label: 'Snooze', icon: <AlarmClock />, items: reminders },
             { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
-            { label: 'Clear from Activity', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
+            { label: 'Done', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
             ...(taskItems.length > 0 ? [null, ...taskItems] : []),
           ]}
         />
@@ -1213,7 +1212,7 @@ function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMes
   )
 }
 
-function ThreadBar({ id, message, taskItems = [], onClose }: { readonly id: string; readonly message?: BoardMessage; readonly taskItems?: readonly Action[]; readonly onClose: () => void }) {
+function ThreadBar({ id, message, taskItems = [], onClose, buttons }: { readonly buttons?: ReactNode; readonly id: string; readonly message?: BoardMessage; readonly taskItems?: readonly Action[]; readonly onClose: () => void }) {
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5 lg:pr-3 lg:pl-5">
       <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Back to the threads" className="-ml-1 lg:hidden">
@@ -1227,6 +1226,7 @@ function ThreadBar({ id, message, taskItems = [], onClose }: { readonly id: stri
           </Link>
         )}
       </div>
+      {buttons}
       {message !== undefined && (
         <>
           <FollowButton thread={id} />
@@ -1240,10 +1240,10 @@ function ThreadBar({ id, message, taskItems = [], onClose }: { readonly id: stri
   )
 }
 
-export function OpenThread({ id, onClose }: { readonly id: string; readonly onClose: () => void }) {
+export function OpenThread({ id, onClose, inbox }: { readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
   return (
     <ThreadPanel>
-      <ThreadPane key={id} id={id} onClose={onClose} />
+      <ThreadPane key={id} id={id} onClose={onClose} inbox={inbox} />
     </ThreadPanel>
   )
 }

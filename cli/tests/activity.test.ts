@@ -1,71 +1,91 @@
 import { describe, expect, test } from 'bun:test'
-import { activityCounts, activityFilters, activityRows, forYouIn, isForYou, listOf, nextRow, reasonOf } from '../src/shared/activity.js'
+import { activityCounts, nextRow, reachOf, rowAfter, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
 import type { Task } from '../src/shared/board.js'
 
-const item = (thread: string, reasons: string[], unread: number, at: string, mentions = 0, task?: Task, channel = 'dent') => ({ thread, reasons, unread, at, mentions, first: { channel, ...(task === undefined ? {} : { task }) } })
+const jordan = { actor: 'person' }
+const agent = { actor: 'person+ag_a' }
+const tagged = [{ kind: 'person', id: 'person', start: 0, end: 9 }]
 
-const asked: Task = { state: 'waiting', blockedBy: [{ kind: 'person', by: 'person+ag_a', since: '2026-12-20T00:00:00Z' }] }
+const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, ...more })
 
-const askedBefore: Task = { state: 'blocked', blocked: { reason: 'Your question is in #th_q-1', kind: 'jordan' }, blockedBy: [] }
+const askedAt = (minute: number): Task => ({ state: 'waiting', for: 'person+ag_a', blockedBy: [{ kind: 'person', by: agent.actor, since: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z` }] })
 
-const items = [item('th_r', ['reaction'], 1, '2026-12-20T00:30:00Z'), item('th_a', ['thread'], 2, '2026-12-20T01:00:00Z'), item('th_b', ['mention', 'channel'], 1, '2026-12-20T03:00:00Z', 1), item('th_c', ['task'], 0, '2026-12-20T02:00:00Z'), item('th_d', ['channel'], 0, '2026-12-20T04:00:00Z')]
+const item = (more: Record<string, unknown> = {}, first: Record<string, unknown> = {}) => ({ reasons: [] as string[], unread: 0, mentions: 0, unreadFrom: null as string | null, first: { by: agent, labels: {}, ...first }, ...more })
 
-const threads = (filter: (typeof activityFilters)[number]) => activityRows(items, filter).map((each) => each.thread)
-
-describe('the Board Activity view, as Slack\'s', () => {
-  test('All lists every item, newest first', () => {
-    expect(threads('all')).toEqual(['th_d', 'th_b', 'th_c', 'th_a', 'th_r'])
+describe('what reaches a person in Activity', () => {
+  test('an answer that does not tag them does not', () => {
+    expect(reachOf(item({ reasons: ['answer', 'task', 'reaction'], unread: 1, mentions: 1, unreadFrom: 'b' }), [post('a', 0), post('b', 1)])).toBeUndefined()
   })
 
-  test('Unreads lists only what is unread', () => {
-    expect(threads('unreads')).toEqual(['th_b', 'th_a', 'th_r'])
+  test('a tag does, at the first post with one they have not read', () => {
+    const posts = [post('a', 0), post('b', 1, { references: tagged }), post('c', 2), post('d', 3, { references: tagged })]
+    expect(reachOf(item({ reasons: ['mention'], unread: 2, mentions: 1, unreadFrom: 'c' }), posts)).toMatchObject({ why: 'tag', post: 'd', isUnread: true })
+    expect(reachOf(item({ reasons: ['mention'] }), posts)).toMatchObject({ why: 'tag', post: 'd', isUnread: false })
   })
 
-  test('Mentions, Threads and Tasks for you each list their reason', () => {
-    expect(threads('mentions')).toEqual(['th_b'])
-    expect(threads('threads')).toEqual(['th_a'])
-    expect(threads('tasks')).toEqual(['th_c'])
-    expect(threads('reactions')).toEqual(['th_r'])
+  test('a reply does in a thread they followed by hand, and not in one they posted or are assigned to', () => {
+    const [reasons, posts] = [['thread'], [post('a', 0), post('b', 1)]]
+    const unread = { reasons, unread: 1, unreadFrom: 'b' }
+    expect(reachOf(item(unread), posts)).toMatchObject({ why: 'follow', post: 'b', isUnread: true })
+    expect(reachOf(item(unread, { by: jordan }), posts)).toBeUndefined()
+    expect(reachOf(item(unread, { task: { state: 'ready', for: 'person', blockedBy: [] } }), posts)).toBeUndefined()
+  })
+})
+
+describe('the post a question opens at', () => {
+  const question = (posts: ReturnType<typeof post>[], task = askedAt(9)) => reachOf(item({ reasons: ['review'] }, { task }), posts)
+
+  test('is the Proposal, not the note after it', () => {
+    expect(question([post('a', 0, { labels: { proposal: 'hashtag' } }), post('b', 5)])).toMatchObject({ why: 'question', post: 'a', label: 'proposal', since: '2026-12-22T10:09:00Z', isUnread: true })
   })
 
-  test('Saved and Cleared read their own lists, and every other filter reads the inbox', () => {
-    expect(activityFilters.map(listOf)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, 'saved', 'cleared'])
+  test('is the newer question once they answered the Proposal', () => {
+    const answered = [post('a', 0, { labels: { proposal: 'hashtag' } }), post('b', 5, { by: jordan }), post('c', 7)]
+    expect(question(answered)).toMatchObject({ post: 'c', label: null })
   })
 
-  test('the red count is what is for you, and the grey count every unread thread', () => {
-    expect(activityCounts(items)).toEqual({ forYou: 1, unread: 3 })
+  test('is the Proposal again when it was revised after their reply', () => {
+    const revised = [post('a', 0, { labels: { proposal: 'hashtag' }, editedAt: '2026-12-22T10:06:00Z' }), post('b', 5, { by: jordan }), post('c', 7)]
+    expect(question(revised)).toMatchObject({ post: 'a' })
   })
 
-  test('a thread that mentioned you once stays plain on its next reply', () => {
-    const next = item('th_e', ['mention', 'thread'], 1, '', 0)
-    expect(isForYou(next)).toBe(false)
-    expect(reasonOf(next)).toBe('thread')
+  test('is the post the agent links as it asks', () => {
+    const posts = [post('a', 0, { labels: { proposal: 'hashtag' } }), post('b', 5), post('c', 9, { references: [...tagged, { kind: 'thread', id: 'b', start: 10, end: 20 }] })]
+    expect(question(posts)).toMatchObject({ post: 'b' })
+  })
+})
+
+const row = (thread: string, why: Why, at: string, more: { since?: string; isUnread?: boolean; channel?: string } = {}) => ({ thread, why, at, since: more.since ?? null, isUnread: more.isUnread ?? true, first: { channel: more.channel ?? 'dent' } })
+
+const rows = [row('follow', 'follow', '9'), row('tag', 'tag', '5'), row('newer tag', 'tag', '6', { channel: 'cmod' }), row('new question', 'question', '8', { since: '8' }), row('old question', 'question', '7', { since: '2' }), row('read tag', 'tag', '9', { isUnread: false })]
+
+describe('the Unread list', () => {
+  const ids = unreadRows(rows).map((each) => each.thread)
+
+  test('holds the longest wait first, then tags, then followed threads', () => {
+    expect(ids).toEqual(['old question', 'new question', 'newer tag', 'tag', 'follow'])
   })
 
-  test('an unread answer to you is for you', () => {
-    const answered = item('th_e', ['answer', 'thread'], 1, '', 1)
-    expect(isForYou(answered)).toBe(true)
-    expect(reasonOf(answered)).toBe('answer')
+  test('counts questions in red, and each channel its own rows', () => {
+    expect(activityCounts(rows)).toEqual({ questions: 2, unread: 5 })
+    expect([...unreadIn(rows)]).toEqual([['dent', 4], ['cmod', 1]])
   })
 
-  test('a question for you stays for you after you read it, however the task was blocked', () => {
-    for (const task of [asked, askedBefore]) {
-      expect(isForYou(item('th_e', ['review'], 0, '', 0, task))).toBe(true)
-      expect(reasonOf(item('th_e', ['review'], 0, '', 0, task))).toBe('review')
-    }
+  test('keeps the open row in its place until another opens', () => {
+    const before = unreadRows(rows)
+    const after = before.filter((each) => each.thread !== 'newer tag')
+    expect(withOpen(after, before, 'newer tag')).toEqual(before)
+    expect(withOpen(after, before, 'tag')).toEqual(after)
   })
 
-  test('each channel counts its own threads, and the counts add up to the red count', () => {
-    const all = [...items, item('th_e', ['review'], 0, '', 0, asked, 'cmod'), item('th_f', ['mention'], 2, '', 2, undefined, 'cmod'), item('th_g', ['thread'], 2, '', 0, undefined, 'rulebook')]
-    expect([...forYouIn(all)]).toEqual([['dent', 1], ['cmod', 2]])
-    expect(activityCounts(all).forYou).toBe(3)
+  test('opens the row below next, then the first one left, then none', () => {
+    const list = [{ thread: 'a' }, { thread: 'b' }]
+    expect(rowAfter(list, 'a')?.thread).toBe('b')
+    expect(rowAfter(list, 'b')?.thread).toBe('a')
+    expect(rowAfter([{ thread: 'a' }], 'a')).toBeUndefined()
   })
 
-  test('up and down move through the rows and stop at the ends', () => {
-    const rows = ['th_d', 'th_b', 'th_c']
-    expect(nextRow(rows, undefined, 1)).toBe('th_d')
-    expect(nextRow(rows, 'th_d', 1)).toBe('th_b')
-    expect(nextRow(rows, 'th_d', -1)).toBe('th_d')
-    expect(nextRow(rows, 'th_c', 1)).toBe('th_c')
+  test('up and down stop at the ends', () => {
+    expect([nextRow(ids, undefined, 1), nextRow(ids, ids[0], 1), nextRow(ids, ids[0], -1), nextRow(ids, 'follow', 1)]).toEqual([ids[0], ids[1], ids[0], 'follow'])
   })
 })

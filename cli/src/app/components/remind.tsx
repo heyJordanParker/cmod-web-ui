@@ -112,7 +112,7 @@ function CustomTimeDialog({ title, describe, action, onPick }: { readonly title:
 
 function CustomReminder({ thread }: { readonly thread: string }) {
   const remind = useRemind(thread)
-  return <CustomTimeDialog title="Remind me about this" describe={(at) => (at === null ? 'Choose when this thread comes back to your Activity.' : `It comes back ${at}.`)} action="Remind me" onPick={remind.mutate} />
+  return <CustomTimeDialog title="Snooze" describe={(at) => (at === null ? 'Choose when this thread comes back to your Activity.' : `It comes back ${at}.`)} action="Snooze" onPick={remind.mutate} />
 }
 
 function CustomPause() {

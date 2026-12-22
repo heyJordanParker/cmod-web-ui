@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
-import { activityCounts, forYouIn } from '../../shared/activity.js'
+import { activityCounts, unreadIn } from '../../shared/activity.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
@@ -145,7 +145,7 @@ function useSidebarSections() {
 }
 
 
-const ForYou = ({ count, className }: { readonly count: number; readonly className: string }) => <span aria-label={`${count} for you`} className={cn('text-xs font-normal text-muted-foreground tabular-nums', className)}>{count}</span>
+const ForYou = ({ count, className }: { readonly count: number; readonly className: string }) => <span aria-label={`${count} waiting on your answer`} className={cn('text-xs font-normal text-muted-foreground tabular-nums', className)}>{count}</span>
 
 const dragType = 'text/x-cmod-channel'
 
@@ -225,7 +225,7 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
           {pause.paused === null ? <Bell className="size-3.5 shrink-0" /> : <BellOff className="size-3.5 shrink-0" aria-label="Notifications paused" />}
           <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
           {pause.paused !== null && <span className="text-[11px] text-muted-foreground">Paused</span>}
-          {counts.forYou > 0 ? <span aria-label={`${counts.forYou} for you`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.forYou}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
+          {counts.questions > 0 ? <span aria-label={`${counts.questions} waiting on your answer`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.questions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
         </Link>
       </ContextMenu>
       {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
@@ -235,11 +235,11 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
 
 function useMentionsBadge(): void {
   const activity = useQuery(queries.activity())
-  const { forYou } = activityCounts(activity.data ?? [])
+  const { questions } = activityCounts(activity.data ?? [])
   useEffect(() => {
-    document.title = forYou > 0 ? `(${forYou}) cmod` : 'cmod'
-    void (forYou > 0 ? navigator.setAppBadge?.(forYou) : navigator.clearAppBadge?.())?.catch(() => undefined)
-  }, [forYou])
+    document.title = questions > 0 ? `(${questions}) cmod` : 'cmod'
+    void (questions > 0 ? navigator.setAppBadge?.(questions) : navigator.clearAppBadge?.())?.catch(() => undefined)
+  }, [questions])
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
@@ -252,7 +252,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const [folded, fold] = useFolded('cmod-web-ui:folded-sections')
   const { saved, save, error } = useSidebarSections()
   const marks = useQuery(queries.readMarks())
-  const forYou = forYouIn(useQuery(queries.activity()).data ?? [])
+  const forYou = unreadIn(useQuery(queries.activity()).data ?? [])
   const unread = new Set((marks.data ?? []).filter((mark) => mark.unread > 0 && mark.snoozed === null).map((mark) => mark.channel))
   const named = (channels.data ?? []).filter((each) => !each.channel.includes(':') && !each.channel.startsWith('#')).toSorted((a, b) => a.channel.localeCompare(b.channel))
   const dynamic = new Set(named.filter((each) => each.rules !== undefined).map((each) => each.channel))

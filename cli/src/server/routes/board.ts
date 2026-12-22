@@ -2,10 +2,11 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
-import { activityItemSchema, activityPageSchema, inboxSettingsSchema, levels, type ActivityItem, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema, type ReadMark } from '../../shared/board.js'
+import { inboxSettingsSchema, levels, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema, type ReadMark } from '../../shared/board.js'
+import { activityOf, allActivity } from '../activity.js'
 import { channels } from '../channels.js'
 import { call, callHere } from '../cmod.js'
-import { answer } from '../held.js'
+import { answer, changed } from '../held.js'
 import { sizesIn } from '../picture-sizes.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadsList } from '../../shared/changes.js'
@@ -63,11 +64,15 @@ export const boardRoute = new Hono()
     await callHere(z.unknown(), keyValue, 'set', [store, 'sidebar', c.req.valid('json')])
     return c.json({ ok: true })
   })
+  .use('/inbox/*', async (c, next) => {
+    await next()
+    if (c.req.method !== 'GET') changed((list) => list === 'activity' || list === 'marks')
+  })
   .get('/inbox', async (c) => c.json(await answer('marks', readMarks)))
-  .get('/activity', zValidator('query', z.object({ list: z.enum(['cleared', 'saved']).optional() })), async (c) => {
+  .get('/activity', zValidator('query', z.object({ list: z.enum(['all', 'saved', 'snoozed', 'done']).optional() })), async (c) => {
     const { list } = c.req.valid('query')
-    const items = async () => (await inboxItems(activityPageSchema, list === undefined ? {} : { [list]: true })).map((item): ActivityItem => activityItemSchema.parse(item))
-    return c.json(list === undefined ? await answer('activity', items) : { at: null, list: await items() })
+    if (list === undefined) return c.json(await answer('activity', () => activityOf()))
+    return c.json({ at: null, list: list === 'all' ? await allActivity() : await activityOf({ [list === 'done' ? 'cleared' : list]: true }) })
   })
   .get('/inbox/settings', async (c) => c.json(await call(inboxSettingsSchema, board, 'inboxSettings', [null])))
   .put('/inbox/level', zValidator('json', z.object({ channel: z.string().min(1), level: z.enum(levels) })), async (c) => {

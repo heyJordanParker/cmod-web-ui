@@ -1,16 +1,19 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { activityCounts, activityFilters, activityRows, filterNames, isForYou, listOf, nextRow, reasonOf, type ActivityFilter } from '../../shared/activity.js'
-import type { ActivityItem, BoardMessage } from '../../shared/board.js'
+import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash } from 'lucide-react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { activityCounts, activityViews, groupNames, isFollowed, newestFirst, nextRow, rowAfter, unreadRows, viewNames, withOpen, type ActivityView, type Why } from '../../shared/activity.js'
+import type { ActivityItem } from '../../shared/board.js'
+import { labelDefinitions } from '../../shared/labels.js'
 import { threadPath } from '../../shared/links.js'
-import { chipTitle, nameOf, plainReferences, withLabels } from '../../shared/mentions.js'
-import { useMentionables } from '../components/mention.js'
+import { chipTitle, plainReferences, withLabels } from '../../shared/mentions.js'
+import { comesBackAt } from '../../shared/reminders.js'
+import { remindChoices, useRemind } from '../components/remind.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
 import { Checkbox } from '../components/ui/checkbox.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
+import { Kbd } from '../components/ui/kbd.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { copyLinkTo } from '../lib/link.js'
 import { useNames } from '../lib/names.js'
@@ -19,92 +22,130 @@ import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
+import { useSwipe } from '../lib/useSwipe.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
-import { Avatar, glyphs, OpenThread, useAuthor } from './board.js'
-import { remindChoices, useRemind } from '../components/remind.js'
+import { OpenThread, useAuthor } from './board.js'
 
-const reasonNames: Readonly<Record<string, string>> = { review: 'Waits on you', mention: 'Mentioned you', answer: 'Answered you', task: 'Your task', reaction: 'Reacted to your post', thread: 'Thread reply', channel: 'In your channels' }
+const groups: readonly Why[] = ['question', 'tag', 'follow']
 
-export function useInboxActs() {
-  return useMutation({ mutationFn: ({ threads, act }: { readonly threads: readonly string[]; readonly act: InboxAct }) => Promise.all(threads.map((thread) => inboxAct(thread, act))) })
+const answerFirst = 'Answer it first'
+
+/** A post's text in one line, without the marks of its Markdown. */
+const inOneLine = (text: string) => text.replace(/\[!\w+\]/g, '').replace(/#(?:proposal|question|options)\b/gi, '').replace(/[*`]|(?:^|\s)(?:>|#+)(?=\s)/g, ' ').replace(/\s+/g, ' ').trim()
+
+const isDone = (row: ActivityItem) => row.cleared !== null
+
+const canBeDone = (row: ActivityItem) => row.why !== 'question' && !isDone(row)
+
+function useInboxActs() {
+  return useMutation({ mutationFn: ({ ids, act }: { readonly ids: readonly string[]; readonly act: InboxAct }) => Promise.all(ids.map((id) => inboxAct(id, act))) })
 }
 
-function useRowItems(item: ActivityItem, channel: string): Action[] {
+type RowActs = { readonly open: (row: ActivityItem) => void; readonly select: (thread: string) => void; readonly done: (row: ActivityItem) => void; readonly snooze: (thread: string | null) => void; readonly snoozed: (thread: string) => void }
+
+function useRowItems(row: ActivityItem, { done, snoozed }: RowActs): Action[] {
   const acts = useInboxActs()
   const navigate = useNavigate()
-  const remind = useRemind(item.thread)
-  const act = (does: InboxAct) => acts.mutate({ threads: [item.thread], act: does })
+  const remind = useRemind(row.thread)
+  const act = (does: InboxAct, id = row.thread) => acts.mutate({ ids: [id], act: does })
   return [
-    item.unread > 0 ? { label: 'Mark as read', icon: <Circle />, onSelect: () => act('read') } : { label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread') },
-    { label: 'Clear', icon: <CircleCheck />, onSelect: () => act('done') },
-    { label: 'Remind me about this', icon: <AlarmClock />, items: remindChoices(remind.mutate, item.thread) },
-    item.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
+    ...(isDone(row)
+      ? []
+      : [
+          { label: row.why === 'question' ? `Done (${answerFirst.toLowerCase()})` : 'Done', icon: <CircleCheck />, isDisabled: !canBeDone(row), onSelect: () => done(row) },
+          { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => remind.mutate(until, { onSuccess: () => snoozed(row.thread) }), row.thread) },
+          row.isUnread && row.why !== 'question' ? { label: 'Mark as read', icon: <Circle />, onSelect: () => act('read') } : { label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) },
+        ]),
+    row.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
     null,
-    { label: 'Copy link', icon: <Copy />, onSelect: () => copyLinkTo(threadPath(item.thread)) },
-    { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadPath(item.thread), '_blank', 'noopener') },
-    { label: 'Open channel', icon: <Hash />, onSelect: () => void navigate({ to: '/board', search: { channel } }) },
-    null,
-    { label: 'Turn off notifications for replies', icon: <BellOff />, onSelect: () => act('unfollow') },
+    { label: 'Copy link', icon: <Copy />, onSelect: () => copyLinkTo(threadPath(row.thread)) },
+    { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadPath(row.thread), '_blank', 'noopener') },
+    { label: 'Open channel', icon: <Hash />, onSelect: () => void navigate({ to: '/board', search: { channel: row.first.channel } }) },
+    ...(isFollowed(row) ? [null, { label: 'Stop following', icon: <BellOff />, onSelect: () => act('unfollow') }] : []),
   ]
 }
 
-function ReactionLine({ item }: { readonly item: ActivityItem }) {
-  const sessions = useNames()
-  const post = useQuery(queries.post(item.unreadFrom ?? item.thread)).data?.post
-  if (post === undefined) return <span className="text-[13px] text-muted-foreground/70">Reading the reaction…</span>
-  const who = Object.entries(post.reactions).flatMap(([emoji, actors]) => (Array.isArray(actors) ? actors.filter((actor): actor is string => typeof actor === 'string' && actor !== 'person').map((actor) => `${nameOf(actor.replace(/^person\+/, ''), sessions)} ${glyphs[emoji] ?? `:${emoji}:`}`) : []))
+function SnoozeMenu({ thread, isOpen, onOpen, onSnoozed, trigger }: { readonly thread: string; readonly isOpen: boolean; readonly onOpen: (isOpen: boolean) => void; readonly onSnoozed: () => void; readonly trigger: ReactNode }) {
+  const remind = useRemind(thread)
   return (
-    <span className="line-clamp-2 text-[13px] text-muted-foreground">
-      <span className="font-medium text-foreground/80">{who.join(', ')}</span> on your post: {plainReferences(withoutFrontMatter(withLabels(post.text, post.references)).replace(/\s+/g, ' ').trim(), sessions)}
-    </span>
+    <DropdownMenu open={isOpen} onOpenChange={onOpen}>
+      {trigger}
+      <DropdownMenuContent align="end">
+        <MenuActions items={remindChoices((until) => remind.mutate(until, { onSuccess: onSnoozed }), thread)} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
-const ActivityRow = memo(function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSelecting, openRow, selectRow }: { readonly item: ActivityItem; readonly first: BoardMessage; readonly shown: BoardMessage; readonly isOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly openRow: (thread: string) => void; readonly selectRow: (thread: string) => void }) {
-  const onOpen = () => openRow(item.thread)
-  const onSelect = () => selectRow(item.thread)
+const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelected, isSelecting, isSnoozing, acts }: { readonly row: ActivityItem; readonly isOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly isSnoozing: boolean; readonly acts: RowActs }) {
   const sessions = useNames()
-  const author = useAuthor(shown)
-  const items = useRowItems(item, first.channel)
-  const isUnread = item.unread > 0
+  const author = useAuthor(row.post)
+  const items = useRowItems(row, acts)
+  const element = useRef<HTMLDivElement>(null)
+  const { wasSwiped, handlers } = useSwipe(element, canBeDone(row), () => acts.done(row))
   useEffect(() => {
-    if (isFocused) document.querySelector(`[data-activity="${CSS.escape(item.thread)}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [isFocused, item.thread])
+    if (isFocused) element.current?.scrollIntoView({ block: 'nearest' })
+  }, [isFocused])
+  const label = row.label === null ? undefined : labelDefinitions[row.label]
+  const title = inOneLine(chipTitle(plainReferences(titleOf(withLabels(row.first.text, row.first.references)), sessions)))
+  const body = withoutFrontMatter(withLabels(row.post.text, row.post.references))
+  const lines = body.split('\n').filter((line) => line.trim() !== '')
+  const said = plainReferences(inOneLine((row.post.id === row.thread ? lines.slice(1) : lines).join(' ')), sessions)
+  const time = row.snoozed !== null ? `Back ${comesBackAt(row.snoozed, new Date())}` : ago(row.cleared ?? row.since ?? row.at)
   return (
     <ContextMenu items={items}>
-      <div role="button" tabIndex={-1} data-activity={item.thread} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(item.thread))} onClick={(event) => (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && onOpen()} className={cn('group relative flex cursor-pointer gap-3 border-b border-border px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
-        <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => onSelect()} className={cn('mt-3', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100')} />
-        <span className="mt-0.5 size-9 shrink-0">
-          <Avatar message={shown} name={author} size="large" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
-            <span className={cn('shrink-0', isForYou(item) && 'font-medium text-primary')}>{reasonNames[reasonOf(item)] ?? ''}</span>
-            <span className="truncate">#{first.channel}</span>
-            {item.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
-            <span className={cn('shrink-0 tabular-nums', item.saved === null && 'ml-auto')}>{ago(item.cleared ?? item.at)}</span>
+      <div data-activity={row.thread} className="relative overflow-hidden border-b border-border">
+        {!isDone(row) && <div aria-hidden className={cn('absolute inset-0 flex items-center justify-end px-6 text-[15px] font-semibold md:hidden', canBeDone(row) ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground')}>{canBeDone(row) ? 'Done' : answerFirst}</div>}
+        <div
+          ref={element}
+          role="button"
+          tabIndex={-1}
+          {...handlers}
+          onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(row.thread))}
+          onClick={(event) => !wasSwiped() && (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && acts.open(row)}
+          className="group relative cursor-pointer touch-pan-y bg-background"
+        >
+          <div className={cn('flex flex-col gap-0.5 px-4 py-2.5 md:px-5', isOpen || isSelected ? 'bg-primary/10' : 'group-hover:bg-foreground/4', (isFocused || isOpen) && 'shadow-[inset_3px_0_0_var(--color-primary)]')}>
+            <div className="flex h-5 items-center gap-2 text-[13px] text-muted-foreground">
+              {label !== undefined && <span className="shrink-0 rounded-md bg-needs/15 px-1.5 py-px text-xs font-semibold text-needs">{label.name}</span>}
+              <span className="shrink-0">{author}</span>
+              <span className="truncate">#{row.first.channel}</span>
+              {row.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
+              <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto')}>{time}</span>
+            </div>
+            <span className={cn('truncate text-[15px] leading-snug', row.isUnread && !isDone(row) ? 'font-bold text-foreground' : 'text-foreground/80')}>{title}</span>
+            {said !== '' && <span className="truncate text-[13px] text-muted-foreground">{said}</span>}
           </div>
-          <span className={cn('truncate text-[15px]', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{chipTitle(plainReferences(titleOf(withLabels(first.text, first.references)), sessions))}</span>
-          {item.reasons.includes('reaction') ? (
-            <ReactionLine item={item} />
-          ) : (
-            <span className="line-clamp-2 text-[13px] text-muted-foreground">
-              <span className="font-medium text-foreground/80">{author}: </span>
-              {plainReferences(withoutFrontMatter(withLabels(shown.text, shown.references)).replace(/\s+/g, ' ').trim(), sessions)}
-            </span>
-          )}
-        </div>
-        {isUnread && <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
-        <div className="absolute top-2 right-3 hidden group-hover:flex has-[[data-popup-open]]:flex">
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Activity actions" />}>
-              <Ellipsis />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <MenuActions items={items} />
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className={cn('absolute top-1.5 right-3 items-center gap-0.5 rounded-md border border-border bg-card px-1', isSelecting || isSnoozing ? 'flex' : 'hidden pointer-fine:group-hover:flex has-[[data-popup-open]]:flex')}>
+            <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className="mx-1" />
+            {!isDone(row) && (
+              <>
+                <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title={canBeDone(row) ? 'Done (E)' : answerFirst} disabled={!canBeDone(row)} onClick={() => acts.done(row)}>
+                  <CircleCheck />
+                </Button>
+                <SnoozeMenu
+                  thread={row.thread}
+                  isOpen={isSnoozing}
+                  onOpen={(open) => acts.snooze(open ? row.thread : null)}
+                  onSnoozed={() => acts.snoozed(row.thread)}
+                  trigger={
+                    <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Snooze" title="Snooze (H)" />}>
+                      <AlarmClock />
+                    </DropdownMenuTrigger>
+                  }
+                />
+              </>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Activity actions" />}>
+                <Ellipsis />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <MenuActions items={items} />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
     </ContextMenu>
@@ -136,108 +177,153 @@ function useThreadsReadAhead(threads: readonly string[]): void {
   }, [key, changed])
 }
 
+const emptyText: Readonly<Record<ActivityView, string>> = { unread: 'Nothing needs you.', all: 'Nothing here.', saved: 'Save a thread from its menu to keep it here.', snoozed: 'A thread you snooze waits here until it comes back.', done: 'Threads you mark Done, and closed ones, are here.' }
+
+function BarButton({ name, keyName, icon, ...props }: { readonly name: string; readonly keyName: string; readonly icon: ReactNode } & Omit<React.ComponentProps<typeof Button>, 'name'>) {
+  return (
+    <Button variant="ghost-muted" size="sm" aria-label={name} title={`${name} (${keyName})`} {...props}>
+      <span className="sm:hidden">{icon}</span>
+      <span className="max-sm:hidden">{name}</span>
+      <Kbd variant="outline" className="max-sm:hidden pointer-coarse:hidden">
+        {keyName}
+      </Kbd>
+    </Button>
+  )
+}
+
 export function ActivityScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
-  const filter: ActivityFilter = search.show ?? 'all'
+  const view: ActivityView = search.show ?? 'unread'
   const activity = useQuery(queries.activity())
-  const list = listOf(filter)
-  const listed = useQuery({ ...queries.activityList(list ?? 'saved'), enabled: list !== undefined })
-  const items = activity.data ?? []
-  const shownQuery = list === undefined ? activity : listed
-  const rows = (list === undefined ? activityRows(items, filter) : (listed.data ?? [])).filter((item) => item.first !== null)
+  const listed = useQuery({ ...queries.activityList(view === 'unread' ? 'all' : view), enabled: view !== 'unread' })
+  const asked = view === 'unread' ? activity : listed
+  const waiting = activity.data ?? []
+  const before = useRef<{ readonly view: ActivityView; readonly rows: readonly ActivityItem[] }>({ view, rows: [] })
+  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread), [view, asked.data, search.thread])
+  useEffect(() => {
+    before.current = { view, rows }
+  }, [view, rows])
   const rowsRef = useRef<HTMLDivElement>(null)
-  useKeptScroll(rowsRef, `activity ${filter}`, { isReady: shownQuery.isSuccess, endsAtBottom: false })
-  const counts = activityCounts(items)
+  useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess, endsAtBottom: false })
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
-  const [catchingUp, setCatchingUp] = useState(false)
-  const acts = useInboxActs()
-  const open = useCallback((thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) }), [navigate])
-  const openRow = useCallback((thread: string) => (setFocused(thread), open(thread)), [open])
-  const toggle = useCallback((thread: string) => setSelected((before) => (before.has(thread) ? new Set([...before].filter((each) => each !== thread)) : new Set([...before, thread]))), [])
-  const isAll = rows.length > 0 && rows.every((item) => selected.has(item.thread))
-  const unreadOldest = activityRows(items, 'unreads').filter((item) => item.first !== null).reverse()
-  const actOnSelected = (act: InboxAct) => (acts.mutate({ threads: [...selected], act }), setSelected(new Set()))
-  const catchUp = (keep: boolean) => {
-    const current = search.thread
-    if (current !== undefined) acts.mutate({ threads: [current], act: keep ? 'unread' : 'read' })
-    const next = unreadOldest.find((item) => item.thread !== current && (current === undefined || item.at > (items.find((each) => each.thread === current)?.at ?? '')))
-    if (next === undefined) return (setCatchingUp(false), open(undefined))
-    open(next.thread)
+  const [snoozing, setSnoozing] = useState<string | null>(null)
+  const inbox = useInboxActs()
+  const openThread = useCallback((row: ActivityItem | undefined) => (setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id }) })), [navigate])
+  /** Leaves a row that is answered, done, or snoozed: its thread gives way to the next one. */
+  const leave = (thread: string) => {
+    const next = rowAfter(rows, thread)
+    if (search.thread === thread) openThread(view === 'unread' ? next : rows[rows.findIndex((row) => row.thread === thread) + 1])
+    else setFocused(next?.thread)
   }
-  useThreadsReadAhead(rows.slice(0, readAhead).map((item) => item.thread))
-  useEffect(() => setSelected(new Set()), [filter])
+  const markDone = (row: ActivityItem) => {
+    if (!canBeDone(row)) return
+    inbox.mutate({ ids: [row.thread], act: 'done' })
+    leave(row.thread)
+  }
+  const latest = useRef({ leave, markDone })
+  latest.current = { leave, markDone }
+  const acts = useMemo<RowActs>(
+    () => ({
+      open: openThread,
+      select: (thread) => setSelected((was) => (was.has(thread) ? new Set([...was].filter((each) => each !== thread)) : new Set([...was, thread]))),
+      done: (row) => latest.current.markDone(row),
+      snooze: setSnoozing,
+      snoozed: (thread) => latest.current.leave(thread),
+    }),
+    [openThread],
+  )
+  const actOnSelected = (act: InboxAct) => {
+    const ids = rows.filter((row) => selected.has(row.thread) && (act !== 'done' || canBeDone(row))).map((row) => row.thread)
+    inbox.mutate({ ids, act })
+    setSelected(new Set())
+  }
+  useThreadsReadAhead(rows.slice(0, readAhead).map((row) => row.thread))
+  useEffect(() => setSelected(new Set()), [view])
+  const openRow = rows.find((row) => row.thread === search.thread)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || document.querySelector('[role=menu], [role=dialog]') !== null) return
-      const threads = rows.map((item) => item.thread)
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
       const here = focused ?? search.thread
-      if (catchingUp && (event.key === 'j' || event.key === 'ArrowRight')) return (event.preventDefault(), catchUp(false))
-      if (catchingUp && event.key === 'u') return (event.preventDefault(), catchUp(true))
-      if (catchingUp && event.key === 'Escape') return (event.preventDefault(), setCatchingUp(false), open(undefined))
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') return (event.preventDefault(), setFocused(nextRow(threads, here, event.key === 'ArrowDown' ? 1 : -1)))
-      if (here === undefined) return
-      if (event.key === 'Enter') return (event.preventDefault(), open(here))
-      if (event.key === 'r' || event.key === 'R') return acts.mutate({ threads: [here], act: 'read' })
-      if (event.key === 'c' || event.key === 'C') return (acts.mutate({ threads: [here], act: 'done' }), setFocused(nextRow(threads, here, 1)))
-      if (event.key === 'x' || event.key === 'X') return toggle(here)
+      const does = (run: () => void) => (event.preventDefault(), run())
+      if (key === 'j' || key === 'ArrowDown') return does(() => setFocused(nextRow(rows.map((row) => row.thread), here, 1)))
+      if (key === 'k' || key === 'ArrowUp') return does(() => setFocused(nextRow(rows.map((row) => row.thread), here, -1)))
+      if (key === 'Escape' && search.thread !== undefined) return does(() => openThread(undefined))
+      const row = rows.find((each) => each.thread === here)
+      if (row === undefined) return
+      if (key === 'Enter') return does(() => openThread(row))
+      if (key === 'x') return does(() => acts.select(row.thread))
+      if (isDone(row)) return
+      if (key === 'e') return does(() => markDone(row))
+      if (key === 'h') return does(() => setSnoozing(row.thread))
+      if (key === 'u') return does(() => inbox.mutate({ ids: [row.post.id], act: 'unread' }))
+      if (key === 'r') return does(() => inbox.mutate({ ids: [row.thread], act: 'read' }))
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   })
-  const filterButton = (to: ActivityFilter) => {
-    const count = to === 'unreads' ? counts.unread : to === 'mentions' ? counts.forYou : 0
-    return (
-      <button key={to} type="button" role="tab" aria-selected={filter === to} onClick={() => void navigate({ search: (before) => ({ ...before, show: to === 'all' ? undefined : to }) })} className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px]', filter === to ? 'border-foreground/40 bg-accent font-medium text-foreground' : 'border-border text-muted-foreground hover:text-foreground')}>
-        {filterNames[to]}
-        {count > 0 && <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', to === 'mentions' ? 'bg-destructive text-white' : 'bg-muted text-muted-foreground')}>{count}</span>}
-      </button>
-    )
-  }
+  const drawn = (row: ActivityItem) => <ActivityRow key={row.thread} row={row} isOpen={row.thread === search.thread} isFocused={row.thread === focused} isSelected={selected.has(row.thread)} isSelecting={selected.size > 0} isSnoozing={snoozing === row.thread && search.thread !== row.thread} acts={acts} />
+  const buttons = openRow === undefined || isDone(openRow) ? undefined : (
+    <>
+      <BarButton name="Done" keyName="E" icon={<CircleCheck />} disabled={!canBeDone(openRow)} onClick={() => markDone(openRow)} {...(canBeDone(openRow) ? {} : { title: answerFirst })} />
+      <SnoozeMenu thread={openRow.thread} isOpen={snoozing === openRow.thread} onOpen={(open) => setSnoozing(open ? openRow.thread : null)} onSnoozed={() => leave(openRow.thread)} trigger={<DropdownMenuTrigger render={<BarButton name="Snooze" keyName="H" icon={<AlarmClock />} />} />} />
+      <BarButton name="Unread" keyName="U" icon={<CircleDot />} onClick={() => inbox.mutate({ ids: [openRow.post.id], act: 'unread' })} />
+    </>
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1">
         <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
           <Header
+            className="border-b-0"
             actions={
-              selected.size > 0 ? (
+              selected.size > 0 && (
                 <div className="flex items-center gap-1.5">
                   <span className="text-[13px] text-muted-foreground tabular-nums">{selected.size} selected</span>
                   <Button size="sm" variant="ghost-muted" onClick={() => actOnSelected('read')}>
                     <CheckCheck /> Mark as read
                   </Button>
                   <Button size="sm" variant="ghost-muted" onClick={() => actOnSelected('done')}>
-                    <CircleCheck /> Clear
+                    <CircleCheck /> Done
                   </Button>
                 </div>
-              ) : (
-                <Button size="sm" variant="ghost-muted" disabled={unreadOldest.length === 0} onClick={() => (setCatchingUp(true), open(unreadOldest[0]?.thread))}>
-                  <ListChecks />
-                  <span className="max-sm:sr-only">Catch up ({unreadOldest.length})</span>
-                </Button>
               )
             }
           >
             <h1 className="font-semibold">Activity</h1>
-            {catchingUp && <span className="text-xs text-muted-foreground">Catching up: j next, u keep unread, Esc stops</span>}
           </Header>
-          <div role="tablist" className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-4 py-2.5 md:px-5">
-            <Checkbox aria-label="Select all" checked={isAll} onCheckedChange={() => setSelected(isAll ? new Set() : new Set(rows.map((item) => item.thread)))} className="mr-1" />
-            {activityFilters.map(filterButton)}
+          <div role="tablist" className="flex shrink-0 items-center gap-5 overflow-x-auto border-b border-border px-4 md:px-5">
+            {activityViews.map((to) => {
+              const count = to === 'unread' ? activityCounts(waiting).unread : 0
+              return (
+                <button key={to} type="button" role="tab" aria-selected={view === to} onClick={() => (setFocused(undefined), void navigate({ search: { view: 'activity', show: to === 'unread' ? undefined : to } }))} className={cn('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 py-2 text-[14px]', view === to ? 'border-foreground font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+                  {viewNames[to]}
+                  {count > 0 && <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>}
+                </button>
+              )
+            })}
           </div>
           <div ref={rowsRef} className="min-h-0 flex-1 overflow-y-auto">
-            {shownQuery.isPending && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Reading your activity…</p>}
-            {shownQuery.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{shownQuery.error.message}</p>}
-            {rows.map((item) =>
-              item.first === null ? null : (
-                <ActivityRow key={item.thread} item={item} first={item.first} shown={item.last ?? item.first} isOpen={item.thread === search.thread} isFocused={item.thread === focused} isSelected={selected.has(item.thread)} isSelecting={selected.size > 0} openRow={openRow} selectRow={toggle} />
-              ),
-            )}
-            {shownQuery.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{list === 'saved' ? 'Save a thread from its menu to keep it here.' : list === 'cleared' ? 'Threads you clear show here until their next post.' : 'Nothing here.'}</p>}
+            {asked.isPending && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Reading your activity…</p>}
+            {asked.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{asked.error.message}</p>}
+            {inbox.isError && <p className="px-5 py-2 text-[13px] text-destructive">{inbox.error.message}</p>}
+            {view === 'unread'
+              ? groups.map((why) => {
+                  const inGroup = rows.filter((row) => row.why === why)
+                  return inGroup.length === 0 ? null : (
+                    <section key={why} aria-label={groupNames[why]}>
+                      <h2 className="border-b border-border px-4 pt-4 pb-1.5 text-[13px] font-semibold text-muted-foreground md:px-5">{groupNames[why]}</h2>
+                      {inGroup.map(drawn)}
+                    </section>
+                  )
+                })
+              : rows.map(drawn)}
+            {asked.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{emptyText[view]}</p>}
           </div>
         </div>
-        {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => (setCatchingUp(false), open(undefined))} />}
+        {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => openThread(undefined)} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leave(openRow.thread) }} />}
       </div>
     </div>
   )
