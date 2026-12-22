@@ -35,7 +35,7 @@ Slack: a message that could not be sent says so, and its text is kept to send ag
 
 ## Architecture
 - `cli/src/server/routes/sessions.ts`: `GET /:id/mail/:mail` answers the one message through `callSession`, so a session of another machine is asked there. A zod schema keeps `deliveredAt` and `failure`.
-- `cli/src/server/live.ts`: the listener of `cmod/Sessions` `Change` also takes the part `mail`, and tells the app `{ type: 'mail', session }`. `cli/src/app/lib/events.ts` turns it into an invalidation of that session's mail query.
+- `cli/src/server/live.ts` and, for the sessions of other machines, `cli/src/server/devices.ts`: beside the listener of part `messages`, one of part `mail` tells the app `{ type: 'mail', session }`. `cli/src/app/lib/events.ts` turns it into an invalidation of that session's mail query.
 - `cli/src/app/screens/conversation.tsx`: after a send, the box reads that message until it holds `deliveredAt` or `failure`. A `failure` shows in the red line, and the text returns to the box when the box is empty.
 
 ## Verification
