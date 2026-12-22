@@ -4,6 +4,13 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-22
+
+### Added
+- cmd+K finds any channel and thread, beside sessions, pages, and mods.
+- cmd+K runs commands on the open thread, each argument picked in place: Set stage, Assign to, Unblock, Remind me, Follow, Mark unread, Save for later, Clear from Activity, and Copy link. Notify me about works anywhere.
+- Several commands line up and run in one go. When one fails, its error shows and only what did not run stays.
+
 ## [1.34.0] - 2026-12-22
 
 ### Changed
