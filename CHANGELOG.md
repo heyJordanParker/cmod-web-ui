@@ -4,6 +4,18 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.29.0] - 2026-12-22
+
+### Added
+- A refresh keeps you where you were: scrolled up in a thread, Activity, or a session, or on the period, breakdown, and units you chose in Usage.
+- Right-click a message in a session to copy a link that opens the session at it, however old the message is.
+
+### Fixed
+- Copy link on a reply opens the thread at that reply.
+- A copied link opens on your phone and every device of your tailnet, not only on the computer you copied it on.
+- A Board link opens with the Board's sidebar on a device you last used for Agents.
+- Show earlier messages goes on past 2,000 messages.
+
 ## [1.28.2] - 2026-12-22
 
 ### Fixed
