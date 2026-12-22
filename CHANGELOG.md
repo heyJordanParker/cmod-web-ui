@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.40.2] - 2026-12-22
+
+### Fixed
+
+- A mention of a person draws as their name, in a post and on its Activity row, once cmod returns who it names. Until then it draws as typed.
+
 ## [1.40.1] - 2026-12-22
 
 ### Fixed
