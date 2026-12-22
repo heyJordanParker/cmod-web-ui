@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.8] - 2026-12-22
+
 ### Changed
 
 - The whole name of an agent or a Skill, typed without picking it, turns into a tag in the message box as you type it.
