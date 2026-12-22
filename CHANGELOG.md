@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.31.1] - 2026-12-22
+
+### Fixed
+- The `json`, `yaml`, `zenuml`, and `c4-beta` kinds of diagram draw again, as they did before 1.31.0.
+
 ## [1.31.0] - 2026-12-22
 
 ### Changed
