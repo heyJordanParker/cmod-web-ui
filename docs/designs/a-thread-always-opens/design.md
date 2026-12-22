@@ -10,26 +10,19 @@ Source:
 
 This is a bug. The Capability he lost is "A person reads the Board as Slack".
 
-What the live 1.49.0 does, run at iPhone size with a read that is never answered, which is what a phone leaves behind when it cuts a page's connections:
+A phone waits for data, and the live 1.49.0 draws nothing while it waits. Both halves are measured, in Chrome at iPhone size:
 
-| Case | 1.49.0 |
+**It waits long, because nothing is compressed.** Opening Activity with an empty cache reads 12.5 MB in 48 reads: 2.8 MB of script, 2 MB of thread lists, and up to 1.5 MB for one thread. A thread he presses shares the line with all of it.
+
+**It draws nothing, in three places:**
+
+| Case | 1.49.0 draws |
 | --- | --- |
-| The read of the thread hangs | Empty under the thread's bar, and still empty 11 seconds later |
-| The page goes to the background and comes back | Still empty |
-| The read of the unread marks fails | Empty for good, with the thread already on the phone |
+| A thread the channel lists, until its replies are read | Nothing under the thread's bar. The first post is there and hidden with `invisible`. |
+| A thread already on the phone, until the unread marks are read. They only say where to open it. | Nothing. When that read fails, nothing for good. |
+| A post with pictures, until each is loaded | An empty box with a thin border. A Proposal's pictures fill the whole phone. All 8 pictures of #th_2o3k6zspskxu are empty boxes at first, and again on every visit, because no picture is kept. |
 
-A long thread has a second fault, with no read hanging. It opens at its newest reply, then draws the older ones above it. Each time, the page scrolls itself down by what it drew, so the reply stays in place. On eight threads of Activity at iPhone size, one took 32 such scrolls over 196,621 px while it opened. Safari paints a page in tiles around where it is scrolled, so each scroll can leave the screen blank until new tiles are painted.
-
-Five causes:
-
-1. A thread a channel lists is drawn from its first post, and hidden with `invisible` until its replies are read. Nothing shows in its place.
-2. A thread waits for a second read, the unread marks, only to know which post to open at. The thread's own read holds that already.
-3. A read has no time limit, so one on a dead connection is never asked again.
-4. The event stream is not checked. The server pings every 15 seconds, and the page ignores it, so a dead stream looks alive and no change reaches the page.
-
-5. The page counts its scroll from the top, so everything drawn above what he reads has to be scrolled away.
-
-No iPhone was at hand. The first four are seen to end in the screen he describes, in Chrome. That iOS leaves reads hanging, and that Safari paints blank after the scrolls of the fifth, are likely and not seen.
+What stays open: no read of his phone was watched, so which of these he hits most is unknown. The release measures it.
 
 ## cmod-web-ui
 
@@ -37,7 +30,7 @@ No iPhone was at hand. The first four are seen to end in the screen he describes
 none
 
 ### Precedent
-TanStack Query, which the app already uses, reads again on focus and reconnect. Slack, which the Board copies, draws an outline until a thread is there. Counting the scroll from the end is CSS's own `column-reverse`.
+Slack, which the Board copies, draws an outline until a thread and its pictures are there. Compression and `immutable` caching are plain HTTP.
 
 ### API changes
 none
@@ -46,49 +39,54 @@ none
 No change.
 
 ## Overlaps
-#th_4rv3gfzplf33 and #th_7pkkw6clfizj decide how a row leaves Activity. This design changes no rule of Activity.
+#th_7pkkw6clfizj decides how a row leaves Activity. This design changes no rule of Activity.
 
 ## UX changes
 ```diff
  UX.md, Thread
-+## Open a thread on a slow or cut connection
-+Sees: the outline of its posts, then the posts, with nothing to press
++## Open a thread on a slow connection
++Sees: the outline of its posts, then the posts, with nothing to press. A picture shows its outline until it is there.
 +Goes to: the thread
 ```
 
 ## Architecture
 
-1. **One Precedent?** Yes, TanStack Query's own reads.
+1. **One Precedent?** Yes, Slack's outlines.
 2. **Do the Modules' Precedents hold?** Yes.
-3. **First principles?** The page may assume nothing about a connection it has not heard from. A read ends in an answer or a new try.
-4. **Does today's Architecture support it?** Yes. `Unanswered` is already retried 20 times, and `checkLists` already compares every kept list with the server's when the stream opens.
+3. **First principles?** Read less, wait for less, and show what is awaited.
+4. **Does today's Architecture support it?** Yes. Hono, which serves the app, holds the compression, and `Loading` and the skeleton exist.
 
-- `cli/src/app/screens/thread.tsx`: `newIn` of the thread's own read says which post it opens at, and the read of the marks is deleted. `Loading` stands where the posts will be until they are there. A thread already on the page stays when a later read of it fails.
-- The thread's scroll box is `flex-col-reverse`, so it counts from the end and what is drawn above moves nothing. `cli/src/app/lib/held-post.ts` holds a place in it as before, and now scrolls once as a thread opens.
-- `cli/src/app/lib/api.ts`: a read of the Board ends after 8 seconds as `Unanswered`. Reads answer in under 0.3 seconds with this Mac at a load of 200. Writes keep no limit, because the Board could take one twice.
-- `cli/src/app/lib/events.ts`: `startOver` opens the stream again and asks every read under way again. It runs when a page hidden for 5 seconds or more is shown, and when a page in view hears no ping for 35 seconds. A thread with a reply on its way is left alone, so the reply never flickers.
+- `cli/src/server/app.ts`: every answer is compressed. The event stream is not, so each event still arrives at once.
+- `cli/src/app/screens/thread.tsx`: `newIn` of the thread's own read says which post it opens at, and the read of the marks is deleted. `Loading` stands where the posts will be. A thread already on the page stays when a later read of it fails.
+- `cli/src/app/components/rich.tsx`: a picture shows a skeleton until it is drawn.
+- `cli/src/server/routes/board.ts`: a picture is kept on the phone, because an attachment's id never changes what it holds.
+- `cli/src/app/lib/opening-time.ts`: a thread that shows no posts for a second reports how long, whether it opened or he left, the state of its read, and the state of the stream. The service's log keeps it.
 
 Undo: publish 1.49.0 again.
+
+### Left out until the log shows it
+
+- **A time limit on a read, and starting reads over after the background.** A slow thread could be cut and never arrive. The log says `read fetching` with a long wait when a read hangs.
+- **Counting the scroll from the end.** One long thread scrolls itself 32 times over 196,621 px as it opens, and Safari may paint blank after such a scroll. It touches every thread, and no Safari was tested.
 
 ## Verification
 
 In a headless browser at 1440 px and iPhone 15 size, against 1.49.0 and the new build:
 
-- a thread's read that never answers: the outline, then the posts with no press
-- the same, with the page hidden for 5 seconds and shown again: the posts
-- the marks' read failing: the posts
-- every scroll the page makes by itself while eight threads open, counted in both
-- a fold opened and hidden, a reply box opened and closed, a link six levels down, "Continue this thread" and back, a reply that arrives above, and a refresh: what is read stays in place
-- 20 presses on threads, timed against 1.49.0, because #th_hvpfbglz4kgr set how fast a thread opens and that nothing jumps
+- the size of every read as Activity opens
+- a thread whose read never answers, and one whose marks' read fails
+- the pictures of a Proposal over a line of 5 Mbit/s with 60 ms delay, on a first and a second visit
+- `bun test`: an answer is compressed, and the event stream is not
+- 20 presses on threads, timed, because #th_hvpfbglz4kgr set how fast a thread opens
 
 ## Done when
 
-- No thread shows an empty screen: it shows its posts, their outline, or an error in words.
-- A read that hangs is asked again without a press.
-- A page that comes back from the background shows what changed meanwhile.
-- Jordan opens threads on his phone and sees their posts.
+- Opening Activity reads a quarter of what it does today.
+- No thread and no picture is empty while it is awaited.
+- The day after the release, the log of Jordan's phone names each opening over a second and its cause. The thread stays open until those are fixed too.
 
 ## Revisions
 
 1. The first design.
-2. Adds the fifth cause, the page scrolling itself while a long thread draws.
+2. Adds the scroll of a long thread.
+3. Rests on what is measured: the size of the reads, the hidden thread, and the empty pictures. Leaves out the time limit and the scroll, and measures on the phone instead.
