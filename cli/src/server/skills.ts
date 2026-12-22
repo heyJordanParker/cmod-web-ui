@@ -4,7 +4,10 @@ import { z } from 'zod'
 import type { Skills } from '../shared/skills.js'
 import { call, hereId, providersOf, type Provider } from './cmod.js'
 
-const listedSchema = z.looseObject({ skills: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable() })) })
+/** The Skills of a folder a person can call. One only an agent can call is refused when a person's text opens with it. */
+export const listedSchema = z
+  .looseObject({ skills: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable(), isUserInvocable: z.boolean().optional() })) })
+  .transform(({ skills }) => ({ skills: skills.filter((each) => each.isUserInvocable !== false) }))
 
 const workersSchema = z.array(z.looseObject({ id: z.string(), agent: z.string().optional(), project: z.string(), cwd: z.string(), repository: z.string().optional(), lastAt: z.string() }))
 

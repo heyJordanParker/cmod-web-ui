@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { listedSchema } from '../src/server/skills.js'
 import { linkSkills, partsOf } from '../src/shared/mentions.js'
 import { audienceOf, readersOf, skillChoices, skillsFor, type Skills } from '../src/shared/skills.js'
 
@@ -83,5 +84,18 @@ describe('a /name in a text', () => {
 
   test('draws as a link outside code and links', () => {
     expect(linkSkills('use /board, not `/board` or [the /board page](/x)', known)).toBe('use [/board](#skill/board), not `/board` or [the /board page](/x)')
+  })
+})
+
+describe("a folder's Skills", () => {
+  test('hold each one a person can call, and none that only an agent can', () => {
+    const { skills } = listedSchema.parse({
+      skills: [
+        { name: 'board', description: 'Track work', folder: { path: '/skills/board' }, project: null },
+        { name: 'loop', description: 'Run again', folder: null, project: null },
+        { name: 'principle-one-way', description: 'One name', folder: null, project: null, isUserInvocable: false },
+      ],
+    })
+    expect(skills.map((each) => each.name)).toEqual(['board', 'loop'])
   })
 })
