@@ -4,6 +4,18 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-22
+
+### Added
+- A session's message box and New session's take tags too, as the Board's does.
+
+### Changed
+- `@` opens its list at the cursor and follows it. Each agent shows its project, machine, and whether it is working, and each thread its channel, stage, and last activity.
+- A tag is one chip in the message you write. A thread shows its title, Backspace removes the chip whole, and copying it copies its written form.
+
+### Fixed
+- The caret sits on its letters in every message box, on the Mac and the phone.
+
 ## [1.31.1] - 2026-12-22
 
 ### Fixed
