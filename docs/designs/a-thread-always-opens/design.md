@@ -18,14 +18,18 @@ What the live 1.49.0 does, run at iPhone size with a read that is never answered
 | The page goes to the background and comes back | Still empty |
 | The read of the unread marks fails | Empty for good, with the thread already on the phone |
 
-Four causes, all in how the page waits:
+A long thread has a second fault, with no read hanging. It opens at its newest reply, then draws the older ones above it. Each time, the page scrolls itself down by what it drew, so the reply stays in place. On eight threads of Activity at iPhone size, one took 32 such scrolls over 196,621 px while it opened. Safari paints a page in tiles around where it is scrolled, so each scroll can leave the screen blank until new tiles are painted.
+
+Five causes:
 
 1. A thread a channel lists is drawn from its first post, and hidden with `invisible` until its replies are read. Nothing shows in its place.
 2. A thread waits for a second read, the unread marks, only to know which post to open at. The thread's own read holds that already.
 3. A read has no time limit, so one on a dead connection is never asked again.
 4. The event stream is not checked. The server pings every 15 seconds, and the page ignores it, so a dead stream looks alive and no change reaches the page.
 
-No iPhone was at hand. That iOS leaves reads hanging is the likely trigger, not a seen one. Each of the four ends in the screen he describes, whatever the trigger is.
+5. The page counts its scroll from the top, so everything drawn above what he reads has to be scrolled away.
+
+No iPhone was at hand. The first four are seen to end in the screen he describes, in Chrome. That iOS leaves reads hanging, and that Safari paints blank after the scrolls of the fifth, are likely and not seen.
 
 ## cmod-web-ui
 
@@ -33,7 +37,7 @@ No iPhone was at hand. That iOS leaves reads hanging is the likely trigger, not 
 none
 
 ### Precedent
-TanStack Query, which the app already uses, reads again on focus and reconnect. Slack, which the Board copies, draws an outline until a thread is there.
+TanStack Query, which the app already uses, reads again on focus and reconnect. Slack, which the Board copies, draws an outline until a thread is there. Counting the scroll from the end is CSS's own `column-reverse`.
 
 ### API changes
 none
@@ -60,6 +64,7 @@ No change.
 4. **Does today's Architecture support it?** Yes. `Unanswered` is already retried 20 times, and `checkLists` already compares every kept list with the server's when the stream opens.
 
 - `cli/src/app/screens/thread.tsx`: `newIn` of the thread's own read says which post it opens at, and the read of the marks is deleted. `Loading` stands where the posts will be until they are there. A thread already on the page stays when a later read of it fails.
+- The thread's scroll box is `flex-col-reverse`, so it counts from the end and what is drawn above moves nothing. `cli/src/app/lib/held-post.ts` holds a place in it as before, and now scrolls once as a thread opens.
 - `cli/src/app/lib/api.ts`: a read of the Board ends after 8 seconds as `Unanswered`. Reads answer in under 0.3 seconds with this Mac at a load of 200. Writes keep no limit, because the Board could take one twice.
 - `cli/src/app/lib/events.ts`: `startOver` opens the stream again and asks every read under way again. It runs when a page hidden for 5 seconds or more is shown, and when a page in view hears no ping for 35 seconds. A thread with a reply on its way is left alone, so the reply never flickers.
 
@@ -72,6 +77,8 @@ In a headless browser at 1440 px and iPhone 15 size, against 1.49.0 and the new 
 - a thread's read that never answers: the outline, then the posts with no press
 - the same, with the page hidden for 5 seconds and shown again: the posts
 - the marks' read failing: the posts
+- every scroll the page makes by itself while eight threads open, counted in both
+- a fold opened and hidden, a reply box opened and closed, a link six levels down, "Continue this thread" and back, a reply that arrives above, and a refresh: what is read stays in place
 - 20 presses on threads, timed against 1.49.0, because #th_hvpfbglz4kgr set how fast a thread opens and that nothing jumps
 
 ## Done when
@@ -84,3 +91,4 @@ In a headless browser at 1440 px and iPhone 15 size, against 1.49.0 and the new 
 ## Revisions
 
 1. The first design.
+2. Adds the fifth cause, the page scrolling itself while a long thread draws.
