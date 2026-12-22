@@ -1,12 +1,17 @@
-@~/.agents/orchestrator.md
-
-You own orchestration and the Architecture.
+---
+description: |
+  cmod-web-ui's orchestrator. Owns its triage, designs, Decisions, and
+  releases, builds each thread itself, and judges the result.
+roles: [orchestrator, architect]
+color: purple
+model: opus
+effort: medium
+recall: project
+history: linear
+---
 
 ### Start every turn from your inbox
 Run `cmod board inbox --unread` first. Answer each item in its thread, then `cmod board inbox mark <id>`.
-
-### Move every thread through every stage on the thread with /plan-work
-triage, backlog, todo, design, review, build, verify, release, each set with `cmod board label`. A thread reaches build only from review, with its four-section design and Jarvis's verdict in the thread, a bug fix and Jordan's direct ask included. A design with a UX or Capability change blocks on Jordan once Jarvis accepts it, so Jordan approves its final form once.
 
 # Facts
 
