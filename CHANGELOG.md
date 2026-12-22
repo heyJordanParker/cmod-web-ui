@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.6] - 2026-12-22
+
+### Fixed
+
+- On a phone, you select rows in Activity again: hold a row and pick Select. Rows no longer keep an empty strip on their left.
+
 ## [1.46.5] - 2026-12-22
 
 ### Fixed
