@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { logEntrySchema, modSchema, optionSpecSchema, optionsSchema, type InstalledMod, type OptionSpec } from '../shared/schemas.js'
 import { providerMods, runCmod } from './cmod.js'
 
-export const ourMods = ['cmod', 'inbox', 'anyhost', 'roles', 'oneclaude', 'totalrecall', 'rulebook', 'cmod-web-ui', 'cmod-herdr-ui', 'cmod-claude-code'] as const
+export const ourMods = ['cmod', 'anyhost', 'roles', 'oneclaude', 'totalrecall', 'rulebook', 'cmod-web-ui', 'cmod-herdr-ui', 'cmod-claude-code'] as const
 
 export type OurMod = (typeof ourMods)[number]
 
