@@ -58,6 +58,10 @@ Goes to: stays
 Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, why it is there, its post's label, the channel, its age, the thread's title, two lines of the post, and a dot while it is unread. With nothing unread: "Nothing needs you."
 Goes to: Activity
 
+## Point at a row
+Sees: a checkbox, and its menu button in place of the unread dot
+Goes to: stays
+
 ## Press All, Saved, Snoozed, or Done
 Sees: those threads in one list, the newest first. A snoozed row says when it comes back.
 Goes to: stays

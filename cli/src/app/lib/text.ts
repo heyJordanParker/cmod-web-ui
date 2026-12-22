@@ -3,4 +3,13 @@ export const withoutFrontMatter = (text: string) => (text.startsWith('---\n') ? 
 export const titleOf = (text: string) => withoutFrontMatter(text).split('\n').find((line) => line.trim() !== '')?.replace(/^#+\s*/, '') ?? ''
 
 /** A post's text in one line, without the marks of its Markdown. */
-export const inOneLine = (text: string) => text.replace(/\[!\w+\]/g, '').replace(/#(?:proposal|question|options)\b/gi, '').replace(/[*`]|(?:^|\s)(?:>|#+)(?=\s)/g, ' ').replace(/\s+/g, ' ').trim()
+export const inOneLine = (text: string) => text.replace(/<\/?(?:mark|kbd|ins|del|small|details|summary|header|cite|progress|icon)\b[^>]*>/g, ' ').replace(/\[!\w+\]/g, '').replace(/#(?:proposal|question|options)\b/gi, '').replace(/[*`]|(?:^|\s)(?:>|#+)(?=\s)/g, ' ').replace(/\s+/g, ' ').trim()
+
+const isQuote = (line: string) => /^\s*>(?!\s*\[!)/.test(line)
+
+/** What the writer of a post says in it, in one line: without the words they quote and without code, unless it holds nothing else. */
+export function saidIn(text: string): string {
+  const prose = text.replace(/^\s*(`{3,}|~{3,}).*\n[\s\S]*?(?:\n\s*\1.*$|$(?![\s\S]))/gm, '')
+  const own = inOneLine(prose.split('\n').filter((line) => !isQuote(line)).join(' '))
+  return own === '' ? inOneLine(text) : own
+}

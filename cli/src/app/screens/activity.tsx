@@ -18,7 +18,7 @@ import { copyLinkTo } from '../lib/link.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
-import { inOneLine, titleOf, withoutFrontMatter } from '../lib/text.js'
+import { inOneLine, saidIn, titleOf, withoutFrontMatter } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
 import { ago } from '../lib/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
@@ -88,7 +88,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   const title = inOneLine(chipTitle(plainReferences(titleOf(withLabels(row.first.text, row.first.references)), sessions)))
   const body = withoutFrontMatter(withLabels(row.post.text, row.post.references))
   const lines = body.split('\n').filter((line) => line.trim() !== '')
-  const said = plainReferences(inOneLine((row.post.id === row.thread && lines.length > 1 ? lines.slice(1) : lines).join(' ')), sessions)
+  const said = plainReferences(saidIn((row.post.id === row.thread && lines.length > 1 ? lines.slice(1) : lines).join('\n')), sessions)
   const time = row.snoozed !== null ? `Back ${comesBackAt(row.snoozed, new Date())}` : ago(row.cleared ?? row.since ?? row.at)
   return (
     <ContextMenu items={items}>
@@ -122,7 +122,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
                 {said}
               </span>
             </div>
-            {isUnread && <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+            {isUnread && <span className={cn('mt-2 size-2 shrink-0 rounded-full bg-primary group-hover:opacity-0 group-has-[[data-popup-open]]:opacity-0', isSnoozing && 'opacity-0')} aria-label="Unread" />}
           </div>
           <div className={cn('absolute top-2 right-3 group-hover:flex has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden')}>
             {isSnoozing && <SnoozeMenu thread={row.thread} onClose={() => acts.snooze(null)} onSnoozed={() => acts.snoozed(row.thread)} />}
