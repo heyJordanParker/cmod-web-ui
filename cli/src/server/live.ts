@@ -151,9 +151,9 @@ export async function follow(): Promise<void> {
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
     if (changedMessage !== undefined) {
       changePost(changedMessage)
-      forgetReach(changedMessage.thread)
       if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })
     }
+    if (thread !== undefined) forgetReach(thread)
     if (closing.has(type) && thread !== undefined) void settleClosed(thread)
     changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })

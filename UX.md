@@ -63,7 +63,7 @@ Sees: those threads in one list, the newest first. A snoozed row says when it co
 Goes to: stays
 
 ## Press a row, or move with J, K, or an arrow key and press Return
-Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in its place and unread, however often it opens, until you reply, mark it Done, or snooze it.
+Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in its place and unread, however often it opens, until you reply, react to it, mark it Done, or snooze it.
 Goes to: the thread
 
 ## Press ⌘Return in the reply box
@@ -86,8 +86,8 @@ Goes to: stays
 Sees: the first unread thread. J and K open the next and the previous one.
 Goes to: the thread
 
-## Check a row, or "Select all"
-Sees: how many are selected, and Done for all of them
+## Check a row
+Sees: how many are selected, "Select all", and Done for all of them
 Goes to: stays
 
 # Project Board

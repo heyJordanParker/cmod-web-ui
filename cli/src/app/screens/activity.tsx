@@ -19,6 +19,7 @@ import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
 import { inOneLine, titleOf, withoutFrontMatter } from '../lib/text.js'
+import { tabLook } from '../lib/tabs.js'
 import { ago } from '../lib/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { useSwipe } from '../lib/useSwipe.js'
@@ -265,6 +266,9 @@ export function ActivityScreen() {
               ) : (
                 <div className="flex items-center gap-1.5">
                   <span className="text-[13px] text-muted-foreground tabular-nums">{selected.size} selected</span>
+                  <Button size="sm" variant="ghost-muted" onClick={() => setSelected(isAllSelected ? new Set() : new Set(rows.map((row) => row.thread)))}>
+                    {isAllSelected ? 'Clear' : 'Select all'}
+                  </Button>
                   <Button size="sm" variant="ghost-muted" onClick={markSelectedDone}>
                     <CircleCheck /> Done
                   </Button>
@@ -274,14 +278,13 @@ export function ActivityScreen() {
           >
             <h1 className="font-semibold">Activity</h1>
           </Header>
-          <div role="tablist" className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-4 py-2.5 md:px-5">
-            <Checkbox aria-label="Select all" checked={isAllSelected} onCheckedChange={() => setSelected(isAllSelected ? new Set() : new Set(rows.map((row) => row.thread)))} className="mr-1" />
+          <div role="tablist" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-2 md:px-3">
             {activityViews.map((to) => {
               const count = to === 'unread' ? activityCounts(waiting).unread : 0
               return (
-                <button key={to} type="button" role="tab" aria-selected={view === to} onClick={() => (setFocused(undefined), void navigate({ search: { view: 'activity', show: to === 'unread' ? undefined : to } }))} className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px]', view === to ? 'border-foreground/40 bg-accent font-medium text-foreground' : 'border-border text-muted-foreground hover:text-foreground')}>
+                <button key={to} type="button" role="tab" aria-selected={view === to} onClick={() => (setFocused(undefined), void navigate({ search: { view: 'activity', show: to === 'unread' ? undefined : to } }))} className={tabLook(view === to)}>
                   {viewNames[to]}
-                  {count > 0 && <span className="rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground tabular-nums">{count}</span>}
+                  {count > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{count}</span>}
                 </button>
               )
             })}

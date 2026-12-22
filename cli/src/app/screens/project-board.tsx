@@ -6,6 +6,7 @@ import { Header } from '../components/shell.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inOneLine, titleOf } from '../lib/text.js'
+import { tabLook } from '../lib/tabs.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { projectBoardRoute } from '../router.js'
@@ -22,11 +23,10 @@ const titleIn = ({ text, references }: Pick<BoardMessage, 'text' | 'references'>
 const nameOfStage = (stage: string) => stage.charAt(0).toUpperCase() + stage.slice(1)
 
 export function ProjectTabs({ owner, name, on }: { readonly owner: string; readonly name: string; readonly on: 'overview' | 'board' }) {
-  const look = (isOn: boolean) => cn('border-b-2 px-2 py-2 text-[13px]', isOn ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')
   return (
     <>
-      <Link to="/projects/$owner/$name" params={{ owner, name }} className={look(on === 'overview')}>Overview</Link>
-      <Link to="/projects/$owner/$name/board" params={{ owner, name }} className={look(on === 'board')}>Board</Link>
+      <Link to="/projects/$owner/$name" params={{ owner, name }} className={tabLook(on === 'overview')}>Overview</Link>
+      <Link to="/projects/$owner/$name/board" params={{ owner, name }} className={tabLook(on === 'board')}>Board</Link>
     </>
   )
 }

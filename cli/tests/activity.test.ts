@@ -6,7 +6,7 @@ const jordan = { actor: 'person' }
 const agent = { actor: 'person+ag_a' }
 const tagged = [{ kind: 'person', id: 'person', start: 0, end: 9 }]
 
-const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, ...more })
+const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, reactions: {}, ...more })
 
 const askedAt = (minute: number): Task => ({ state: 'waiting', for: 'person+ag_a', blockedBy: [{ kind: 'person', by: agent.actor, since: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z` }] })
 
@@ -30,6 +30,13 @@ describe('what reaches a person in Activity', () => {
     expect(reachOf(item({ reasons: ['mention'] }), answered)).toMatchObject({ why: 'tag', post: 'd', isUnread: false })
     expect(reachOf(item({ reasons: ['mention'], unread: 1, mentions: 1, unreadFrom: 'd' }), answered)).toMatchObject({ why: 'tag', post: 'd', isUnread: true })
     expect(reachOf(item({ reasons: ['mention'] }), [...answered, post('f', 5, { references: tagged })])).toMatchObject({ post: 'f', isUnread: true })
+  })
+
+  test('their reaction to the tag answers it as a reply does', () => {
+    const reacted = [post('a', 0), post('b', 1, { references: tagged, reactions: { thumbs_up: ['person'] } })]
+    expect(reachOf(item({ reasons: ['mention'] }), reacted)).toMatchObject({ why: 'tag', isUnread: false })
+    expect(reachOf(item({ reasons: ['mention'] }), [...reacted, post('c', 2, { references: tagged })])).toMatchObject({ post: 'c', isUnread: true })
+    expect(reachOf(item({ reasons: ['mention'] }), [post('a', 0, { references: tagged, reactions: { eyes: [agent.actor] } })])).toMatchObject({ isUnread: true })
   })
 
   test('a tag in a Proposal, Question, or Options post waits on their answer, also after a later tag', () => {

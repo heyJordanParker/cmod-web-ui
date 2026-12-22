@@ -128,7 +128,7 @@ cmod's Board, for the wait and the answer that ends it.
 + Sees: those threads in one list, the newest first. A snoozed row says when it comes back.
 + ## Press a row, or move with J, K, or an arrow key and press Return
 + Sees: the thread at the post that put the row there, highlighted, the reply box under it. The
-+ row stays, however often it opens, until Jordan replies, marks it Done, or snoozes it.
++ row stays, however often it opens, until Jordan replies, reacts, marks it Done, or snoozes it.
 + ## Press ⌘↵ in the reply box
 + Sees: the reply sent under the post it answers, and the next row's thread. With a second question
 + in the same thread, that one is next. After the last: "Nothing needs you."
