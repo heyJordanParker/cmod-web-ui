@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.43.3] - 2026-12-22
+
+### Removed
+
+- A Proposal no longer has a Correct button. You correct one by replying to it.
+
 ## [1.43.2] - 2026-12-22
 
 ### Fixed
