@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-22
+
+### Changed
+- A Mermaid diagram in a post or a reply draws in the app's own colors, in light and in dark, with its text inside its boxes. Click it to open it full size.
+- The `json`, `yaml`, `zenuml`, and `c4-beta` kinds of diagram show their source instead of a drawing.
+
 ## [1.30.0] - 2026-12-22
 
 ### Added
