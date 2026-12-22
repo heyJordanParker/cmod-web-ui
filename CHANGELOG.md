@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.43.4] - 2026-12-22
+
+### Changed
+
+- Activity's count is the only red badge in the sidebar. A channel with something for you shows its name in white and a plain grey number, and the Board tab shows no count.
+
+### Fixed
+
+- A thread's labels have room between them, and a label's remove button no longer touches the next label.
+
 ## [1.43.3] - 2026-12-22
 
 ### Removed
