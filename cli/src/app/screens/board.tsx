@@ -2,8 +2,9 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bell, BellRing, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
+import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
 import { blockersText, isBlocked, isWaitingOnYou, questionIn } from '../../shared/blockers.js'
 import { threadPath } from '../../shared/links.js'
@@ -39,7 +40,7 @@ import { isLastSend, pendingMessage, sendKey, swappedReply, swappedThread, witho
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { copyLinkTo } from '../lib/link.js'
-import { queries, queryClient } from '../lib/query.js'
+import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, cancelTask, changeLabels, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { keptScroll, useKeptScroll } from '../lib/useKeptScroll.js'
 import { ago, clock } from '../lib/time.js'
@@ -422,7 +423,8 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
   )
 }
 
-function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly onOpen: () => void; readonly showChannel: boolean }) {
+const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
+  const onOpen = () => openThread(each.message.id)
   const { message, replies, last } = each
   const author = useAuthor(message)
   const waiting = isWaitingOnYou(message.task) ? (message.task?.blocked?.reason ?? '') : undefined
@@ -483,7 +485,7 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
     </ContextMenu>
     </SkillNames>
   )
-}
+})
 
 const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 
@@ -532,7 +534,9 @@ function Reactions({ message }: { readonly message: BoardMessage }) {
   )
 }
 
-function MessageView({ message, thread, audience, isHighlighted = false, taskItems = [], about }: { readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
+const noActions: readonly Action[] = []
+
+const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, taskItems = noActions, about }: { readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => read(api.board.messages[':id'].edit.$post({ param: { id: message.id }, json: { text } })),
@@ -601,7 +605,7 @@ function MessageView({ message, thread, audience, isHighlighted = false, taskIte
     </PressProvider>
     </SkillNames>
   )
-}
+})
 
 function LabelEditor({ message }: { readonly message: BoardMessage }) {
   const [adding, setAdding] = useState<string | null>(null)
@@ -688,13 +692,14 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
   const thread = useQuery(queries.thread(id))
   const mark = useMark(id)
   const marks = useQuery(queries.readMarks())
-  const [opened, setOpened] = useState<{ readonly id: string; readonly unreadFrom: string | null; readonly message: string | null } | null>(null)
-  const replyCount = thread.data?.replies.length
   const { at } = useSearch({ strict: false })
+  const openedBy = (known: { readonly unreadFrom?: string | null | undefined; readonly message?: string | null | undefined } | undefined) => ({ id, unreadFrom: known?.unreadFrom ?? null, message: at ?? known?.message ?? null })
+  const [opened, setOpened] = useState(() => (marks.data === undefined ? null : openedBy(marks.data.find((each) => each.thread === id))))
+  const isRead = thread.data !== undefined && !(thread.isPlaceholderData && listedOf(id)?.replies !== 0)
+  const replyCount = isRead ? thread.data.replies.length : undefined
   useEffect(() => {
     if (marks.data === undefined || opened?.id === id) return
-    const known = marks.data.find((each) => each.thread === id)
-    setOpened({ id, unreadFrom: known?.unreadFrom ?? null, message: at ?? known?.message ?? null })
+    setOpened(openedBy(marks.data.find((each) => each.thread === id)))
   }, [id, marks.data])
   useEffect(() => {
     if (replyCount !== undefined && opened?.id === id) mark.mutate('read')
@@ -706,6 +711,16 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
   const scroller = useRef<HTMLDivElement>(null)
   const place = `thread ${id} ${at ?? ''}`
   const isPinned = useRef([null, 'end'].includes(keptScroll(place)))
+  const isPartFirst = useRef(isPinned.current).current
+  const targetAt = thread.data?.replies.findIndex((each) => each.id === target) ?? -1
+  const [grown, setGrown] = useState<Drawn>()
+  const count = replyCount ?? 0
+  const drawn = grown ?? (isPartFirst ? firstDrawn(count, target === id ? 0 : targetAt === -1 ? undefined : targetAt) : { from: 0, to: count })
+  useEffect(() => {
+    if (replyCount === undefined || opened === null || isWhole(drawn, replyCount)) return
+    const frame = requestAnimationFrame(() => startTransition(() => setGrown(drawnNext(drawn, replyCount))))
+    return () => cancelAnimationFrame(frame)
+  }, [drawn.from, drawn.to, replyCount, opened])
   useKeptScroll(scroller, place, {
     isReady: replyCount !== undefined && opened?.id === id,
     start: (element) => {
@@ -716,6 +731,8 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
     },
   })
   const isShown = thread.data !== undefined
+  const first = thread.data?.message
+  const audience = useMemo(() => (first === undefined ? {} : audienceOf(first)), [first])
   useEffect(() => {
     const element = scroller.current
     const content = element?.firstElementChild
@@ -761,7 +778,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
         }}
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8">
+        <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isRead && 'invisible')}>
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
           <div className="-mx-4 md:-mx-8">
             <MessageView message={message} thread={id} audience={audienceOf(message)} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} about={
@@ -784,7 +801,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
                 <span className="h-px flex-1 bg-border" />
               </div>
             )}
-            {replies.map((each) => (
+            {replies.slice(drawn.from, drawn.to).map((each) => (
               <Fragment key={each.id}>
                 {each.id === opened?.unreadFrom && opened.id === id && (
                   <div role="separator" aria-label="New" className="flex items-center gap-2 px-5 py-1 text-xs font-bold text-destructive">
@@ -792,7 +809,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
                     New
                   </div>
                 )}
-                <MessageView message={each} thread={id} audience={audienceOf(message)} isHighlighted={opened?.id === id && each.id === opened.message} />
+                <MessageView message={each} thread={id} audience={audience} isHighlighted={opened?.id === id && each.id === opened.message} />
               </Fragment>
             ))}
             {thread.isFetchedAfterMount && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
@@ -1345,7 +1362,7 @@ function BoardStream() {
   const ruleText = editing.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')
   const known = (channels.data ?? []).map((each) => each.channel)
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
-  const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
+  const open = useCallback((thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) }), [navigate])
   const channelMenu = useChannelMenu({ channel: search.channel, isDynamic, rules: editing, onGone: () => void navigate({ search: {} }), onSaved: (path) => (setEditing(false), void navigate({ search: { channel: path } })) })
 
   useEffect(() => setEditing(false), [search.channel])
@@ -1484,7 +1501,7 @@ function BoardStream() {
                     each={each}
                     isSelected={each.message.id === search.thread}
                     isUnread={(marks.get(each.message.id)?.unread ?? 0) > 0}
-                    onOpen={() => open(each.message.id)}
+                    openThread={open}
                   />
                 ))}
               </section>

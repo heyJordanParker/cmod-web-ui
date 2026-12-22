@@ -11,6 +11,10 @@ const readThread = (id: string) => read(api.board.threads[':id'].$get({ param: {
 
 type Thread = Awaited<ReturnType<typeof readThread>>
 
+/** A thread as a list already on this machine shows it. */
+export const listedOf = (id: string): Threads['threads'][number] | undefined =>
+  queryClient.getQueriesData<Threads>({ queryKey: ['board', 'threads'] }).flatMap(([, listing]) => listing?.threads.find((each) => each.message.id === id) ?? [])[0]
+
 export const queries = {
   picks: () => queryOptions({ queryKey: ['picks'], queryFn: () => read(api.picks.$get()) }),
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
@@ -61,11 +65,8 @@ export const queries = {
       queryKey: ['board', 'thread', id],
       queryFn: () => readThread(id),
       placeholderData: () => {
-        for (const [, listing] of queryClient.getQueriesData<{ readonly threads: readonly { readonly message: Thread['message'] }[] }>({ queryKey: ['board', 'threads'] })) {
-          const listed = listing?.threads.find((each) => each.message.id === id)
-          if (listed !== undefined) return { message: listed.message, replies: [], statuses: [] }
-        }
-        return undefined
+        const listed = listedOf(id)
+        return listed === undefined ? undefined : { message: listed.message, replies: [], statuses: [] }
       },
     }),
 }
