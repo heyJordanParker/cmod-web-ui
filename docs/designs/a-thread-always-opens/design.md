@@ -10,11 +10,11 @@ Source:
 
 This is a bug. The Capability he lost is "A person reads the Board as Slack".
 
-A phone waits for data, and the live 1.49.0 draws nothing while it waits. Both halves are measured, in Chrome at iPhone size:
+**An ordinary opening is not slow.** The phone keeps what it read. With that cache, Activity reads 0.6 MB, and the server answers a thread in 27 ms at the median and 79 ms at worst, over 30 threads.
 
-**It waits long, because nothing is compressed.** Opening Activity with an empty cache reads 12.5 MB in 48 reads: 2.8 MB of script, 2 MB of thread lists, and up to 1.5 MB for one thread. A thread he presses shares the line with all of it.
+**The cache is dropped by nearly every second release.** A release that changes the shape of the server's answers drops it. That was 30 of the 65 releases since 12-20, and 21 of the 48 on 12-22, the day Jordan wrote. The next opening on the phone then starts empty: 12.5 MB in 48 reads, with nothing compressed. That is 2.8 MB of script, 2 MB of thread lists, and up to 1.5 MB for one thread. At 5 Mbit/s it is 20 seconds of data, and a thread he presses shares the line with it.
 
-**It draws nothing, in three places:**
+**While it waits, 1.49.0 draws nothing, in three places:**
 
 | Case | 1.49.0 draws |
 | --- | --- |
@@ -22,7 +22,7 @@ A phone waits for data, and the live 1.49.0 draws nothing while it waits. Both h
 | A thread already on the phone, until the unread marks are read. They only say where to open it. | Nothing. When that read fails, nothing for good. |
 | A post with pictures, until each is loaded | An empty box with a thin border. A Proposal's pictures fill the whole phone. All 8 pictures of #th_2o3k6zspskxu are empty boxes at first, and again on every visit, because no picture is kept. |
 
-What stays open: no read of his phone was watched, so which of these he hits most is unknown. The release measures it.
+**A read that never answers has no way out.** Nothing on the page starts it again. No such read was seen on his phone, and no check here can rule it out, so the page gives him the way out itself.
 
 ## cmod-web-ui
 
@@ -47,6 +47,10 @@ No change.
 +## Open a thread on a slow connection
 +Sees: the outline of its posts, then the posts, with nothing to press. A picture shows its outline until it is there.
 +Goes to: the thread
++
++## Wait 5 seconds for a thread, or open one whose read failed
++Sees: "Try again" under the outline, or under the reason it failed. A press reads the thread anew.
++Goes to: stays
 ```
 
 ## Architecture
@@ -60,33 +64,41 @@ No change.
 - `cli/src/app/screens/thread.tsx`: `newIn` of the thread's own read says which post it opens at, and the read of the marks is deleted. `Loading` stands where the posts will be. A thread already on the page stays when a later read of it fails.
 - `cli/src/app/components/rich.tsx`: a picture shows a skeleton until it is drawn.
 - `cli/src/server/routes/board.ts`: a picture is kept on the phone, because an attachment's id never changes what it holds.
-- `cli/src/app/lib/opening-time.ts`: a thread that shows no posts for a second reports how long, whether it opened or he left, the state of its read, and the state of the stream. The service's log keeps it.
+- `cli/src/app/screens/thread.tsx`: "Try again" cancels the read under way and starts another. The read he waits on is never cut by itself, so a slow thread still arrives.
+
+`cli/src/app/lib/opening-time.ts` and its route, in the build Jarvis tried, are deleted. Nothing is left to learn from the phone after the release.
 
 Undo: publish 1.49.0 again.
 
-### Left out until the log shows it
+### Left out
 
-- **A time limit on a read, and starting reads over after the background.** A slow thread could be cut and never arrive. The log says `read fetching` with a long wait when a read hangs.
-- **Counting the scroll from the end.** One long thread scrolls itself 32 times over 196,621 px as it opens, and Safari may paint blank after such a scroll. It touches every thread, and no Safari was tested.
+- **A time limit that cuts a read by itself.** A slow thread could be cut and never arrive.
+- **Counting the scroll from the end.** It touches every thread, and no Safari was tested.
+- **Keeping the cache through a release that changes the answers.** The page would draw answers of a shape it cannot read.
 
 ## Verification
 
 In a headless browser at 1440 px and iPhone 15 size, against 1.49.0 and the new build:
 
-- the size of every read as Activity opens
-- a thread whose read never answers, and one whose marks' read fails
+- the size of every read as Activity opens, with the cache dropped as a release drops it
+- a thread pressed at once after that, over a line of 5 Mbit/s: when its outline and its posts show
+- a thread whose read never answers: "Try again" shows, and a press brings its posts
+- a thread whose marks' read fails
 - the pictures of a Proposal over a line of 5 Mbit/s with 60 ms delay, on a first and a second visit
 - `bun test`: an answer is compressed, and the event stream is not
 - 20 presses on threads, timed, because #th_hvpfbglz4kgr set how fast a thread opens
 
 ## Done when
 
-- Opening Activity reads a quarter of what it does today.
+Each is shown before the release:
+
+- After a dropped cache, opening Activity reads a quarter of what it does today.
 - No thread and no picture is empty while it is awaited.
-- The day after the release, the log of Jordan's phone names each opening over a second and its cause. The thread stays open until those are fixed too.
+- A thread whose first read never answers shows its posts after one press.
 
 ## Revisions
 
 1. The first design.
 2. Adds the scroll of a long thread.
 3. Rests on what is measured: the size of the reads, the hidden thread, and the empty pictures. Leaves out the time limit and the scroll, and measures on the phone instead.
+4. Names how often the phone starts empty, and why. Adds "Try again". Deletes the log, and with it the check after the release.
