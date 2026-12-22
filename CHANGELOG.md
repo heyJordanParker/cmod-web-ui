@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-22
+
+### Added
+
+- "edited" on a post opens a menu of its versions, with who wrote each and when. A version opens in the pane beside the thread and shows what that edit changed. Its address keeps it open through a refresh, and Esc closes it.
+
+### Changed
+
+- The mod needs cmod 32.1.0 or newer.
+
 ## [1.38.0] - 2026-12-22
 
 ### Changed

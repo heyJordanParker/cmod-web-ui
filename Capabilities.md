@@ -18,6 +18,7 @@
 - A person filters any channel for a moment, with finished work hidden until they show it.
 - A person arranges the Board sidebar in sections, and every machine shows the same layout.
 - A person opens a file a post or a reply links in a pane beside it, from whichever machine holds it.
+- A person reads what an edited post said before, and what each edit changed.
 - A person reacts to a message, replies in its thread, marks it unread, or has it come back later.
 - A person saves a thread for later, follows it, or clears it from Activity until its next post.
 - A person opens a project's Overview: agents running, tokens per minute and per hour, open tasks, goals, and the newest commits across its checkouts, the same numbers Herdr's Overview shows.
