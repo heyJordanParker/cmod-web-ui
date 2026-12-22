@@ -11,7 +11,19 @@ Sees: a list at the cursor of the Skills whoever reads the message can run, each
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click
-Sees: the agent, project, channel, thread, or Skill as a chip in the text
+Sees: the agent, project, channel, thread, or Skill as a chip in the text, with the cursor right after it and no space added. With the cursor inside a typed name, the chip takes the place of the whole name.
+Goes to: stays
+
+## Delete or type a letter inside a chip
+Sees: that one letter change, the chip turn into plain text, and the list open again on what is left
+Goes to: stays
+
+## Leave the list without a pick, with Esc, a space, or a comma
+Sees: what they typed, as plain text
+Goes to: stays
+
+## Put the cursor back in a typed name
+Sees: the list open again on that name
 Goes to: stays
 
 ## Type a whole name and a space

@@ -1,23 +1,24 @@
-import { useQuery } from '@tanstack/react-query'
-import { mergeAttributes, Extension, InputRule, Node, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { Extension, InputRule, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
 import { Document } from '@tiptap/extension-document'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { splitBlock } from '@tiptap/pm/commands'
 import { PluginKey } from '@tiptap/pm/state'
-import { Fragment, Slice } from '@tiptap/pm/model'
-import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react'
+import { Fragment, Slice, type Node } from '@tiptap/pm/model'
+import { EditorContent, useEditor } from '@tiptap/react'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
 import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, withLabels, type Choice, type Known, type Tag, type TagKind } from '../../shared/mentions.js'
+import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, refsIn, withLabels, type Choice, type Known, type Tag, type TagKind } from '../../shared/mentions.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
-import { useNames } from '../lib/names.js'
+import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
+import { tagOf, tagsIn, TagMark, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
 import { useMentionables } from './mention.js'
@@ -47,63 +48,44 @@ function useKnown(): Known {
   )
 }
 
-function ThreadLabel({ id }: { readonly id: string }) {
-  const sessions = useNames()
-  const post = useQuery(queries.post(id)).data?.post
-  return <>{post === undefined ? `#${id}` : chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions))}</>
+const longestTitle = 48
+
+/** The name each tag shows. A thread shows its title once it is known. */
+function useLabels(text: string, { sessions, threads }: Known): (tag: Tag, written: string) => string {
+  const ids = [...new Set(refsIn(text).flatMap((ref) => (ref.kind === 'thread' ? [ref.id] : [])))]
+  const posts = useQueries({ queries: ids.map((id) => queries.post(id)) })
+  return ({ kind, id }, written) => {
+    if (kind === 'agent') return `@${nameOf(id, sessions)}`
+    if (kind === 'channel') return `#${id}`
+    if (kind === 'project') return id.split('/').at(-1) || written
+    if (kind !== 'thread') return written
+    const post = posts[ids.indexOf(id)]?.data?.post
+    const title = (threads.find((each) => each.id === id)?.title ?? (post === undefined ? '' : chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions)))).trim()
+    return title === '' ? `#${id}` : title.length > longestTitle ? `${title.slice(0, longestTitle).trimEnd()}…` : title
+  }
 }
-
-function TagView({ node }: NodeViewProps) {
-  const sessions = useMentionables()
-  const { kind, id, written } = node.attrs as Tag & { readonly written: string }
-  return (
-    <NodeViewWrapper as="span" data-tag={kind} title={written} className="message-tag">
-      <span className="block truncate">{kind === 'thread' ? <ThreadLabel id={id} /> : kind === 'agent' ? `@${nameOf(id, sessions)}` : kind === 'channel' ? `#${id}` : kind === 'project' ? id.split('/').at(-1) : written}</span>
-    </NodeViewWrapper>
-  )
-}
-
-const TagNode = Node.create({
-  name: 'tag',
-  group: 'inline',
-  inline: true,
-  atom: true,
-  addAttributes: () => ({ kind: { default: '' }, id: { default: '' }, written: { default: '' } }),
-  parseHTML: () => [{ tag: 'span[data-tag]' }],
-  renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes({ 'data-tag': '' }, HTMLAttributes)],
-  renderText: ({ node }) => String(node.attrs['written']),
-  addNodeView: () => ReactNodeViewRenderer(TagView),
-})
-
-type Trigger = '@' | '/'
 
 type Menu = { readonly trigger: Trigger; readonly query: string; readonly pick: (choice: Choice) => void }
 
 type Live = {
   readonly parse: (text: string, around?: string) => JSONContent
+  readonly labelOf: (tag: Tag, written: string) => string
+  readonly choicesOf: (trigger: Trigger, query: string) => readonly Choice[]
   readonly lastTag: (text: string) => { readonly text: string; readonly tag: Tag } | undefined
   readonly onMenu: (menu: Menu | null) => void
   readonly onMenuKey: (key: string) => boolean
 }
 
-/** Puts a name's chip where it was typed. The caret goes inside the space after it, because an iPhone types before a chip that opens the line otherwise. */
-const putTag = (editor: Editor, chain: ChainedCommands, range: Range, attrs: Tag & { readonly written: string }): void => {
+/** Puts a name's chip where it was typed, and the caret right after it. */
+const putTag = (chain: ChainedCommands, range: Range, attrs: TagAttrs, after = ''): void => {
   countPick(attrs)
   chain
     .focus()
-    .insertContentAt(range, [
-      { type: 'tag', attrs },
-      { type: 'text', text: ' ' },
-    ])
+    .insertContentAt(range, [{ type: 'text', text: attrs.label, marks: [{ type: 'tag', attrs }] }, ...(after === '' ? [] : [{ type: 'text', text: after }])])
     .run()
-  queueMicrotask(() => {
-    const { node, offset } = editor.view.domAtPos(editor.state.selection.head, -1)
-    if (node.nodeType === globalThis.Node.TEXT_NODE) document.getSelection()?.collapse(node, offset)
-  })
 }
 
-/** What each list opens after, besides the start of a line: what a typed name turns into a chip after. */
-const opensAfter = { '@': [...' ([{"\'“‘'], '/': [...' ("'] } as const
+const plainText = (node: Node | null) => (node?.isText && tagOf(node) === undefined ? (node.text ?? '') : '')
 
 const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
@@ -111,14 +93,16 @@ const suggestions = (live: { readonly current: Live }) =>
     addInputRules() {
       return [
         new InputRule({
+          undoable: false,
           find: (typed) => {
             if (!/\s$/.test(typed)) return null
             const last = live.current.lastTag(typed.slice(0, -1))
             return last === undefined ? null : { index: typed.length - 1 - last.text.length, text: last.text + typed.slice(-1), data: { tag: last.tag, written: last.text } }
           },
-          handler: ({ chain, range, match }) => {
+          handler: ({ state, chain, range, match }) => {
+            if (state.doc.rangeHasMark(range.from, range.to, state.schema.marks['tag']!)) return null
             const { tag, written } = (match as unknown as { readonly data: { readonly tag: Tag; readonly written: string } }).data
-            putTag(this.editor, chain(), range, { ...tag, written })
+            putTag(chain(), range, { ...tag, written, label: live.current.labelOf(tag, written) }, ' ')
           },
         }),
       ]
@@ -129,15 +113,37 @@ const suggestions = (live: { readonly current: Live }) =>
         return Suggestion<Choice, Choice>({
           editor: this.editor,
           char: trigger,
-          allowedPrefixes: [...opensAfter[trigger]],
+          findSuggestionMatch: ({ $position }) => {
+            const isNamed = (query: string) =>
+              live.current.choicesOf(trigger, query).some((choice) => (choice.kind !== 'thread' || /\s/.test(query)) && choice.label.replace(/^\//, '').toLowerCase().startsWith(query.toLowerCase()))
+            const typed = typedAt(plainText($position.nodeBefore), plainText($position.nodeAfter), trigger, (query) => live.current.choicesOf(trigger, query).length > 0, isNamed)
+            return typed === undefined ? null : { range: { from: $position.pos + typed.start, to: $position.pos + typed.end }, query: typed.query, text: trigger + typed.query }
+          },
+          shouldResetDismissed: ({ transaction }) => transaction.selectionSet && !transaction.docChanged,
           pluginKey: new PluginKey(`suggest${trigger}`),
           dismissOnOutsideClick: false,
-          command: ({ editor, range, props: { kind, id, written } }) => putTag(editor, editor.chain(), range, { kind, id, written }),
+          command: ({ editor, range, props: { kind, id, written } }) => {
+            const label = live.current.labelOf({ kind, id }, written)
+            const { head } = editor.state.selection
+            const to = Math.max(range.to, head + endOfName(label, plainText(editor.state.doc.resolve(head).nodeAfter)))
+            putTag(editor.chain(), { from: range.from, to }, { kind, id, written, label })
+          },
           render: () => ({ onStart: show, onUpdate: show, onExit: () => live.current.onMenu(null), onKeyDown: ({ event }) => live.current.onMenuKey(event.key) }),
         })
       })
     },
   })
+
+/** A whole tag is written as the message says it, and part of one as it shows. */
+const WrittenText = Text.extend({
+  renderText: (part) => {
+    const { node, pos, range } = part as typeof part & { readonly range?: Range }
+    const text = node.text ?? ''
+    if (range === undefined) return text
+    const [from, to] = [Math.max(range.from - pos, 0), Math.min(range.to - pos, text.length)]
+    return from === 0 && to === text.length ? String(tagOf(node)?.attrs['written'] ?? text) : text.slice(from, to)
+  },
+})
 
 const textOf = (editor: Editor) => editor.getText({ blockSeparator: '\n' })
 
@@ -251,10 +257,12 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const picks = useQuery(queries.picks()).data
   const order = useRef<Picks>({})
   if (menu === null) order.current = picks ?? {}
-  const choices = useMemo(() => (shown === null ? [] : shown.trigger === '@' ? choicesFor(shown.query, known, new Date(), order.current) : skills === undefined ? [] : skillChoices(shown.query, names, readers, skills, order.current)), [shown, known, names, readers, skills])
+  const choicesOf = (trigger: Trigger, query: string): readonly Choice[] => (trigger === '@' ? choicesFor(query, known, new Date(), order.current) : skills === undefined ? [] : skillChoices(query, names, readers, skills, order.current))
+  const choices = useMemo(() => (shown === null ? [] : choicesOf(shown.trigger, shown.query)), [shown, known, names, readers, skills])
   const isOpen = menu !== null && isFocused && choices.length > 0
   const picked = Math.min(chosen, Math.max(choices.length - 1, 0))
   const written = useRef(value)
+  const labelOf = useLabels(value, known)
 
   const live = useRef<Live>(null as unknown as Live)
   const parse = (text: string, around = text): JSONContent => {
@@ -263,12 +271,14 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       type: 'doc',
       content: text.split('\n').map((line) => ({
         type: 'paragraph',
-        content: partsOf(line, known.sessions, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'tag', attrs: { ...part.tag, written: part.text } })),
+        content: partsOf(line, known.sessions, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
       })),
     }
   }
   live.current = {
     parse,
+    labelOf,
+    choicesOf,
     lastTag: (text) => {
       const last = partsOf(text, known.sessions, names).at(-1)
       return last?.tag === undefined ? undefined : { text: last.text, tag: last.tag }
@@ -293,7 +303,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   change.current = onChange
 
   const editor = useEditor({
-    extensions: useMemo(() => [Document, Paragraph, Text, UndoRedo, TagNode, suggestions(live)], []),
+    extensions: useMemo(() => [Document, Paragraph, WrittenText, UndoRedo, TagMark, suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
@@ -343,6 +353,16 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   useEffect(() => {
     if (names.size > 0 && !editor.isFocused) editor.commands.setContent(live.current.parse(written.current), { emitUpdate: false })
   }, [editor, names])
+
+  useEffect(() => {
+    const { tr, schema } = editor.state
+    for (const { from, text, mark } of tagsIn(editor.state.doc).toReversed()) {
+      const attrs = mark.attrs as TagAttrs
+      const label = labelOf(attrs, attrs.written)
+      if (label !== attrs.label) tr.replaceWith(from, from + text.length, schema.text(label, [mark.type.create({ ...attrs, label })]))
+    }
+    if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory', false))
+  })
 
   return (
     <div className="relative" data-message-box>
