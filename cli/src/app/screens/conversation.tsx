@@ -297,6 +297,8 @@ function Composer({ session }: { readonly session: Session }) {
   const [text, setText] = useState('')
   const [sent, setSent] = useState<readonly Sent[]>([])
   const [refused, setRefused] = useState<readonly Refused[]>([])
+  const box = useRef(text)
+  box.current = text
   const mail = useQueries({ queries: sent.map((each) => queries.mail(session.id, each.mail)) })
   useEffect(() => {
     const answered = sent.flatMap((each, index) => {
@@ -305,21 +307,28 @@ function Composer({ session }: { readonly session: Session }) {
     })
     if (answered.length === 0) return
     setSent((before) => before.filter((each) => !answered.some((one) => one.sent.mail === each.mail)))
-    let box = text
+    let held = text
     for (const { sent: each, failure } of answered) {
       if (failure === undefined) continue
-      const back = giveBack(box, each, failure)
-      box = back.box
+      const back = giveBack(held, each, failure)
+      held = back.box
       setRefused((before) => [...before, back.refused])
     }
-    if (box !== text) setText(box)
+    if (held !== text) setText(held)
   }, [mail, sent, text])
   const send = useMutation({
     mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: encodeMentions(prompt, mentionables) } })),
-    onSuccess: ({ id }, prompt) => {
-      setText((now) => (now === prompt ? '' : now))
-      setSent((before) => [...before, { mail: id, text: prompt }])
+    onMutate: (prompt) => {
+      setText('')
       setRefused((before) => stillRefused(before, prompt))
+    },
+    onError: (error, prompt) => {
+      const back = giveBack(box.current, { mail: -Date.now(), text: prompt }, error.message)
+      setText(back.box)
+      setRefused((before) => [...before, back.refused])
+    },
+    onSuccess: ({ id }, prompt) => {
+      setSent((before) => [...before, { mail: id, text: prompt }])
       void queryClient.invalidateQueries({ queryKey: ['messages', session.id] })
     },
   })
@@ -335,7 +344,7 @@ function Composer({ session }: { readonly session: Session }) {
         submit()
       }}
     >
-      {(send.isError || stop.isError) && <p className="px-1 text-xs text-destructive">{(send.error ?? stop.error)?.message}</p>}
+      {stop.isError && <p className="px-1 text-xs text-destructive">{stop.error.message}</p>}
       {refused.map(({ mail: id, reason, text: kept }) => (
         <div key={id} role="alert" className="flex items-start gap-2 px-1 text-xs">
           <p className="min-w-0 flex-1 text-destructive [overflow-wrap:anywhere]">
