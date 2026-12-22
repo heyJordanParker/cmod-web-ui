@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.32.1] - 2026-12-22
+
+### Fixed
+- A reference clicked in a conversation, or on any page off the Board, opens its thread beside the channel or filter you last had open.
+
 ## [1.32.0] - 2026-12-22
 
 ### Added
