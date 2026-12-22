@@ -106,6 +106,7 @@ function formatExit(code, reason) {
 }
 
 // node_modules/@cmodjs/core/records.js
+var settingTypes = ["string", "number", "boolean", "array", "object"];
 var listPermissions = ["network", "run", "files", "config"];
 var flagPermissions = ["conversation", "prompt", "model", "tasks", "tools", "approve"];
 var permissionNames = [...listPermissions, ...flagPermissions];
@@ -132,6 +133,7 @@ function xdgFolder(env, variable, underHome) {
 function storeFolder(env) {
   return xdgFolder(env, "XDG_DATA_HOME", ".local/share");
 }
+var agentKeys = new Set(["name", "description", "roles", "model", "effort", "color", "tools", "metadata"]);
 function recordPath(store, name) {
   return `${store}/records/${checkedName(name)}.json`;
 }
@@ -265,6 +267,7 @@ function readSteps(pkg) {
     ...readCommand(steps, "uninstall"),
     ...program === undefined ? {} : { program },
     ...readHotkeys(steps["hotkeys"]),
+    ...readAgentSettings(steps["agentSettings"]),
     ...approve === true || permissions.includes("approve") ? { approve: true } : {},
     ...permissions.length === 0 ? {} : { permissions }
   };
@@ -362,7 +365,21 @@ function readHotkeys(hotkeys) {
     throw new Error(`package.json "cmod.hotkeys" is not a map of hotkeys to their title and optional default combo. ${fix}`);
   return { hotkeys: checkHotkeys('package.json "cmod"', hotkeys) };
 }
-var coreVersion = "28.0.0";
+function readAgentSettings(declared) {
+  if (declared === undefined)
+    return {};
+  const example = 'such as "agentSettings": { "history": { "type": "string", "enum": ["linear", "branched"] } }';
+  if (!isObject(declared))
+    throw new Error(`package.json "cmod.agentSettings" must be an object of settings, ${example}.`);
+  for (const [key, setting] of Object.entries(declared)) {
+    if (agentKeys.has(key))
+      throw new Error(`package.json "cmod.agentSettings" declares ${key}, which every agent already has. Rename it.`);
+    if (!isObject(setting) || !settingTypes.includes(setting["type"]))
+      throw new Error(`package.json "cmod.agentSettings.${key}" needs a type, one of ${settingTypes.join(", ")}, ${example}.`);
+  }
+  return { agentSettings: declared };
+}
+var coreVersion = "33.12.0";
 var oldestCmodVersion = "20.13.0";
 function hotkeyCommand(mod, hotkey) {
   return `${mod}--${hotkey}`;
@@ -2154,54 +2171,50 @@ function locatingPrograms(claude) {
   };
 }
 
+// node_modules/@cmodjs/core/runtime/agents.js
+function catalogPatterns(home, root) {
+  return [...agentsFilesOf(home, root), ...basesOf(home, root).flatMap((base) => [`${base}/.agents/roles/*.md`, ...["*.md", "*/AGENT.md", "*/INSTRUCTIONS.md", "*/instructions/*.md"].map((pattern) => `${base}/.agents/agents/${pattern}`)])];
+}
+function agentsFilesOf(home, root) {
+  const folders = [];
+  for (let at = root ?? "";at !== ""; at = at.slice(0, at.lastIndexOf("/")))
+    folders.unshift(at);
+  return [...home === undefined || home === "" ? [] : [`${home}/.agents/AGENTS.md`], ...folders.map((folder) => `${folder}/AGENTS.md`)];
+}
+var basesOf = (home, root) => [...new Set([root, home].filter((base) => base !== undefined && base !== ""))];
+
 // node_modules/@cmodjs/core/runtime/listing.js
-var watchedKinds = ["agents"];
-var globOf = { agents: "**/*.md", skills: "*/SKILL.md" };
-var nameOf = (kind, { path, name }) => {
-  if (name !== undefined)
-    return name;
-  const parts = path.split("/");
-  return kind === "agents" ? (parts.at(-1) ?? "").replace(/\.md$/, "") : parts.at(-2) ?? "";
-};
-function createListing({ claude, files, places, watches, run, report }) {
-  const listeners = { tools: new Set, agents: new Set, skills: new Set };
+var catalogKinds = ["agents", "roles", "skills", "hooks", "instructions"];
+function createListing({ claude, agents, files, places, watches, run, report }) {
+  const listeners = { tools: new Set, agents: new Set, roles: new Set, skills: new Set, hooks: new Set, instructions: new Set };
   const watching = {};
   const watchQueue = {};
   const pending = new Set;
-  const developedRoots = async () => {
-    const listed = await claude.fs.read(developmentPath(await cmodStore(claude), await claude.session.id())).catch(ifMissing(undefined));
-    const { pluginDirs } = listed === undefined ? {} : JSON.parse(listed);
-    const folders = Array.isArray(pluginDirs) ? pluginDirs.filter((folder) => typeof folder === "string") : [];
-    return Promise.all(folders.map(async (folder) => [JSON.parse(await claude.fs.read(`${folder}/.claude-plugin/plugin.json`)).name, folder]));
+  const catalog = async (project = places.projectRoot()) => {
+    const read = await agents().list(project);
+    for (const error of read.errors)
+      report({ id: `agents:${error}`, message: "An agent or role file was skipped", error: new Error(error) });
+    return read;
   };
-  const pluginRoots = async () => {
-    const roots = new Map([[claude.plugin.name, claude.plugin.root], ...await developedRoots()]);
-    if (places.configRoot === undefined)
-      return roots;
-    const text = await claude.fs.read(`${places.configRoot}/plugins/installed_plugins.json`).catch(ifMissing(""));
-    const installed = text === "" ? {} : JSON.parse(text);
-    for (const [id, copies] of Object.entries(installed.plugins ?? {})) {
-      const name = id.replace(/@[^@]*$/, "");
-      const copy = copies[0];
-      if (!roots.has(name) && copy !== undefined)
-        roots.set(name, copy.installPath);
-    }
-    return roots;
-  };
-  const foldersOf = async (kind) => [
-    ...places.configRoot === undefined ? [] : [{ source: "userSettings", folder: `${places.configRoot}/${kind}` }],
-    { source: "projectSettings", folder: `${places.projectRoot()}/.claude/${kind}` },
-    ...[...await pluginRoots()].map(([plugin, root]) => ({ source: "plugin", plugin, folder: `${root}/${kind}` }))
-  ];
-  const defined = async (kind) => {
-    const folders = await foldersOf(kind);
-    const found = await files.find(folders.map(({ folder }) => `${folder}/${globOf[kind]}`));
-    return (source, plugin, name) => {
-      const scope = folders.find((each) => each.source === source && each.plugin === plugin);
-      return scope === undefined ? undefined : found.find((match) => match.path.startsWith(`${scope.folder}/`) && nameOf(kind, match) === name);
+  const agentOf = ({ instructions, ...record }) => {
+    const written = typeof instructions === "string" ? [] : instructions;
+    const paths = written.map(({ path }) => path);
+    return {
+      ...record,
+      instructions: {
+        files: written,
+        async read() {
+          if (typeof instructions === "string")
+            return instructions.trim();
+          const found = await files.find(paths);
+          return paths.map((path) => (found.find((file) => file.path === path)?.body ?? "").trim()).filter((text) => text !== "").join(`
+
+`);
+        },
+        onChange: (listener) => paths.length === 0 ? subscribe("agents", listener) : watches.add(paths, () => run(listener))
+      }
     };
   };
-  const usage = async () => (await claude.session.usage({ breakdown: "summary" })).context.breakdown;
   const notify = (kind) => {
     if (pending.has(kind))
       return;
@@ -2219,19 +2232,26 @@ function createListing({ claude, files, places, watches, run, report }) {
       watching[kind] = undefined;
       if (listeners[kind].size === 0)
         return;
-      const folders = await foldersOf(kind);
-      if (listeners[kind].size > 0)
-        watching[kind] = watches.add(folders.map(({ folder }) => `${folder}/${globOf[kind]}`), () => notify(kind));
+      const root = places.projectRoot();
+      const files = watches.add(catalogPatterns(places.home, root), () => notify(kind));
+      const registered = agents().onChange(() => notify(kind));
+      watching[kind] = {
+        remove() {
+          files.remove();
+          registered.remove();
+        }
+      };
     }).catch((error) => report({ id: `${kind}:onChange`, message: `Could not watch the ${kind} files`, error }));
   };
+  const isWatched = (kind) => catalogKinds.includes(kind);
   const subscribe = (kind, listener) => {
     listeners[kind].add(listener);
-    if (kind === "agents" && listeners[kind].size === 1)
+    if (isWatched(kind) && listeners[kind].size === 1)
       watchFolders(kind);
     return {
       remove() {
         listeners[kind].delete(listener);
-        if (kind === "agents" && listeners[kind].size === 0)
+        if (isWatched(kind) && listeners[kind].size === 0)
           watchFolders(kind);
       }
     };
@@ -2242,36 +2262,43 @@ function createListing({ claude, files, places, watches, run, report }) {
       onChange: (listener) => subscribe("tools", listener)
     },
     agents: {
-      async list() {
-        const [breakdown, find] = await Promise.all([usage(), defined("agents")]);
-        return (breakdown?.agents ?? []).map(({ agentType, source }) => {
-          const colon = source === "plugin" ? agentType.indexOf(":") : -1;
-          const match = find(source, colon === -1 ? undefined : agentType.slice(0, colon), colon === -1 ? agentType : agentType.slice(colon + 1));
-          return {
-            name: agentType,
-            description: match?.description ?? "",
-            ...match === undefined ? {} : { path: match.path },
-            metadata: match?.metadata ?? {},
-            ...match?.error === undefined ? {} : { error: match.error }
-          };
-        });
+      list: async () => (await catalog()).agents.map(agentOf),
+      async get(name, project) {
+        const found = (await catalog(project?.path ?? "")).agents.find((agent) => agent.name === name);
+        return found === undefined ? null : agentOf(found);
+      },
+      async register(definitions) {
+        await agents().register(claude.plugin.name, [...definitions]);
       },
       onChange: (listener) => subscribe("agents", listener)
     },
+    roles: {
+      list: async () => (await catalog()).roles,
+      onChange: (listener) => subscribe("roles", listener)
+    },
     skills: {
-      async list() {
-        const [breakdown, find] = await Promise.all([usage(), defined("skills")]);
-        return (breakdown?.skills?.skillFrontmatter ?? []).flatMap(({ name, source, pluginName }) => {
-          const match = find(source, pluginName, pluginName !== undefined && name.startsWith(`${pluginName}:`) ? name.slice(pluginName.length + 1) : name);
-          if (match === undefined)
-            return [];
-          return [{ name, description: match.description ?? "", path: match.path, metadata: match.metadata, ...match.error === undefined ? {} : { error: match.error } }];
-        });
+      list: async () => (await catalog()).skills,
+      async register(skills) {
+        await agents().registerSkills(claude.plugin.name, [...skills]);
       },
       onChange: (listener) => subscribe("skills", listener)
     },
+    hooks: {
+      list: async () => (await catalog()).hooks,
+      async register(hooks) {
+        await agents().registerHooks(claude.plugin.name, [...hooks]);
+      },
+      onChange: (listener) => subscribe("hooks", listener)
+    },
+    instructions: {
+      list: async () => (await catalog()).instructions,
+      async register(written) {
+        await agents().registerInstructions(claude.plugin.name, [...written]);
+      },
+      onChange: (listener) => subscribe("instructions", listener)
+    },
     changed() {
-      for (const kind of watchedKinds)
+      for (const kind of catalogKinds)
         if (listeners[kind].size > 0)
           watchFolders(kind);
       for (const kind of Object.keys(listeners))
@@ -2283,68 +2310,87 @@ function createListing({ claude, files, places, watches, run, report }) {
 
 // node_modules/@cmodjs/core/runtime/board.js
 function createModBoard({ served, session, isPersonActing }) {
-  const writer = async () => isPersonActing() ? null : await session();
+  let deciding = 0;
+  const asCaller = async () => {
+    if (deciding === 0)
+      return session();
+    return { session: await session(), isDeciding: true };
+  };
+  const writer = async () => isPersonActing() ? null : await asCaller();
   const proof = ({ epoch, token }) => ({ epoch, token });
   return {
-    upload: async ({ data, name, type }) => served().upload(await session(), { data: base64Of(data), name, ...type === undefined ? {} : { type } }),
+    upload: async ({ data, name, type }) => served().upload(await asCaller(), { data: base64Of(data), name, ...type === undefined ? {} : { type } }),
     download: async (id) => {
-      const { data, ...file } = await served().download(await session(), id);
+      const { data, ...file } = await served().download(await asCaller(), id);
       return { ...file, data: bytesOf(data) };
     },
     post: async (channel, input) => served().post(await writer(), channel, input),
     reply: async (id, input) => served().reply(await writer(), id, input),
     edit: async (id, text, options) => served().edit(await writer(), id, text, options),
     delete: async (id) => served().delete(await writer(), id),
+    versions: async (id) => served().versions(id),
     move: async (id, channel) => served().move(await writer(), id, channel),
     label: async (id, change) => served().label(await writer(), id, change),
     react: async (id, emoji, options) => served().react(await writer(), id, emoji, options),
-    schedule: async (target, input) => served().schedule(await session(), target, input),
-    schedules: async (query) => served().schedules(await session(), query),
-    cancelSchedule: async (id) => served().cancelSchedule(await session(), id),
-    pauseSchedule: async (id) => served().pauseSchedule(await session(), id),
-    resumeSchedule: async (id) => served().resumeSchedule(await session(), id),
-    editSchedule: async (id, changes) => served().editSchedule(await session(), id, changes),
-    thread: async (id, range) => served().thread(await session(), id, range),
-    threads: async (query) => served().threads(await session(), query),
+    schedule: async (target, input) => served().schedule(await asCaller(), target, input),
+    schedules: async (query) => served().schedules(await asCaller(), query),
+    cancelSchedule: async (id) => served().cancelSchedule(await asCaller(), id),
+    pauseSchedule: async (id) => served().pauseSchedule(await asCaller(), id),
+    resumeSchedule: async (id) => served().resumeSchedule(await asCaller(), id),
+    editSchedule: async (id, changes) => served().editSchedule(await asCaller(), id, changes),
+    thread: async (id, range) => served().thread(await asCaller(), id, range),
+    threads: async (query) => served().threads(await asCaller(), query),
     typing: async (thread) => served().typing(await writer(), thread),
-    channels: async (query) => served().channels(await session(), query),
+    channels: async (query) => served().channels(await asCaller(), query),
     createChannel: async (path, options) => served().createChannel(await writer(), path, options),
     renameChannel: async (path, to) => served().renameChannel(await writer(), path, to),
     archiveChannel: async (path) => served().archiveChannel(await writer(), path),
     unarchiveChannel: async (path) => served().unarchiveChannel(await writer(), path),
     deleteChannel: async (path) => served().deleteChannel(await writer(), path),
     tasks: {
-      create: async (target, input) => served().tasksCreate(await session(), target, input),
-      list: async (query) => served().tasksList(await session(), query),
-      claim: async (target, options) => served().tasksClaim(await session(), target, options),
-      renew: async (claim, lease) => served().tasksRenew(await session(), claim.task.id, proof(claim), lease),
-      release: async (claim) => served().tasksRelease(await session(), claim.task.id, proof(claim)),
-      complete: async (claim, result) => served().tasksComplete(await session(), claim.task.id, proof(claim), result),
-      fail: async (claim, reason) => served().tasksFail(await session(), claim.task.id, proof(claim), reason),
-      block: async (target, reason, options) => typeof target === "string" ? served().tasksBlock(await session(), target, reason, options) : served().tasksBlock(await session(), target.task.id, reason, { ...options, proof: proof(target) }),
-      unblock: async (id) => served().tasksUnblock(await session(), id),
-      cancel: async (id, reason) => served().tasksCancel(await session(), id, reason),
-      reopen: async (id, reason) => served().tasksReopen(await session(), id, reason),
-      assign: async (id, actor) => served().tasksAssign(await session(), id, actor)
+      create: async (target, input) => served().tasksCreate(await asCaller(), target, input),
+      list: async (query) => served().tasksList(await asCaller(), query),
+      claim: async (target, options) => served().tasksClaim(await asCaller(), target, options),
+      renew: async (claim, lease) => served().tasksRenew(await asCaller(), claim.task.id, proof(claim), lease),
+      release: async (claim) => served().tasksRelease(await asCaller(), claim.task.id, proof(claim)),
+      complete: async (claim, result) => served().tasksComplete(await asCaller(), claim.task.id, proof(claim), result),
+      fail: async (claim, reason) => served().tasksFail(await asCaller(), claim.task.id, proof(claim), reason),
+      block: async (target, given, options) => {
+        const id = typeof target === "string" ? target : target.task.id;
+        const held = typeof target === "string" ? {} : { proof: proof(target) };
+        return typeof given === "string" ? served().tasksBlock(await asCaller(), id, given, { ...options, ...held }) : served().tasksBlockedBy(await asCaller(), id, { by: given.by, ...held });
+      },
+      unblock: async (id, options) => served().tasksUnblock(await asCaller(), id, options),
+      cancel: async (id, reason) => served().tasksCancel(await asCaller(), id, reason),
+      reopen: async (id, reason) => served().tasksReopen(await asCaller(), id, reason),
+      assign: async (id, actor) => served().tasksAssign(await asCaller(), id, actor)
     },
     inbox: {
-      items: async (query) => served().inboxItems(await session(), query),
-      mark: async (id, options) => served().inboxMark(await session(), id, options),
-      markAll: async () => served().inboxMarkAll(await session()),
-      catchUp: async (options) => served().inboxCatchUp(await session(), options),
-      pause: async (until) => served().inboxPause(await session(), until),
-      level: async (channel, level) => served().inboxLevel(await session(), channel, level),
-      snooze: async (id, until) => served().inboxSnooze(await session(), id, until),
-      done: async (id) => served().inboxDone(await session(), id),
-      save: async (id) => served().inboxSave(await session(), id),
-      unsave: async (id) => served().inboxUnsave(await session(), id),
-      settings: async () => served().inboxSettings(await session()),
-      follow: async (target) => served().inboxFollow(await session(), target),
-      unfollow: async (id) => served().inboxUnfollow(await session(), id)
+      items: async (query) => served().inboxItems(await asCaller(), query),
+      mark: async (id, options) => served().inboxMark(await asCaller(), id, options),
+      markAll: async () => served().inboxMarkAll(await asCaller()),
+      catchUp: async (options) => served().inboxCatchUp(await asCaller(), options),
+      pause: async (until) => served().inboxPause(await asCaller(), until),
+      level: async (channel, level) => served().inboxLevel(await asCaller(), channel, level),
+      snooze: async (id, until) => served().inboxSnooze(await asCaller(), id, until),
+      done: async (id) => served().inboxDone(await asCaller(), id),
+      save: async (id) => served().inboxSave(await asCaller(), id),
+      unsave: async (id) => served().inboxUnsave(await asCaller(), id),
+      settings: async () => served().inboxSettings(await asCaller()),
+      follow: async (target) => served().inboxFollow(await asCaller(), target),
+      unfollow: async (id) => served().inboxUnfollow(await asCaller(), id)
     },
-    labels: async () => served().labels(await session()),
-    poll: async (query) => served().poll(await session(), query),
+    labels: async () => served().labels(await asCaller()),
+    poll: async (query) => served().poll(await asCaller(), query),
     onEvent: (...args) => served().onEvent(...args),
+    beforeCall: (matcher, listener, options) => served().beforeCall(matcher, async (call, signal) => {
+      deciding += 1;
+      try {
+        return await listener(call, signal);
+      } finally {
+        deciding -= 1;
+      }
+    }, options),
     beforePost: (...args) => {
       const hasMatcher = typeof args[1] === "function";
       const listener = hasMatcher ? args[1] : args[0];
@@ -2749,7 +2795,7 @@ var modComponents = ["AbovePrompt", "Pane", ...new Set(Object.values(components)
 function componentOf(kind) {
   return typeof kind === "string" && Object.hasOwn(components, kind) ? components[kind] : undefined;
 }
-function nameOf2(kind) {
+function nameOf(kind) {
   return typeof kind === "string" ? `${kind.charAt(0).toUpperCase()}${kind.slice(1)}` : kind.name;
 }
 
@@ -3023,6 +3069,7 @@ function processOf(data) {
 var defaultReleasePolicy = { idleAfterMs: 86400000, holdWhileShownMs: 90000, maxBackgroundHoldMs: 14400000, restingAfterMs: 300000 };
 
 // node_modules/@cmodjs/core/runtime/sessions.js
+var sessionMark = Symbol.for("cmod.session");
 var conversationMethods = {
   sessions: "cmod:sessions",
   session: "cmod:session",
@@ -3051,6 +3098,9 @@ var conversationMethods = {
   start: "cmod:start"
 };
 var sessionFields = { id: true, agent: true, branches: true, instance: true, title: true, color: true, project: true, cwd: true, model: true, parent: true, startedBy: true, isHeadless: true, metadata: true, startedAt: true, lastAt: true, forkedFrom: true, isRunning: true, pinned: true, resting: true, activity: true, agentType: true, repository: true, repositoryUrl: true, root: true, effort: true, contextPercent: true, visitedAt: true, device: true, waitingFor: true, lastTurn: true, openCall: true, restore: true, task: true };
+async function commandsOf(claude) {
+  return (await claude.command.list()).map(({ name, description, source, plugin }) => ({ name, description, source, ...plugin === undefined ? {} : { plugin } }));
+}
 async function usageOf(claude) {
   const [model, usage] = await Promise.all([claude.session.model(), claude.session.usage()]);
   const { tokens, window, percent } = usage.context;
@@ -3436,10 +3486,13 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       ...Object.fromEntries(Object.keys(sessionFields).map((key) => [key, field(() => read()[key])])),
       native: field(() => nativeOf(read().harness, read().id)),
       process: field(() => processOf(read())),
-      releasePolicy: field(() => read().release ?? defaultReleasePolicy)
+      releasePolicy: field(() => read().release ?? defaultReleasePolicy),
+      roles: field(() => read().roles ?? [])
     });
+    Object.defineProperty(data, sessionMark, { value: true });
     const session = Object.assign(data, {
       search: (text, matcher) => recordPart(scope()).search(text, matcher),
+      settings: (system) => read().roleSettings?.[system] ?? {},
       ...hears ? eventMethods(scope, true) : {},
       context: async () => {
         const all = await contextsOf();
@@ -3480,6 +3533,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       },
       usage: async () => isHere() ? usageOf(claude) : act(id(), "usage", null, owned),
       surfaces: async () => isHere() ? surfacesHere() : act(id(), "surfaces", null, owned),
+      commands: async () => isHere() ? commandsOf(claude) : act(id(), "commands", null, owned),
       async send(message) {
         if (message.text.trim() === "")
           throw new Error(`${name}: send needs text.`);
@@ -3487,6 +3541,8 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
           throw new Error(`${name}: session ${id()} cannot send as itself to itself.`);
         if (message.as === Session && current.id === "")
           throw new Error(`${name}: as: Session sends from the session the code runs in, and a cmod run script runs in none.`);
+        if (message.task !== undefined && isHere())
+          throw new Error(`${name}: send takes task only for a message to another session, and ${id()} is this one.`);
         if (isHere()) {
           await sendHere(message);
           return { state: "delivered" };
@@ -3549,8 +3605,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
         await act(id(), "release", null, owned);
       },
       async move(options) {
-        const moved = await act(id(), "move", options, owned);
-        return { session: SessionId.parse(moved.session) };
+        await act(id(), "move", { to: { id: options.to.id, name: options.to.name } }, owned);
       },
       async visit(at) {
         await act(id(), "visit", at ?? new Date().toISOString(), owned);
@@ -3567,8 +3622,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
         await act(id(), "compact", options);
         return { runs: isTurning ? "afterTurn" : "now" };
       },
-      reloadPlugins: () => act(id(), "reloadPlugins", null),
-      reloadSkills: () => act(id(), "reloadSkills", null),
+      reload: () => act(id(), "reload", null),
       restart: () => act(id(), "restart", null),
       callTool: async (toolCall) => await withFiles(await act(id(), "callTool", toolCall))
     });
@@ -3735,7 +3789,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       known.set(data.id, data);
       return sessionOf(() => known.get(data.id) ?? data, undefined, false, false);
     }
-    current = { ...current, title: current.title || data.title, device: data.device, ...data.agent === undefined ? {} : { agent: data.agent }, ...data.parent === undefined ? {} : { parent: data.parent }, ...data.forkedFrom === undefined ? {} : { forkedFrom: data.forkedFrom }, ...data.effort === undefined ? {} : { effort: data.effort }, ...data.release === undefined ? {} : { release: data.release }, ...data.process === undefined ? {} : { process: data.process } };
+    current = { ...current, title: current.title || data.title, device: data.device, ...data.agent === undefined ? {} : { agent: data.agent }, ...data.parent === undefined ? {} : { parent: data.parent }, ...data.forkedFrom === undefined ? {} : { forkedFrom: data.forkedFrom }, ...data.effort === undefined ? {} : { effort: data.effort }, ...data.release === undefined ? {} : { release: data.release }, ...data.process === undefined ? {} : { process: data.process }, ...data.roles === undefined ? {} : { roles: data.roles }, ...data.roleSettings === undefined ? {} : { roleSettings: data.roleSettings } };
     return currentSession;
   };
   return {
@@ -3746,7 +3800,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       },
       list: async (options = {}) => (await call(conversationMethods.sessions, options)).map(listed),
       harnesses: () => call(conversationMethods.harnesses, {}),
-      start: async (start) => listed(await call(conversationMethods.start, start.metadata === undefined ? start : { ...start, metadata: withMetadataEntry({}, name, start.metadata) }).catch((error) => Promise.reject(new Error(`${name}: ${messageOf(error)}`)))),
+      start: async (start) => listed(await call(conversationMethods.start, { ...startWireOf(start), ...start.metadata === undefined ? {} : { metadata: withMetadataEntry({}, name, start.metadata) } }).catch((error) => Promise.reject(new Error(`${name}: ${messageOf(error)}`)))),
       get: async (id) => listed(await call(conversationMethods.session, { session: id })),
       search: (text, matcher, options = {}) => searched({ text, ...searchOptionsOf(options) }, matcher)
     },
@@ -3866,6 +3920,11 @@ var processFields = {
   TodoComplete: todoOf,
   ReplyDisplay: (input) => ({ replyId: input["message_id"], index: input["index"], isLast: input["final"], text: input["delta"] })
 };
+function startWireOf({ agent, ...start }) {
+  if (agent === undefined)
+    return start;
+  return { ...start, agentType: agent.name, ..."definedBy" in agent ? {} : { definition: agent } };
+}
 function processPayloadOf(named, input) {
   const fields = recordOf(input);
   return { ...placementOf(fields), ...defined(processFields[named](fields)) };
@@ -3944,9 +4003,30 @@ function createRouter() {
   };
 }
 
+// node_modules/@cmodjs/core/runtime/rpc.js
+var rpcCodes = {
+  parse: -32700,
+  methodNotFound: -32601,
+  invalidParams: -32602,
+  internal: -32603,
+  closed: -32099,
+  notHeld: -32098,
+  notProvided: -32097,
+  unreached: -32096,
+  conflict: -32095,
+  refused: -32094,
+  cancelled: -32800
+};
+
+// node_modules/@cmodjs/core/references.js
+var monthLength = 30 * 86400000;
+
 // node_modules/@cmodjs/core/runtime/interfaces.js
 var sessionsInterface = "cmod/Sessions";
+var devicesInterface = "cmod/Devices";
 var styleInterface = "cmod/Style";
+var telemetryInterface = "cmod/Telemetry";
+var agentsInterface = "cmod/Agents";
 var programsInterface = "cmod/Programs";
 var filesInterface = "cmod/Files";
 var boardInterface = "cmod/Board";
@@ -3979,10 +4059,31 @@ function providerClient(name, identity, call, listen) {
   });
 }
 var acceptMs = callDeadline.ms;
-var mailTtlMs = longestMs;
-var sweepMs = mailTtlMs / 10;
-var loggedActions = ["reloadPlugins", "reloadSkills", "restart"];
+var sweepMs = longestMs / 10;
+var deviceGone = [rpcCodes.unreached, rpcCodes.notProvided];
+var loggedActions = ["reload", "restart"];
 var pidActions = ["open", "send", ...loggedActions];
+var isSessionReference = (value) => isObject(value) && value["$mid"] === "Session" && typeof value["id"] === "string";
+function marshalled(value) {
+  if (Array.isArray(value))
+    return value.map(marshalled);
+  if (typeof value !== "object" || value === null)
+    return value;
+  if (value[sessionMark] === true)
+    return { $mid: "Session", id: value.id };
+  if (Object.getPrototypeOf(value) !== Object.prototype)
+    return value;
+  return Object.fromEntries(Object.entries(value).map(([field, item]) => [field, marshalled(item)]));
+}
+async function revived(value, sessionOf) {
+  if (isSessionReference(value))
+    return sessionOf(SessionId.parse(value.id));
+  if (Array.isArray(value))
+    return Promise.all(value.map((item) => revived(item, sessionOf)));
+  if (!isObject(value))
+    return value;
+  return Object.fromEntries(await Promise.all(Object.entries(value).map(async ([field, item]) => [field, await revived(item, sessionOf)])));
+}
 function passable(method, value, path) {
   if (typeof value === "function" || typeof value === "symbol")
     throw new Error(`${method} returned a value Claude Code cannot pass between plugins: ${path === "" ? "the answer" : path} is a ${typeof value}.`);
@@ -3992,7 +4093,7 @@ function passable(method, value, path) {
     return value;
   return Object.fromEntries(Object.entries(value).map(([field, item]) => [field, passable(method, item, path === "" ? field : `${path}.${field}`)]));
 }
-function createProviders({ name, call, changed, after, report, held }) {
+function createProviders({ name, call, changed, after, report, held, sessionOf }) {
   const provided = new Map;
   const heard = new Map;
   let nextListener = 0;
@@ -4001,7 +4102,8 @@ function createProviders({ name, call, changed, after, report, held }) {
     const runs = provided.get(named)?.[method];
     if (runs === undefined)
       throw new Error(`${name} provides no ${named}.${method}.`);
-    return passable(`${named}.${method}`, await held(`its ${named} provider's ${method}`, () => runs(...args)) ?? null, "");
+    const given = await revived(args, sessionOf);
+    return passable(`${named}.${method}`, marshalled(await held(`its ${named} provider's ${method}`, () => runs(...given)) ?? null), "");
   };
   const replyingTo = new Map;
   const replying = async (replyTo, run) => {
@@ -4014,21 +4116,22 @@ function createProviders({ name, call, changed, after, report, held }) {
       await toCmod(conversationMethods.reply, reply).catch(report);
   };
   const answer = (method, asked, caller, signal) => {
-    if (method === interfaceMethods.heard && caller === cmodPluginName) {
-      const run = async (within) => await held(`a listener of ${asked.id.split("#")[0] ?? ""}`, () => heard.get(asked.id)?.(asked.payload, within)) ?? null;
-      if (asked.replyTo === undefined)
+    const answering = (run) => {
+      if (asked.replyTo === undefined || caller !== cmodPluginName)
         return run(signal);
       replying(asked.replyTo, run);
       return Promise.resolve({ isReplying: true });
-    }
-    return method === interfaceMethods.provided && asked.program === undefined ? run(asked) : undefined;
+    };
+    if (method === interfaceMethods.heard && caller === cmodPluginName)
+      return answering(async (within) => await held(`a listener of ${asked.id.split("#")[0] ?? ""}`, () => heard.get(asked.id)?.(asked.payload, within)) ?? null);
+    return method === interfaceMethods.provided && asked.program === undefined ? answering(() => run(asked)) : undefined;
   };
   const listening = new Map;
   const client = (named, identity) => providerClient(named, identity, (method, args) => {
-    const asked = { interface: named, method, args, ...identity };
+    const asked = { interface: named, method, args: marshalled(args), ...identity };
     return beforeDeadline({ after }, callDeadline, methodName(named, method), async () => {
       await Promise.all(listening.get(named) ?? []);
-      return identity.mod === name && identity.program === undefined ? run(asked) : call(identity.program === undefined ? identity.mod : cmodPluginName, interfaceMethods.provided, asked);
+      return revived(await (identity.mod === name && identity.program === undefined ? run(asked) : call(identity.program === undefined ? identity.mod : cmodPluginName, interfaceMethods.provided, asked)), sessionOf);
     });
   }, (kind, event, matcher, listener, options) => {
     const id = `${named}#${nextListener += 1}`;
@@ -4934,7 +5037,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
     const component = componentOf(kind);
     if (markdown === undefined && component === undefined)
       throw new Error(`${name}: ${String(kind)} is not a kind styles.add draws, such as ToolCall or CodeBlock.`);
-    const feature = `the style of ${nameOf2(kind)}`;
+    const feature = `the style of ${nameOf(kind)}`;
     if (styles.has(feature))
       throw new Error(`${name}: ${feature} is already added. Add one style per kind.`);
     styles.add(feature);
@@ -4955,12 +5058,12 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
       claude.ui.invalidate("ui.render");
     };
     if (markdown !== undefined) {
-      markdownRenders.set(markdown.markdown, { Component, log: logOnce(`${nameOf2(kind)} style`) });
+      markdownRenders.set(markdown.markdown, { Component, log: logOnce(`${nameOf(kind)} style`) });
       routeMarkdown(markdown.createReader);
       send({ parts: partList() });
       return { kind, remove: stop() };
     }
-    const log = logOnce(`${nameOf2(kind)} style`);
+    const log = logOnce(`${nameOf(kind)} style`);
     if (typeof kind === "string" && drawnRows.includes(kind)) {
       rowRenders.set(kind, Component);
       send({ parts: partList() });
@@ -6401,7 +6504,7 @@ async function readPlugin(claude) {
   });
   if (version === undefined || record?.scriptsSha256 !== scripts)
     return { ...plugin, isInstalled: false, shouldRecord: false };
-  const isInstalled = record.version === version || record.root === root;
+  const isInstalled = record.root === root || isAtLeast(record.version, version);
   const modifiedMs = await programModifiedMs(async (path) => (await claude.fs.stat(path).catch(ifMissing(undefined)))?.mtimeMs, store, record);
   return { ...plugin, isInstalled, shouldRecord: isInstalled && (record.version !== version || isProgramNewer(record, modifiedMs)) };
 }
@@ -7083,13 +7186,20 @@ async function createMod(definition, runtime) {
       return drawn ?? undefined;
     return parts?.emptyReason(styler, cached).kind === "waiting" ? Box({}) : undefined;
   };
+  const linker = async () => {
+    const [found] = await provided.providers(devicesInterface);
+    if (found === undefined)
+      throw new Error(`No mod provides ${devicesInterface}, so cmod reaches no other device. anyhost links your devices.`);
+    return found;
+  };
   const provided = createProviders({
     name: definition.name,
     call: (to, method, input) => new Promise((resolve) => claude.clock.after(0, () => resolve(claude.cmod.call({ to, method, input })))),
     changed: () => area.relisted(),
     after: (ms, run) => claude.clock.after(ms, run),
     report: (error) => report({ id: "interfaces", message: "A provider listener failed", error }),
-    held: (label, run) => heldFor(claude.ui, definition.name, label, run)
+    held: (label, run) => heldFor(claude.ui, definition.name, label, run),
+    sessionOf: (id) => client.sessions.get(id)
   });
   const area = createUi({ name: definition.name, claude, router, report, announce, mod: () => mod, borrowed, nextDraw: runtime.nextDraw, provided: () => provided.provided(), drawnIn: runtime.drawnIn });
   leavePress = area.leavePress;
@@ -7143,6 +7253,7 @@ async function createMod(definition, runtime) {
   const watches = createWatches(() => provided.serveProvider(filesInterface), report);
   const listing = createListing({
     claude,
+    agents: () => provided.serveProvider(agentsInterface),
     files,
     places,
     watches,
@@ -7181,18 +7292,17 @@ async function createMod(definition, runtime) {
   };
   router.add("classic.ConfigChange", async (e, next) => {
     const below = await next(e);
-    if (below.block === undefined && e.source === "skills")
-      listing.changed();
     if (below.block === undefined && settingsListeners.size > 0) {
       loadingSettings.push(settingsChangeOf(e));
       claude.clock.after(settingsLoadMs, () => void settingsLoaded());
     }
     return below;
   });
+  const servedTelemetry = () => provided.serveProvider(telemetryInterface);
   const imports = {
     sessions: client.sessions,
     commands: {
-      list: async () => (await claude.command.list()).map(({ name, description, source, plugin }) => ({ name, description, source, ...plugin === undefined ? {} : { plugin } })),
+      list: () => commandsOf(claude),
       run: async (command, args) => {
         const { text, context } = await claude.command.run({ command, ...args === undefined ? {} : { args } });
         return { ...text === undefined ? {} : { text }, ...context === undefined || context.length === 0 ? {} : { note: context.join(`
@@ -7203,7 +7313,10 @@ async function createMod(definition, runtime) {
     },
     tools: listing.tools,
     agents: listing.agents,
+    roles: listing.roles,
     skills: listing.skills,
+    hooks: listing.hooks,
+    instructions: listing.instructions,
     config: {
       list: async () => (await claude.config.list()).map(({ key, label, description, kind, value, options, provider, isLocked }) => ({
         key,
@@ -7262,12 +7375,34 @@ async function createMod(definition, runtime) {
       read: () => device ??= claude.device.read().catch((error) => {
         device = undefined;
         throw error;
-      })
+      }),
+      list: async () => (await (await linker()).devices()).map(({ isReachable, address: _address, ...each }) => ({ device: { ...each, id: DeviceId.parse(each.id) }, isReachable })),
+      add: async (target) => {
+        const added = await (await linker()).add({ ...target });
+        return { ...added, id: DeviceId.parse(added.id) };
+      },
+      remove: async (each) => {
+        await (await linker()).remove({ id: each.id, name: each.name });
+      }
     },
     clipboard: {
       async write(text) {
         await toaster.copy(text);
       }
+    },
+    telemetry: {
+      query: async (filter, options) => {
+        const page = await servedTelemetry().query({ ...filter.since === undefined ? {} : { since: filter.since }, ...filter.name === undefined ? {} : { name: filter.name }, ...filter.limit === undefined ? {} : { limit: filter.limit }, ...filter.sessions === undefined ? {} : { sessions: [...filter.sessions] }, ...filter.roles === undefined ? {} : { roles: [...filter.roles] }, ...filter.attributes === undefined ? {} : { attributes: { ...filter.attributes } } }, options);
+        return { spans: page.spans.map((span) => ({ ...span, session: span.session === null ? null : SessionId.parse(span.session), device: { id: DeviceId.parse(span.device.id), name: span.device.name } })), unreached: page.unreached.map((device) => ({ id: DeviceId.parse(device.id), name: device.name })) };
+      },
+      sum: async ({ sessions, roles, ...filter }, { by, on }) => {
+        const page = await servedTelemetry().sum({ ...filter, ...sessions === undefined ? {} : { sessions: [...sessions] }, ...roles === undefined ? {} : { roles: [...roles] } }, { by: [...by], ...on === undefined ? {} : { on } });
+        return { rows: page.rows, unreached: page.unreached.map((device) => ({ id: DeviceId.parse(device.id), name: device.name })) };
+      },
+      onChange: (listener) => servedTelemetry().onChange(({ session }) => {
+        bind(imports);
+        return listener({ session: SessionId.parse(session) });
+      })
     },
     board: createModBoard({ served: () => provided.serveProvider(boardInterface), session: () => claude.session.id(), isPersonActing: () => area.isPersonActing() }),
     mods: {
@@ -7580,7 +7715,8 @@ async function createMod(definition, runtime) {
     onServeUnreached: (listener) => conversations?.onUnreached(listener),
     onStoreChange: (listener) => conversations?.onStoreChange(listener),
     storeChanged: (part) => conversations?.tellStore(part),
-    onReloadPlugins: (reload) => conversations?.onReloadPlugins(reload),
+    reloadSession: async () => conversations?.reloadSession(),
+    onReload: (reload) => conversations?.onReload(reload),
     holdMailUntil: (started) => conversations?.holdMailUntil(started),
     ...servedParts === undefined ? {} : { parts: servedParts }
   });
@@ -7673,6 +7809,7 @@ var harnessEvents = {
   promptAttachment: ["prompt.attachment"],
   promptExpansion: ["classic.UserPromptExpansion", "skill.prompt"],
   turnStart: ["turn.start"],
+  turnStep: ["turn.step"],
   turnEnd: ["turn.complete", "classic.Stop", "classic.StopFailure"],
   toolOffer: ["tool.list", "tool.offer"],
   toolCall: ["tool.call"],
@@ -7861,7 +7998,7 @@ function claudeCodeSession() {
 
 // node_modules/@cmodjs/core/claude-code/register.js
 var runtime;
-var bound;
+var bound2;
 var permissionCheck;
 var registeredKey = Symbol.for("cmodjs.core.registeredMod");
 var handlerOf = (event) => runtime[harnessEventOf(event)];
@@ -7955,7 +8092,7 @@ function claudeCodeOf($, isInteractive) {
   return { session, ui };
 }
 function startMod($, eventInput, passOn) {
-  bound.bind(claudeCodeOf($, eventInput.isInteractive));
+  bound2.bind(claudeCodeOf($, eventInput.isInteractive));
   return handlerOf("session.start")("session.start", eventInput, passOn);
 }
 function routeToMod(_$, eventInput, passOn) {
@@ -7980,8 +8117,8 @@ function registerMod(addHook, definition, options) {
 function registerHooks(addHook, definition, options, serve) {
   permissionCheck = undefined;
   globalThis[registeredKey] = definition;
-  bound = claudeCodeSession();
-  runtime = createModRuntime(bound.session, definition, bound.ui, { options, permissionRoutes: () => permissionCheck, ...serve === undefined ? {} : { serve } });
+  bound2 = claudeCodeSession();
+  runtime = createModRuntime(bound2.session, definition, bound2.ui, { options, permissionRoutes: () => permissionCheck, ...serve === undefined ? {} : { serve } });
   addHook("session.start", startMod);
   addHook("classic.Setup", routeToMod).catch(routeFailure);
   addHook("classic.SessionStart", routeToMod).catch(routeFailure);
@@ -8350,7 +8487,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-nblBvr/release/src/mod.ts
+// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-h1Q213/release/src/mod.ts
 var cmodWebUi = defineMod({
   name: "cmod-web-ui",
   setup(mod) {
@@ -8358,7 +8495,7 @@ var cmodWebUi = defineMod({
   }
 });
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-nblBvr/release/hooks/register.ts
+// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-h1Q213/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, cmodWebUi, options);
 }
