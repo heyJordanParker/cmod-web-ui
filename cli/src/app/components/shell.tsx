@@ -90,7 +90,7 @@ function useMode(): Mode {
 
 function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavigate: () => void }) {
   const navigate = useNavigate()
-  const mentions = useMentionsBadge()
+  useMentionsBadge()
   const [isAsking, setAsking] = useMarkAllReadKey()
   const go = (to: Mode) => {
     setMode(to)
@@ -105,7 +105,6 @@ function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavi
       </button>
       <button type="button" role="tab" aria-selected={mode === 'board'} onClick={() => go('board')} className={cn(tab, mode === 'board' && 'bg-card text-foreground shadow-sm')}>
         <MessagesSquare className="size-3.5" /> Board
-        {mentions > 0 && <span className="rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-white tabular-nums">{mentions}</span>}
       </button>
       {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
     </div>
@@ -146,7 +145,7 @@ function useSidebarSections() {
 }
 
 
-const ForYou = ({ count }: { readonly count: number }) => <span aria-label={`${count} for you`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{count}</span>
+const ForYou = ({ count, className }: { readonly count: number; readonly className: string }) => <span aria-label={`${count} for you`} className={cn('text-xs font-normal text-muted-foreground tabular-nums', className)}>{count}</span>
 
 const dragType = 'text/x-cmod-channel'
 
@@ -191,7 +190,7 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
         <span className={cn('min-w-0 flex-1 truncate', isMuted ? 'text-muted-foreground/50' : isUnread && 'font-semibold text-foreground')}>{channel}</span>
         {isMuted && <BellOff aria-label="Muted" className="size-3 shrink-0 text-muted-foreground/50 group-hover/channel:invisible" />}
         {isDynamic && <span className="group-hover/channel:invisible"><Count channel={channel} /></span>}
-        {forYou > 0 && <span className="group-hover/channel:invisible"><ForYou count={forYou} /></span>}
+        {forYou > 0 && <ForYou count={forYou} className="group-hover/channel:invisible" />}
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger render={<button type="button" aria-label={`${channel} options`} className="absolute right-1 rounded p-0.5 text-muted-foreground opacity-0 group-hover/channel:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
@@ -226,7 +225,7 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
           {pause.paused === null ? <Bell className="size-3.5 shrink-0" /> : <BellOff className="size-3.5 shrink-0" aria-label="Notifications paused" />}
           <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
           {pause.paused !== null && <span className="text-[11px] text-muted-foreground">Paused</span>}
-          {counts.forYou > 0 ? <ForYou count={counts.forYou} /> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
+          {counts.forYou > 0 ? <span aria-label={`${counts.forYou} for you`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.forYou}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
         </Link>
       </ContextMenu>
       {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
@@ -234,14 +233,13 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
   )
 }
 
-function useMentionsBadge(): number {
+function useMentionsBadge(): void {
   const activity = useQuery(queries.activity())
   const { forYou } = activityCounts(activity.data ?? [])
   useEffect(() => {
     document.title = forYou > 0 ? `(${forYou}) cmod` : 'cmod'
     void (forYou > 0 ? navigator.setAppBadge?.(forYou) : navigator.clearAppBadge?.())?.catch(() => undefined)
   }, [forYou])
-  return forYou
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
@@ -298,7 +296,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
                 <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !isFolded && 'rotate-90')} />
                 <span className="truncate">{section.name}</span>
               </button>
-              {hidden > 0 && <span className="group-hover/section:invisible"><ForYou count={hidden} /></span>}
+              {hidden > 0 && <ForYou count={hidden} className="group-hover/section:invisible" />}
               <DropdownMenu>
                 <DropdownMenuTrigger render={<button type="button" aria-label={`${section.name} options`} className="absolute right-2.5 rounded p-0.5 opacity-0 group-hover/section:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
                   {isBase ? <Plus className="size-3.5" /> : <Ellipsis className="size-3.5" />}

@@ -107,7 +107,7 @@ function LabelChip({ name, value, isLate = false, onRemove }: { readonly name: s
         <LabelValue name={name} value={value} />
       </span>
       {onRemove !== undefined && (
-        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="absolute top-1/2 -right-3.5 -translate-y-1/2 text-muted-foreground/70 opacity-0 group-hover/chip:opacity-100 hover:text-destructive focus-visible:opacity-100 pointer-coarse:hidden">
+        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="absolute top-1/2 -right-4.5 -translate-y-1/2 text-muted-foreground/70 opacity-0 group-hover/chip:opacity-100 hover:text-destructive focus-visible:opacity-100 pointer-coarse:hidden">
           <X className="size-3" />
         </button>
       )}
@@ -631,7 +631,7 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
     return name.startsWith('board.') ? undefined : () => label.mutate({ unset: [name] })
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-1">
+    <div className="flex flex-wrap items-center gap-x-7 gap-y-1.5 py-1 pointer-coarse:gap-x-5">
       {task !== undefined && <TaskState task={task} />}
       {labels.map(([name, value]) => (
         <LabelChip key={name} name={name} value={value} isLate={name === 'due' && !(task !== undefined && isDone(task)) && Date.parse(value) < Date.now()} onRemove={removerOf(name)} />
