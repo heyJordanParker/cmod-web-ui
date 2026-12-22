@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../compo
 import { queries } from '../lib/query.js'
 import { sessionRoute } from '../router.js'
 import { Conversation } from './conversation.js'
+import { Loading } from '../components/loading.js'
 
 const baseName = (path: string) => path.split('/').filter((part) => part !== '').at(-1) ?? path
 
@@ -53,7 +54,7 @@ export function SessionScreen() {
     return (
       <div className="flex flex-1 flex-col">
         <Header>{null}</Header>
-        <div className="flex flex-1 items-center justify-center text-muted-foreground">{fetched.isError ? fetched.error.message : 'Reading the session…'}</div>
+        {fetched.isError ? <div className="flex flex-1 items-center justify-center text-muted-foreground">{fetched.error.message}</div> : <Loading shape="posts" className="mx-auto max-w-3xl py-8" />}
       </div>
     )
   const facts = [baseName(session.project || session.cwd), session.device?.name, session.model, session.contextPercent === undefined ? undefined : `${Math.round(session.contextPercent)}% context`].filter((fact) => fact !== undefined && fact !== '')

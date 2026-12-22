@@ -11,6 +11,7 @@ import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
 import { modSettingsRoute } from '../router.js'
+import { Loading } from '../components/loading.js'
 
 type ModName = Parameters<typeof api.mods[':name']['on']['$post']>[0]['param']['name']
 
@@ -70,7 +71,7 @@ export function ModsList() {
   const meta = useQuery(queries.meta())
   return (
     <SettingsPage title="Mods" description="Our mods installed on this computer. Each one adds to Claude Code, and to this app while it is on.">
-      {meta.isPending && <p className="text-muted-foreground">Reading your mods…</p>}
+      {meta.isPending && <Loading />}
       {meta.isError && <p className="text-destructive">{meta.error.message}</p>}
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {meta.data?.mods.map((each) => (
@@ -143,7 +144,7 @@ export function ModSettings() {
     onSettled: refresh,
   })
   const [isRemoving, setRemoving] = useState(false)
-  if (row === undefined) return <div className="flex flex-1 items-center justify-center p-8 text-muted-foreground">{meta.isPending ? 'Reading your mods…' : `${mod} is not installed.`}</div>
+  if (row === undefined) return meta.isPending ? <Loading className="p-8" /> : <div className="flex flex-1 items-center justify-center p-8 text-muted-foreground">{mod} is not installed.</div>
   const isSelf = row.name === 'cmod' || row.name === 'cmod-web-ui'
   return (
     <SettingsPage

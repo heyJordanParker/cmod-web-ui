@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash } from 'lucide-react'
+import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { activityCounts, activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
@@ -25,6 +25,7 @@ import { useSwipe } from '../lib/useSwipe.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
 import { Avatar, OpenThread, useAuthor } from './board.js'
+import { Loading } from '../components/loading.js'
 
 const answerFirst = 'Answer it first'
 
@@ -174,6 +175,7 @@ export function ActivityScreen() {
   const listed = useQuery({ ...queries.activityList(view === 'unread' ? 'all' : view), enabled: view !== 'unread' })
   const asked = view === 'unread' ? activity : listed
   const waiting = activity.data ?? []
+  const unread = useMemo(() => unreadRows(activity.data ?? []), [activity.data])
   const before = useRef<{ readonly view: ActivityView; readonly rows: readonly ActivityItem[] }>({ view, rows: [] })
   const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread), [view, asked.data, search.thread])
   useEffect(() => {
@@ -216,6 +218,15 @@ export function ActivityScreen() {
   const isAllSelected = rows.length > 0 && rows.every((row) => selected.has(row.thread))
   useThreadsReadAhead(rows.slice(0, readAhead).map((row) => row.thread))
   useEffect(() => setSelected(new Set()), [view])
+  /** With a thread open, the next row's thread opens in its place. */
+  const step = (by: 1 | -1) => {
+    const thread = nextRow(rows.map((row) => row.thread), focused ?? search.thread, by)
+    if (search.thread === undefined) setFocused(thread)
+    else if (thread !== search.thread) openThread(rows.find((row) => row.thread === thread))
+  }
+  useEffect(() => {
+    for (const list of ['all', 'saved', 'snoozed', 'done'] as const) void queryClient.prefetchQuery(queries.activityList(list))
+  }, [])
   const openRow = rows.find((row) => row.thread === search.thread)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -223,8 +234,8 @@ export function ActivityScreen() {
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
       const here = focused ?? search.thread
       const does = (run: () => void) => (event.preventDefault(), run())
-      if (key === 'j' || key === 'ArrowDown') return does(() => setFocused(nextRow(rows.map((row) => row.thread), here, 1)))
-      if (key === 'k' || key === 'ArrowUp') return does(() => setFocused(nextRow(rows.map((row) => row.thread), here, -1)))
+      if (key === 'j' || key === 'ArrowDown') return does(() => step(1))
+      if (key === 'k' || key === 'ArrowUp') return does(() => step(-1))
       if (key === 'Escape' && search.thread !== undefined) return does(() => openThread(undefined))
       const row = rows.find((each) => each.thread === here)
       if (row === undefined) return
@@ -246,7 +257,12 @@ export function ActivityScreen() {
         <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
           <Header
             actions={
-              selected.size > 0 && (
+              selected.size === 0 ? (
+                <Button size="sm" variant="ghost-muted" disabled={unread.length === 0} title="Open the first unread. J goes to the next one" onClick={() => openThread(unread[0])}>
+                  <ListChecks />
+                  <span className="max-sm:sr-only">Catch up ({unread.length})</span>
+                </Button>
+              ) : (
                 <div className="flex items-center gap-1.5">
                   <span className="text-[13px] text-muted-foreground tabular-nums">{selected.size} selected</span>
                   <Button size="sm" variant="ghost-muted" onClick={markSelectedDone}>
@@ -271,7 +287,7 @@ export function ActivityScreen() {
             })}
           </div>
           <div ref={rowsRef} className="min-h-0 flex-1 overflow-y-auto">
-            {asked.isPending && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">Reading your activity…</p>}
+            {asked.isPending && <Loading shape="posts" />}
             {asked.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{asked.error.message}</p>}
             {inbox.isError && <p className="px-5 py-2 text-[13px] text-destructive">{inbox.error.message}</p>}
             {rows.map(drawn)}

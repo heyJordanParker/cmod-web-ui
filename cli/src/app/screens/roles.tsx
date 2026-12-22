@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { queries } from '../lib/query.js'
 import { SettingsPage } from './settings.js'
+import { Loading } from '../components/loading.js'
 
 export function RolesScreen() {
   const roles = useQuery(queries.roles())
   return (
     <SettingsPage title="Roles" description="Each project's roles, what each one holds an agent to, and the role each session is in. A session changes its role from its own screen.">
-      {roles.isPending && <p className="text-[13px] text-muted-foreground/70">Reading the roles…</p>}
+      {roles.isPending && <Loading />}
       {roles.isError && <p className="text-[13px] text-destructive">{roles.error.message}</p>}
       {roles.data !== undefined && roles.data.every((project) => project.roles.length === 0 && project.problem === null) && <p className="text-[13px] text-muted-foreground/70">No project with a session defines a role.</p>}
       {roles.data?.filter((project) => project.roles.length > 0 || project.problem !== null).map((project) => (

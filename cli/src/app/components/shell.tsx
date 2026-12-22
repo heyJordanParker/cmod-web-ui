@@ -25,6 +25,7 @@ import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-a
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
 import { AppContextMenu, ContextMenu, MenuActions, sidebarModeKey, type Action } from './ui/context-menu.js'
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
+import { Loading } from './loading.js'
 
 
 function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
@@ -274,7 +275,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
     <ContextMenu items={[...creating, null, reload]}>
     <div className="flex-1">
       <ActivityLink isHere={isActivity} onNavigate={onNavigate} />
-      {channels.isPending && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Reading channels…</p>}
+      {channels.isPending && <Loading rows={8} className="px-2.5 py-1" />}
       {(error ?? actions.error) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{(error ?? actions.error)?.message}</p>}
       {sections.map((section) => {
         const isFolded = folded.has(section.id)

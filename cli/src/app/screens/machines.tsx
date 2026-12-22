@@ -9,6 +9,7 @@ import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
 import { ago } from '../lib/time.js'
+import { Loading } from '../components/loading.js'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['machines'] })
 
@@ -48,7 +49,7 @@ function AddMachine() {
       }
     >
       <p className="text-[13px] text-muted-foreground">anyhost installs cmod and anyhost on a machine your tailnet reaches over ssh, and joins it. The install takes a few minutes.</p>
-      {candidates.isPending && <p className="text-muted-foreground">Reading your tailnet…</p>}
+      {candidates.isPending && <Loading rows={3} />}
       {candidates.isError && <p className="text-destructive">{candidates.error.message}</p>}
       {add.isError && <p className="text-destructive">{add.error.message}</p>}
       <ul className="flex flex-col">
@@ -135,7 +136,7 @@ export function MachinesScreen() {
   for (const session of sessions.data ?? []) if (session.device !== undefined) counts.set(session.device.id, (counts.get(session.device.id) ?? 0) + 1)
   return (
     <SettingsPage title="Machines" description="The machines anyhost joined. A session runs on any of them, and moves between them." actions={<AddMachine />}>
-      {machines.isPending && <p className="text-muted-foreground">Reading your machines…</p>}
+      {machines.isPending && <Loading rows={3} />}
       {machines.isError && <p className="text-destructive">{machines.error.message}</p>}
       {machines.data?.adding.map((each) => (
         <div key={each.target} className={cn('rounded-lg border px-4 py-2.5 text-[13px]', each.error === undefined ? 'border-border text-muted-foreground' : 'border-destructive/40 text-destructive')}>

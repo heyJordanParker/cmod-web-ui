@@ -2,11 +2,11 @@ import { QueryClient, queryOptions } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
 import { threadsList } from '../../shared/changes.js'
 import { attachmentHref, type PictureSize } from '../../shared/pictures.js'
-import { api, read } from './api.js'
+import { api, read, Unanswered } from './api.js'
 import { heldOptions, wholeList } from './lists.js'
 import { postIn, readPost } from './posts.js'
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: 1 } } })
+export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: (failed, error) => failed < (error instanceof Unanswered ? 20 : 1), retryDelay: (_failed, error) => (error instanceof Unanswered ? 500 : 1000) } } })
 
 type Whole<Ask extends (...args: any[]) => unknown> = InferResponseType<Ask, 200> extends { readonly list: infer List } ? List : never
 
@@ -73,7 +73,7 @@ export const queries = {
   projectFinished: (owner: string, name: string) => queryOptions({ queryKey: ['board', 'project', owner, name, 'finished'], queryFn: () => read(api.projects[':owner'][':name'].finished.$get({ param: { owner, name } })) }),
   readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: (): Promise<Whole<typeof api.board.inbox.$get>> => wholeList('marks', () => read(api.board.inbox.$get()))(), ...heldOptions('marks') }),
   activity: () => queryOptions({ queryKey: ['board', 'inbox', 'activity'], queryFn: (): Promise<Whole<typeof api.board.activity.$get>> => wholeList('activity', () => read(api.board.activity.$get({ query: {} })))(), ...heldOptions('activity') }),
-  activityList: (list: 'all' | 'saved' | 'snoozed' | 'done') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: async (): Promise<Whole<typeof api.board.activity.$get>> => (await read(api.board.activity.$get({ query: { list } }))).list }),
+  activityList: (list: 'all' | 'saved' | 'snoozed' | 'done') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: async (): Promise<Whole<typeof api.board.activity.$get>> => (await read(api.board.activity.$get({ query: { list } }))).list, placeholderData: () => (list === 'all' ? queryClient.getQueryData<Whole<typeof api.board.activity.$get>>(['board', 'inbox', 'activity']) : undefined) }),
   inboxSettings: () => queryOptions({ queryKey: ['board', 'settings'], queryFn: () => read(api.board.inbox.settings.$get()) }),
   /** One post, from its thread when this page holds it. It is read again only when a post was edited. */
   post: (id: string) => queryOptions({ queryKey: ['post', id], queryFn: () => readPost(id), initialData: () => postIn(queryClient.getQueryData<Thread>(['board', 'thread', id.split('-')[0] ?? id]), id), staleTime: Infinity }),

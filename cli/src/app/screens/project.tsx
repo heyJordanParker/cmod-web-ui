@@ -11,6 +11,7 @@ import { projectRoute } from '../router.js'
 import { ProjectTabs } from './project-board.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { plainReferences } from '../../shared/mentions.js'
+import { Loading } from '../components/loading.js'
 
 const minutesShown = 60
 
@@ -20,7 +21,7 @@ const short = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ?
 
 const firstLine = (text: string) => text.split('\n')[0] ?? ''
 
-const reading = <p className="py-2 text-[13px] text-muted-foreground/70">Reading…</p>
+const reading = <Loading rows={3} className="py-2" />
 
 function Unreached({ machines }: { readonly machines: readonly string[] }) {
   return machines.length === 0 ? null : <p className="text-xs text-warning">Not reached: {machines.join(', ')}</p>
@@ -31,7 +32,7 @@ function Tile({ label, value, detail, footer }: { readonly label: string; readon
     <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl border border-border px-4 py-3">
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="text-2xl font-semibold tabular-nums">{value ?? '–'}</span>
-      <span className="truncate text-xs text-muted-foreground/70">{value === undefined ? 'Reading…' : detail}</span>
+      <span className="truncate text-xs text-muted-foreground/70">{value === undefined ? '\u00a0' : detail}</span>
       {footer}
     </div>
   )

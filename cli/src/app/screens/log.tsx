@@ -9,6 +9,7 @@ import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { logRoute } from '../router.js'
 import { SettingsPage } from './settings.js'
+import { Loading } from '../components/loading.js'
 
 const levelColors: Readonly<Record<string, string>> = { error: 'bg-destructive', critical: 'bg-destructive', warning: 'bg-warning', warn: 'bg-warning' }
 
@@ -78,7 +79,7 @@ export function LogScreen() {
         </NativeSelect>
       }
     >
-      {log.isPending && <p className="text-muted-foreground">Reading the Log…</p>}
+      {log.isPending && <Loading />}
       {log.isError && <p className="text-destructive">{log.error.message}</p>}
       {log.isSuccess && entries.length === 0 && (
         <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">

@@ -12,6 +12,7 @@ import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 import { cn } from '../lib/utils.js'
+import { Loading } from './loading.js'
 
 const noSessions: readonly Session[] = []
 
@@ -51,7 +52,7 @@ export function useOpenReference() {
 function ThreadCard({ id }: { readonly id: string }) {
   const sessions = useNames()
   const thread = useQuery(queries.thread(id))
-  if (thread.data === undefined) return <span className="text-muted-foreground">Reading…</span>
+  if (thread.data === undefined) return <Loading rows={2} className="w-60" />
   const { message, replies } = thread.data
   const post = [message, ...replies].find((each) => each.id === id)
   const last = replies.at(-1) ?? message

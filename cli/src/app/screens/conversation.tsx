@@ -23,6 +23,7 @@ import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
 import { clock } from '../lib/time.js'
+import { Loading } from '../components/loading.js'
 
 type Item =
   | { readonly kind: 'prompt'; readonly message: Message; readonly from?: string; readonly text: string }
@@ -190,11 +191,11 @@ export function Conversation({ session }: { readonly session: Session }) {
         }}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-8 md:px-6">
-          {messages.isPending && <p className="text-muted-foreground">Reading the conversation…</p>}
+          {messages.isPending && <Loading shape="posts" className="px-0" />}
           {messages.isError && <p className="text-destructive">{messages.error.message}</p>}
           {hasEarlier && (
             <button type="button" disabled={messages.isFetching} onClick={() => setLast(Math.min((messages.data?.length ?? last) + pageSize, mostMessages))} className="self-center rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50">
-              {messages.isFetching ? 'Loading…' : 'Show earlier messages'}
+              Show earlier messages
             </button>
           )}
           <LinkOrigin value={{ session: session.id }}>

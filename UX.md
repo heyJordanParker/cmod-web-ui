@@ -82,6 +82,10 @@ Goes to: the next thread
 Sees: the row back in Unread, after you replied
 Goes to: stays
 
+## Press "Catch up"
+Sees: the first unread thread. J and K open the next and the previous one.
+Goes to: the thread
+
 ## Check a row, or "Select all"
 Sees: how many are selected, and Done for all of them
 Goes to: stays

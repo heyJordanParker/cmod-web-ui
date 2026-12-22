@@ -11,15 +11,20 @@ export function checkVersion(): void {
     .then(async (response) => versionSchema.parse(await response.json()).version)
     .then((version) => {
       isUpdated = version !== __APP_VERSION__
-      if (isUpdated && !isTyping()) location.reload()
+      loadWhenHidden()
     })
     .catch((error: unknown) => console.error(`cmod-web-ui could not read the server's version: ${error instanceof Error ? error.message : String(error)}`))
 }
 
-export function loadIfUpdated(href: string): void {
-  if (isUpdated) location.assign(href)
+export function loadIfUpdated(): void {
+  if (isUpdated) location.reload()
 }
 
-addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') loadIfUpdated(location.href)
-})
+/** An open page never reloads in front of the person. It takes a new version while it is hidden. */
+function loadWhenHidden(): void {
+  if (document.visibilityState === 'hidden' && !isTyping()) loadIfUpdated()
+}
+
+addEventListener('visibilitychange', loadWhenHidden)
+
+addEventListener('vite:preloadError', loadIfUpdated)

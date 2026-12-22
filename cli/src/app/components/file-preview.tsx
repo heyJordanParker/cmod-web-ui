@@ -10,6 +10,7 @@ import { Markdown } from './markdown.js'
 import { OpenVersion } from './post-versions.js'
 import { CodeBlock } from './rich.js'
 import { Button } from './ui/button.js'
+import { Loading } from './loading.js'
 
 type Origin = { readonly session?: string | undefined; readonly beside?: string | undefined }
 
@@ -99,7 +100,7 @@ function OpenFile({ path, from }: { readonly path: string; readonly from: string
   const name = file.data?.name ?? path.split('/').at(-1) ?? path
   return (
     <Preview icon={<FileText />} title={name} detail={file.data === undefined ? path : `${file.data.place} on ${file.data.machine}, changed ${ago(file.data.changedAt)} ago`} close="Close the file">
-      {file.isPending && <p className="px-5 py-6 text-[13px] text-muted-foreground md:px-8">Reading the file…</p>}
+      {file.isPending && <Loading rows={8} className="px-5 py-6 md:px-8" />}
       {file.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{file.error.message}</p>}
       {file.data !== undefined && (
         <LinkOrigin value={{ session: from, beside: file.data.path }}>

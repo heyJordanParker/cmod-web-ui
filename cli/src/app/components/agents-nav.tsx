@@ -14,6 +14,7 @@ import { useSessionItems } from './session-items.js'
 import { ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
 import { SectionName, useFolded } from './sections.js'
+import { Loading } from './loading.js'
 
 const stateLooks: Readonly<Record<AgentState, { readonly name: string; readonly icon: LucideIcon; readonly color: string }>> = {
   blocked: { name: 'Needs you', icon: CircleHelp, color: '#fbbf24' },
@@ -281,7 +282,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
   ]
   return (
     <>
-      {listing.isPending && <p className="px-2.5 py-2 text-xs text-muted-foreground/70">Reading sessions…</p>}
+      {listing.isPending && <Loading rows={6} className="px-2.5 py-2" />}
       {listing.isError && <p className="px-2.5 py-2 text-xs text-destructive">{listing.error.message}</p>}
       {data !== undefined && (
         <>

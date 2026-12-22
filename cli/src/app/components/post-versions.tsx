@@ -11,6 +11,7 @@ import { Markdown } from './markdown.js'
 import { Preview } from './file-preview.js'
 import { diffOptions } from './rich.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, MenuItemDetail, MenuItemLabel } from './ui/menu.js'
+import { Loading } from './loading.js'
 
 const authorOf = ({ author }: PostVersion) => (author.kind === 'person' ? 'Jordan' : author.name)
 
@@ -29,7 +30,7 @@ export function EditedMenu({ id }: { readonly id: string }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{versions.isPending ? 'Reading its versions…' : versions.isError ? versions.error.message : `Edited ${edits} ${edits === 1 ? 'time' : 'times'}`}</DropdownMenuLabel>
+          <DropdownMenuLabel>{versions.isPending ? <Loading rows={2} /> : versions.isError ? versions.error.message : `Edited ${edits} ${edits === 1 ? 'time' : 'times'}`}</DropdownMenuLabel>
           {(versions.data ?? [])
             .map((version, index) => (
               <DropdownMenuItem key={version.at} onClick={() => void navigate({ to: '.', search: (before) => ({ ...before, version: versionPlace(id, index + 1), file: undefined, from: undefined }) })}>
@@ -51,7 +52,7 @@ export function OpenVersion({ place }: { readonly place: string }) {
   const before = versions.data?.[number - 2]
   return (
     <Preview icon={<History />} title={`Version ${number}${versions.data === undefined ? '' : ` of ${versions.data.length}`}`} detail={version === undefined ? '' : `${authorOf(version)}, ${ago(version.at)} ago`} close="Close the version">
-      {versions.isPending && <p className={`${line} text-muted-foreground`}>Reading the version…</p>}
+      {versions.isPending && <Loading rows={8} className="px-5 py-6 md:px-8" />}
       {versions.isError && <p className={`${line} text-destructive`}>{versions.error.message}</p>}
       {versions.isSuccess && version === undefined && <p className={`${line} text-destructive`}>This post has no version {number}.</p>}
       {version !== undefined && before === undefined && (

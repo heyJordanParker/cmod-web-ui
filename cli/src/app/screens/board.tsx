@@ -56,6 +56,7 @@ import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { z } from 'zod'
+import { Loading } from '../components/loading.js'
 
 const refresh = () => readAgain(['board'])
 
@@ -759,7 +760,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
     return (
       <>
         <ThreadBar id={id} onClose={onClose} buttons={inbox?.buttons} />
-        <div className={cn('flex flex-1 items-center justify-center px-6', thread.isError ? 'text-destructive' : 'text-muted-foreground/70')}>{thread.isError ? thread.error.message : 'Reading the thread…'}</div>
+        {thread.isError ? <div className="flex flex-1 items-center justify-center px-6 text-destructive">{thread.error.message}</div> : <Loading shape="posts" />}
       </>
     )
   const { message, replies } = thread.data
@@ -1468,7 +1469,7 @@ function BoardStream() {
             </div>
           )}
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto pt-5 pb-2">
-            {listing.isPending && listing.threads.length === 0 && <p className="px-4 py-3 text-muted-foreground/70">Reading the Board…</p>}
+            {listing.isPending && listing.threads.length === 0 && <Loading shape="posts" rows={5} />}
             {listing.error !== null && <p className="px-4 py-3 text-destructive">{listing.error.message}</p>}
             {older > 0 && isSettled && (
               <button

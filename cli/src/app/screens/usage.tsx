@@ -8,6 +8,7 @@ import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
 import { usageRoute, type UsageSearch } from '../router.js'
 import { PoolBar } from '../components/pool-bar.js'
+import { Loading } from '../components/loading.js'
 
 type Period = UsageSearch['period']
 
@@ -498,7 +499,7 @@ export function UsageScreen() {
       </Header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6">
-          {usage.isPending && <p className="text-muted-foreground">Reading the pool…</p>}
+          {usage.isPending && <Loading rows={6} />}
           {usage.isError && <p className="text-destructive">{usage.error.message}</p>}
           {usage.data?.problem !== null && usage.data?.problem !== undefined && <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">{problems[usage.data.problem]}</p>}
           {status !== undefined && pool !== undefined && (

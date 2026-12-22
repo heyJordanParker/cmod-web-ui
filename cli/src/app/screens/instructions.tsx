@@ -7,6 +7,7 @@ import { MarkdownEditor } from '../components/markdown-editor.js'
 import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
 import { SettingsPage } from './settings.js'
+import { Loading } from '../components/loading.js'
 
 type Kind = 'agents' | 'skills'
 
@@ -20,7 +21,7 @@ export function InstructionsList({ kind }: { readonly kind: Kind }) {
   const page = pages[kind]
   return (
     <SettingsPage title={page.title} description={page.description}>
-      {list.isPending && <p className="text-muted-foreground">Reading your {page.title.toLowerCase()}…</p>}
+      {list.isPending && <Loading rows={6} />}
       {list.isError && <p className="text-destructive">{list.error.message}</p>}
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {list.data?.map((each) => (
@@ -86,7 +87,7 @@ export function InstructionEditor({ kind, name }: { readonly kind: Kind; readonl
           {save.isPending ? 'Committing…' : 'Save and commit'}
         </button>
       </div>
-      {file.isPending && <p className="px-5 py-4 text-muted-foreground">Reading {name}…</p>}
+      {file.isPending && <Loading rows={8} className="px-5 py-4" />}
       {file.isError && <p className="px-5 py-4 text-destructive">{file.error.message}</p>}
       {base !== undefined && (
         <div className="flex min-h-0 flex-1 flex-col">
