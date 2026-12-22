@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.41.2] - 2026-12-22
+
+### Fixed
+
+- The app opens after every update. A browser that held data an older version saved showed only "Something went wrong!", and a reload did not help. Each version now starts from its own data.
+
 ## [1.41.1] - 2026-12-22
 
 ### Fixed
