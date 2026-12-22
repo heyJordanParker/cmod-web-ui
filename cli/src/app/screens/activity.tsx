@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { activityCounts, activityFilters, activityRows, filterNames, isForYou, listOf, nextRow, reasonOf, type ActivityFilter } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
@@ -13,7 +13,8 @@ import { Checkbox } from '../components/ui/checkbox.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { copyLinkTo } from '../lib/link.js'
-import { queries } from '../lib/query.js'
+import { useNames } from '../lib/names.js'
+import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
@@ -49,9 +50,8 @@ function useRowItems(item: ActivityItem, channel: string): Action[] {
 }
 
 function ReactionLine({ item }: { readonly item: ActivityItem }) {
-  const sessions = useMentionables()
-  const thread = useQuery(queries.thread(item.thread))
-  const post = [thread.data?.message, ...(thread.data?.replies ?? [])].find((each) => each?.id === (item.unreadFrom ?? item.thread))
+  const sessions = useNames()
+  const post = useQuery(queries.post(item.unreadFrom ?? item.thread)).data?.post
   if (post === undefined) return <span className="text-[13px] text-muted-foreground/70">Reading the reaction…</span>
   const who = Object.entries(post.reactions).flatMap(([emoji, actors]) => (Array.isArray(actors) ? actors.filter((actor): actor is string => typeof actor === 'string' && actor !== 'person').map((actor) => `${nameOf(actor.replace(/^person\+/, ''), sessions)} ${glyphs[emoji] ?? `:${emoji}:`}`) : []))
   return (
@@ -61,8 +61,10 @@ function ReactionLine({ item }: { readonly item: ActivityItem }) {
   )
 }
 
-function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSelecting, onOpen, onSelect }: { readonly item: ActivityItem; readonly first: BoardMessage; readonly shown: BoardMessage; readonly isOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly onOpen: () => void; readonly onSelect: () => void }) {
-  const sessions = useMentionables()
+const ActivityRow = memo(function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSelecting, openRow, selectRow }: { readonly item: ActivityItem; readonly first: BoardMessage; readonly shown: BoardMessage; readonly isOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly openRow: (thread: string) => void; readonly selectRow: (thread: string) => void }) {
+  const onOpen = () => openRow(item.thread)
+  const onSelect = () => selectRow(item.thread)
+  const sessions = useNames()
   const author = useAuthor(shown)
   const items = useRowItems(item, first.channel)
   const isUnread = item.unread > 0
@@ -71,7 +73,7 @@ function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSele
   }, [isFocused, item.thread])
   return (
     <ContextMenu items={items}>
-      <div role="button" tabIndex={-1} data-activity={item.thread} onClick={(event) => (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && onOpen()} className={cn('group relative flex cursor-pointer gap-3 border-b border-border px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
+      <div role="button" tabIndex={-1} data-activity={item.thread} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(item.thread))} onClick={(event) => (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && onOpen()} className={cn('group relative flex cursor-pointer gap-3 border-b border-border px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
         <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => onSelect()} className={cn('mt-3', !isSelecting && !isSelected && 'opacity-0 group-hover:opacity-100')} />
         <span className="mt-0.5 size-9 shrink-0">
           <Avatar message={shown} name={author} size="large" />
@@ -107,9 +109,32 @@ function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSele
       </div>
     </ContextMenu>
   )
-}
+})
 
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input:not([type=checkbox]), textarea, [contenteditable]') !== null
+
+/** The threads at the top of the list are read before they are pressed. */
+const readAhead = 24
+
+/** Reads the threads this page lacks, one after another, so a press shows its thread without waiting for cmod. */
+function useThreadsReadAhead(threads: readonly string[]): void {
+  const key = threads.join(' ')
+  const changed = useQuery(queries.activity()).dataUpdatedAt
+  useEffect(() => {
+    let isOn = true
+    const readNext = async () => {
+      for (const id of threads) {
+        if (!isOn) return
+        await queryClient.prefetchQuery({ ...queries.thread(id), staleTime: Infinity })
+      }
+    }
+    const soon = window.setTimeout(() => void readNext(), 300)
+    return () => {
+      isOn = false
+      window.clearTimeout(soon)
+    }
+  }, [key, changed])
+}
 
 export function ActivityScreen() {
   const search = boardRoute.useSearch()
@@ -128,8 +153,9 @@ export function ActivityScreen() {
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [catchingUp, setCatchingUp] = useState(false)
   const acts = useInboxActs()
-  const open = (thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) })
-  const toggle = (thread: string) => setSelected((before) => (before.has(thread) ? new Set([...before].filter((each) => each !== thread)) : new Set([...before, thread])))
+  const open = useCallback((thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread }) }), [navigate])
+  const openRow = useCallback((thread: string) => (setFocused(thread), open(thread)), [open])
+  const toggle = useCallback((thread: string) => setSelected((before) => (before.has(thread) ? new Set([...before].filter((each) => each !== thread)) : new Set([...before, thread]))), [])
   const isAll = rows.length > 0 && rows.every((item) => selected.has(item.thread))
   const unreadOldest = activityRows(items, 'unreads').filter((item) => item.first !== null).reverse()
   const actOnSelected = (act: InboxAct) => (acts.mutate({ threads: [...selected], act }), setSelected(new Set()))
@@ -140,6 +166,7 @@ export function ActivityScreen() {
     if (next === undefined) return (setCatchingUp(false), open(undefined))
     open(next.thread)
   }
+  useThreadsReadAhead(rows.slice(0, readAhead).map((item) => item.thread))
   useEffect(() => setSelected(new Set()), [filter])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -204,7 +231,7 @@ export function ActivityScreen() {
             {shownQuery.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{shownQuery.error.message}</p>}
             {rows.map((item) =>
               item.first === null ? null : (
-                <ActivityRow key={item.thread} item={item} first={item.first} shown={item.last ?? item.first} isOpen={item.thread === search.thread} isFocused={item.thread === focused} isSelected={selected.has(item.thread)} isSelecting={selected.size > 0} onOpen={() => (setFocused(item.thread), open(item.thread))} onSelect={() => toggle(item.thread)} />
+                <ActivityRow key={item.thread} item={item} first={item.first} shown={item.last ?? item.first} isOpen={item.thread === search.thread} isFocused={item.thread === focused} isSelected={selected.has(item.thread)} isSelecting={selected.size > 0} openRow={openRow} selectRow={toggle} />
               ),
             )}
             {shownQuery.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{list === 'saved' ? 'Save a thread from its menu to keep it here.' : list === 'cleared' ? 'Threads you clear show here until their next post.' : 'Nothing here.'}</p>}

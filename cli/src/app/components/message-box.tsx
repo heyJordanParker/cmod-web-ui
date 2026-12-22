@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom'
 import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, withLabels, type Choice, type Known, type Tag, type TagKind } from '../../shared/mentions.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
+import { useNames } from '../lib/names.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
@@ -47,9 +48,8 @@ function useKnown(): Known {
 }
 
 function ThreadLabel({ id }: { readonly id: string }) {
-  const sessions = useMentionables()
-  const thread = useQuery(queries.thread(id)).data
-  const post = thread === undefined ? undefined : [thread.message, ...thread.replies].find((each) => each.id === id)
+  const sessions = useNames()
+  const post = useQuery(queries.post(id)).data?.post
   return <>{post === undefined ? `#${id}` : chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions))}</>
 }
 

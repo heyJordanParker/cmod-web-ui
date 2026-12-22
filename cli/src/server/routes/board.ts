@@ -2,8 +2,12 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
-import { activityItemSchema, activityPageSchema, inboxSettingsSchema, levels, type ActivityItem, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema, type Channel, type ReadMark } from '../../shared/board.js'
+import { activityItemSchema, activityPageSchema, inboxSettingsSchema, levels, type ActivityItem, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema, type ReadMark } from '../../shared/board.js'
+import { channels } from '../channels.js'
 import { call, callHere } from '../cmod.js'
+import { answer } from '../held.js'
+import { linkedIn, postsOf } from '../posts.js'
+import { threadsList } from '../../shared/changes.js'
 
 const board = 'cmod/Board'
 
@@ -20,19 +24,6 @@ const labelQuery = z.union([z.string().min(1), z.array(z.string().min(1))]).opti
 const listOf = (given: string | string[] | undefined) => (given === undefined ? undefined : Array.isArray(given) ? given : [given])
 
 type Threads = z.infer<typeof threadsSchema>
-
-const listedChannels = z.looseObject({ channels: z.array(z.looseObject({ path: z.string(), lastIndex: z.number().optional(), threads: z.number().optional(), rules: z.array(ruleSchema).optional() })), cursor: z.string().nullable() })
-
-async function channels(): Promise<Channel[]> {
-  const found: Channel[] = []
-  for (let after: string | undefined, page = 0; page < 20; page++) {
-    const listed = await call(listedChannels, board, 'channels', [null, { limit: 500, ...(after === undefined ? {} : { after }) }])
-    found.push(...listed.channels.map((each) => ({ channel: each.path, threads: each.threads ?? 0, at: new Date(each.lastIndex ?? 0).toISOString(), ...(each.rules === undefined || each.rules.length === 0 ? {} : { rules: each.rules }) })))
-    if (listed.cursor === null) break
-    after = listed.cursor
-  }
-  return found
-}
 
 async function threadsIn(channels: readonly string[], label: readonly string[]): Promise<Threads> {
   const filter = { limit: 500, ...(label.length === 0 ? {} : { label: [...label] }) }
@@ -71,11 +62,11 @@ export const boardRoute = new Hono()
     await callHere(z.unknown(), keyValue, 'set', [store, 'sidebar', c.req.valid('json')])
     return c.json({ ok: true })
   })
-  .get('/inbox', async (c) => c.json(await readMarks()))
+  .get('/inbox', async (c) => c.json(await answer('marks', readMarks)))
   .get('/activity', zValidator('query', z.object({ list: z.enum(['cleared', 'saved']).optional() })), async (c) => {
     const { list } = c.req.valid('query')
-    const items = await inboxItems(activityPageSchema, list === undefined ? {} : { [list]: true })
-    return c.json(items.map((item): ActivityItem => activityItemSchema.parse(item)))
+    const items = async () => (await inboxItems(activityPageSchema, list === undefined ? {} : { [list]: true })).map((item): ActivityItem => activityItemSchema.parse(item))
+    return c.json(list === undefined ? await answer('activity', items) : { at: null, list: await items() })
   })
   .get('/inbox/settings', async (c) => c.json(await call(inboxSettingsSchema, board, 'inboxSettings', [null])))
   .put('/inbox/level', zValidator('json', z.object({ channel: z.string().min(1), level: z.enum(levels) })), async (c) => {
@@ -104,10 +95,15 @@ export const boardRoute = new Hono()
   .delete('/channels/:path', channelPath, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'deleteChannel', [null, c.req.valid('param').path])))
   .get('/threads', zValidator('query', z.object({ channel: labelQuery, label: labelQuery })), async (c) => {
     const { channel, label } = c.req.valid('query')
-    return c.json(await threadsIn(listOf(channel) ?? [], listOf(label) ?? []))
+    const [channels, labels] = [listOf(channel) ?? [], listOf(label) ?? []]
+    return c.json(await answer(threadsList(channels, labels), () => threadsIn(channels, labels)))
   })
   .get('/messages/:id/versions', id, async (c) => c.json(await call(versionsSchema, board, 'versions', [c.req.valid('param').id])))
-  .get('/threads/:id', id, async (c) => c.json(await call(threadSchema, board, 'thread', [null, c.req.valid('param').id])))
+  .get('/posts', zValidator('query', z.object({ id: z.union([z.string().min(1), z.array(z.string().min(1)).max(100)]) })), async (c) => c.json(await postsOf(listOf(c.req.valid('query').id) ?? [])))
+  .get('/threads/:id', id, async (c) => {
+    const thread = await call(threadSchema, board, 'thread', [null, c.req.valid('param').id])
+    return c.json({ thread, linked: linkedIn(thread) })
+  })
   .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
     const { channel, text, labels, attachments } = c.req.valid('json')
     return c.json(await call(boardMessageSchema, board, 'post', [null, channel, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }) }]))

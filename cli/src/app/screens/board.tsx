@@ -40,6 +40,8 @@ import { isLastSend, pendingMessage, sendKey, swappedReply, swappedThread, witho
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { copyLinkTo } from '../lib/link.js'
+import { readAgain } from '../lib/lists.js'
+import { useNames } from '../lib/names.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, cancelTask, changeLabels, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { keptScroll, useKeptScroll } from '../lib/useKeptScroll.js'
@@ -52,7 +54,7 @@ import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { z } from 'zod'
 
-const refresh = () => queryClient.invalidateQueries({ queryKey: ['board'] })
+const refresh = () => readAgain(['board'])
 
 const bodyOf = (text: string) => {
   const lines = withoutFrontMatter(text).split('\n')
@@ -133,9 +135,9 @@ function dayOf(at: string): string {
 }
 
 function useSessionTitle(id: string): string {
-  const sessions = useQuery(queries.sessions())
+  const sessions = useNames()
   if (!sessionId.test(id)) return id
-  return sessions.data?.find((session) => session.id === id)?.title || id.slice(0, 8)
+  return sessions.find((session) => session.id === id)?.title || id.slice(0, 8)
 }
 
 export function useAuthor(message: BoardMessage): string {
@@ -166,7 +168,7 @@ function Initial({ name, isPerson, size }: { readonly name: string; readonly isP
 }
 
 function ThinkingRow({ agent }: { readonly agent: string }) {
-  const name = nameOf(agent, useMentionables())
+  const name = nameOf(agent, useNames())
   return (
     <div role="status" className="thinking-row flex items-center gap-2 px-4 py-2 md:px-5">
       <span className="w-9 shrink-0">
@@ -438,7 +440,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
     <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined)} isTouchSheet>
     <div
       role="button"
-      onMouseEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
+      onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
       tabIndex={-1}
       data-thread={message.id}
       {...press.handlers}
@@ -660,8 +662,8 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: BoardThread }) {
   const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? questionIn(task, [thread.message, ...thread.replies])
   const here = [thread.message, ...thread.replies].find((each) => each.id === asked)
-  const elsewhere = useQuery({ ...queries.thread(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
-  const question = here ?? (elsewhere.data === undefined ? undefined : [elsewhere.data.message, ...elsewhere.data.replies].find((each) => each.id === asked))
+  const elsewhere = useQuery({ ...queries.post(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
+  const question = here ?? elsewhere.data?.post
   const open = useOpenReference()
   const isYours = isWaitingOnYou(task)
   return (
@@ -684,7 +686,7 @@ function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: B
 }
 
 function PlainText({ message }: { readonly message: BoardMessage }) {
-  const sessions = useMentionables()
+  const sessions = useNames()
   return <>{plainReferences(withLabels(withoutFrontMatter(message.text), message.references), sessions).replace(/^#+\s+/gm, '').replace(/\[!\w+\]/g, '').replace(/[*`>]/g, '').replace(/^@\S+\s+/, '').replace(/\s+/g, ' ').trim()}</>
 }
 
@@ -871,8 +873,7 @@ function ThreadComposer({ id, channel, task, audience, isCardSeen, onSend }: { r
     },
     onSettled: () => {
       if (isLastSend(id)) void queryClient.invalidateQueries({ queryKey })
-      void queryClient.invalidateQueries({ queryKey: ['board', 'threads'] })
-      void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+      void readAgain(['board', 'inbox'])
     },
   })
   return (
@@ -931,8 +932,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       onPosted(saved.id)
     },
     onSettled: () => {
-      if (isLastSend(channel)) void queryClient.invalidateQueries({ queryKey: ['board', 'threads'] })
-      void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+      void readAgain(['board', 'inbox'])
     },
   })
   return (

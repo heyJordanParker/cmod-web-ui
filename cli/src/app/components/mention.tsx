@@ -6,6 +6,7 @@ import { chipTitle, fromNow, timeChip, nameOf, plainReferences, withLabels, sess
 import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
 import { boardPlaceKey } from '../lib/board-place.js'
+import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
@@ -48,7 +49,7 @@ export function useOpenReference() {
 }
 
 function ThreadCard({ id }: { readonly id: string }) {
-  const sessions = useMentionables()
+  const sessions = useNames()
   const thread = useQuery(queries.thread(id))
   if (thread.data === undefined) return <span className="text-muted-foreground">Reading…</span>
   const { message, replies } = thread.data
@@ -77,19 +78,19 @@ function ThreadCard({ id }: { readonly id: string }) {
 const isMessageId = (id: string) => !id.startsWith('th_') || id.includes('-')
 
 function ThreadChip({ id, label }: { readonly id: string; readonly label?: string | undefined }) {
-  const sessions = useMentionables()
+  const sessions = useNames()
   const isLabeled = label !== undefined && label !== id
-  const thread = useQuery({ ...queries.thread(id), enabled: !isLabeled || isMessageId(id) })
+  const found = useQuery({ ...queries.post(id), enabled: !isLabeled || isMessageId(id) }).data ?? undefined
   const open = useOpenReference()
-  const post = thread.data === undefined || thread.data.message.id === id ? undefined : thread.data.replies.find((each) => each.id === id)
+  const post = found === undefined || found.thread.id === id ? undefined : found.post
   const title =
     post !== undefined
       ? `${post.author.name}: ${chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions))}`
       : isLabeled
         ? chipTitle(plainReferences(label, sessions))
-        : thread.data === undefined
+        : found === undefined
           ? undefined
-          : chipTitle(plainReferences(titleOf(withLabels(thread.data.message.text, thread.data.message.references)), sessions))
+          : chipTitle(plainReferences(titleOf(withLabels(found.thread.text, found.thread.references)), sessions))
   return (
     <Tooltip>
       <TooltipTrigger
@@ -134,7 +135,7 @@ function TimeChip({ instant }: { readonly instant: string }) {
 }
 
 export function Reference({ kind, id, label }: Ref) {
-  const sessions = useMentionables()
+  const sessions = useNames()
   if (kind === 'time') return <TimeChip instant={id} />
   if (kind === 'person') return <span className={chip}>@{label ?? id}</span>
   if (kind === 'thread') return <ThreadChip id={id} label={label} />

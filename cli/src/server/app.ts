@@ -1,3 +1,5 @@
+import type { ServerEvent } from '../shared/schemas.js'
+import { heldAt } from './held.js'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { streamSSE } from 'hono/streaming'
@@ -42,7 +44,9 @@ const api = new Hono()
   .get('/events', (c) =>
     streamSSE(c, async (stream) => {
       let open = true
-      const stop = hear((event) => void stream.writeSSE({ data: JSON.stringify(event) }))
+      const send = (event: ServerEvent) => void stream.writeSSE({ data: JSON.stringify(event) })
+      send({ type: 'held', at: heldAt() })
+      const stop = hear(send)
       stream.onAbort(() => {
         open = false
         stop()

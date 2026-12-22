@@ -96,6 +96,8 @@ export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('skills') }),
   z.object({ type: z.literal('board'), event: z.string(), channel: z.string().optional(), thread: z.string().optional(), reader: z.string().optional() }),
   z.object({ type: z.literal('keyValue') }),
+  z.object({ type: z.literal('rows'), list: z.string(), at: z.number().nullable(), rows: z.array(z.unknown()).readonly(), gone: z.array(z.string()).readonly(), order: z.array(z.string()).readonly().optional(), rest: z.record(z.string(), z.unknown()).readonly().optional() }),
+  z.object({ type: z.literal('held'), at: z.record(z.string(), z.number()) }),
   z.object({ type: z.literal('agents') }),
 ])
 

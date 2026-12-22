@@ -1,5 +1,6 @@
 import { serverEventSchema, type ServerEvent } from '../../shared/schemas.js'
 import { pullDrafts } from './drafts.js'
+import { checkLists, readAgain, takeChange } from './lists.js'
 import { queryClient } from './query.js'
 import { isSending } from './send.js'
 import { checkVersion } from './version.js'
@@ -42,8 +43,14 @@ function setConnection(state: Connection) {
 
 function apply(event: ServerEvent) {
   switch (event.type) {
+    case 'rows':
+      takeChange(event)
+      return
+    case 'held':
+      checkLists(event.at)
+      return
     case 'sessions':
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      void readAgain(['sessions'])
       return
     case 'messages':
       void queryClient.invalidateQueries({ queryKey: ['messages', event.session] })
@@ -68,7 +75,6 @@ function apply(event: ServerEvent) {
       void queryClient.invalidateQueries({ queryKey: ['skills'] })
       return
     case 'agents':
-      void queryClient.invalidateQueries({ queryKey: ['sessions', 'agents'] })
       return
     case 'keyValue':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
@@ -81,24 +87,16 @@ function apply(event: ServerEvent) {
       if (event.event === 'user.typing') return
       if (event.event === 'thread.status' && thread !== undefined) {
         void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
-        void queryClient.invalidateQueries({ queryKey: ['board', 'threads'] })
         return
       }
       if (channel === undefined || thread === undefined) {
-        void queryClient.invalidateQueries({ queryKey: ['board'] })
+        if (event.event !== 'label.changed') void readAgain(event.event.startsWith('item.') ? ['board', 'inbox'] : ['board'])
         return
       }
+      if (event.event === 'message.edited' || event.event === 'message.deleted') void queryClient.invalidateQueries({ queryKey: ['post'] })
       if (!isSending(thread)) void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
-      void queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+      void readAgain(['board', 'inbox'])
       void queryClient.invalidateQueries({ queryKey: ['board', 'project'], predicate: ({ queryKey }) => queryKey[3] === channel })
-      const dynamic = new Set((queryClient.getQueryData<readonly { readonly channel: string; readonly rules?: unknown }[]>(['board', 'channels']) ?? []).filter((each) => each.rules !== undefined).map((each) => each.channel))
-      void queryClient.invalidateQueries({
-        queryKey: ['board', 'threads'],
-        predicate: ({ queryKey }) => {
-          const [, , channels, labels] = queryKey as readonly [string, string, readonly string[], readonly string[]]
-          return !isSending(channel) && (channels.length === 0 || labels.length > 0 || channels.some((each) => each === channel || dynamic.has(each)))
-        },
-      })
       return
     }
     case 'mods':
@@ -113,7 +111,7 @@ export function followEvents(): void {
   const source = new EventSource('/api/events')
   source.onopen = () => {
     checkVersion()
-    if (connection === 'lost') void queryClient.invalidateQueries()
+    if (connection === 'lost') void readAgain([])
     setConnection('live')
   }
   source.onerror = () => setConnection('lost')

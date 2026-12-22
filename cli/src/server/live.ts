@@ -7,6 +7,12 @@ import { call, connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
 import { followAgents } from './agents.js'
+import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
+import { filterOf, isThreadsList } from '../shared/changes.js'
+import { changePost } from './posts.js'
+import { listedAfter } from '../shared/listed.js'
+import { channels, isDynamic } from './channels.js'
+import { changed, changeHeld, heldLists, sendChanges } from './held.js'
 
 type Listener = (event: ServerEvent) => void
 
@@ -23,7 +29,29 @@ const firstSync = new Promise<void>((resolve) => {
 })
 
 export function tell(event: ServerEvent): void {
+  if (event.type === 'agents') return changed((list) => list === 'agents')
+  if (event.type === 'sessions') changed((list) => list === 'sessions' || list === 'agents')
   for (const listener of listeners) listener(event)
+}
+
+sendChanges(
+  (event) => tell(event),
+  () => listeners.size > 0,
+)
+
+const readChannels = () => channels().catch((error: unknown) => console.error(`cmod-web-ui read no channels: ${error instanceof Error ? error.message : String(error)}`))
+
+const inboxOnly = /^(?:item|inbox|label|channel\.level|channel\.followed)\b/
+
+/** Brings the lists of the Board up to date after one of its events. */
+function changeLists(event: string, message: BoardMessage | undefined): void {
+  if (event === 'thread.status' || event === 'user.typing') return
+  if (event.startsWith('channel.')) void readChannels()
+  changed((list) => list === 'activity' || list === 'marks')
+  if (event === 'label.changed' || (message === undefined && inboxOnly.test(event))) return
+  const isReadAgain = (list: string) => message === undefined || filterOf(list).labels.length > 0 || filterOf(list).channels.some(isDynamic)
+  changed((list) => isThreadsList(list) && isReadAgain(list))
+  if (message !== undefined) for (const list of heldLists()) if (isThreadsList(list) && !isReadAgain(list)) changeHeld(list, (now) => listedAfter(now as BoardThreads, filterOf(list).channels, event, message))
 }
 
 export function hear(listener: Listener): () => void {
@@ -100,6 +128,9 @@ export async function follow(): Promise<void> {
     const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string; readonly text?: string; readonly labels?: Readonly<Record<string, string>> }; readonly payload?: { readonly thread?: string; readonly reader?: string } }
     const thread = message?.thread ?? woke?.thread
     if ((type === 'message.posted' || type === 'message.edited') && message?.id !== undefined) void labelHashtags(message.id, message.text ?? '', message.labels ?? {})
+    const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
+    if (changedMessage !== undefined) changePost(changedMessage)
+    changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })
   })
   cmod.listen('cmod/Store', 'Change', () => {
@@ -117,6 +148,7 @@ export async function follow(): Promise<void> {
     if (name.startsWith('anyhost/')) void followAgents(tell)
   })
   void followAgents(tell)
+  void readChannels()
   await Promise.all([...Object.entries(followedHere).map(([name, event]) => followHere(name, event)), followAllDevices(), followAllSkills()])
 }
 

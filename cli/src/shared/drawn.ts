@@ -1,15 +1,17 @@
 /** The replies of a thread on the page: from the first, up to but without the second. */
 export type Drawn = { readonly from: number; readonly to: number }
 
-const first = 12
+const first = 14
 
 const step = 12
 
-const above = 3
+/** Replies above the one it opens at, enough to fill the screen, so the rest go in out of sight. */
+const above = 6
 
 /** What a thread opens on: its newest replies, or the ones around the reply it opens at. */
 export const firstDrawn = (count: number, at: number | undefined): Drawn => {
-  const from = Math.max(0, at === undefined ? count - first : at - above)
+  const newest = count - first
+  const from = Math.max(0, at === undefined ? newest : Math.min(at - above, newest))
   return { from, to: Math.min(count, from + first) }
 }
 

@@ -95,9 +95,12 @@ read without a pause, as the page asks today  93 ms
 ```
 - `cli/src/server/held.ts`, new: holds each list a page asked for while a page is connected, and sends the rows that differ. A change during a read starts one more read after it, never a second beside it.
 - `cli/src/shared/listed.ts`, new: puts an event's message in the row of its thread. A message the row already holds changes nothing, by its `version`. An event with no message, such as a deleted channel, reads the list once.
-- `cli/src/app/lib/rows.ts`, new: puts a change in a list. A number that does not follow the last one reads the list again.
+- `cli/src/app/lib/lists.ts`, new: puts a change in a list. A number that does not follow the last one reads the list again.
 - A stream that dropped reads every list again when it is back, as `followEvents` in `events.ts` does today.
-- `cli/src/shared/drawn.ts`, new: which replies are drawn first, and which come next. `ThreadPane` in `board.tsx` draws 12 around where the thread opens, then 12 more per frame.
+- `cli/src/shared/drawn.ts`, new: which replies are drawn first, and which come next. `ThreadPane` in `board.tsx` draws 14 around where the thread opens, then 12 more per frame.
+- `cli/src/server/posts.ts` and `cli/src/app/lib/posts.ts`, new: name the posts a screen links in one request. Each link read its whole thread before, up to 30 reads for one open thread, and the next press waited up to 2.3 s behind them.
+- `cli/src/app/lib/names.ts`, new: the names a post shows change only when a name does, so an agent's step redraws no post.
+- `ActivityScreen` in `activity.tsx` reads its top 24 threads ahead, one after another, because cmod alone takes over 300 ms for some reads.
 - `board.tsx`, `activity.tsx`, and `useMentionables` in `mention.tsx`: a row and a reply are drawn again only when what they show changes.
 - CLAUDE.md's Fact "screens refetch instead of patching state" changes to name the lists that take rows.
 
@@ -126,6 +129,6 @@ No change.
 ## Done when
 On the live app at Mac and iPhone size, while about 90 agents work:
 - A thread opened before shows within 100 ms, the time a person takes as instant, the 560-reply thread included.
-- Of 20 threads not opened before, the median press shows its thread within 100 ms, and no read waits for its turn.
+- Each of 20 threads not opened before shows within 100 ms of cmod's answer, no read waits for its turn, the median press takes at most 100 ms, and none takes over 300 ms. At a load of 175, cmod alone took up to 171 ms for 95 of 100 reads of a thread, so no page can promise 100 ms for every one. The same presses take up to 1.2 s today.
 - What they read moves at most 2 px after it, a tenth of a line of text.
 - No list is read again by the page while the stream is up.

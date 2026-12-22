@@ -1,5 +1,6 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
+import { answer } from '../held.js'
 import { z } from 'zod'
 import { messageSchema, mostMessages, sessionSchema } from '../../shared/schemas.js'
 import { messagesHolding } from '../messages.js'
@@ -32,7 +33,7 @@ const rolesViewSchema = z.looseObject({ roles: z.array(z.looseObject({ name: z.s
 const roleSchema = z.looseObject({ role: z.string().nullable() })
 
 export const sessions = new Hono()
-  .get('/', async (c) => c.json(await liveSessions()))
+  .get('/', async (c) => c.json(await answer('sessions', liveSessions)))
   .post('/', zValidator('json', z.object({ folder: z.string().trim().min(1), prompt: z.string().trim().min(1) })), async (c) => {
     const { folder, prompt } = c.req.valid('json')
     const started = await call(z.looseObject({ id: z.string() }), 'cmod/Sessions', 'start', [{ cwd: folder, prompt }])

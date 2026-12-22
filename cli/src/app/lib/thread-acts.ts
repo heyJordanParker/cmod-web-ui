@@ -1,8 +1,8 @@
 import type { Level } from '../../shared/board.js'
 import { api, read } from './api.js'
-import { queryClient } from './query.js'
+import { readAgain } from './lists.js'
 
-const refreshing = <Answer>(queryKey: readonly string[], answer: Promise<Answer>) => answer.finally(() => void queryClient.invalidateQueries({ queryKey }))
+const refreshing = <Answer>(queryKey: readonly string[], answer: Promise<Answer>) => answer.finally(() => void readAgain(queryKey))
 
 const inbox = ['board', 'inbox']
 
@@ -14,7 +14,7 @@ export const inboxAct = (id: string, act: InboxAct) => refreshing(inbox, read(ap
 
 export const remindAt = (id: string, until: string) => refreshing(inbox, read(api.board.inbox[':id'].snooze.$post({ param: { id }, json: { until } })))
 
-export const notifyAbout = (channel: string, level: Level) => refreshing(inbox, read(api.board.inbox.level.$put({ json: { channel, level } })))
+export const notifyAbout = (channel: string, level: Level) => refreshing(['board', 'settings'], read(api.board.inbox.level.$put({ json: { channel, level } })))
 
 export type LabelChange = { readonly set?: Record<string, string>; readonly unset?: string[] }
 

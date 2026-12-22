@@ -1,3 +1,4 @@
+import { readAgain } from '../lib/lists.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Folder, Monitor } from 'lucide-react'
@@ -40,7 +41,7 @@ export function NewSessionScreen() {
       return hasMachines && chosenMachine !== '' ? read(api.machines[':machine'].sessions.$post({ param: { machine: chosenMachine }, json })) : read(api.sessions.$post({ json }))
     },
     onSuccess: (started) => {
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      void readAgain(['sessions'])
       void navigate({ to: '/sessions/$id', params: { id: started.session } })
     },
   })

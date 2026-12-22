@@ -1,13 +1,23 @@
 import { QueryClient, queryOptions } from '@tanstack/react-query'
+import type { InferResponseType } from 'hono/client'
+import { threadsList } from '../../shared/changes.js'
 import { api, read } from './api.js'
+import { heldOptions, wholeList } from './lists.js'
+import { postIn, readPost } from './posts.js'
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: 1 } } })
 
-const readThreads = (channels: readonly string[], labels: readonly string[]) => read(api.board.threads.$get({ query: { ...(channels.length === 0 ? {} : { channel: [...channels] }), ...(labels.length === 0 ? {} : { label: [...labels] }) } }))
+type Whole<Ask extends (...args: any[]) => unknown> = InferResponseType<Ask, 200> extends { readonly list: infer List } ? List : never
+
+const readThreads = (channels: readonly string[], labels: readonly string[]): Promise<Whole<typeof api.board.threads.$get>> => wholeList(threadsList(channels, labels), () => read(api.board.threads.$get({ query: { ...(channels.length === 0 ? {} : { channel: [...channels] }), ...(labels.length === 0 ? {} : { label: [...labels] }) } })))()
 
 type Threads = Awaited<ReturnType<typeof readThreads>>
 
-const readThread = (id: string) => read(api.board.threads[':id'].$get({ param: { id } }))
+const readThread = async (id: string) => {
+  const { thread, linked } = await read(api.board.threads[':id'].$get({ param: { id } }))
+  for (const [post, found] of Object.entries(linked)) queryClient.setQueryData(['post', post], found)
+  return thread
+}
 
 type Thread = Awaited<ReturnType<typeof readThread>>
 
@@ -18,8 +28,8 @@ export const listedOf = (id: string): Threads['threads'][number] | undefined =>
 export const queries = {
   picks: () => queryOptions({ queryKey: ['picks'], queryFn: () => read(api.picks.$get()) }),
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
-  sessions: () => queryOptions({ queryKey: ['sessions'], queryFn: () => read(api.sessions.$get()) }),
-  agents: () => queryOptions({ queryKey: ['sessions', 'agents'], queryFn: () => read(api.agents.$get()) }),
+  sessions: () => queryOptions({ queryKey: ['sessions'], queryFn: (): Promise<Whole<typeof api.sessions.$get>> => wholeList('sessions', () => read(api.sessions.$get()))(), ...heldOptions('sessions') }),
+  agents: () => queryOptions({ queryKey: ['sessions', 'agents'], queryFn: (): Promise<Whole<typeof api.agents.$get>> => wholeList('agents', () => read(api.agents.$get()))(), ...heldOptions('agents') }),
   projectSections: () => queryOptions({ queryKey: ['sidebar', 'projects'], queryFn: () => read(api.agents.sections.$get()) }),
   session: (id: string) => queryOptions({ queryKey: ['session', id], queryFn: () => read(api.sessions[':id'].$get({ param: { id } })) }),
   messages: (id: string, last: number, holding?: string) => queryOptions({ queryKey: ['messages', id, last, ...(holding === undefined ? [] : [holding])], queryFn: () => read(api.sessions[':id'].messages.$get({ param: { id }, query: { last: String(last), ...(holding === undefined ? {} : { holding }) } })) }),
@@ -56,10 +66,12 @@ export const queries = {
   projectTokens: (owner: string, name: string) => queryOptions({ queryKey: ['usage', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].tokens.$get({ param: { owner, name } })), refetchInterval: 60_000 }),
   projectCommits: (owner: string, name: string) => queryOptions({ queryKey: ['project', owner, name, 'commits'], queryFn: () => read(api.projects[':owner'][':name'].commits.$get({ param: { owner, name } })), refetchInterval: 60_000 }),
   projectWork: (owner: string, name: string) => queryOptions({ queryKey: ['board', 'project', owner, name], queryFn: () => read(api.projects[':owner'][':name'].work.$get({ param: { owner, name } })) }),
-  readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: () => read(api.board.inbox.$get()) }),
-  activity: () => queryOptions({ queryKey: ['board', 'inbox', 'activity'], queryFn: () => read(api.board.activity.$get({ query: {} })) }),
-  activityList: (list: 'cleared' | 'saved') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: () => read(api.board.activity.$get({ query: { list } })) }),
-  inboxSettings: () => queryOptions({ queryKey: ['board', 'inbox', 'settings'], queryFn: () => read(api.board.inbox.settings.$get()) }),
+  readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: (): Promise<Whole<typeof api.board.inbox.$get>> => wholeList('marks', () => read(api.board.inbox.$get()))(), ...heldOptions('marks') }),
+  activity: () => queryOptions({ queryKey: ['board', 'inbox', 'activity'], queryFn: (): Promise<Whole<typeof api.board.activity.$get>> => wholeList('activity', () => read(api.board.activity.$get({ query: {} })))(), ...heldOptions('activity') }),
+  activityList: (list: 'cleared' | 'saved') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: async (): Promise<Whole<typeof api.board.activity.$get>> => (await read(api.board.activity.$get({ query: { list } }))).list }),
+  inboxSettings: () => queryOptions({ queryKey: ['board', 'settings'], queryFn: () => read(api.board.inbox.settings.$get()) }),
+  /** One post, from its thread when this page holds it. It is read again only when a post was edited. */
+  post: (id: string) => queryOptions({ queryKey: ['post', id], queryFn: () => readPost(id), initialData: () => postIn(queryClient.getQueryData<Thread>(['board', 'thread', id.split('-')[0] ?? id]), id), staleTime: Infinity }),
   thread: (id: string) =>
     queryOptions({
       queryKey: ['board', 'thread', id],

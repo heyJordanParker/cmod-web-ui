@@ -17,9 +17,9 @@ router.subscribe('onBeforeNavigate', ({ toLocation }) => loadIfUpdated(toLocatio
 
 const kept = 24 * 3_600_000
 
-const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages', 'project'])
+const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages', 'project', 'post'])
 
-const persister = createAsyncStoragePersister({ storage: { getItem: get, setItem: set, removeItem: del }, key: 'cmod-web-ui:cache' })
+const persister = createAsyncStoragePersister({ storage: { getItem: get, setItem: set, removeItem: del }, key: 'cmod-web-ui:cache', throttleTime: 10_000 })
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('index.html has no #root for the app to draw in.')

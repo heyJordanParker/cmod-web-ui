@@ -1,3 +1,4 @@
+import { readAgain } from '../lib/lists.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { activityCounts } from '../../shared/activity.js'
@@ -6,7 +7,7 @@ import { queries, queryClient } from '../lib/query.js'
 import { inboxAct } from '../lib/thread-acts.js'
 import { ConfirmDialog } from './channel-actions.js'
 
-const refresh = () => queryClient.invalidateQueries({ queryKey: ['board', 'inbox'] })
+const refresh = () => readAgain(['board', 'inbox'])
 
 export function MarkAllRead({ onDone }: { readonly onDone: () => void }) {
   const activity = useQuery(queries.activity())

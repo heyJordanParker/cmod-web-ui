@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { projectSectionsSchema } from '../../shared/project-sections.js'
 import { agentsNow } from '../agents.js'
 import { callHere, hereId } from '../cmod.js'
+import { answer } from '../held.js'
 
 const keyValue = 'anyhost/KeyValue'
 
@@ -17,7 +18,7 @@ async function organize(ops: readonly unknown[]): Promise<void> {
 }
 
 export const agentsRoute = new Hono()
-  .get('/', async (c) => c.json(await agentsNow(await hereId())))
+  .get('/', async (c) => c.json(await answer('agents', async () => agentsNow(await hereId()))))
   .get('/sections', async (c) => c.json(projectSectionsSchema.parse((await callHere(z.unknown(), keyValue, 'get', [store, 'projects'])) ?? { sections: [] })))
   .put('/sections', zValidator('json', projectSectionsSchema), async (c) => {
     await callHere(z.unknown(), keyValue, 'set', [store, 'projects', c.req.valid('json')])

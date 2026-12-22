@@ -1,3 +1,4 @@
+import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -227,7 +228,7 @@ function WaitingCard({ session }: { readonly session: Session }) {
   const waiting = useQuery({ ...queries.waiting(session.id), enabled: isWaiting, retry: false })
   const answer = useMutation({
     mutationFn: (choice: number) => read(api.sessions[':id'].answer.$post({ param: { id: session.id }, json: { choice } })),
-    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: ['sessions'] }), queryClient.invalidateQueries({ queryKey: ['waiting', session.id] })]),
+    onSettled: () => Promise.all([readAgain(['sessions']), queryClient.invalidateQueries({ queryKey: ['waiting', session.id] })]),
   })
   if (!isWaiting) return null
   const wanted = session.waitingFor?.tool

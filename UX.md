@@ -28,6 +28,10 @@ Goes to: stays
 
 # Thread
 
+## Press a thread in a channel or in Activity
+Sees: its newest replies, or the first one they have not read, at once and in place. The rest are drawn above and below without moving the page.
+Goes to: the thread
+
 ## Read a message
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
 Goes to: stays
