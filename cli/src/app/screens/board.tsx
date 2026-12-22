@@ -7,6 +7,7 @@ import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type R
 import { blockersText, isBlocked, isWaitingOnYou, questionIn } from '../../shared/blockers.js'
 import { threadPath } from '../../shared/links.js'
 import { LinkOrigin } from '../components/file-pane.js'
+import { EditedMenu } from '../components/post-versions.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
@@ -551,8 +552,8 @@ function MessageView({ message, thread, isHighlighted = false, taskItems = [], a
           <LabelPills message={message} />
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={new Date(message.createdAt).toLocaleString()}>
             {clock(message.createdAt)}
-            {message.editedAt !== null && ' (edited)'}
           </span>
+          {message.editedAt !== null && <EditedMenu id={message.id} />}
         </div>
         {about}
         {editing !== null ? (

@@ -2,7 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
-import { activityItemSchema, activityPageSchema, inboxSettingsSchema, levels, type ActivityItem, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, type Channel, type ReadMark } from '../../shared/board.js'
+import { activityItemSchema, activityPageSchema, inboxSettingsSchema, levels, type ActivityItem, boardMessageSchema, downloadSchema, inboxPageSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema, type Channel, type ReadMark } from '../../shared/board.js'
 import { call, callHere } from '../cmod.js'
 
 const board = 'cmod/Board'
@@ -106,6 +106,7 @@ export const boardRoute = new Hono()
     const { channel, label } = c.req.valid('query')
     return c.json(await threadsIn(listOf(channel) ?? [], listOf(label) ?? []))
   })
+  .get('/messages/:id/versions', id, async (c) => c.json(await call(versionsSchema, board, 'versions', [c.req.valid('param').id])))
   .get('/threads/:id', id, async (c) => c.json(await call(threadSchema, board, 'thread', [null, c.req.valid('param').id])))
   .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
     const { channel, text, labels, attachments } = c.req.valid('json')

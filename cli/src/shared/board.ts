@@ -36,6 +36,10 @@ export const boardMessageSchema = z.looseObject({
   references: z.array(z.looseObject({ kind: z.string(), id: z.string(), start: z.number(), end: z.number(), label: z.string().optional() })).optional(),
 })
 
+export const versionsSchema = z.array(z.looseObject({ text: z.string(), at: z.string(), author: boardMessageSchema.shape.author }))
+
+export type PostVersion = z.infer<typeof versionsSchema>[number]
+
 export type BoardMessage = z.infer<typeof boardMessageSchema>
 
 export const ownerOf = ({ by, task }: { readonly by: { readonly actor: string }; readonly task?: Pick<Task, 'for'> | undefined }): string | undefined => (task === undefined ? undefined : (task.for ?? by.actor).replace(/^person\+/, ''))

@@ -75,7 +75,7 @@ export function CodeBlock({ code, language, title }: { readonly code: string; re
 
 const diffTheme = { light: 'github-light-default', dark: 'github-dark-default' } as const
 
-const diffOptions = { theme: diffTheme, themeType: 'system', diffStyle: 'unified', overflow: 'wrap', disableLineNumbers: true, hunkSeparators: 'simple', lineDiffType: 'word-alt' } as const
+export const diffOptions = { theme: diffTheme, themeType: 'system', diffStyle: 'unified', overflow: 'wrap', disableLineNumbers: true, hunkSeparators: 'simple', lineDiffType: 'word-alt' } as const
 
 const canDraw = (langs: SupportedLanguages[]) => getHighlighterIfLoaded({ theme: diffTheme, langs }) !== undefined
 

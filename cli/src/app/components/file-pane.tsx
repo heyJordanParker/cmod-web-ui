@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { FileText, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { isMarkdown, linkedFile } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
 import { withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
 import { Markdown } from './markdown.js'
+import { OpenVersion } from './post-versions.js'
 import { CodeBlock } from './rich.js'
 import { Button } from './ui/button.js'
 
@@ -26,7 +27,7 @@ export function TextLink({ href, children }: { readonly href: string | undefined
       </a>
     )
   return (
-    <button type="button" title={file} className="file-link" onClick={(event) => (event.stopPropagation(), void navigate({ to: '.', search: (before) => ({ ...before, file, from: session }) }))}>
+    <button type="button" title={file} className="file-link" onClick={(event) => (event.stopPropagation(), void navigate({ to: '.', search: (before) => ({ ...before, file, from: session, version: undefined }) }))}>
       <FileText />
       {children}
     </button>
@@ -57,52 +58,60 @@ function MarkdownFile({ text }: { readonly text: string }) {
 }
 
 export function FilePane() {
-  const { file, from } = useSearch({ strict: false }) as { readonly file?: string; readonly from?: string }
-  return file === undefined ? null : <OpenFile key={file} path={file} from={from} />
+  const { file, from, version } = useSearch({ strict: false }) as { readonly file?: string; readonly from?: string; readonly version?: string }
+  if (file !== undefined) return <OpenFile key={file} path={file} from={from} />
+  return version === undefined ? null : <OpenVersion key={version} place={version} />
 }
 
-function OpenFile({ path, from }: { readonly path: string; readonly from: string | undefined }) {
+/** Covers the sidebar and the channel up to the open thread, until Esc or its button closes it. */
+export function Pane({ icon, title, detail, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: string; readonly close: string; readonly children: ReactNode }) {
   const navigate = useNavigate()
-  const file = useQuery(queries.file(path, from))
+  const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined, version: undefined }) }), [navigate])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.shiftKey || document.querySelector('[role=dialog]:not([hidden]), [role=menu], [role=option]') !== null) return
       event.preventDefault()
       event.stopImmediatePropagation()
-      close()
+      onClose()
     }
-    const close = () => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined }) })
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [navigate])
-  const name = file.data?.name ?? path.split('/').at(-1) ?? path
+  }, [onClose])
   return (
-    <section aria-label={name} className="file-pane fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
+    <section aria-label={title} className="file-pane fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
       <div className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5">
-        <FileText className="size-4 shrink-0 text-muted-foreground" />
+        <span className="shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>
         <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center leading-tight">
-          <span className="truncate text-[15px] font-bold">{name}</span>
-          <span className="truncate text-xs text-muted-foreground">{file.data === undefined ? path : `${file.data.place} on ${file.data.machine}, changed ${ago(file.data.changedAt)} ago`}</span>
+          <span className="truncate text-[15px] font-bold">{title}</span>
+          <span className="truncate text-xs text-muted-foreground">{detail}</span>
         </div>
-        <Button variant="ghost-muted" size="icon-sm" onClick={() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined }) })} aria-label="Close the file" title="Close (Esc)">
+        <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label={close} title="Close (Esc)">
           <X />
         </Button>
       </div>
-      <div className="@container min-h-0 flex-1 overflow-y-auto">
-        {file.isPending && <p className="px-5 py-6 text-[13px] text-muted-foreground md:px-8">Reading the file…</p>}
-        {file.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{file.error.message}</p>}
-        {file.data !== undefined && (
-          <LinkOrigin value={{ session: from, beside: file.data.path }}>
-            {isMarkdown(name) ? (
-              <MarkdownFile text={withoutFrontMatter(file.data.text)} />
-            ) : (
-              <div className="px-4 py-4">
-                <CodeBlock code={file.data.text} language={name.split('.').at(-1) ?? ''} title={name} />
-              </div>
-            )}
-          </LinkOrigin>
-        )}
-      </div>
+      <div className="@container min-h-0 flex-1 overflow-y-auto">{children}</div>
     </section>
+  )
+}
+
+function OpenFile({ path, from }: { readonly path: string; readonly from: string | undefined }) {
+  const file = useQuery(queries.file(path, from))
+  const name = file.data?.name ?? path.split('/').at(-1) ?? path
+  return (
+    <Pane icon={<FileText />} title={name} detail={file.data === undefined ? path : `${file.data.place} on ${file.data.machine}, changed ${ago(file.data.changedAt)} ago`} close="Close the file">
+      {file.isPending && <p className="px-5 py-6 text-[13px] text-muted-foreground md:px-8">Reading the file…</p>}
+      {file.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{file.error.message}</p>}
+      {file.data !== undefined && (
+        <LinkOrigin value={{ session: from, beside: file.data.path }}>
+          {isMarkdown(name) ? (
+            <MarkdownFile text={withoutFrontMatter(file.data.text)} />
+          ) : (
+            <div className="px-4 py-4">
+              <CodeBlock code={file.data.text} language={name.split('.').at(-1) ?? ''} title={name} />
+            </div>
+          )}
+        </LinkOrigin>
+      )}
+    </Pane>
   )
 }
