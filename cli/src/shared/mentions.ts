@@ -238,7 +238,7 @@ export const choicesFor = (query: string, known: Known, now: Date, picks: Picks 
       id: mentionIdOf(session),
       label: session.title,
       detail: [session.project.split('/').at(-1), session.device?.name].filter(Boolean).join(' · '),
-      written: isNamable(session.title) ? `@${session.title}` : `@[person+${mentionIdOf(session)}]`,
+      written: `@[person+${mentionIdOf(session)}]`,
       isWorking: session.process?.status === 'working' || session.process?.status === 'busy',
     }),
   )

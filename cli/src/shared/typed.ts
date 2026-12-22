@@ -8,7 +8,7 @@ const restOfWord: Readonly<Record<Trigger, RegExp>> = { '@': /^[^\s,;:!?()[\]{}"
 const endsName = /[,;:!?)\]}"'”’.]$/
 
 /** Past this many letters after a trigger, a text with spaces is a sentence. */
-const longestName = 60
+const longestName = 200
 
 export type Typed = { readonly start: number; readonly end: number; readonly query: string }
 

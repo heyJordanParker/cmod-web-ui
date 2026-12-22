@@ -454,6 +454,24 @@ body {
   background: color-mix(in oklab, var(--primary) 12%, transparent);
   animation: tag-in 200ms var(--ease-out-smooth);
 }
+.message-tag:is([data-tag='channel'], [data-tag='project'], [data-tag='thread']) {
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+  padding-inline-start: 19px;
+  background-image: var(--tag-icon);
+  background-repeat: no-repeat;
+  background-position: 4px 50%;
+  background-size: 12px 12px;
+}
+.message-tag[data-tag='channel'] {
+  --tag-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23508cff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h16M4 15h16M10 3 8 21M16 3l-2 18'/%3E%3C/svg%3E");
+}
+.message-tag[data-tag='project'] {
+  --tag-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23508cff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3C/svg%3E");
+}
+.message-tag[data-tag='thread'] {
+  --tag-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23508cff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM13 8H7M17 12H7'/%3E%3C/svg%3E");
+}
 .message-box .suggestion {
   border-radius: 4px;
   background: var(--accent);
