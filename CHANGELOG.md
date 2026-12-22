@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.41.4] - 2026-12-22
+
+### Fixed
+
+- @ opens its list right after a bracket or a quote, as in (@, and / opens its own right after ( or ".
+
 ## [1.41.3] - 2026-12-22
 
 ### Fixed
