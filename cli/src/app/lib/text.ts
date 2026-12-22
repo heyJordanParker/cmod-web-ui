@@ -9,7 +9,7 @@ const isQuote = (line: string) => /^\s*>(?!\s*\[!)/.test(line)
 
 /** What the writer of a post says in it, in one line: without the words they quote and without code, unless it holds nothing else. */
 export function saidIn(text: string): string {
-  const prose = text.replace(/^\s*(`{3,}|~{3,}).*\n[\s\S]*?(?:\n\s*\1.*$|$(?![\s\S]))/gm, '')
+  const prose = text.replace(/^\s*(`{3,}|~{3,}).*\n[\s\S]*?(?:\n\s*\1.*$|$(?![\s\S]))/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
   const own = inOneLine(prose.split('\n').filter((line) => !isQuote(line)).join(' '))
   return own === '' ? inOneLine(text) : own
 }

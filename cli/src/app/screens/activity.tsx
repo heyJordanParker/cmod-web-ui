@@ -122,7 +122,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
                 {said}
               </span>
             </div>
-            {isUnread && <span className={cn('mt-2 size-2 shrink-0 rounded-full bg-primary group-hover:opacity-0 group-has-[[data-popup-open]]:opacity-0', isSnoozing && 'opacity-0')} aria-label="Unread" />}
+            <span className={cn('mt-2 size-2 shrink-0 rounded-full group-hover:opacity-0 group-has-[[data-popup-open]]:opacity-0', isUnread && 'bg-primary', isSnoozing && 'opacity-0')} {...(isUnread && { 'aria-label': 'Unread' })} />
           </div>
           <div className={cn('absolute top-2 right-3 group-hover:flex has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden')}>
             {isSnoozing && <SnoozeMenu thread={row.thread} onClose={() => acts.snooze(null)} onSnoozed={() => acts.snoozed(row.thread)} />}

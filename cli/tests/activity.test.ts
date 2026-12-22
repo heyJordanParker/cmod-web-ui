@@ -39,6 +39,11 @@ describe('what reaches a person in Activity', () => {
     expect(reachOf(item({ reasons: ['mention'] }), [post('a', 0, { references: tagged, reactions: { eyes: [agent.actor] } })])).toMatchObject({ isUnread: true })
   })
 
+  test('a question with no post marked as one opens at the last post that speaks to no other agent', () => {
+    const posts = [post('a', 0), post('b', 1), post('c', 2, { references: [{ kind: 'agent', id: 'ag_b', start: 0, end: 9 }] })]
+    expect(reachOf(item({ reasons: ['review'] }, { task: askedAt(5) }), posts)).toMatchObject({ why: 'question', post: 'b' })
+  })
+
   test('a tag in a Proposal, Question, or Options post waits on their answer, also after a later tag', () => {
     const asked = [post('a', 0), post('b', 1, { references: tagged, labels: { question: 'hashtag' } }), post('c', 2, { references: tagged })]
     expect(reachOf(item({ reasons: ['mention'] }), asked)).toMatchObject({ why: 'question', post: 'b', label: 'question', since: '2026-12-22T10:01:00Z' })
