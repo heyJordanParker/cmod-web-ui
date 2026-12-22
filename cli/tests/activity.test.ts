@@ -40,8 +40,10 @@ describe('what reaches a person in Activity', () => {
   })
 
   test('a question with no post marked as one opens at the last post that speaks to no other agent', () => {
-    const posts = [post('a', 0), post('b', 1), post('c', 2, { references: [{ kind: 'agent', id: 'ag_b', start: 0, end: 9 }] })]
+    const posts = [post('a', 0), post('z', 0, { by: jordan }), post('b', 1), post('c', 2, { references: [{ kind: 'agent', id: 'ag_b', start: 0, end: 9 }] })]
     expect(reachOf(item({ reasons: ['review'] }, { task: askedAt(5) }), posts)).toMatchObject({ why: 'question', post: 'b' })
+    const rewritten = posts.map((each) => (each.id === 'a' ? { ...each, editedAt: '2026-12-22T10:04:00Z' } : each))
+    expect(reachOf(item({ reasons: ['review'] }, { task: askedAt(5) }), rewritten)).toMatchObject({ post: 'a' })
   })
 
   test('a tag in a Proposal, Question, or Options post waits on their answer, also after a later tag', () => {

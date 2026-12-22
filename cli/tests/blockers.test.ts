@@ -29,8 +29,13 @@ describe('what a task waits on', () => {
     expect(blockersText({ blockedBy: [{ kind: 'agent', agent: 'person+ag_dent', by, since }, { kind: 'thread', thread: 'th_a', by, since }, { kind: 'reply', reply: 'th_a-1', by, since }, { kind: 'check', command: 'npm view x', by, since }] })).toBe('@[person+ag_dent]\n\n#th_a\n\n#th_a-1\n\n`npm view x`')
   })
 
-  test('the question is the last post its asker wrote before it blocked the task', () => {
-    const posts = [post('root', '2026-12-22T08:00:00Z'), post('question', '2026-12-22T09:59:00Z'), post('other', '2026-12-22T09:59:30Z', 'person+ag_x'), post('later', '2026-12-22T11:00:00Z')]
+  test('the question is the first post, until you answered it, then the last post its asker wrote before it blocked the task', () => {
+    const posts = [post('root', '2026-12-22T08:00:00Z'), post('answer', '2026-12-22T08:30:00Z', 'person'), post('question', '2026-12-22T09:59:00Z'), post('other', '2026-12-22T09:59:30Z', 'person+ag_x'), post('later', '2026-12-22T11:00:00Z')]
     expect(questionIn({ blockedBy: [you] }, posts)).toBe('question')
+    expect(questionIn({ blockedBy: [you] }, posts.filter(({ id }) => id !== 'answer'))).toBe('root')
+    const [, ...replies] = posts
+    const filed = post('filed', '2026-12-22T08:00:00Z', 'person+ag_x')
+    expect(questionIn({ blockedBy: [you] }, [{ ...filed, editedAt: '2026-12-22T09:00:00Z' }, ...replies])).toBe('filed')
+    expect(questionIn({ blockedBy: [you] }, [filed, ...replies])).toBe('question')
   })
 })

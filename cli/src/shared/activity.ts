@@ -35,9 +35,9 @@ export const mayReach = (item: Item): boolean => item.first !== null && (isWaiti
 
 /**
  * The post that holds the question: the one the agent links as it asks, then a Proposal, Question, or Options post
- * written or edited since the person last replied, then the last post before it asked that speaks to no other agent.
+ * written or edited since the person last replied, then the one `questionIn` picks.
  */
-function askedIn(task: Task, since: string | null, posts: readonly Post[]): Post | undefined {
+export function askedIn(task: Task, since: string | null, posts: readonly Post[]): Post | undefined {
   const inThread = (id: string | undefined) => posts.find((each) => each.id === id)
   const linked = since === null ? undefined : posts.findLast((each) => isTag(each) && each.createdAt >= since)?.references?.findLast(({ kind, id }) => kind === 'thread' && inThread(id) !== undefined)?.id
   const before = posts.filter((each) => since === null || each.createdAt <= since)

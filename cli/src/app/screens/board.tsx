@@ -6,7 +6,7 @@ import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffec
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
-import { blockersText, isBlocked, isWaitingOnYou, questionIn } from '../../shared/blockers.js'
+import { blockersText, isBlocked, isWaitingOnYou, waitingSince } from '../../shared/blockers.js'
 import { threadPath } from '../../shared/links.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { EditedMenu } from '../components/post-versions.js'
@@ -19,7 +19,7 @@ import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { encodeMentions, nameOf, plainReferences, refsIn, timeChip, withLabels } from '../../shared/mentions.js'
-import { isFollowed } from '../../shared/activity.js'
+import { askedIn, isFollowed } from '../../shared/activity.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { thinkingIn } from '../../shared/statuses.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
@@ -667,12 +667,13 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 }
 
 function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: BoardThread }) {
-  const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? questionIn(task, [thread.message, ...thread.replies])
+  const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? askedIn(task, waitingSince(task), [thread.message, ...thread.replies])?.id
   const here = [thread.message, ...thread.replies].find((each) => each.id === asked)
   const elsewhere = useQuery({ ...queries.post(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
   const question = here ?? elsewhere.data?.post
   const open = useOpenReference()
   const isYours = isWaitingOnYou(task)
+  if (isYours && asked === thread.message.id) return null
   return (
     <div className={cn('rounded-lg border px-3 py-2', isYours ? 'border-needs/40 bg-needs/5' : 'border-border bg-card')}>
       <div className={cn('mb-0.5 text-xs font-semibold', isYours ? 'text-needs' : 'text-muted-foreground')}>{isYours ? 'The question for you' : `Waits on ${task.blocked?.kind ?? ''}`.trim()}</div>
@@ -719,6 +720,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   const [canceling, setCanceling] = useState<string | null>(null)
   const unblock = useMutation({ mutationFn: () => unblockTask(id) })
   const cancel = useMutation({ mutationFn: (reason: string) => cancelTask(id, reason), onSuccess: () => setCanceling(null) })
+  const highlighted = at ?? (opened?.id === id ? opened.message : null)
   const target = at ?? (opened?.id === id ? (opened.message ?? opened.unreadFrom) : null)
   const scroller = useRef<HTMLDivElement>(null)
   const place = `thread ${id} ${at ?? ''}`
@@ -734,7 +736,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
     return () => cancelAnimationFrame(frame)
   }, [drawn.from, drawn.to, replyCount, opened])
   useKeptScroll(scroller, place, {
-    isReady: replyCount !== undefined && opened?.id === id,
+    isReady: replyCount !== undefined && (at !== undefined || opened?.id === id),
     start: (element) => {
       const marked = target === null ? null : element.querySelector(`[data-message-id="${CSS.escape(target)}"]`)
       isPinned.current = marked === null
@@ -783,7 +785,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
         <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isRead && 'invisible')}>
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
           <div className="-mx-4 md:-mx-8">
-            <MessageView message={message} thread={id} audience={audienceOf(message)} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} about={
+            <MessageView message={message} thread={id} audience={audienceOf(message)} isHighlighted={message.id === highlighted} taskItems={taskItems} about={
               <>
                 <LabelEditor message={message} />
                 {task !== undefined && isBlocked(task) && <div className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
@@ -811,7 +813,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
                     New
                   </div>
                 )}
-                <MessageView message={each} thread={id} audience={audience} isHighlighted={opened?.id === id && each.id === opened.message} />
+                <MessageView message={each} thread={id} audience={audience} isHighlighted={each.id === highlighted} />
               </Fragment>
             ))}
             {(thread.isFetchedAfterMount || holdsStatuses(thread.dataUpdatedAt)) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
