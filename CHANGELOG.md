@@ -4,6 +4,21 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-22
+
+### Added
+
+- A channel shows in red how many of its threads are for you, and so does a folded section and a muted channel.
+- A thread blocked by an agent, a thread, a reply, or a command shows what it waits on.
+
+### Changed
+
+- The mod needs cmod 32.0.0 or newer.
+
+### Fixed
+
+- The red count holds only threads with an unread mention or answer, or a question you have not answered. A thread that mentioned you once stayed red on every later reply.
+
 ## [1.36.0] - 2026-12-22
 
 ### Added
