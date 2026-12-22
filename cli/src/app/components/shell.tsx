@@ -10,6 +10,7 @@ import { connectionState, onConnection } from '../lib/events.js'
 import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
+import { useKeptBoardPlace } from '../lib/board-place.js'
 import { queries, queryClient } from '../lib/query.js'
 import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
@@ -75,6 +76,7 @@ const onMode = (listener: () => void) => {
 const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', ...(JSON.parse(localStorage.getItem(lastPageKey) ?? '{}') as Partial<Record<Mode, string>>) })
 
 function useMode(): Mode {
+  useKeptBoardPlace()
   const mode = useSyncExternalStore(onMode, modeNow)
   const href = useRouterState({ select: (state) => state.location.href })
   const isBoardPage = useRouterState({ select: (state) => state.location.pathname === '/board' })

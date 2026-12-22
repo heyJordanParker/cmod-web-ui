@@ -3,7 +3,9 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 import { useMemo } from 'react'
 import { chipTitle, fromNow, timeChip, nameOf, plainReferences, withLabels, sessionOf, withParents, type Ref } from '../../shared/mentions.js'
+import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
+import { boardPlaceKey } from '../lib/board-place.js'
 import { queries, queryClient } from '../lib/query.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
 import { ago } from '../lib/time.js'
@@ -40,7 +42,7 @@ export function useOpenReference() {
     }
     void queryClient
       .fetchQuery(queries.thread(id))
-      .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...(location.pathname === '/board' ? before : {}), thread: message.id, ...(message.id === id ? {} : { at: id }) }) }))
+      .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...besidePlace(location.pathname === '/board' ? before : {}, localStorage.getItem(boardPlaceKey), message.channel), thread: message.id, at: message.id === id ? undefined : id }) }))
       .then(() => message(id))
   }
 }
