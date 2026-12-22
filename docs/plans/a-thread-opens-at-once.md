@@ -35,6 +35,8 @@ No line changes. "A person reads the Board as Slack" and "sees every running ses
 +Goes to: the thread
 ```
 
+Where a thread opens does not change. It opens on the first unread reply today (`opened.unreadFrom` in `ThreadPane`), and UX.md never said so. These lines record it, and the new part is "at once and in place".
+
 ### Precedent
 Slack, which the Board already copies. Its Flannel service sits between the client and Slack: it holds the lists in memory, gives a client the whole list once when it connects, and then sends each change ([Slack Engineering](https://slack.engineering/flannel-an-application-level-edge-cache-to-make-slack-scale/)). Our Bun server stands in that same place and already holds the sessions and the agents.
 ```text
@@ -88,10 +90,11 @@ No change.
 - Tests, red first: a changed row, a new row, a gone row, and a new order each reach the page's list, a missed number reads the whole list, and two changes during one read cause one more read.
 - After 5 minutes open, and again after the stream was cut for a minute, each list on the page equals a whole read of it.
 - The tables above, measured again on the live app at Mac and iPhone size, beside 1.41.4 in the same minutes, because the computer's load moves both.
+- The first reply on screen is followed on every frame while the rest fills in, and its place changes by at most 2 px, at Mac and iPhone size.
 - Left alone for 25 s, the page reads no list, and what it receives is the changed rows only. The check prints both numbers.
 - A post from another session shows in its channel within a second.
 - The browser's find reaches the oldest reply of the 560-reply thread, a link to a reply lands on it, and a refresh stays in place.
 - `bun test` and `bun run check` in `cli/` pass.
 
 ## Done when
-A press on a thread shows it within 100 ms, the time a person takes as instant, on the live app at Mac and iPhone size, the 560-reply thread included. Nothing they read moves after it, and no list is read again while the stream is up.
+A press on a thread shows it within 100 ms, the time a person takes as instant, on the live app at Mac and iPhone size, the 560-reply thread included. What they read moves at most 2 px after it, a tenth of a line of text, and no list is read again while the stream is up.
