@@ -17,7 +17,7 @@ const kept = new Map<string, MachineSkills>()
 async function readMachine(machine: string, isKept: (folder: string) => boolean, agents: Provider, sessions: Provider | undefined): Promise<MachineSkills> {
   const listed = sessions === undefined ? await call(workersSchema, 'cmod/Sessions', 'sessions', [everySession]) : workersSchema.parse(await (sessions['sessions'] as (scope: typeof everySession) => Promise<unknown>)(everySession))
   const workers = listed.toSorted((a, b) => a.lastAt.localeCompare(b.lastAt)).map((each) => ({ ...each, folder: each.project || each.cwd }))
-  const repositories = new Map(workers.map((each) => [each.folder, each.repository ?? '']).filter(([folder]) => isKept(folder ?? '')) as [string, string][])
+  const repositories = new Map(workers.flatMap((each) => (each.repository === undefined || each.repository === '' || !isKept(each.folder) ? [] : [[each.folder, each.repository] as const])))
   const list = agents['list'] as (folder: string) => Promise<unknown>
   const answers = await Promise.all([...repositories.keys()].map(async (folder) => ({ folder, skills: listedSchema.parse(await list(folder)).skills })))
   return {
