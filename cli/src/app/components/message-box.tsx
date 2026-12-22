@@ -26,6 +26,7 @@ const icons: Readonly<Record<TagKind, ReactNode>> = {
   channel: <Hash className="size-4" />,
   thread: <MessageSquareText className="size-4" />,
   time: null,
+  person: null,
   skill: <SquareSlash className="size-4" />,
 }
 

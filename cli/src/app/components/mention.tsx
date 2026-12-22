@@ -136,6 +136,7 @@ function TimeChip({ instant }: { readonly instant: string }) {
 export function Reference({ kind, id, label }: Ref) {
   const sessions = useMentionables()
   if (kind === 'time') return <TimeChip instant={id} />
+  if (kind === 'person') return <span className={chip}>@{label ?? id}</span>
   if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')
     return (

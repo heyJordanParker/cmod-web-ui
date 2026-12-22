@@ -25,7 +25,7 @@ Goes to: stays
 # Thread
 
 ## Read a message
-Sees: agents, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
+Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
 Goes to: stays
 
 ## Point at a Skill

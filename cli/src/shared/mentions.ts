@@ -13,7 +13,7 @@ const isRoot = (session: Mentionable) => session.parent === ''
 /** The session that speaks for an agent: its own session over any fork, then the newest. */
 const better = (a: Mentionable, b: Mentionable) => (isRoot(a) !== isRoot(b) ? isRoot(a) : a.lastAt > b.lastAt)
 
-export type RefKind = 'agent' | 'thread' | 'channel' | 'project' | 'time'
+export type RefKind = 'agent' | 'person' | 'thread' | 'channel' | 'project' | 'time'
 
 export type Ref = { readonly kind: RefKind; readonly id: string; readonly label?: string | undefined }
 
@@ -35,7 +35,7 @@ const thread = /(?<![\w#&/])#([0-9a-f]{8}(?:-[0-9a-z]+)+|th_[0-9a-z]+(?:-[0-9a-z
 
 export const refHref = '#ref/'
 
-const refKinds: readonly string[] = ['agent', 'thread', 'channel', 'project', 'time']
+const refKinds: readonly string[] = ['agent', 'person', 'thread', 'channel', 'project', 'time']
 
 const isRefKind = (kind: string): kind is RefKind => refKinds.includes(kind)
 
@@ -258,7 +258,7 @@ export const matchIn = (label: string, query: string): readonly [number, number]
   return at === -1 ? undefined : [at, at + query.length]
 }
 
-const sigils: Readonly<Record<string, string>> = { agent: '@', thread: '#', channel: '#', project: '' }
+const sigils: Readonly<Record<string, string>> = { agent: '@', person: '@', thread: '#', channel: '#', project: '' }
 
 export const withLabels = (text: string, references: readonly FoundRef[] | undefined): string =>
   (references ?? [])
