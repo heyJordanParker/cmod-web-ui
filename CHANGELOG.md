@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.43.2] - 2026-12-22
+
+### Fixed
+
+- A thread no longer moves after it opens: the panel has its width from the start, a link to a post has its name, and a picture's place is kept before it loads.
+
 ## [1.43.1] - 2026-12-22
 
 ### Fixed
