@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-22
+
+### Changed
+- Every menu grows from where it opens. A row with more opens in place and becomes the title, with its parent dimmed behind, on the Mac and the phone.
+- The title, Esc, or the left arrow goes back one level. A click, Return, or the right arrow goes in, and hovering no longer does.
+
 ## [1.33.0] - 2026-12-22
 
 ### Changed
