@@ -99,6 +99,9 @@ const putTag = (editor: Editor, chain: ChainedCommands, range: Range, attrs: Tag
   })
 }
 
+/** What each list opens after, besides the start of a line: what a typed name turns into a chip after. */
+const opensAfter = { '@': [...' ([{"\'“‘'], '/': [...' ("'] } as const
+
 const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
     name: 'tagSuggestions',
@@ -123,6 +126,7 @@ const suggestions = (live: { readonly current: Live }) =>
         return Suggestion<Choice, Choice>({
           editor: this.editor,
           char: trigger,
+          allowedPrefixes: [...opensAfter[trigger]],
           pluginKey: new PluginKey(`suggest${trigger}`),
           dismissOnOutsideClick: false,
           command: ({ editor, range, props: { kind, id, written } }) => putTag(editor, editor.chain(), range, { kind, id, written }),
