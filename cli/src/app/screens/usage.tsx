@@ -1,8 +1,10 @@
+import { timeLabel } from '@cmodjs/core/references.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import type { Account, Codex, Tokens } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
+import { Age } from '../components/time.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -79,16 +81,7 @@ const lastBlock = (account: Account, blocks: Blocks, now: string) =>
     .sort()
     .at(-1)
 
-function moment(at: string, now: string): string {
-  const date = new Date(at)
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  return date.toDateString() === new Date(now).toDateString() ? time : `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`
-}
-
-const ago = (at: string, now: string) => {
-  const passed = until(now, at)
-  return passed === 'now' ? 'just now' : `${passed} ago`
-}
+const moment = (at: string, now: string) => timeLabel(at, { now: new Date(now), format: 'clock' })
 
 const smallButton = 'rounded-md border border-border px-2.5 py-1 text-[13px] whitespace-nowrap hover:bg-accent disabled:opacity-40'
 
@@ -203,7 +196,7 @@ function AccountRow({ account, blocks, now }: { readonly account: Account; reado
               <span className={account.empty ? 'text-destructive' : 'text-foreground tabular-nums'}>{account.empty ? 'empty' : percent(account.used)}</span>
               {ahead !== undefined && <span className={paceColor(ahead)}>{paceText(ahead)}</span>}
               <span>refills in {until(account.resets_at, now)}</span>
-              {account.throttled_at !== undefined && <span className="text-warning">throttled {ago(account.throttled_at, now)}</span>}
+              {account.throttled_at !== undefined && <span className="text-warning">throttled <Age at={account.throttled_at} /></span>}
               <span>{agents === '' ? 'idle' : agents}</span>
               {account.projected && <span>refilled since its last reading</span>}
             </div>
@@ -551,7 +544,7 @@ export function UsageScreen() {
                       .slice(0, 50)
                       .map((entry, index) => (
                         <li key={`${entry.at}-${index}`} className="flex gap-3 px-4 py-2">
-                          <span className="shrink-0 text-muted-foreground/70 tabular-nums">{new Date(entry.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+                          <span className="shrink-0 text-muted-foreground/70 tabular-nums">{moment(entry.at, status.now)}</span>
                           <span className={entry.level === 'WARN' ? 'text-warning' : 'text-muted-foreground'}>{entry.text}</span>
                         </li>
                       ))}

@@ -20,7 +20,7 @@ import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
 import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
-import { encodeMentions, nameOf, plainReferences, refsIn, timeChip, withLabels } from '../../shared/mentions.js'
+import { encodeMentions, nameOf, plainReferences, refsIn, withLabels } from '../../shared/mentions.js'
 import { askedIn, isFollowed } from '../../shared/activity.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { thinkingIn } from '../../shared/statuses.js'
@@ -40,7 +40,7 @@ import { readAgain } from '../lib/lists.js'
 import { useNames } from '../lib/names.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, cancelTask, changeLabels, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
-import { ago, clock } from '../lib/time.js'
+import { Age, TimeLabel } from '../components/time.js'
 import { withoutFrontMatter } from '../lib/text.js'
 import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
@@ -77,7 +77,7 @@ function LabelValue({ name, value }: { readonly name: string; readonly value: st
   if (value === 'person') return <>Jordan</>
   if ((name === 'owner' || name === 'wake') && /^(?:ag_|[0-9a-f]{8})/.test(value)) return <Reference kind="agent" id={value} />
   if (name === 'goal') return <Reference kind="thread" id={value} />
-  if (/^\d{4}-\d\d-\d\dT/.test(value) && !Number.isNaN(Date.parse(value))) return <span title={new Date(value).toLocaleString()}>{timeChip(value, new Date())}</span>
+  if (/^\d{4}-\d\d-\d\dT/.test(value) && !Number.isNaN(Date.parse(value))) return <TimeLabel at={value} />
   return <>{['stage', 'verdict', 'status'].includes(name) ? value.charAt(0).toUpperCase() + value.slice(1) : value}</>
 }
 
@@ -158,9 +158,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
           <span className={cn('truncate text-[15px] font-bold text-foreground', to !== undefined && 'max-w-3/5 shrink-0')}>{author}</span>
           {to !== undefined && <AnswerTo post={to} />}
           <LabelPills message={message} />
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={new Date(message.createdAt).toLocaleString()}>
-            {clock(message.createdAt)}
-          </span>
+          <TimeLabel at={message.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums" />
           {message.editedAt !== null && <EditedMenu id={message.id} />}
         </div>
         {about}
@@ -313,7 +311,7 @@ function FoldedReplies({ line, unread, onOpen }: { readonly line: Extract<Line, 
         )}
         <span className={isMore ? 'text-muted-foreground' : 'font-bold text-primary'}>{repliesText(line.posts.length)}</span>
         {fresh > 0 && <span className="font-semibold text-foreground">{fresh} new</span>}
-        {!isMore && <span className="truncate text-muted-foreground">Last reply {ago(last.createdAt)} ago</span>}
+        {!isMore && <span className="truncate text-muted-foreground">Last reply <Age at={last.createdAt} /></span>}
       </button>
     </div>
   )

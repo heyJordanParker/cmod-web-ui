@@ -7,7 +7,7 @@ import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inOneLine, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
-import { ago } from '../lib/time.js'
+import { Age } from '../components/time.js'
 import { cn } from '../lib/utils.js'
 import { projectBoardRoute } from '../router.js'
 import { isBlocked, isWaitingOnYou, type Blocker } from '../../shared/blockers.js'
@@ -78,7 +78,7 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
       <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
         {done !== undefined ? <CircleCheck className="size-3.5 shrink-0 text-success" aria-label="Done" /> : claim == null && !hasStarted ? null : claim != null ? <CircleDot className="size-3.5 shrink-0 text-warning" aria-label="In progress" /> : <CircleDashed className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Not started" />}
         <span className={cn('min-w-0 flex-1 truncate', (claim != null || done !== undefined) && 'text-foreground')}>{done !== undefined ? nameOf(done.by) : claim != null ? nameOf(claim) : hasStarted ? 'Nobody on it' : ''}</span>
-        <span className="shrink-0 tabular-nums">{ago(done?.at ?? message.createdAt)}</span>
+        <span className="shrink-0 tabular-nums"><Age at={done?.at ?? message.createdAt} /></span>
       </span>
     </button>
   )

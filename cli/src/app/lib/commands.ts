@@ -1,6 +1,7 @@
+import { timeLabel } from '@cmodjs/core/references.js'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { agentsOf, chipTitle, fromNow, mentionIdOf, plainReferences } from '../../shared/mentions.js'
+import { agentsOf, chipTitle, mentionIdOf, plainReferences } from '../../shared/mentions.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { postableChannels } from '../../shared/home.js'
@@ -57,7 +58,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
     { id: 'notify', label: 'Notify me about', group: 'Commands', slots: [{ prompt: 'Which channel', options: channelOptions }, { prompt: 'How much', options: pickedLevels.map((level) => ({ id: level, label: levelNames[level] })) }], run: ([channel, level]) => channel !== undefined && level !== undefined && notifyAbout(channel.id, level.id as Level) },
     ...channels.map((each) => place(`channel:${each.channel}`, each.channel, 'Channels', 'Channel', () => navigate({ to: '/board', search: { channel: each.channel } }))),
     ...rowsOf(sessions).map((row) => place(`session:${row.session.id}`, row.session.title, 'Sessions', `${row.project} · ${groupTitles[row.group]}`, () => navigate({ to: '/sessions/$id', params: { id: row.session.id } }), `${row.project} ${row.session.id}`)),
-    ...(query === '' ? [] : threads.map(({ message, last }) => place(`thread:${message.id}`, chipTitle(plainReferences(titleOf(message.text), sessions)), 'Threads', `#${message.channel} · ${fromNow((last ?? message).createdAt, new Date())}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } })))),
+    ...(query === '' ? [] : threads.map(({ message, last }) => place(`thread:${message.id}`, chipTitle(plainReferences(titleOf(message.text), sessions)), 'Threads', `#${message.channel} · ${timeLabel((last ?? message).createdAt)}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } })))),
     place('new', 'New session', 'Pages', 'Page', () => navigate({ to: '/' })),
     place('activity', 'Activity', 'Pages', 'Page', () => navigate({ to: '/board', search: { view: 'activity' } })),
     ...(meta?.sections.includes('usage') === true ? [place('usage', 'Usage', 'Pages', 'Page', () => navigate({ to: '/usage' }))] : []),

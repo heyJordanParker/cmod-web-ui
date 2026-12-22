@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@cmodjs/core": "^28.0.0",
+    "@cmodjs/core": "^33.12.0",
     "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/lang-yaml": "^6.1.4",
     "@codemirror/language": "^6.13.1",

@@ -6,7 +6,7 @@ import type { LogEntry } from '../../shared/schemas.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { cn } from '../lib/utils.js'
 import { queries } from '../lib/query.js'
-import { ago } from '../lib/time.js'
+import { Age } from '../components/time.js'
 import { logRoute } from '../router.js'
 import { SettingsPage } from './settings.js'
 import { Loading } from '../components/loading.js'
@@ -41,7 +41,7 @@ function EntryRow({ entry }: { readonly entry: LogEntry }) {
             {entry.count !== undefined && entry.count > 1 && ` · ${entry.count} times`}
           </span>
         </span>
-        <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">{ago(entry.at)}</span>
+        <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums"><Age at={entry.at} /></span>
       </button>
       {isOpen && (
         <div className="flex flex-col gap-2 px-11 pb-3">

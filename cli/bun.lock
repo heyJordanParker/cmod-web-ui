@@ -6,7 +6,7 @@
       "name": "cmod-web-ui",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@cmodjs/core": "^28.0.0",
+        "@cmodjs/core": "^33.12.0",
         "@codemirror/lang-markdown": "^6.5.3",
         "@codemirror/lang-yaml": "^6.1.4",
         "@codemirror/language": "^6.13.1",
@@ -73,7 +73,7 @@
 
     "@base-ui/utils": ["@base-ui/utils@0.5.0", "", { "dependencies": { "@babel/runtime": "^7.29.7 || ^8.0.0", "@floating-ui/utils": "^0.2.12", "reselect": "^5.3.0", "use-sync-external-store": "^1.7.0" }, "peerDependencies": { "@types/react": "^17 || ^18 || ^19", "react": "^17 || ^18 || ^19", "react-dom": "^17 || ^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-dYGGcEttjkYiMoa5nHm8vLaJ2UcuTWxo3BFAwOYXeRg/q7UVVvA6cacEIXEs3FgBfK1CGtW1ptElqs7wsx+t9A=="],
 
-    "@cmodjs/core": ["@cmodjs/core@28.0.0", "", { "dependencies": { "bun-types": "^1.4.2", "json-schema-to-ts": "^3.1.1" } }, "sha512-YOlfjDshFEP8WPfLMf17vSa881A1RPO5RsZtEmtgJgrNzf3sDGVuAdEc7FmkrGt1S4MB1b/Jr5gARgTs46OsDQ=="],
+    "@cmodjs/core": ["@cmodjs/core@33.12.0", "", { "dependencies": { "bun-types": "^1.4.2", "json-schema-to-ts": "^3.1.1" } }, "sha512-LPRIQFLTPnhFGgfmKHm21zarVjSM1rdnb8E4+EBrLnJLOee1nyQaee9EbJRDcS+y9bKbIfej0abmUHia9VF6TA=="],
 
     "@codemirror/autocomplete": ["@codemirror/autocomplete@6.20.4", "", { "dependencies": { "@codemirror/language": "^6.0.0", "@codemirror/state": "^6.0.0", "@codemirror/view": "^6.17.0", "@lezer/common": "^1.0.0" } }, "sha512-yF8RhOf2SXlg00+qtupzLhrglcas61boqaONiNcbPIebHCpJocpqTBA6dyrtUrQO47hqyTdeob/3XnYilT7TaQ=="],
 

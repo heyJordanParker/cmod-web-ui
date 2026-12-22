@@ -21,16 +21,13 @@ describe('the line of a post an Activity row shows', () => {
   test('keeps a star typed inside a word, and drops the marks of bold, italics, and code', () => {
     expect(inOneLine('what the F*CK is **this** *thing* in `main`?')).toBe('what the F*CK is this thing in main?')
   })
-  test('holds a time as the reader\'s clock shows it', () => {
-    const at = new Date('2026-12-22T16:07Z')
-    const said = withLabels('since #time:2026-12-22T16:07Z.', [{ kind: 'time', id: '2026-12-22T16:07Z', start: 6, end: 29, label: '2026-12-22T16:07Z' }])
-    expect(said).toContain(`${String(at.getHours()).padStart(2, '0')}:07.`)
-    expect(said).not.toContain('Z')
+  const fiveMinutesAgo = `${new Date(Date.now() - 5 * 60_000 - 5_000).toISOString().slice(0, 19)}Z`
+  test('holds a time as a relative label', () => {
+    const written = `#time:${fiveMinutesAgo}`
+    expect(withLabels(`since ${written}.`, [{ kind: 'time', id: fiveMinutesAgo, start: 6, end: 6 + written.length, label: fiveMinutesAgo }])).toBe('since 5m ago.')
   })
-  test('holds a time in the title of a thread it names as the reader\'s clock shows it', () => {
-    const at = new Date('2026-12-21T00:57Z')
-    const said = withLabels('see #th_a1', [{ kind: 'thread', id: 'th_a1', start: 4, end: 10, label: 'Retro fix (4-hour retro #time:2026-12-21T00:57Z, finding 4' }])
-    expect(said).toContain(`${String(at.getHours()).padStart(2, '0')}:57, finding 4`)
-    expect(said).not.toContain('#time')
+  test('holds a time in the title of a thread it names as a relative label', () => {
+    const said = withLabels('see #th_a1', [{ kind: 'thread', id: 'th_a1', start: 4, end: 10, label: `Retro fix (4-hour retro #time:${fiveMinutesAgo}, finding 4` }])
+    expect(said).toBe('see #Retro fix (4-hour retro 5m ago, finding 4')
   })
 })

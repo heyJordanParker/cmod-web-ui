@@ -5,7 +5,7 @@ import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { queries } from '../lib/query.js'
-import { ago } from '../lib/time.js'
+import { Age } from '../components/time.js'
 import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
 import { ProjectTabs } from './project-board.js'
@@ -64,14 +64,16 @@ function Chart({ title, rows, first, last }: { readonly title: string; readonly 
   )
 }
 
-function Line({ title, detail, right, to }: { readonly title: string; readonly detail: string; readonly right: string; readonly to?: { readonly thread: string; readonly channel: string } }) {
+function Line({ title, detail, at, to }: { readonly title: string; readonly detail: string; readonly at: string; readonly to?: { readonly thread: string; readonly channel: string } }) {
   const sessions = useMentionables()
   const body = (
     <>
       <span className="truncate">{plainReferences(title, sessions)}</span>
       <span className="flex gap-2 text-xs text-muted-foreground/70">
         <span className="min-w-0 flex-1 truncate">{detail}</span>
-        <span className="shrink-0">{right}</span>
+        <span className="shrink-0">
+          <Age at={at} />
+        </span>
       </span>
     </>
   )
@@ -146,21 +148,21 @@ export function ProjectScreen() {
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="min-w-0">
               <Heading title="Goals" {...(work.data === undefined ? {} : { count: work.data.goals.length })} />
-              {work.data === undefined ? reading : <ul>{work.data.goals.map(({ message }) => <Line key={message.id} title={firstLine(message.text)} detail={message.labels['status'] ?? ''} right={ago(message.createdAt)} to={{ channel: message.channel, thread: message.id }} />)}</ul>}
+              {work.data === undefined ? reading : <ul>{work.data.goals.map(({ message }) => <Line key={message.id} title={firstLine(message.text)} detail={message.labels['status'] ?? ''} at={message.createdAt} to={{ channel: message.channel, thread: message.id }} />)}</ul>}
               <Heading title="Current work" {...(work.data === undefined ? {} : { count: work.data.tasks.length })} />
               {work.data === undefined ? (
                 reading
               ) : (
                 <ul>
                   {work.data.tasks.slice(0, tasksShown).map((task) => (
-                    <Line key={task.id} title={firstLine(task.text)} detail={[task.labels['stage'], isBlocked(task.task) ? 'blocked' : task.task?.state].filter(Boolean).join(' · ')} right={ago(task.createdAt)} to={{ channel: task.channel, thread: task.id }} />
+                    <Line key={task.id} title={firstLine(task.text)} detail={[task.labels['stage'], isBlocked(task.task) ? 'blocked' : task.task?.state].filter(Boolean).join(' · ')} at={task.createdAt} to={{ channel: task.channel, thread: task.id }} />
                   ))}
                 </ul>
               )}
             </div>
             <div className="min-w-0">
               <Heading title="Latest commits" />
-              {commits.data === undefined ? reading : <ul>{commits.data.map((commit) => <Line key={commit.hash} title={commit.subject} detail={`${commit.hash} · ${commit.checkout}`} right={ago(new Date(commit.at).toISOString())} />)}</ul>}
+              {commits.data === undefined ? reading : <ul>{commits.data.map((commit) => <Line key={commit.hash} title={commit.subject} detail={`${commit.hash} · ${commit.checkout}`} at={new Date(commit.at).toISOString()} />)}</ul>}
               {project.data !== undefined && <p className="pt-2 text-xs text-muted-foreground/70">{project.data.checkouts.length === 1 ? '1 checkout' : `${project.data.checkouts.length} checkouts`} on this machine</p>}
             </div>
           </div>

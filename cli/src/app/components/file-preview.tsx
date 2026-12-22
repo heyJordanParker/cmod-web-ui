@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, type ReactNo
 import { isMarkdown, linkedFile } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
 import { withoutFrontMatter } from '../lib/text.js'
-import { ago } from '../lib/time.js'
+import { Age } from './time.js'
 import { Markdown } from './markdown.js'
 import { OpenVersion } from './post-versions.js'
 import { CodeBlock } from './rich.js'
@@ -65,7 +65,7 @@ export function FilePreview() {
 }
 
 /** Covers the sidebar and the channel up to the open thread, until Esc or its button closes it. */
-export function Preview({ icon, title, detail, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: string; readonly close: string; readonly children: ReactNode }) {
+export function Preview({ icon, title, detail, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly close: string; readonly children: ReactNode }) {
   const navigate = useNavigate()
   const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined, version: undefined }) }), [navigate])
   useEffect(() => {
@@ -99,7 +99,7 @@ function OpenFile({ path, from }: { readonly path: string; readonly from: string
   const file = useQuery(queries.file(path, from))
   const name = file.data?.name ?? path.split('/').at(-1) ?? path
   return (
-    <Preview icon={<FileText />} title={name} detail={file.data === undefined ? path : `${file.data.place} on ${file.data.machine}, changed ${ago(file.data.changedAt)} ago`} close="Close the file">
+    <Preview icon={<FileText />} title={name} detail={file.data === undefined ? path : <>{file.data.place} on {file.data.machine}, changed <Age at={file.data.changedAt} /></>} close="Close the file">
       {file.isPending && <Loading rows={8} className="px-5 py-6 md:px-8" />}
       {file.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{file.error.message}</p>}
       {file.data !== undefined && (

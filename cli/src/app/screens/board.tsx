@@ -32,7 +32,7 @@ import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { readAgain } from '../lib/lists.js'
 import { queries, queryClient } from '../lib/query.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
-import { ago, clock } from '../lib/time.js'
+import { Age, TimeLabel } from '../components/time.js'
 import { withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
 import { homeChannel, isBoardHome, postableChannels } from '../../shared/home.js'
@@ -125,9 +125,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
         <div className="flex items-baseline gap-2">
           <span className="truncate text-[15px] font-bold text-foreground">{author}</span>
           {showChannel && <span className="truncate text-xs text-muted-foreground">#{message.channel}</span>}
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={new Date(message.createdAt).toLocaleString()}>
-            {clock(message.createdAt)}
-          </span>
+          <TimeLabel at={message.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums" />
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>
         <Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} />
@@ -146,7 +144,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
             <span className="font-bold text-primary">
               {replies} {replies === 1 ? 'reply' : 'replies'}
             </span>
-            {last !== undefined && last !== null && <span className="text-muted-foreground">Last reply {ago(last.createdAt)} ago</span>}
+            {last !== undefined && last !== null && <span className="text-muted-foreground">Last reply <Age at={last.createdAt} /></span>}
           </button>
         )}
       </div>

@@ -7,7 +7,7 @@ import { plainReferences } from '../../shared/mentions.js'
 import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
 import { baseProjectSection, dropped, projectSections, type Drop, type Move, type ProjectSection } from '../../shared/project-sections.js'
-import { ago } from '../lib/time.js'
+import { lengthSince } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { useMentionables } from './mention.js'
 import { useSessionItems } from './session-items.js'
@@ -15,6 +15,7 @@ import { ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
 import { SectionName, useFolded } from './sections.js'
 import { Loading } from './loading.js'
+import { Age } from './time.js'
 
 const stateLooks: Readonly<Record<AgentState, { readonly name: string; readonly icon: LucideIcon; readonly color: string }>> = {
   blocked: { name: 'Needs you', icon: CircleHelp, color: '#fbbf24' },
@@ -73,15 +74,15 @@ function StateChip({ agent }: { readonly agent: Agent }) {
     return (
       <span className="flex shrink-0 items-center gap-1 text-xs" style={{ color: stateLooks.working.color }}>
         <AlarmClock className="size-3" />
-        {new Date(agent.snoozedUntil).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}
+        {new Date(agent.snoozedUntil).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
       </span>
     )
-  if (agent.shelf === 'settled' || agent.shelf === 'deleted' || agent.state === 'idle') return <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums">{ago(agent.at)}</span>
+  if (agent.shelf === 'settled' || agent.shelf === 'deleted' || agent.state === 'idle') return <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums"><Age at={agent.at} /></span>
   const { icon: Icon, color, name } = stateLooks[agent.state]
   return (
     <span className="flex h-5 shrink-0 items-center gap-1 rounded-[4px] px-1 text-xs" style={{ color, backgroundColor: `${color}24` }}>
       <Icon className="size-3" />
-      {agent.state === 'done' ? name : `${name} ${ago(agent.since)}`}
+      {agent.state === 'done' ? name : `${name} ${lengthSince(agent.since)}`}
     </span>
   )
 }

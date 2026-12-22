@@ -22,7 +22,7 @@ import { MessageBox } from '../components/message-box.js'
 import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
-import { clock } from '../lib/time.js'
+import { TimeLabel } from '../components/time.js'
 import { Loading } from '../components/loading.js'
 
 type Item =
@@ -128,7 +128,7 @@ const ItemView = memo(function ItemView({ item, session }: { readonly item: Item
           <div className="max-h-96 max-w-[85%] overflow-y-auto rounded-2xl bg-popover px-4 py-2.5">
             <Markdown text={item.text} />
           </div>
-          <span className="px-1 text-xs text-muted-foreground/70 opacity-0 transition-opacity group-hover/thread:opacity-100">{clock(item.message.at)}</span>
+          <TimeLabel at={item.message.at} className="px-1 text-xs text-muted-foreground/70 opacity-0 transition-opacity group-hover/thread:opacity-100" />
         </div>
         </ContextMenu>
       )

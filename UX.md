@@ -76,6 +76,14 @@ Goes to: stays
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
 Goes to: stays
 
+## Point at a post's time or a time in a text, or press it
+Sees: a card with its full date and clock time, the time in UTC, and how long ago it was
+Goes to: stays
+
+## Point at a row's age
+Sees: the same card. A press on the age opens the row.
+Goes to: stays
+
 ## Point at a Skill
 Sees: its description
 Goes to: stays

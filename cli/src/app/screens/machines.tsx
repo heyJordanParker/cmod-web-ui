@@ -1,3 +1,4 @@
+import { timeLabel } from '@cmodjs/core/references.js'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Cpu, Plus } from 'lucide-react'
@@ -8,7 +9,7 @@ import { SettingsPage } from './settings.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
-import { ago } from '../lib/time.js'
+import { Age } from '../components/time.js'
 import { Loading } from '../components/loading.js'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['machines'] })
@@ -91,7 +92,7 @@ function AddMachine() {
         ) : (
           <div className="flex flex-col gap-1.5">
             <code className="rounded-md border border-border bg-card p-2 font-mono text-xs break-all">{invite.data.command}</code>
-            <span className="text-xs text-muted-foreground/70">Run it on the new machine before {new Date(invite.data.expiresAt).toLocaleString()}.</span>
+            <span className="text-xs text-muted-foreground/70">Run it on the new machine before {timeLabel(invite.data.expiresAt, { format: 'clock' })}.</span>
             <button type="button" onClick={() => void navigator.clipboard.writeText(invite.data.command)} className="self-start rounded-md border border-border px-2.5 py-1 text-[13px] hover:bg-accent">
               Copy
             </button>
@@ -159,7 +160,7 @@ export function MachinesScreen() {
                 {machine.isHere && <span className="rounded-full bg-primary/15 px-1.5 text-xs font-normal text-primary">This machine</span>}
               </span>
               <span className="text-xs text-muted-foreground/70">
-                {machine.os} {machine.arch} · {machine.isReached ? 'reached' : `last seen ${ago(machine.seenAt)} ago`} · {counts.get(machine.id) ?? 0} running sessions
+                {machine.os} {machine.arch} · {machine.isReached ? 'reached' : <>last seen <Age at={machine.seenAt} /></>} · {counts.get(machine.id) ?? 0} running sessions
               </span>
             </div>
             {!machine.isHere && <RemoveMachine machine={machine} />}

@@ -20,7 +20,7 @@ import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
 import { inOneLine, saidIn, titleOf, withoutFrontMatter } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
-import { ago } from '../lib/time.js'
+import { Age } from '../components/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { useSwipe } from '../lib/useSwipe.js'
 import { cn } from '../lib/utils.js'
@@ -91,7 +91,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   const body = withoutFrontMatter(withLabels(row.post.text, row.post.references))
   const lines = body.split('\n').filter((line) => line.trim() !== '')
   const said = plainReferences(saidIn((row.post.id === row.thread && lines.length > 1 ? lines.slice(1) : lines).join('\n')), sessions)
-  const time = row.snoozed !== null ? `Back ${comesBackAt(row.snoozed, new Date())}` : ago(row.cleared ?? row.since ?? row.at)
+  const time = row.snoozed !== null ? `Back ${comesBackAt(row.snoozed, new Date())}` : <Age at={row.cleared ?? row.since ?? row.at} />
   return (
     <ContextMenu items={items}>
       <div data-activity={row.thread} className="relative overflow-hidden border-b border-border">

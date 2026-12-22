@@ -1,15 +1,16 @@
+import { timeLabel } from '@cmodjs/core/references.js'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 import { useMemo } from 'react'
-import { chipTitle, fromNow, timeChip, nameOf, plainReferences, withLabels, sessionOf, withParents, type Ref } from '../../shared/mentions.js'
+import { chipTitle, nameOf, plainReferences, withLabels, sessionOf, withParents, type Ref } from '../../shared/mentions.js'
 import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
 import { boardPlaceKey } from '../lib/board-place.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { titleOf, withoutFrontMatter } from '../lib/text.js'
-import { ago } from '../lib/time.js'
+import { TimeLabel } from './time.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 import { cn } from '../lib/utils.js'
 import { Loading } from './loading.js'
@@ -60,7 +61,7 @@ function ThreadCard({ id }: { readonly id: string }) {
     return (
       <span className="flex flex-col gap-1 py-0.5">
         <span className="text-muted-foreground">
-          <span className="font-medium text-foreground">{post.author.name}</span> · {new Date(post.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · #{message.channel}
+          <span className="font-medium text-foreground">{post.author.name}</span> · {timeLabel(post.createdAt)} · #{message.channel}
         </span>
         <span className="line-clamp-3">{plainReferences(withoutFrontMatter(withLabels(post.text, post.references)).replace(/\s+/g, ' ').trim(), sessions)}</span>
       </span>
@@ -70,7 +71,7 @@ function ThreadCard({ id }: { readonly id: string }) {
       <span className="font-medium">{chipTitle(plainReferences(titleOf(withLabels(message.text, message.references)), sessions))}</span>
       <span className="text-muted-foreground">
         #{message.channel}
-        {message.labels['stage'] === undefined ? '' : ` · ${message.labels['stage']}`} · {replies.length} {replies.length === 1 ? 'reply' : 'replies'} · last {ago(last.createdAt)} ago
+        {message.labels['stage'] === undefined ? '' : ` · ${message.labels['stage']}`} · {replies.length} {replies.length === 1 ? 'reply' : 'replies'} · last {timeLabel(last.createdAt)}
       </span>
     </span>
   )
@@ -115,29 +116,9 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
   )
 }
 
-function TimeChip({ instant }: { readonly instant: string }) {
-  const at = new Date(instant)
-  if (Number.isNaN(at.getTime())) return <span className={chip}>{instant}</span>
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<time dateTime={at.toISOString()} className={cn(chip, 'cursor-default')} />}>
-        <Clock className="size-3 self-center" />
-        {timeChip(instant, new Date())}
-      </TooltipTrigger>
-      <TooltipPopup side="top" className="text-[13px]">
-        <span className="flex flex-col gap-0.5 py-0.5">
-          <span className="font-medium">{at.toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-          <span className="text-muted-foreground">{at.toISOString().slice(0, 16).replace('T', ' ')} UTC</span>
-          <span className="text-muted-foreground">{fromNow(instant, new Date())}</span>
-        </span>
-      </TooltipPopup>
-    </Tooltip>
-  )
-}
-
 export function Reference({ kind, id, label }: Ref) {
   const sessions = useNames()
-  if (kind === 'time') return <TimeChip instant={id} />
+  if (kind === 'time') return <TimeLabel at={id} icon={<Clock className="size-3 self-center" />} className={chip} />
   if (kind === 'person') return <span className={chip}>@{label ?? id}</span>
   if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')

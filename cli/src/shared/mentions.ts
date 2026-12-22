@@ -1,3 +1,4 @@
+import { timeLabel } from '@cmodjs/core/references.js'
 import { byPicks, type Picks } from './picks.js'
 import { keyOf } from './project.js'
 
@@ -250,7 +251,7 @@ export const choicesFor = (query: string, known: Known, now: Date, picks: Picks 
       ? []
       : ranked(wanted, known.threads, (each) => each.title, byPicks(picks, (each) => `thread:${each.id}`, (a, b) => b.at.localeCompare(a.at)), 2)
           .slice(0, mostThreads)
-          .map((each): Choice => ({ group: 'Threads', kind: 'thread', id: each.id, label: each.title, detail: [`#${each.channel}`, each.stage, fromNow(each.at, now)].filter(Boolean).join(' · '), written: `#${each.id}` }))
+          .map((each): Choice => ({ group: 'Threads', kind: 'thread', id: each.id, label: each.title, detail: [`#${each.channel}`, each.stage, timeLabel(each.at, { now })].filter(Boolean).join(' · '), written: `#${each.id}` }))
   return [...agents, ...projects, ...channels, ...threads]
 }
 
@@ -262,32 +263,12 @@ export const matchIn = (label: string, query: string): readonly [number, number]
 const sigils: Readonly<Record<string, string>> = { agent: '@', person: '@', thread: '#', channel: '#', project: '' }
 
 /** A thread's label is its title as typed, so a time in it is still a code. */
-const withTimes = (label: string): string => label.replace(/#time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeChip(instant, new Date()))
+const withTimes = (label: string): string => label.replace(/#time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeLabel(instant))
 
 export const withLabels = (text: string, references: readonly FoundRef[] | undefined): string =>
   (references ?? [])
     .filter((found) => found.label !== undefined && !isFallback(found))
     .toSorted((a, b) => b.start - a.start)
-    .reduce((shown, found) => shown.slice(0, found.start) + (found.kind === 'time' ? timeChip(found.id, new Date()) : (sigils[found.kind] ?? '') + withTimes(found.label ?? '')) + shown.slice(found.end), text)
+    .reduce((shown, found) => shown.slice(0, found.start) + (found.kind === 'time' ? timeLabel(found.id) : (sigils[found.kind] ?? '') + withTimes(found.label ?? '')) + shown.slice(found.end), text)
 
 export const chipTitle = (title: string): string => title.replace(/^(?:@(?:\[person\+[^\]\s]+\]|[\w.-]+)\s+)+/, '')
-
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const two = (value: number) => String(value).padStart(2, '0')
-
-export const timeChip = (instant: string, now: Date): string => {
-  const at = new Date(instant)
-  const clock = `${two(at.getHours())}:${two(at.getMinutes())}`
-  if (at.toDateString() === now.toDateString()) return `today ${clock}`
-  const year = at.getFullYear() === now.getFullYear() ? '' : ` ${at.getFullYear()}`
-  return `${weekdays[at.getDay()]} ${at.getDate()} ${months[at.getMonth()]}${year} ${clock}`
-}
-
-export const fromNow = (instant: string, now: Date): string => {
-  const minutes = Math.round((Date.parse(instant) - now.getTime()) / 60_000)
-  const size = Math.abs(minutes)
-  const span = size < 1 ? '' : size < 60 ? `${size} min` : size < 1440 ? `${Math.round(size / 60)} h` : `${Math.round(size / 1440)} d`
-  if (span === '') return 'now'
-  return minutes > 0 ? `in ${span}` : `${span} ago`
-}
