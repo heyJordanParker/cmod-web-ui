@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-22
+
+### Changed
+
+- An agent working on your post shows as a row in the thread, "jarvis is thinking…", under the last message. It starts once the agent's model answers, and the agent's reply takes its place. Several agents each get a row, and nothing shows above the message box.
+
 ## [1.37.0] - 2026-12-22
 
 ### Added
