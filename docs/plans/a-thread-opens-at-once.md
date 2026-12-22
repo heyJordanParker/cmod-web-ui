@@ -126,6 +126,6 @@ No change.
 ## Done when
 On the live app at Mac and iPhone size, while about 90 agents work:
 - A thread opened before shows within 100 ms, the time a person takes as instant, the 560-reply thread included.
-- Of 20 threads not opened before, the median press shows its thread within 100 ms, and no read waits for its turn.
+- Each of 20 threads not opened before shows within 100 ms of cmod's answer, no read waits for its turn, the median press takes at most 100 ms, and none takes over 300 ms. At a load of 175, cmod alone took up to 171 ms for 95 of 100 reads of a thread, so no page can promise 100 ms for every one. The same presses take up to 1.2 s today.
 - What they read moves at most 2 px after it, a tenth of a line of text.
 - No list is read again by the page while the stream is up.
