@@ -2,7 +2,8 @@ import { getFiletypeFromFileName, getHighlighterIfLoaded, preloadHighlighter, ty
 import { FileDiff } from '@pierre/diffs/react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Check, Code, Copy, ExternalLink, Maximize2, Workflow, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import DOMPurify from 'dompurify'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { filesOf } from '../../shared/fence-diff.js'
 import { cn } from '../lib/utils.js'
 
@@ -107,41 +108,46 @@ export function DiffBlock({ code, language, title }: { readonly code: string; re
   )
 }
 
-let mermaidReady: Promise<typeof import('mermaid').default> | undefined
+const purifier = DOMPurify(window)
 
-const loadMermaid = () =>
-  (mermaidReady ??= import('mermaid').then(({ default: mermaid }) => {
-    mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict', fontFamily: 'inherit' })
-    return mermaid
-  }))
+const cleanSvg = (svg: string): Node => purifier.sanitize(svg, { FORBID_ATTR: ['href', 'xlink:href', 'src', 'srcset'], FORBID_TAGS: ['a', 'image', 'foreignObject', 'style'], USE_PROFILES: { svg: true, svgFilters: true }, RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment()
 
-export function MermaidBlock({ code, title }: { readonly code: string; readonly title: string | undefined }) {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const [drawn, setDrawn] = useState<{ readonly svg: string } | { readonly error: string } | null>(null)
-  const [isCode, setCode] = useState(false)
-  const [isWide, setWide] = useState(false)
+function Diagram({ code, onError, className }: { readonly code: string; readonly onError: (message: string) => void; readonly className?: string }) {
+  const container = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let isLive = true
-    void loadMermaid()
-      .then((mermaid) => mermaid.render(`mermaid${id}`, code))
-      .then(
-        ({ svg }) => isLive && setDrawn({ svg }),
-        (error: unknown) => isLive && setDrawn({ error: error instanceof Error ? error.message : String(error) }),
-      )
+    let mounted: { destroy: () => void } | undefined
+    const failed = (error: unknown) => isLive && onError(error instanceof Error ? error.message : String(error))
+    void import('pele/lazy')
+      .then(async ({ detectType, load, mount }) => {
+        await load(detectType(code))
+        if (isLive && container.current !== null) mounted = mount(container.current, code, { links: false, images: false, zoom: false, autoDirection: false, sanitize: cleanSvg, onError: failed })
+      })
+      .catch(failed)
     return () => {
       isLive = false
+      mounted?.destroy()
     }
-  }, [code, id])
-  const svg = drawn !== null && 'svg' in drawn ? drawn.svg : null
+  }, [code])
+  return <div ref={container} className={cn('flex w-full justify-center', className)} />
+}
+
+export function MermaidBlock({ code, title }: { readonly code: string; readonly title: string | undefined }) {
+  const [error, setError] = useState<string | null>(null)
+  const [isCode, setCode] = useState(false)
+  const [isWide, setWide] = useState(false)
+  useEffect(() => setError(null), [code])
   return (
     <FenceFrame
-      label={title ?? 'mermaid'}
+      label={title ?? 'diagram'}
       tools={
         <>
-          <button type="button" onClick={() => setCode(!isCode)} className={tool} aria-label={isCode ? 'Show the diagram' : 'Show the code'} title={isCode ? 'Diagram' : 'Code'}>
-            {isCode ? <Workflow className="size-3.5" /> : <Code className="size-3.5" />}
-          </button>
-          {svg !== null && (
+          {error === null && (
+            <button type="button" onClick={() => setCode(!isCode)} className={tool} aria-label={isCode ? 'Show the diagram' : 'Show the code'} title={isCode ? 'Diagram' : 'Code'}>
+              {isCode ? <Workflow className="size-3.5" /> : <Code className="size-3.5" />}
+            </button>
+          )}
+          {error === null && (
             <button type="button" onClick={() => setWide(true)} className={tool} aria-label="Expand">
               <Maximize2 className="size-3.5" />
             </button>
@@ -150,21 +156,21 @@ export function MermaidBlock({ code, title }: { readonly code: string; readonly 
         </>
       }
     >
-      {isCode || (drawn !== null && 'error' in drawn) ? (
+      {isCode || error !== null ? (
         <>
-          {drawn !== null && 'error' in drawn && <p className="border-b border-border px-3 py-1.5 text-xs text-destructive">{drawn.error}</p>}
+          {error !== null && <p className="border-b border-border px-3 py-1.5 text-xs text-destructive">{error}</p>}
           <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed">
             <code>{code}</code>
           </pre>
         </>
-      ) : svg === null ? (
-        <div className="px-3 py-6 text-center text-xs text-muted-foreground/70">Drawing the diagram…</div>
       ) : (
-        <div className="flex justify-center overflow-x-auto p-3 [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <button type="button" onClick={() => setWide(true)} aria-label="Expand the diagram" className="block min-h-24 w-full cursor-zoom-in overflow-x-auto p-4">
+          <Diagram code={code} onError={setError} />
+        </button>
       )}
-      {svg !== null && <Lightbox open={isWide} onOpenChange={setWide} title={title ?? 'Diagram'}>
-        <div className="flex size-full items-center justify-center overflow-auto [&_svg]:h-auto [&_svg]:max-h-full [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
-      </Lightbox>}
+      <Lightbox open={isWide} onOpenChange={setWide} title={title ?? 'Diagram'}>
+        <Diagram code={code} onError={setError} className="size-full items-center overflow-auto [&_svg]:max-h-full" />
+      </Lightbox>
     </FenceFrame>
   )
 }
