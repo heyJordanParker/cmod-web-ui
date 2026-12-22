@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.5] - 2026-12-22
+
+### Fixed
+
+- A thread that waits on you opens at its first post when that holds what you decide, and no reply to another agent is highlighted.
+- A thread opens at the post you pressed at once, also while the app still reads what is unread.
+- "The question for you" no longer repeats the post right under it.
+
 ## [1.46.4] - 2026-12-22
 
 ### Fixed
