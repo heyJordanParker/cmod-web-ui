@@ -7,6 +7,7 @@ import { partsOf, ranked, sessionOf, type Choice, type Mentionable } from './men
 export const skillsSchema = z.object({
   here: z.string(),
   descriptions: z.record(z.string(), z.string()),
+  personOnly: z.array(z.string()),
   machines: z.record(z.string(), z.array(z.string())),
   projects: z.array(z.object({ machine: z.string(), folder: z.string(), repository: z.string(), own: z.array(z.string()) })),
   agents: z.record(z.string(), z.number()),
@@ -51,10 +52,11 @@ export const readersOf = (text: string, audience: Audience, skills: Skills, sess
 
 const namesAt = (reader: Reader, skills: Skills): readonly string[] => [...(skills.machines[reader.machine] ?? []), ...(skills.projects.find((each) => each.machine === reader.machine && each.folder === reader.folder)?.own ?? [])]
 
-/** The Skills at least one reader can run, each with the readers that have it. */
-export const skillsFor = (readers: readonly Reader[], skills: Skills): ReadonlyMap<string, readonly Reader[]> => {
+/** The Skills at least one reader can run, each with the readers that have it. A session runs what a person sends it. An agent reads a Board post, so a Skill only a person can call does nothing there. */
+export const skillsFor = (readers: readonly Reader[], { session, place }: Audience, skills: Skills): ReadonlyMap<string, readonly Reader[]> => {
+  const left = new Set(session === undefined && place === undefined ? skills.personOnly : [])
   const found = new Map<string, Reader[]>()
-  for (const reader of readers) for (const name of new Set(namesAt(reader, skills))) found.set(name, [...(found.get(name) ?? []), reader])
+  for (const reader of readers) for (const name of new Set(namesAt(reader, skills))) if (!left.has(name)) found.set(name, [...(found.get(name) ?? []), reader])
   return found
 }
 

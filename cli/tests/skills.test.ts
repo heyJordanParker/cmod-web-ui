@@ -6,6 +6,7 @@ import { audienceOf, readersOf, skillChoices, skillsFor, type Skills } from '../
 const skills: Skills = {
   here: 'mac',
   descriptions: { board: 'Track work', secrets: "dent's vault", verify: 'Check it', 'plan-tests': 'List tests', 'write-plan': 'Write a Plan', docker: 'Run images' },
+  personOnly: ['batch'],
   machines: { mac: ['board', 'plan-tests', 'write-plan', 'verify'], server: ['board', 'docker'] },
   projects: [
     { machine: 'mac', folder: '/dev/dent', repository: 'github.com/owner/dent', own: ['secrets'] },
@@ -19,7 +20,7 @@ const session = (id: string, title: string, agent: string, project: string, devi
 
 const sessions = [session('11111111-1', 'web', 'ag_web', '/dev/web'), session('22222222-2', 'dent', 'ag_dent', '/dev/dent')]
 
-const names = (text: string, audience: Parameters<typeof readersOf>[1]) => [...skillsFor(readersOf(text, audience, skills, sessions), skills).keys()]
+const names = (text: string, audience: Parameters<typeof readersOf>[1]) => [...skillsFor(readersOf(text, audience, skills, sessions), audience, skills).keys()]
 
 describe('whose Skills a box and a post hold', () => {
   test('a tagged agent brings its own project, over the assignee', () => {
@@ -52,10 +53,25 @@ describe('whose Skills a box and a post hold', () => {
   })
 })
 
+describe('a Skill only a person can call', () => {
+  const withBatch: Skills = { ...skills, machines: { mac: ['batch', 'board'] } }
+  const at = (audience: Parameters<typeof readersOf>[1]) => [...skillsFor(readersOf('/', audience, withBatch, sessions), audience, withBatch).keys()]
+
+  test('is in the boxes that write to a session', () => {
+    expect(at({ session: '11111111-1' })).toEqual(['batch', 'board'])
+    expect(at({ place: { machine: '', folder: '/dev/web' } })).toEqual(['batch', 'board'])
+  })
+
+  test('is in no box that writes to the Board, where an agent reads it', () => {
+    expect(at({ agent: 'ag_web' })).toEqual(['board'])
+    expect(at({ channel: 'web' })).toEqual(['board'])
+  })
+})
+
 describe('the / list', () => {
   const rows = (query: string, text: string) => {
     const readers = readersOf(text, {}, skills, sessions)
-    return skillChoices(query, skillsFor(readers, skills), readers, skills)
+    return skillChoices(query, skillsFor(readers, {}, skills), readers, skills)
   }
 
   test('lists A to Z, then the closest name first as letters arrive', () => {

@@ -6,12 +6,12 @@ import { call, hereId, providersOf, type Provider } from './cmod.js'
 
 /** The Skills of a folder a person can call. One only an agent can call is refused when a person's text opens with it. */
 export const listedSchema = z
-  .looseObject({ skills: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable(), isUserInvocable: z.boolean().optional() })) })
+  .looseObject({ skills: z.array(z.looseObject({ name: z.string(), description: z.string(), project: z.looseObject({ path: z.string() }).nullable(), isUserInvocable: z.boolean().optional(), isAgentInvocable: z.boolean().optional() })) })
   .transform(({ skills }) => ({ skills: skills.filter((each) => each.isUserInvocable !== false) }))
 
 const workersSchema = z.array(z.looseObject({ id: z.string(), agent: z.string().optional(), project: z.string(), cwd: z.string(), repository: z.string().optional(), lastAt: z.string() }))
 
-type MachineSkills = { readonly shared: readonly string[]; readonly projects: Skills['projects']; readonly descriptions: Skills['descriptions']; readonly agents: readonly (readonly [string, string])[] }
+type MachineSkills = { readonly shared: readonly string[]; readonly projects: Skills['projects']; readonly descriptions: Skills['descriptions']; readonly personOnly: readonly string[]; readonly agents: readonly (readonly [string, string])[] }
 
 const everySession = { everyProject: true }
 
@@ -27,6 +27,7 @@ async function readMachine(machine: string, isKept: (folder: string) => boolean,
     shared: [...new Set(answers.flatMap(({ skills }) => skills.filter((each) => each.project === null).map((each) => each.name)))],
     projects: answers.map(({ folder, skills }) => ({ machine, folder, repository: repositories.get(folder) ?? '', own: skills.filter((each) => each.project !== null).map((each) => each.name) })),
     descriptions: Object.fromEntries(answers.flatMap(({ skills }) => skills.map((each) => [each.name, each.description]))),
+    personOnly: [...new Set(answers.flatMap(({ skills }) => skills.filter((each) => each.isAgentInvocable === false).map((each) => each.name)))],
     agents: workers.flatMap((each) => [[each.id.slice(0, 8), each.folder] as const, ...(each.agent === undefined ? [] : [[each.agent, each.folder] as const])]),
   }
 }
@@ -50,6 +51,7 @@ export async function readSkills(): Promise<Skills> {
   return {
     here,
     descriptions: Object.assign({}, ...[...kept].toSorted(([a], [b]) => Number(a === here) - Number(b === here)).map(([, each]) => each.descriptions)) as Skills['descriptions'],
+    personOnly: [...new Set([...kept.values()].flatMap((each) => each.personOnly))],
     machines: Object.fromEntries([...kept].map(([machine, each]) => [machine, [...each.shared]])),
     projects,
     agents: Object.fromEntries([...kept].flatMap(([machine, each]) => each.agents.flatMap(([id, folder]) => {

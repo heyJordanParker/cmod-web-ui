@@ -13,7 +13,7 @@ const none: Known = { names: new Map(), readers: [], skills: undefined }
 export function useSkillsIn({ session, place, agent, channel }: Audience): (text: string) => ReadonlyMap<string, unknown> {
   const skills = useQuery(queries.skills()).data
   const sessions = useMentionables()
-  return (text) => (skills === undefined || !text.includes('/') ? none.names : skillsFor(readersOf(text, { session, place, agent, channel }, skills, sessions), skills))
+  return (text) => (skills === undefined || !text.includes('/') ? none.names : skillsFor(readersOf(text, { session, place, agent, channel }, skills, sessions), { session, place }, skills))
 }
 
 /** The Skills the readers of a text can run. A text with no slash reads none. */
@@ -23,7 +23,7 @@ export function useSkillsOf(text: string, { session, place, agent, channel }: Au
   const asked = text.includes('/') ? text : ''
   const readers = useMemo(() => (skills === undefined || asked === '' ? none.readers : readersOf(asked, { session, place, agent, channel }, skills, sessions)), [asked, session, agent, channel, place?.machine, place?.folder, skills, sessions])
   const key = readers.map((reader) => `${reader.machine}\n${reader.folder}\n${reader.name ?? ''}`).join('\n\n')
-  return useMemo(() => (skills === undefined || readers.length === 0 ? none : { names: skillsFor(readers, skills), readers, skills }), [key, skills])
+  return useMemo(() => (skills === undefined || readers.length === 0 ? none : { names: skillsFor(readers, { session, place }, skills), readers, skills }), [key, skills, session === undefined && place === undefined])
 }
 
 /** The Skills a `/name` in the text around it can name. */
