@@ -42,6 +42,7 @@ import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { copyLinkTo } from '../lib/link.js'
 import { holdsStatuses } from '../lib/events.js'
+import { useTyping } from '../lib/typing.js'
 import { readAgain } from '../lib/lists.js'
 import { useNames } from '../lib/names.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
@@ -169,18 +170,21 @@ function Initial({ name, isPerson, size }: { readonly name: string; readonly isP
   )
 }
 
-function ThinkingRow({ agent }: { readonly agent: string }) {
-  const name = nameOf(agent, useNames())
+function WorkingRow({ name, isPerson, does }: { readonly name: string; readonly isPerson: boolean; readonly does: string }) {
   return (
     <div role="status" className="thinking-row flex items-center gap-2 px-4 py-2 md:px-5">
       <span className="w-9 shrink-0">
-        <Initial name={name} isPerson={false} size="large" />
+        <Initial name={name} isPerson={isPerson} size="large" />
       </span>
       <span className="min-w-0 truncate text-[15px] font-bold text-foreground">{name}</span>
-      <span className="shrink-0 text-[15px] text-muted-foreground">is thinking…</span>
+      <span className="shrink-0 text-[15px] text-muted-foreground">is {does}…</span>
     </div>
   )
 }
+
+const ThinkingRow = ({ agent }: { readonly agent: string }) => <WorkingRow name={nameOf(agent, useNames())} isPerson={false} does="thinking" />
+
+const TypingRows = ({ thread }: { readonly thread: string }) => useTyping(thread).map(({ actor, name }) => <WorkingRow key={actor} name={name} isPerson does="typing" />)
 
 const shownLabel = (name: string, value: string) => name !== 'unread' && !name.includes('.') && value.length <= 32 && !sessionId.test(value)
 
@@ -810,6 +814,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
               </Fragment>
             ))}
             {(thread.isFetchedAfterMount || holdsStatuses(thread.dataUpdatedAt)) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
+            <TypingRows thread={id} />
           </div>
           <div id="thread-end" />
         </div>

@@ -21,6 +21,7 @@
 - A person arranges the Board sidebar in sections, and every machine shows the same layout.
 - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
 - A person reads what an edited post said before, and what each edit changed.
+- A person sees who is typing in a thread, and which agent is thinking in it.
 - A person reacts to a message, replies in its thread, marks it unread, or has it come back later.
 - A person sees what needs their answer above everything else unread, and answers one and gets the next, from the keyboard or the phone.
 - A person gets a row in Activity only when an agent asks or tags them, or a thread they follow has a new reply, and it moves to Done when its thread closes.

@@ -4,6 +4,7 @@ import { checkLists, readAgain, takeChange } from './lists.js'
 import { statusesAfter } from '../../shared/statuses.js'
 import { queries, queryClient } from './query.js'
 import { isSending } from './send.js'
+import { changeTyping } from './typing.js'
 import { checkVersion } from './version.js'
 
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
@@ -80,6 +81,9 @@ function apply(event: ServerEvent) {
     case 'status':
       changeStatus(event)
       return
+    case 'typing':
+      changeTyping(event)
+      return
     case 'keyValue':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
       void queryClient.invalidateQueries({ queryKey: ['picks'] })
@@ -88,7 +92,6 @@ function apply(event: ServerEvent) {
     case 'board': {
       const { channel, thread } = event
       if (event.event === 'item.woke' && event.reader === 'person' && thread !== undefined) for (const listener of wokenListeners) listener(thread)
-      if (event.event === 'user.typing') return
       if (channel === undefined || thread === undefined) {
         if (event.event !== 'label.changed') void readAgain(event.event.startsWith('item.') ? ['board', 'inbox'] : ['board'])
         return

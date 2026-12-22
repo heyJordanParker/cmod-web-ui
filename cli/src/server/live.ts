@@ -42,6 +42,10 @@ sendChanges(
 
 const statusChangeSchema = z.object({ createdAt: z.string(), payload: z.object({ thread: z.string(), actor: z.string(), status: z.literal('thinking').nullable() }) })
 
+const typingSchema = z.object({ payload: z.object({ thread: z.string() }), actor: z.object({ id: z.string(), name: z.string() }) })
+
+const reader = 'person'
+
 const readChannels = () => channels().catch((error: unknown) => console.error(`cmod-web-ui read no channels: ${error instanceof Error ? error.message : String(error)}`))
 
 const closing: ReadonlySet<string> = new Set(['task.completed', 'task.canceled', 'task.failed'])
@@ -50,7 +54,6 @@ const inboxOnly = /^(?:item|inbox|label|channel\.level|channel\.followed)\b/
 
 /** Brings the lists of the Board up to date after one of its events. */
 function changeLists(event: string, message: BoardMessage | undefined): void {
-  if (event === 'user.typing') return
   if (event.startsWith('channel.')) void readChannels()
   changed((list) => list === 'activity' || list === 'marks')
   if (event === 'label.changed' || (message === undefined && inboxOnly.test(event))) return
@@ -137,12 +140,19 @@ export async function follow(): Promise<void> {
       else console.error(`cmod-web-ui skips a thread status it does not read: ${status.error.message}`)
       return
     }
+    if (type === 'user.typing') {
+      const typed = typingSchema.safeParse(payload)
+      if (!typed.success) console.error(`cmod-web-ui skips a typing event it does not read: ${typed.error.message}`)
+      else if (typed.data.actor.id !== reader) tell({ type: 'typing', thread: typed.data.payload.thread, actor: typed.data.actor.id, name: typed.data.actor.name })
+      return
+    }
     const thread = message?.thread ?? woke?.thread
     if ((type === 'message.posted' || type === 'message.edited') && message?.id !== undefined) void labelHashtags(message.id, message.text ?? '', message.labels ?? {})
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
     if (changedMessage !== undefined) {
       changePost(changedMessage)
       forgetReach(changedMessage.thread)
+      if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })
     }
     if (closing.has(type) && thread !== undefined) void settleClosed(thread)
     changeLists(type, changedMessage)

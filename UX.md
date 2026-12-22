@@ -40,6 +40,10 @@ Goes to: stays
 Sees: its newest replies, or the first one they have not read, at once and in place. The rest are drawn above and below without moving the page.
 Goes to: the thread
 
+## Read a thread while someone else types in it
+Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 10 seconds
+Goes to: stays
+
 ## Read a message
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
 Goes to: stays
