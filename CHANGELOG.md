@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.43.5] - 2026-12-22
+
+### Fixed
+
+- A picked tag adds no space, so a comma can follow it, and Backspace takes one letter of a tag and opens the list again instead of deleting the whole tag. Tab with the cursor inside a typed name completes the whole name.
+
 ## [1.43.4] - 2026-12-22
 
 ### Changed
