@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.28.2] - 2026-12-22
+
+### Fixed
+- A thread on the Board shows its Owner again: the task's assignee, or whoever started the thread when nobody is assigned. Typing `owner=<session>` in Label, or pressing the x on the chip, changes the assignee.
+
 ## [1.28.1] - 2026-12-22
 
 ### Fixed
