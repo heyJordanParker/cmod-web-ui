@@ -38,8 +38,8 @@ export async function postsOf(ids: readonly string[]): Promise<Record<string, Po
   return Object.fromEntries(ids.flatMap((id) => (kept.has(id) ? [[id, kept.get(id)!]] : [])))
 }
 
-/** The posts a thread links that are kept already, so its chips are drawn with their names at once. */
-export const linkedIn = (thread: BoardThread): Record<string, Post> => Object.fromEntries([thread.message, ...thread.replies].flatMap((each) => (each.references ?? []).flatMap(({ kind, id }) => (kind === 'thread' && kept.has(id) ? [[id, kept.get(id)!]] : []))))
+/** The posts a thread links, so its chips are drawn with their names at once. The page asks again for the ones that failed. */
+export const linkedIn = (thread: BoardThread): Promise<Record<string, Post>> => postsOf([...new Set([thread.message, ...thread.replies].flatMap((each) => (each.references ?? []).flatMap(({ kind, id }) => (kind === 'thread' ? [id] : []))))]).catch(() => ({}))
 
 /** Puts a changed message in the posts kept. */
 export function changePost(message: BoardMessage): void {

@@ -6,6 +6,7 @@ import { activityItemSchema, activityPageSchema, inboxSettingsSchema, levels, ty
 import { channels } from '../channels.js'
 import { call, callHere } from '../cmod.js'
 import { answer } from '../held.js'
+import { sizesIn } from '../picture-sizes.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadsList } from '../../shared/changes.js'
 
@@ -102,7 +103,8 @@ export const boardRoute = new Hono()
   .get('/posts', zValidator('query', z.object({ id: z.union([z.string().min(1), z.array(z.string().min(1)).max(100)]) })), async (c) => c.json(await postsOf(listOf(c.req.valid('query').id) ?? [])))
   .get('/threads/:id', id, async (c) => {
     const thread = await call(threadSchema, board, 'thread', [null, c.req.valid('param').id])
-    return c.json({ thread, linked: linkedIn(thread) })
+    const [linked, sizes] = await Promise.all([linkedIn(thread), sizesIn(thread)])
+    return c.json({ thread, linked, sizes })
   })
   .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
     const { channel, text, labels, attachments } = c.req.valid('json')

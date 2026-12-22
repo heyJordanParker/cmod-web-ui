@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bell, BellRing, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
-import { Fragment, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
@@ -1253,9 +1253,10 @@ function ThreadPanel({ children }: { children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const [saved, setSaved] = useState(() => getLocalStorageItem(threadWidthKey, z.number()))
   const [boardWidth, setBoardWidth] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth))
-  useEffect(() => {
+  useLayoutEffect(() => {
     const board = panel.current?.parentElement
     if (!board) return
+    setBoardWidth(board.getBoundingClientRect().width)
     const page = document.documentElement.style
     const watcher = new ResizeObserver(() => {
       setBoardWidth(board.getBoundingClientRect().width)

@@ -5,6 +5,8 @@ import { Check, Code, Copy, ExternalLink, Maximize2, Workflow, X } from 'lucide-
 import DOMPurify from 'dompurify'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { filesOf } from '../../shared/fence-diff.js'
+import { boxOf } from '../../shared/pictures.js'
+import { pictureSize } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 
 function useCopy(text: string) {
@@ -222,10 +224,11 @@ export function Lightbox({ open, onOpenChange, title, href, children }: { readon
 
 export function ImageAttachment({ href, name }: { readonly href: string; readonly name: string }) {
   const [open, setOpen] = useState(false)
+  const size = pictureSize(href)
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-border">
-        <img src={href} alt={name} loading="lazy" className="max-h-[420px] max-w-full object-contain" />
+        <img src={href} alt={name} loading="lazy" style={size && boxOf(size)} className="max-h-[420px] max-w-full object-contain" />
       </button>
       <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>
         <img src={href} alt={name} className="mx-auto size-full object-contain" />

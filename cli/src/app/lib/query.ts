@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
 import { threadsList } from '../../shared/changes.js'
+import { attachmentHref, type PictureSize } from '../../shared/pictures.js'
 import { api, read } from './api.js'
 import { heldOptions, wholeList } from './lists.js'
 import { postIn, readPost } from './posts.js'
@@ -14,10 +15,13 @@ const readThreads = (channels: readonly string[], labels: readonly string[]): Pr
 type Threads = Awaited<ReturnType<typeof readThreads>>
 
 const readThread = async (id: string) => {
-  const { thread, linked } = await read(api.board.threads[':id'].$get({ param: { id } }))
+  const { thread, linked, sizes } = await read(api.board.threads[':id'].$get({ param: { id } }))
   for (const [post, found] of Object.entries(linked)) queryClient.setQueryData(['post', post], found)
+  for (const [picture, size] of Object.entries(sizes)) queryClient.setQueryData(['picture', attachmentHref(picture)], size)
   return thread
 }
+
+export const pictureSize = (href: string): PictureSize | undefined => queryClient.getQueryData(['picture', href])
 
 type Thread = Awaited<ReturnType<typeof readThread>>
 
