@@ -1,6 +1,9 @@
+import { getFiletypeFromFileName, getHighlighterIfLoaded, preloadHighlighter, type SupportedLanguages } from '@pierre/diffs'
+import { FileDiff } from '@pierre/diffs/react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Check, Code, Copy, ExternalLink, Maximize2, Workflow, X } from 'lucide-react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { filesOf } from '../../shared/fence-diff.js'
 import { cn } from '../lib/utils.js'
 
 function useCopy(text: string) {
@@ -64,6 +67,41 @@ export function CodeBlock({ code, language, title }: { readonly code: string; re
         </pre>
       ) : (
         <div className="shiki-block overflow-x-auto text-[13px] leading-relaxed [&_pre]:!bg-transparent [&_pre]:p-3" dangerouslySetInnerHTML={{ __html: html }} />
+      )}
+    </FenceFrame>
+  )
+}
+
+const diffTheme = { light: 'github-light-default', dark: 'github-dark-default' } as const
+
+const diffOptions = { theme: diffTheme, themeType: 'system', diffStyle: 'unified', overflow: 'wrap', disableLineNumbers: true, hunkSeparators: 'simple', lineDiffType: 'word-alt' } as const
+
+const canDraw = (langs: SupportedLanguages[]) => getHighlighterIfLoaded({ theme: diffTheme, langs }) !== undefined
+
+export function DiffBlock({ code, language, title }: { readonly code: string; readonly language: string | undefined; readonly title: string | undefined }) {
+  const [isPlain, setPlain] = useState(false)
+  const files = useMemo(() => filesOf(code, { title, language: isPlain ? 'text' : language }), [code, title, language, isPlain])
+  const langs = files.map((file) => file.lang ?? getFiletypeFromFileName(file.name))
+  const [isReady, setReady] = useState(() => canDraw(langs))
+  useEffect(() => {
+    if (isReady || files.length === 0) return
+    let isLive = true
+    void preloadHighlighter({ themes: [diffTheme.light, diffTheme.dark], langs }).then(
+      () => isLive && setReady(true),
+      () => isLive && setPlain(true),
+    )
+    return () => {
+      isLive = false
+    }
+  }, [isReady, files])
+  return (
+    <FenceFrame label={title ?? 'diff'} tools={<CopyButton text={code} />}>
+      {isReady && files.length > 0 ? (
+        files.map((file, index) => <FileDiff key={`${index} ${file.name}`} fileDiff={file} options={{ ...diffOptions, disableFileHeader: files.length === 1 }} disableWorkerPool />)
+      ) : (
+        <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap">
+          <code>{code}</code>
+        </pre>
       )}
     </FenceFrame>
   )

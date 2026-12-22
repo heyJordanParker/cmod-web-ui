@@ -9,7 +9,7 @@ import { Hashtag } from './label.js'
 import { iconOf, toneOf } from '../lib/constructs.js'
 import { Reference } from './mention.js'
 import { PostButton } from './press.js'
-import { CodeBlock, MermaidBlock } from './rich.js'
+import { CodeBlock, DiffBlock, MermaidBlock } from './rich.js'
 
 const schema = {
   ...defaultSchema,
@@ -23,6 +23,7 @@ const schema = {
     icon: ['name'],
     button: ['value', 'className', 'class'],
     input: ['type', 'checked', 'disabled'],
+    code: [...(defaultSchema.attributes?.['code'] ?? []), 'dataMeta'],
   },
 }
 
@@ -50,14 +51,22 @@ function withoutMark(node: ReactNode): ReactNode {
   return node
 }
 
+type Hast = { readonly type: string; readonly tagName?: string; readonly data?: { readonly meta?: string }; readonly properties?: Record<string, unknown>; readonly children?: readonly Hast[] }
+
+const keepMeta = () => function keep(node: Hast): void {
+  if (node.tagName === 'code' && node.data?.meta != null && node.properties !== undefined) node.properties['dataMeta'] = node.data.meta
+  node.children?.forEach(keep)
+}
+
 const Pre: Components['pre'] = ({ node, children }) => {
   const code = node?.children[0]
   if (code === undefined || code.type !== 'element' || code.tagName !== 'code') return <pre>{children}</pre>
   const classes = Array.isArray(code.properties['className']) ? code.properties['className'].map(String) : []
   const language = classes.find((name) => name.startsWith('language-'))?.slice('language-'.length) ?? ''
-  const meta = (code.data as { readonly meta?: string } | undefined)?.meta ?? ''
+  const meta = String(code.properties['dataMeta'] ?? '')
   const title = /title="([^"]+)"/.exec(meta)?.[1]
   const text = textOf(children).replace(/\n$/, '')
+  if (language === 'diff') return <DiffBlock code={text} language={/lang="([^"]+)"/.exec(meta)?.[1]} title={title} />
   return language === 'mermaid' ? <MermaidBlock code={text} title={title} /> : <CodeBlock code={text} language={language} title={title} />
 }
 
@@ -127,7 +136,7 @@ function drawnOf(text: string, references: readonly FoundRef[] | undefined): Rea
   const key = references === undefined ? text : `${text}\u0000${JSON.stringify(references)}`
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeRaw, [rehypeSanitize, schema]], components, children: linkHashtags(linkReferences(text, references)) })
+  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [keepMeta, rehypeRaw, [rehypeSanitize, schema]], components, children: linkHashtags(linkReferences(text, references)) })
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
   drawn.set(key, element)
   return element
