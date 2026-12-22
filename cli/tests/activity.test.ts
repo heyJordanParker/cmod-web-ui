@@ -1,9 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { activityCounts, activityFilters, activityRows, isMention, listOf, nextRow } from '../src/shared/activity.js'
+import { activityCounts, activityFilters, activityRows, forYouIn, isForYou, listOf, nextRow, reasonOf } from '../src/shared/activity.js'
+import type { Task } from '../src/shared/board.js'
 
-const item = (thread: string, reasons: string[], unread: number, at: string) => ({ thread, reasons, unread, at })
+const item = (thread: string, reasons: string[], unread: number, at: string, mentions = 0, task?: Task, channel = 'dent') => ({ thread, reasons, unread, at, mentions, first: { channel, ...(task === undefined ? {} : { task }) } })
 
-const items = [item('th_r', ['reaction'], 1, '2026-12-20T00:30:00Z'), item('th_a', ['thread'], 2, '2026-12-20T01:00:00Z'), item('th_b', ['mention', 'channel'], 1, '2026-12-20T03:00:00Z'), item('th_c', ['task'], 0, '2026-12-20T02:00:00Z'), item('th_d', ['channel'], 0, '2026-12-20T04:00:00Z')]
+const asked: Task = { state: 'waiting', blockedBy: [{ kind: 'person', by: 'person+ag_a', since: '2026-12-20T00:00:00Z' }] }
+
+const askedBefore: Task = { state: 'blocked', blocked: { reason: 'Your question is in #th_q-1', kind: 'jordan' }, blockedBy: [] }
+
+const items = [item('th_r', ['reaction'], 1, '2026-12-20T00:30:00Z'), item('th_a', ['thread'], 2, '2026-12-20T01:00:00Z'), item('th_b', ['mention', 'channel'], 1, '2026-12-20T03:00:00Z', 1), item('th_c', ['task'], 0, '2026-12-20T02:00:00Z'), item('th_d', ['channel'], 0, '2026-12-20T04:00:00Z')]
 
 const threads = (filter: (typeof activityFilters)[number]) => activityRows(items, filter).map((each) => each.thread)
 
@@ -27,9 +32,33 @@ describe('the Board Activity view, as Slack\'s', () => {
     expect(activityFilters.map(listOf)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, 'saved', 'cleared'])
   })
 
-  test('the red count is unread mentions and tasks, and the grey count every unread thread', () => {
-    expect(activityCounts(items)).toEqual({ mentions: 1, unread: 3 })
-    expect(isMention(item('th_e', ['task'], 1, ''))).toBe(true)
+  test('the red count is what is for you, and the grey count every unread thread', () => {
+    expect(activityCounts(items)).toEqual({ forYou: 1, unread: 3 })
+  })
+
+  test('a thread that mentioned you once stays plain on its next reply', () => {
+    const next = item('th_e', ['mention', 'thread'], 1, '', 0)
+    expect(isForYou(next)).toBe(false)
+    expect(reasonOf(next)).toBe('thread')
+  })
+
+  test('an unread answer to you is for you', () => {
+    const answered = item('th_e', ['answer', 'thread'], 1, '', 1)
+    expect(isForYou(answered)).toBe(true)
+    expect(reasonOf(answered)).toBe('answer')
+  })
+
+  test('a question for you stays for you after you read it, however the task was blocked', () => {
+    for (const task of [asked, askedBefore]) {
+      expect(isForYou(item('th_e', ['review'], 0, '', 0, task))).toBe(true)
+      expect(reasonOf(item('th_e', ['review'], 0, '', 0, task))).toBe('review')
+    }
+  })
+
+  test('each channel counts its own threads, and the counts add up to the red count', () => {
+    const all = [...items, item('th_e', ['review'], 0, '', 0, asked, 'cmod'), item('th_f', ['mention'], 2, '', 2, undefined, 'cmod'), item('th_g', ['thread'], 2, '', 0, undefined, 'rulebook')]
+    expect([...forYouIn(all)]).toEqual([['dent', 1], ['cmod', 2]])
+    expect(activityCounts(all).forYou).toBe(3)
   })
 
   test('up and down move through the rows and stop at the ends', () => {

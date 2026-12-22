@@ -45,18 +45,19 @@ const channelPath = zValidator('param', z.object({ path: z.string().min(1) }))
 
 const channelAnswer = z.looseObject({ path: z.string() })
 
-async function readMarksOf(isSnoozed: boolean): Promise<ReadMark[]> {
-  const marks: ReadMark[] = []
-  for (let before: string | undefined, page = 0; page < 10; page++) {
-    const listed = await call(inboxPageSchema, board, 'inboxItems', [null, { limit: 500, ...(isSnoozed ? { snoozed: true } : {}), ...(before === undefined ? {} : { before }) }])
-    marks.push(...listed.items.map((item) => ({ thread: item.thread, channel: item.first?.channel ?? '', unread: item.unread, unreadFrom: item.unreadFrom, message: item.message, snoozed: item.snoozed })))
-    if (listed.older === null) break
-    before = listed.older
+async function inboxItems<Item>(schema: z.ZodType<{ items: Item[]; older: string | null }>, list: Readonly<Record<string, true>>): Promise<Item[]> {
+  const items: Item[] = []
+  for (let before: string | undefined; ; ) {
+    const page = await call(schema, board, 'inboxItems', [null, { limit: 500, ...list, ...(before === undefined ? {} : { before }) }])
+    items.push(...page.items)
+    if (page.older === null) return items
+    before = page.older
   }
-  return marks
 }
 
-const readMarks = async (): Promise<ReadMark[]> => (await Promise.all([readMarksOf(false), readMarksOf(true)])).flat()
+const readMarksOf = async (list: Readonly<Record<string, true>>): Promise<ReadMark[]> => (await inboxItems(inboxPageSchema, list)).map((item) => ({ thread: item.thread, channel: item.first?.channel ?? '', unread: item.unread, unreadFrom: item.unreadFrom, message: item.message, snoozed: item.snoozed }))
+
+const readMarks = async (): Promise<ReadMark[]> => (await Promise.all([readMarksOf({}), readMarksOf({ snoozed: true })])).flat()
 
 const readMark = z.looseObject({ id: z.string() })
 
@@ -73,8 +74,8 @@ export const boardRoute = new Hono()
   .get('/inbox', async (c) => c.json(await readMarks()))
   .get('/activity', zValidator('query', z.object({ list: z.enum(['cleared', 'saved']).optional() })), async (c) => {
     const { list } = c.req.valid('query')
-    const page = await call(activityPageSchema, board, 'inboxItems', [null, { limit: 200, ...(list === undefined ? {} : { [list]: true }) }])
-    return c.json(page.items.map((item): ActivityItem => activityItemSchema.parse(item)))
+    const items = await inboxItems(activityPageSchema, list === undefined ? {} : { [list]: true })
+    return c.json(items.map((item): ActivityItem => activityItemSchema.parse(item)))
   })
   .get('/inbox/settings', async (c) => c.json(await call(inboxSettingsSchema, board, 'inboxSettings', [null])))
   .put('/inbox/level', zValidator('json', z.object({ channel: z.string().min(1), level: z.enum(levels) })), async (c) => {

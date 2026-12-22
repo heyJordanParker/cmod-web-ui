@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { blockerSchema } from './blockers.js'
 import { threadStatusSchema } from './statuses.js'
 
 const jsonSchema = z.json()
@@ -7,9 +8,9 @@ export const taskSchema = z.looseObject({
   state: z.string(),
   owner: z.string().nullable().optional(),
   for: z.string().nullable().optional(),
-  needs: z.array(z.string()).optional(),
   claim: z.looseObject({ actor: z.string(), until: z.string() }).nullable().optional(),
   blocked: z.looseObject({ reason: z.string(), kind: z.string().nullable().optional() }).nullable().optional(),
+  blockedBy: z.array(blockerSchema),
   result: z.string().nullable().optional(),
   reason: z.string().nullable().optional(),
 })
@@ -68,7 +69,7 @@ export const inboxItemSchema = z.looseObject({ thread: z.string(), unread: z.num
 
 export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), older: z.string().nullable() })
 
-export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), last: boardMessageSchema.nullable(), unread: z.number(), unreadFrom: z.string().nullable(), reasons: z.array(z.string()), snoozed: z.string().nullable(), saved: z.string().nullable(), cleared: z.string().nullable(), at: z.string() })
+export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), last: boardMessageSchema.nullable(), unread: z.number(), mentions: z.number(), unreadFrom: z.string().nullable(), reasons: z.array(z.string()), snoozed: z.string().nullable(), saved: z.string().nullable(), cleared: z.string().nullable(), at: z.string() })
 
 export const levels = ['all', 'mentions', 'mute'] as const
 

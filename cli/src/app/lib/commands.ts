@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { agentsOf, chipTitle, fromNow, mentionIdOf, plainReferences } from '../../shared/mentions.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
+import { isBlocked } from '../../shared/blockers.js'
 import { postableChannels } from '../../shared/home.js'
 import { levels, type Level } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
@@ -40,7 +41,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
         : [
             ask('stage', 'Set stage', { prompt: 'Which stage', options: stages.map((stage) => ({ id: stage, label: capital(stage) })) }, (stage) => changeLabels(id, { set: { stage: stage.id } })),
             ask('assign', 'Assign to', { prompt: 'Which agent', options: agents.map((agent) => ({ id: mentionIdOf(agent), label: agent.title, hint: agent.project.split('/').at(-1) })) }, (agent) => assignTo(id, agent.id)),
-            ...(open.task.state === 'blocked' ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
+            ...(isBlocked(open.task) ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
           ]),
       ask('remind', 'Remind me about this', { prompt: 'When', options: times }, (time) => remindAt(id, time.id)),
       kept?.reasons.includes('thread') === true ? act('Stop following', 'unfollow') : act('Follow', 'follow'),

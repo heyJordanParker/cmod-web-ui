@@ -8,6 +8,7 @@ import { queries } from '../lib/query.js'
 import { ago } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
+import { isBlocked } from '../../shared/blockers.js'
 import { plainReferences } from '../../shared/mentions.js'
 
 const minutesShown = 60
@@ -108,7 +109,7 @@ export function ProjectScreen() {
   })()
   const hourTokens = lastHour?.reduce((sum, row) => sum + row.tokens, 0)
   const todayTokens = tokens.data?.hours.reduce((sum, row) => sum + row.tokens, 0)
-  const blocked = work.data?.tasks.filter((task) => task.task?.blocked != null).length ?? 0
+  const blocked = work.data?.tasks.filter((task) => isBlocked(task.task)).length ?? 0
   const failure = project.error ?? agents.error ?? tokens.error ?? commits.error ?? work.error
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -150,7 +151,7 @@ export function ProjectScreen() {
               ) : (
                 <ul>
                   {work.data.tasks.slice(0, tasksShown).map((task) => (
-                    <Line key={task.id} title={firstLine(task.text)} detail={[task.labels['stage'], task.task?.blocked != null ? 'blocked' : task.task?.state].filter(Boolean).join(' · ')} right={ago(task.createdAt)} to={{ channel: task.channel, thread: task.id }} />
+                    <Line key={task.id} title={firstLine(task.text)} detail={[task.labels['stage'], isBlocked(task.task) ? 'blocked' : task.task?.state].filter(Boolean).join(' · ')} right={ago(task.createdAt)} to={{ channel: task.channel, thread: task.id }} />
                   ))}
                 </ul>
               )}

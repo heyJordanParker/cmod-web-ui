@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CheckCheck, Circle, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { activityCounts, activityFilters, activityRows, filterNames, isMention, listOf, nextRow, type ActivityFilter } from '../../shared/activity.js'
+import { activityCounts, activityFilters, activityRows, filterNames, isForYou, listOf, nextRow, reasonOf, type ActivityFilter } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
 import { chipTitle, nameOf, plainReferences, withLabels } from '../../shared/mentions.js'
@@ -23,9 +23,7 @@ import { boardRoute } from '../router.js'
 import { Avatar, glyphs, OpenThread, useAuthor } from './board.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 
-const reasonNames: Readonly<Record<string, string>> = { mention: 'Mentioned you', task: 'Your task', reaction: 'Reacted to your post', thread: 'Thread reply', channel: 'In your channels' }
-
-const reasonOf = (item: ActivityItem) => ['mention', 'task', 'reaction', 'thread', 'channel'].find((reason) => item.reasons.includes(reason)) ?? ''
+const reasonNames: Readonly<Record<string, string>> = { review: 'Waits on you', mention: 'Mentioned you', answer: 'Answered you', task: 'Your task', reaction: 'Reacted to your post', thread: 'Thread reply', channel: 'In your channels' }
 
 export function useInboxActs() {
   return useMutation({ mutationFn: ({ threads, act }: { readonly threads: readonly string[]; readonly act: InboxAct }) => Promise.all(threads.map((thread) => inboxAct(thread, act))) })
@@ -80,7 +78,7 @@ function ActivityRow({ item, first, shown, isOpen, isFocused, isSelected, isSele
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
-            <span className={cn('shrink-0', isMention(item) && 'font-medium text-primary')}>{reasonNames[reasonOf(item)] ?? ''}</span>
+            <span className={cn('shrink-0', isForYou(item) && 'font-medium text-primary')}>{reasonNames[reasonOf(item)] ?? ''}</span>
             <span className="truncate">#{first.channel}</span>
             {item.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
             <span className={cn('shrink-0 tabular-nums', item.saved === null && 'ml-auto')}>{ago(item.cleared ?? item.at)}</span>
@@ -162,7 +160,7 @@ export function ActivityScreen() {
     return () => document.removeEventListener('keydown', onKey)
   })
   const filterButton = (to: ActivityFilter) => {
-    const count = to === 'unreads' ? counts.unread : to === 'mentions' ? counts.mentions : 0
+    const count = to === 'unreads' ? counts.unread : to === 'mentions' ? counts.forYou : 0
     return (
       <button key={to} type="button" role="tab" aria-selected={filter === to} onClick={() => void navigate({ search: (before) => ({ ...before, show: to === 'all' ? undefined : to }) })} className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px]', filter === to ? 'border-foreground/40 bg-accent font-medium text-foreground' : 'border-border text-muted-foreground hover:text-foreground')}>
         {filterNames[to]}

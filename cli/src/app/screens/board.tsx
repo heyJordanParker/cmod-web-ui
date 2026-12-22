@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bell, BellRing, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { ownerOf, type BoardMessage, type BoardThread, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
+import { blockersText, isBlocked, isWaitingOnYou, questionIn } from '../../shared/blockers.js'
 import { threadPath } from '../../shared/links.js'
 import { LinkOrigin } from '../components/file-pane.js'
 import { Markdown } from '../components/markdown.js'
@@ -56,8 +57,6 @@ const bodyOf = (text: string) => {
     .join('\n')
     .trim()
 }
-
-const isWaitingOnYou = (task: Task | undefined) => task?.state === 'blocked' && task.blocked?.kind === 'jordan'
 
 const isDone = (task: Task | undefined) => task !== undefined && ['completed', 'canceled', 'failed'].includes(task.state)
 
@@ -430,7 +429,7 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
 function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly onOpen: () => void; readonly showChannel: boolean }) {
   const { message, replies, last } = each
   const author = useAuthor(message)
-  const waiting = isWaitingOnYou(message.task) ? message.task?.blocked?.reason : undefined
+  const waiting = isWaitingOnYou(message.task) ? (message.task?.blocked?.reason ?? '') : undefined
   const [isSheetOpen, setSheetOpen] = useState(false)
   const press = useLongPress(() => setSheetOpen(true))
   const actions = useMessageActions(message, message.id)
@@ -466,7 +465,7 @@ function StreamMessage({ each, isSelected, isUnread, onOpen, showChannel }: { re
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
             <Hand className="mt-0.5 size-3.5 shrink-0" />
             <span className="line-clamp-3 min-w-0 [&_.prose-cmod]:inline [&_p]:inline">
-              Waiting on you: <Markdown text={waiting} />
+              Waiting on you{waiting !== '' && <>: <Markdown text={waiting} /></>}
             </span>
           </p>
         )}
@@ -652,16 +651,15 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 }
 
 function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: BoardThread }) {
-  const reason = task.blocked?.reason ?? ''
-  const asked = refsIn(reason).find((ref) => ref.kind === 'thread')?.id
-  const here = thread.replies.find((each) => each.id === asked)
+  const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? questionIn(task, [thread.message, ...thread.replies])
+  const here = [thread.message, ...thread.replies].find((each) => each.id === asked)
   const elsewhere = useQuery({ ...queries.thread(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
   const question = here ?? (elsewhere.data === undefined ? undefined : [elsewhere.data.message, ...elsewhere.data.replies].find((each) => each.id === asked))
   const open = useOpenReference()
   const isYours = isWaitingOnYou(task)
   return (
     <div className={cn('rounded-lg border px-3 py-2', isYours ? 'border-needs/40 bg-needs/5' : 'border-border bg-card')}>
-      <div className={cn('mb-0.5 text-xs font-semibold', isYours ? 'text-needs' : 'text-muted-foreground')}>{isYours ? 'The question for you' : `Waits on ${task.blocked?.kind ?? 'an answer'}`}</div>
+      <div className={cn('mb-0.5 text-xs font-semibold', isYours ? 'text-needs' : 'text-muted-foreground')}>{isYours ? 'The question for you' : `Waits on ${task.blocked?.kind ?? ''}`.trim()}</div>
       {isYours && question !== undefined && asked !== undefined ? (
         <button type="button" onClick={() => open(asked)} className="flex w-full flex-col gap-1 text-left">
           <span className="line-clamp-4 text-[14px] leading-normal text-foreground">
@@ -671,7 +669,7 @@ function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: B
         </button>
       ) : (
         <div className="text-[14px] text-foreground">
-          <Markdown text={reason} />
+          <Markdown text={blockersText(task)} />
         </div>
       )}
     </div>
@@ -728,7 +726,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
   }, [isShown])
   const cardRef = useRef<HTMLDivElement>(null)
   const [isCardSeen, setCardSeen] = useState(false)
-  const hasCard = thread.data?.message.task?.blocked != null
+  const hasCard = isBlocked(thread.data?.message.task)
   useEffect(() => {
     const card = cardRef.current
     if (card === null) return
@@ -748,7 +746,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
   const taskItems: Action[] =
     task === undefined || isDone(task)
       ? []
-      : [...(task.state === 'blocked' ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
+      : [...(isBlocked(task) ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} />
@@ -766,7 +764,7 @@ function ThreadPane({ id, onClose }: { readonly id: string; readonly onClose: ()
             <MessageView message={message} thread={id} isHighlighted={opened?.id === id && message.id === opened.message} taskItems={taskItems} about={
               <>
                 <LabelEditor message={message} />
-                {task?.blocked != null && <div ref={cardRef} className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
+                {task !== undefined && isBlocked(task) && <div ref={cardRef} className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
                 {(task?.result != null || task?.reason != null) && (
                   <div className="mb-1 rounded-lg border border-border bg-card px-3 py-2 text-[14px]">
                     <div className="mb-0.5 text-xs font-semibold text-muted-foreground">{task.state === 'completed' ? 'Result' : 'Reason'}</div>
@@ -869,9 +867,9 @@ function ThreadComposer({ id, channel, task, isCardSeen, onSend }: { readonly id
       }}
     >
       <ThinkingLine statuses={statuses} />
-      {isWaitingOnYou(task) && task?.blocked != null && !isCardSeen && (
+      {isWaitingOnYou(task) && !isCardSeen && (
         <div className="mx-auto mb-2 line-clamp-2 max-w-3xl rounded-lg border border-needs/40 bg-needs/5 px-3 py-1.5 text-[13px] text-needs">
-          <Markdown text={task.blocked.reason} />
+          <Markdown text={task?.blocked?.reason ?? 'This thread waits on your answer.'} />
         </div>
       )}
       <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>

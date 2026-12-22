@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
-import { activityCounts } from '../../shared/activity.js'
+import { activityCounts, forYouIn } from '../../shared/activity.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
@@ -146,9 +146,11 @@ function useSidebarSections() {
 }
 
 
+const ForYou = ({ count }: { readonly count: number }) => <span aria-label={`${count} for you`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{count}</span>
+
 const dragType = 'text/x-cmod-channel'
 
-function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, onNavigate, onMove, onDropBefore, onAct }: { readonly channel: string; readonly isDynamic: boolean; readonly section: string; readonly sections: readonly Section[]; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void; readonly onMove: (to: string) => void; readonly onDropBefore: (dragged: string) => void; readonly onAct: (does: 'rename' | 'archive' | 'delete') => void }) {
+function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, forYou, onNavigate, onMove, onDropBefore, onAct }: { readonly channel: string; readonly isDynamic: boolean; readonly section: string; readonly sections: readonly Section[]; readonly isHere: boolean; readonly isUnread: boolean; readonly forYou: number; readonly onNavigate: () => void; readonly onMove: (to: string) => void; readonly onDropBefore: (dragged: string) => void; readonly onAct: (does: 'rename' | 'archive' | 'delete') => void }) {
   const [isOver, setOver] = useState(false)
   const navigate = useNavigate()
   const actions: Action[] = [
@@ -189,6 +191,7 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
         <span className={cn('min-w-0 flex-1 truncate', isMuted ? 'text-muted-foreground/50' : isUnread && 'font-semibold text-foreground')}>{channel}</span>
         {isMuted && <BellOff aria-label="Muted" className="size-3 shrink-0 text-muted-foreground/50 group-hover/channel:invisible" />}
         {isDynamic && <span className="group-hover/channel:invisible"><Count channel={channel} /></span>}
+        {forYou > 0 && <span className="group-hover/channel:invisible"><ForYou count={forYou} /></span>}
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger render={<button type="button" aria-label={`${channel} options`} className="absolute right-1 rounded p-0.5 text-muted-foreground opacity-0 group-hover/channel:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
@@ -223,7 +226,7 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
           {pause.paused === null ? <Bell className="size-3.5 shrink-0" /> : <BellOff className="size-3.5 shrink-0" aria-label="Notifications paused" />}
           <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
           {pause.paused !== null && <span className="text-[11px] text-muted-foreground">Paused</span>}
-          {counts.mentions > 0 ? <span className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.mentions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
+          {counts.forYou > 0 ? <ForYou count={counts.forYou} /> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
         </Link>
       </ContextMenu>
       {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
@@ -233,12 +236,12 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
 
 function useMentionsBadge(): number {
   const activity = useQuery(queries.activity())
-  const { mentions } = activityCounts(activity.data ?? [])
+  const { forYou } = activityCounts(activity.data ?? [])
   useEffect(() => {
-    document.title = mentions > 0 ? `(${mentions}) cmod` : 'cmod'
-    void (mentions > 0 ? navigator.setAppBadge?.(mentions) : navigator.clearAppBadge?.())?.catch(() => undefined)
-  }, [mentions])
-  return mentions
+    document.title = forYou > 0 ? `(${forYou}) cmod` : 'cmod'
+    void (forYou > 0 ? navigator.setAppBadge?.(forYou) : navigator.clearAppBadge?.())?.catch(() => undefined)
+  }, [forYou])
+  return forYou
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
@@ -251,6 +254,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const [folded, fold] = useFolded('cmod-web-ui:folded-sections')
   const { saved, save, error } = useSidebarSections()
   const marks = useQuery(queries.readMarks())
+  const forYou = forYouIn(useQuery(queries.activity()).data ?? [])
   const unread = new Set((marks.data ?? []).filter((mark) => mark.unread > 0 && mark.snoozed === null).map((mark) => mark.channel))
   const named = (channels.data ?? []).filter((each) => !each.channel.includes(':') && !each.channel.startsWith('#')).toSorted((a, b) => a.channel.localeCompare(b.channel))
   const dynamic = new Set(named.filter((each) => each.rules !== undefined).map((each) => each.channel))
@@ -267,7 +271,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
     ...creating,
     ...(isBase ? [] : [{ label: 'Rename section', onSelect: () => setNaming({ id, name }) }, null, { label: 'Delete section', isDestructive: true, onSelect: () => save(sections.filter((each) => each.id !== id)) }]),
   ]
-  const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel)} onNavigate={onNavigate} isDynamic={dynamic.has(channel)} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} onAct={(does) => (does === 'archive' ? actions.archive.mutate(channel, { onSuccess: () => openChannel === channel && void navigate({ to: '/board', search: {} }) }) : setActing({ does, channel }))} />
+  const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel) || forYou.has(channel)} forYou={forYou.get(channel) ?? 0} onNavigate={onNavigate} isDynamic={dynamic.has(channel)} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} onAct={(does) => (does === 'archive' ? actions.archive.mutate(channel, { onSuccess: () => openChannel === channel && void navigate({ to: '/board', search: {} }) }) : setActing({ does, channel }))} />
   return (
     <ContextMenu items={[...creating, null, reload]}>
     <div className="flex-1">
@@ -277,6 +281,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
       {sections.map((section) => {
         const isFolded = folded.has(section.id)
         const isBase = section.id === baseSection
+        const hidden = isFolded ? section.channels.reduce((sum, channel) => sum + (forYou.get(channel) ?? 0), 0) : 0
         return (
           <section
             key={section.id}
@@ -288,13 +293,14 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
             }}
           >
             <ContextMenu items={sectionActions(section.id, section.name, isBase)}>
-            <h2 className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
+            <h2 className="relative flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
               <button type="button" onClick={() => fold(section.id)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
                 <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !isFolded && 'rotate-90')} />
                 <span className="truncate">{section.name}</span>
               </button>
+              {hidden > 0 && <span className="group-hover/section:invisible"><ForYou count={hidden} /></span>}
               <DropdownMenu>
-                <DropdownMenuTrigger render={<button type="button" aria-label={`${section.name} options`} className="rounded p-0.5 opacity-0 group-hover/section:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
+                <DropdownMenuTrigger render={<button type="button" aria-label={`${section.name} options`} className="absolute right-2.5 rounded p-0.5 opacity-0 group-hover/section:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
                   {isBase ? <Plus className="size-3.5" /> : <Ellipsis className="size-3.5" />}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
