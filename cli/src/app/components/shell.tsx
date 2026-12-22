@@ -395,7 +395,7 @@ function useSessionKeys() {
       const current = rowsOf(sessions.data ?? []).find((row) => row.session.id === params.id)
       if (event.key === 'j' || event.key === 'ArrowDown') move(1)
       else if (event.key === 'k' || event.key === 'ArrowUp') move(-1)
-      else if (event.key === 'Enter' && current !== undefined) document.querySelector<HTMLTextAreaElement>('#prompt')?.focus()
+      else if (event.key === 'Enter' && current !== undefined) document.querySelector<HTMLElement>('#prompt')?.focus()
       else if (event.key === 'e' && current !== undefined) visit.mutate({ id: current.session.id })
       else if (event.key === 'u' && current !== undefined) visit.mutate({ id: current.session.id, at: new Date(Date.parse(current.at) - 1000).toISOString() })
       else return

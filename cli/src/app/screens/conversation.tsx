@@ -12,6 +12,9 @@ import { ContextMenu, type Action } from '../components/ui/context-menu.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
+import { encodeMentions } from '../../shared/mentions.js'
+import { useMentionables } from '../components/mention.js'
+import { MessageBox } from '../components/message-box.js'
 import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
@@ -284,8 +287,8 @@ function RolePicker({ session }: { readonly session: Session }) {
 }
 
 function Composer({ session }: { readonly session: Session }) {
+  const mentionables = useMentionables()
   const [text, setText] = useState('')
-  const field = useRef<HTMLTextAreaElement>(null)
   const send = useMutation({
     mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: prompt } })),
     onSuccess: () => {
@@ -294,37 +297,21 @@ function Composer({ session }: { readonly session: Session }) {
     },
   })
   const stop = useMutation({ mutationFn: () => read(api.sessions[':id'].stop.$post({ param: { id: session.id } })) })
-  useEffect(() => {
-    const element = field.current
-    if (element === null) return
-    element.style.height = 'auto'
-    element.style.height = `${Math.min(element.scrollHeight, 240)}px`
-  }, [text])
   const submit = () => {
-    if (text.trim() !== '' && !send.isPending) send.mutate(text)
+    if (text.trim() !== '' && !send.isPending) send.mutate(encodeMentions(text, mentionables))
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+    >
       {(send.isError || stop.isError) && <p className="px-1 text-xs text-destructive">{(send.error ?? stop.error)?.message}</p>}
       {send.isSuccess && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {session.title} when its turn ends.</p>}
       <div className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-        <textarea
-          id="prompt"
-          ref={field}
-          rows={1}
-          value={text}
-          placeholder={`Message ${session.title || 'this session'}`}
-          aria-label={`Message ${session.title || 'this session'}`}
-          className="max-h-60 min-h-6 resize-none bg-transparent px-1 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:outline-none"
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              submit()
-            }
-            if (event.key === 'Escape') event.currentTarget.blur()
-          }}
-        />
+        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${session.title || 'this session'}`} className="min-h-6" />
         <div className="flex items-center gap-2">
           <RolePicker session={session} />
           <span className="ml-auto" />
@@ -334,11 +321,11 @@ function Composer({ session }: { readonly session: Session }) {
               Stop
             </button>
           )}
-          <button type="button" onClick={submit} disabled={text.trim() === '' || send.isPending} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
+          <button type="submit" disabled={text.trim() === '' || send.isPending} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
             <ArrowUp className="size-4" />
           </button>
         </div>
       </div>
-    </div>
+    </form>
   )
 }

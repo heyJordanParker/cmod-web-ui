@@ -1,7 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Folder, Monitor } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { encodeMentions } from '../../shared/mentions.js'
+import { useMentionables } from '../components/mention.js'
+import { MessageBox } from '../components/message-box.js'
 import { Header } from '../components/shell.js'
 import { Input } from '../components/ui/input.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
@@ -14,7 +17,7 @@ export function NewSessionScreen() {
   const hasMachines = meta.data?.sections.includes('machines') === true
   const machines = useQuery({ ...queries.machines(), enabled: hasMachines })
   const navigate = useNavigate()
-  const field = useRef<HTMLTextAreaElement>(null)
+  const mentionables = useMentionables()
   const folders = useMemo(() => {
     const latest = new Map<string, string>()
     for (const session of sessions.data ?? []) {
@@ -31,17 +34,9 @@ export function NewSessionScreen() {
   const chosenMachine = machine === '' ? here : machine
   const chosenFolder = folder === '' ? (folders[0] ?? '') : folder
 
-  useEffect(() => field.current?.focus(), [])
-  useEffect(() => {
-    const element = field.current
-    if (element === null) return
-    element.style.height = 'auto'
-    element.style.height = `${Math.min(element.scrollHeight, 320)}px`
-  }, [prompt])
-
   const start = useMutation({
     mutationFn: async () => {
-      const json = { folder: chosenFolder, prompt: prompt.trim() }
+      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), mentionables) }
       return hasMachines && chosenMachine !== '' ? read(api.machines[':machine'].sessions.$post({ param: { machine: chosenMachine }, json })) : read(api.sessions.$post({ json }))
     },
     onSuccess: (started) => {
@@ -59,24 +54,16 @@ export function NewSessionScreen() {
         <h1 className="font-medium">New session</h1>
       </Header>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-[12vh]">
-        <div className="flex w-full max-w-2xl flex-col gap-4">
+        <form
+          className="flex w-full max-w-2xl flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
           <h2 className="text-center text-2xl font-semibold tracking-tight">What should Claude work on?</h2>
           <div className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-            <textarea
-              ref={field}
-              rows={3}
-              value={prompt}
-              placeholder="Describe the task"
-              aria-label="Task"
-              className="max-h-80 min-h-18 resize-none bg-transparent px-1 text-[15px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:outline-none"
-              onChange={(event) => setPrompt(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault()
-                  submit()
-                }
-              }}
-            />
+            <MessageBox isFocusedFirst value={prompt} onChange={setPrompt} placeholder="Describe the task" className="max-h-80 min-h-18" />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-0.5 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <Folder className="size-3.5 shrink-0" />
@@ -99,7 +86,7 @@ export function NewSessionScreen() {
                   </NativeSelect>
                 </label>
               )}
-              <button type="button" onClick={submit} disabled={!canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
+              <button type="submit" disabled={!canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
                 <ArrowUp className="size-4" />
               </button>
             </div>
@@ -107,7 +94,7 @@ export function NewSessionScreen() {
           {start.isError && <p className="text-center text-[13px] text-destructive">{start.error.message}</p>}
           {start.isPending && <p className="text-center text-[13px] text-muted-foreground">Starting the session…</p>}
           {hasMachines && chosenMachine !== here && chosenMachine !== '' && <p className="text-center text-xs text-muted-foreground/70">On another machine, anyhost uses that machine's clone of the folder's repository.</p>}
-        </div>
+        </form>
       </div>
     </div>
   )

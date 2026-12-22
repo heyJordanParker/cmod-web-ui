@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chipTitle, fromNow, timeChip, choicesFor, composerParts, encodeMentions, linkReferences, plainReferences, referencesIn, refOf, typingMention, withLabels, withParents } from '../src/shared/mentions.js'
+import { chipTitle, fromNow, timeChip, choicesFor, encodeMentions, linkReferences, partsOf, plainReferences, referencesIn, refOf, withLabels, withParents } from '../src/shared/mentions.js'
 
 const sessions = [
   { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
@@ -20,6 +20,8 @@ const known = {
     { id: '6649fe37-6z8', channel: 'cmod-web-ui', title: 'Tag projects, agents and other entities in the browser app', at: '2026-12-18T11:41:00Z' },
   ],
 }
+
+const now = new Date('2026-12-19T12:00:00Z')
 
 const refsOf = (linked: string) => [...linked.matchAll(/\]\((#ref\/[^)]+)\)/g)].map((match) => refOf(match[1] as string))
 
@@ -127,59 +129,53 @@ describe('references to agents, threads, channels, and projects in board message
 
 describe('the @ menu', () => {
   test('lists agents, projects, channels, then threads, each inserting its written form', () => {
-    expect(choicesFor('php', known).map(({ kind, label, insert }) => [kind, label, insert])).toEqual([
-      ['agent', 'php#', '@php# '],
-      ['agent', 'PHP# laws lane builder', '@PHP# laws lane builder '],
-      ['project', 'php-sharp', '#project:acme/php-sharp '],
-      ['channel', '#php-sharp', '#channel:php-sharp '],
+    expect(choicesFor('php', known, now).map(({ kind, label, written }) => [kind, label, written])).toEqual([
+      ['agent', 'php#', '@php#'],
+      ['agent', 'PHP# laws lane builder', '@PHP# laws lane builder'],
+      ['project', 'php-sharp', '#project:acme/php-sharp'],
+      ['channel', 'php-sharp', '#channel:php-sharp'],
     ])
   })
 
   test('an exact title comes before titles that only start with it', () => {
     const more = { ...known, sessions: [{ id: '22222222-0000', title: 'cmod builder 2', lastAt: '2026-12-18T12:00:00Z', project: '/dev/cmod' }, { id: 'af4cf5be-0000', title: 'cmod', lastAt: '2026-12-18T10:00:00Z', project: '/dev/cmod' }] }
-    expect(choicesFor('cmod', more).filter((choice) => choice.kind === 'agent').map((choice) => choice.label)).toEqual(['cmod', 'cmod builder 2'])
+    expect(choicesFor('cmod', more, now).filter((choice) => choice.kind === 'agent').map((choice) => choice.label)).toEqual(['cmod', 'cmod builder 2'])
   })
 
   test('one agent row per title, the newest session', () => {
-    expect(choicesFor('jar', known).filter((choice) => choice.kind === 'agent').map((choice) => choice.id)).toEqual(['665d8413-fdb8-49df-a208-59061bad5f57'])
+    expect(choicesFor('jar', known, now).filter((choice) => choice.kind === 'agent').map((choice) => choice.id)).toEqual(['665d8413-fdb8-49df-a208-59061bad5f57'])
   })
 
   test('letters typed in order find a name, ignoring case, spaces, and dashes', () => {
     for (const typed of ['cmodweb', 'webui', 'cmod web ui', 'CMWU'])
-      expect(choicesFor(typed, known).find((choice) => choice.kind === 'agent')?.label).toBe('cmod-web-ui')
+      expect(choicesFor(typed, known, now).find((choice) => choice.kind === 'agent')?.label).toBe('cmod-web-ui')
   })
 
   test('one agent row per agent, the newest session, inserting its name', () => {
-    expect(choicesFor('cmod-web', known).filter((choice) => choice.kind === 'agent').map(({ id, insert }) => [id, insert])).toEqual([['ag_bf5ng32m3ghm', '@cmod-web-ui ']])
-  })
-
-  test('a space or a line break closes the menu, as Slack and GitHub do', () => {
-    expect(typingMention('hi @cmod')).toBe('cmod')
-    expect(typingMention('hi @')).toBe('')
-    expect(typingMention('hi @cmod web')).toBeUndefined()
-    expect(typingMention('hi @cmod ')).toBeUndefined()
-    expect(typingMention('hi @cmod\nweb')).toBeUndefined()
-    expect(typingMention('mail me@x')).toBeUndefined()
-  })
-
-  test('a picked mention closes the menu, so the next Enter sends', () => {
-    for (const choice of choicesFor('jar', known)) expect(typingMention(`ask ${choice.insert}`)).toBeUndefined()
+    expect(choicesFor('cmod-web', known, now).filter((choice) => choice.kind === 'agent').map(({ id, written }) => [id, written])).toEqual([['ag_bf5ng32m3ghm', '@cmod-web-ui']])
   })
 
   test('threads match by title once something is typed', () => {
-    expect(choicesFor('', known).some((choice) => choice.kind === 'thread')).toBe(false)
-    expect(choicesFor('local copy', known).map(({ kind, insert, detail }) => [kind, insert, detail])).toEqual([['thread', '#6649fe37-349 ', '#cmod']])
+    expect(choicesFor('', known, now).some((choice) => choice.kind === 'thread')).toBe(false)
+    expect(choicesFor('local copy', known, now).map(({ kind, written, detail }) => [kind, written, detail])).toEqual([['thread', '#6649fe37-349', '#cmod · 1 d ago']])
   })
 })
 
-describe('the composer', () => {
-  test('each tag is its own part, so it draws as a chip while typing', () => {
-    expect(composerParts('ask @cmod-web-ui about #channel:cmod and #th_wdrwmruqo5zs, not `@cmod`', sessions).filter((part) => part.isTag).map((part) => part.text)).toEqual(['@cmod-web-ui', '#channel:cmod', '#th_wdrwmruqo5zs'])
+describe('the message box', () => {
+  const tagsIn = (text: string) => partsOf(text, sessions).flatMap((part) => (part.tag === undefined ? [] : [[part.tag.kind, part.tag.id, part.text]]))
+
+  test('each written form is a chip, and one inside code stays text', () => {
+    expect(tagsIn('ask @cmod-web-ui about #channel:cmod, #project:acme/cmod and #th_wdrwmruqo5zs, not `@cmod`')).toEqual([
+      ['agent', 'ag_bf5ng32m3ghm', '@cmod-web-ui'],
+      ['channel', 'cmod', '#channel:cmod'],
+      ['project', 'acme/cmod', '#project:acme/cmod'],
+      ['thread', 'th_wdrwmruqo5zs', '#th_wdrwmruqo5zs'],
+    ])
   })
 
   test('the parts join back into the typed text', () => {
-    const text = 'x @cmod y @[person+ag_cg4otpowt7am] z'
-    expect(composerParts(text, sessions).map((part) => part.text).join('')).toBe(text)
+    const text = 'x @cmod y @[person+ag_cg4otpowt7am]\n\n/board `#channel:cmod` z '
+    expect(partsOf(text, sessions).map((part) => part.text).join('')).toBe(text)
   })
 })
 
@@ -193,14 +189,14 @@ describe('an agent and its forks', () => {
     { id: '2b199c3e-0000', title: 'jarvis: review deploy.yml deletion brief', agent: 'ag_hfs4bug2qkhp', parent: 'b0c1aad3-944c', lastAt: '2026-12-19T16:15:00Z', project: '/dev/dent' },
   ]
   const board = { sessions: live, channels: [], threads: [] }
-  const agentRows = (query: string) => choicesFor(query, board).filter((choice) => choice.kind === 'agent').map(({ id, label, insert }) => [id, label, insert])
+  const agentRows = (query: string) => choicesFor(query, board, now).filter((choice) => choice.kind === 'agent').map(({ id, label, written }) => [id, label, written])
 
   test('typing @jar picks the jarvis agent by its own name, before a fork of another agent', () => {
-    expect(agentRows('jar')[0]).toEqual(['ag_aqvskuv4gw6s', 'jarvis', '@jarvis '])
+    expect(agentRows('jar')[0]).toEqual(['ag_aqvskuv4gw6s', 'jarvis', '@jarvis'])
   })
 
   test('the project manager is found by a few letters, named as itself', () => {
-    expect(agentRows('proj')[0]).toEqual(['ag_b6jsagi5gben', 'project-manager', '@project-manager '])
+    expect(agentRows('proj')[0]).toEqual(['ag_b6jsagi5gben', 'project-manager', '@project-manager'])
   })
 
   test("a fork's title never stands in for its agent", () => {

@@ -10,7 +10,8 @@ import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
 import { PressProvider } from '../components/press.js'
-import { MessageBox, useMentionables } from '../components/mention.js'
+import { useMentionables } from '../components/mention.js'
+import { MessageBox } from '../components/message-box.js'
 import { encodeMentions, nameOf, plainReferences } from '../../shared/mentions.js'
 import { shownAvatars, thinkingLine, type ThreadStatus } from '../../shared/statuses.js'
 import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
@@ -223,7 +224,7 @@ function useLongPress(onPress: () => void) {
     },
     handlers: {
       onPointerDown: (event: PointerEvent) => {
-        if (event.pointerType !== 'touch' || (event.target as HTMLElement).closest('a, button, input, textarea') !== null) return
+        if (event.pointerType !== 'touch' || (event.target as HTMLElement).closest('a, button, input, textarea, [contenteditable=true]') !== null) return
         isFired.current = false
         start.current = { x: event.clientX, y: event.clientY }
         cancel()

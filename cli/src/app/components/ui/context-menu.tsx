@@ -61,9 +61,9 @@ function clickOf(event: MouseEvent, isOnSurface: boolean): Click {
   }
 }
 
-function boxNear(element: Element): HTMLTextAreaElement | null {
+function boxNear(element: Element): HTMLElement | null {
   for (let at: Element | null = element; at !== null; at = at.parentElement) {
-    const box = at.querySelector('textarea')
+    const box = at.querySelector<HTMLElement>('[data-message-box] [contenteditable]')
     if (box !== null) return box
     if (at.matches('main, nav')) return null
   }
@@ -89,11 +89,11 @@ export function ContextMenu({ items, children, isTouchSheet = false }: { readonl
   )
 }
 
-type Opened = { readonly x: number; readonly y: number; readonly menu: Exclude<Fallback, { kind: 'native' }>; readonly box: HTMLTextAreaElement | null }
+type Opened = { readonly x: number; readonly y: number; readonly menu: Exclude<Fallback, { kind: 'native' }>; readonly box: HTMLElement | null }
 
 export function AppContextMenu() {
   const [opened, setOpened] = useState<Opened | null>(null)
-  const focusing = useRef<HTMLTextAreaElement | null>(null)
+  const focusing = useRef<HTMLElement | null>(null)
   const navigate = useNavigate()
   useEffect(() => {
     const onContextMenu = (event: MouseEvent) => {
