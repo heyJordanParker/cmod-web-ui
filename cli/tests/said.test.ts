@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { saidIn } from '../src/app/lib/text.js'
+import { withLabels } from '../src/shared/mentions.js'
+import { inOneLine, saidIn } from '../src/app/lib/text.js'
 
 describe('the line of a post an Activity row shows', () => {
   test('holds the words of its writer, not the ones they quote', () => {
@@ -16,5 +17,14 @@ describe('the line of a post an Activity row shows', () => {
   })
   test('holds the quote of a post with nothing else', () => {
     expect(saidIn('> only this')).toBe('only this')
+  })
+  test('keeps a star typed inside a word, and drops the marks of bold, italics, and code', () => {
+    expect(inOneLine('what the F*CK is **this** *thing* in `main`?')).toBe('what the F*CK is this thing in main?')
+  })
+  test('holds a time as the reader\'s clock shows it', () => {
+    const at = new Date('2026-12-22T16:07Z')
+    const said = withLabels('since #time:2026-12-22T16:07Z.', [{ kind: 'time', id: '2026-12-22T16:07Z', start: 6, end: 29, label: '2026-12-22T16:07Z' }])
+    expect(said).toContain(`${String(at.getHours()).padStart(2, '0')}:07.`)
+    expect(said).not.toContain('Z')
   })
 })

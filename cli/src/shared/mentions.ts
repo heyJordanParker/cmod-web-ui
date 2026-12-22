@@ -265,7 +265,7 @@ export const withLabels = (text: string, references: readonly FoundRef[] | undef
   (references ?? [])
     .filter((found) => found.label !== undefined && !isFallback(found))
     .toSorted((a, b) => b.start - a.start)
-    .reduce((shown, found) => shown.slice(0, found.start) + (sigils[found.kind] ?? '') + (found.label ?? '') + shown.slice(found.end), text)
+    .reduce((shown, found) => shown.slice(0, found.start) + (found.kind === 'time' ? timeChip(found.id, new Date()) : (sigils[found.kind] ?? '') + (found.label ?? '')) + shown.slice(found.end), text)
 
 export const chipTitle = (title: string): string => title.replace(/^(?:@(?:\[person\+[^\]\s]+\]|[\w.-]+)\s+)+/, '')
 
