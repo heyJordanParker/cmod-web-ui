@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.49.1] - 2026-12-23
+
+### Fixed
+
+- The @ and / lists are no longer cut off at the top when a phone's keyboard is open.
+- A thread shows the outline of its posts while it is read, in place of an empty screen, and "Try again" after 5 seconds.
+- A phone keeps the threads it has read through a release, unless the new version can't read them.
+- Opening the app with nothing kept reads a quarter of what it did.
+- A picture shows its outline until it is there, and is kept for the next visit.
+
 ## [1.49.0] - 2026-12-22
 
 ### Changed
