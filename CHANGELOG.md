@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Fixed
+
+- A time in the title of a thread that a row names shows on your clock too.
+
 ## [1.46.7] - 2026-12-22
 
 ### Fixed

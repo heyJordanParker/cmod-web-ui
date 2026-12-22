@@ -27,4 +27,10 @@ describe('the line of a post an Activity row shows', () => {
     expect(said).toContain(`${String(at.getHours()).padStart(2, '0')}:07.`)
     expect(said).not.toContain('Z')
   })
+  test('holds a time in the title of a thread it names as the reader\'s clock shows it', () => {
+    const at = new Date('2026-12-21T00:57Z')
+    const said = withLabels('see #th_a1', [{ kind: 'thread', id: 'th_a1', start: 4, end: 10, label: 'Retro fix (4-hour retro #time:2026-12-21T00:57Z, finding 4' }])
+    expect(said).toContain(`${String(at.getHours()).padStart(2, '0')}:57, finding 4`)
+    expect(said).not.toContain('#time')
+  })
 })

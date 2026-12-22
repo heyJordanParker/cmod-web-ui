@@ -261,11 +261,14 @@ export const matchIn = (label: string, query: string): readonly [number, number]
 
 const sigils: Readonly<Record<string, string>> = { agent: '@', person: '@', thread: '#', channel: '#', project: '' }
 
+/** A thread's label is its title as typed, so a time in it is still a code. */
+const withTimes = (label: string): string => label.replace(/#time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeChip(instant, new Date()))
+
 export const withLabels = (text: string, references: readonly FoundRef[] | undefined): string =>
   (references ?? [])
     .filter((found) => found.label !== undefined && !isFallback(found))
     .toSorted((a, b) => b.start - a.start)
-    .reduce((shown, found) => shown.slice(0, found.start) + (found.kind === 'time' ? timeChip(found.id, new Date()) : (sigils[found.kind] ?? '') + (found.label ?? '')) + shown.slice(found.end), text)
+    .reduce((shown, found) => shown.slice(0, found.start) + (found.kind === 'time' ? timeChip(found.id, new Date()) : (sigils[found.kind] ?? '') + withTimes(found.label ?? '')) + shown.slice(found.end), text)
 
 export const chipTitle = (title: string): string => title.replace(/^(?:@(?:\[person\+[^\]\s]+\]|[\w.-]+)\s+)+/, '')
 
