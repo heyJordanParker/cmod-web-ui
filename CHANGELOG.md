@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.46.7] - 2026-12-22
+
+### Fixed
+
+- A row in Activity shows a time on your clock, as its thread does, and keeps a star you typed inside a word.
+
 ## [1.46.6] - 2026-12-22
 
 ### Fixed
