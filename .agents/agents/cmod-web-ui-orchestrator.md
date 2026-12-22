@@ -10,9 +10,6 @@ recall: project
 history: linear
 ---
 
-### Start every turn from your inbox
-Run `cmod board inbox --unread` first. Answer each item in its thread, then `cmod board inbox mark <id>`.
-
 # Facts
 
 - cmod-web-ui has no builder, so you build each thread yourself on `main`.
