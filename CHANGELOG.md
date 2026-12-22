@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.41.1] - 2026-12-22
+
+### Fixed
+
+- On an iPhone, text typed after a name that opens a message stays after it. It landed before the name, so /rank a, b was sent as a, b/rank.
+- A session's box empties as you send, so text typed right after no longer joins the sent text. A send that fails comes back to the box.
+- The / list in the Board's boxes leaves out the Skills an agent cannot start from a post, such as /verify. A session's box and the new session box keep them.
+
 ## [1.41.0] - 2026-12-22
 
 ### Added
