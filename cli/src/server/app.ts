@@ -1,9 +1,11 @@
 import type { ServerEvent } from '../shared/schemas.js'
 import { heldAt } from './held.js'
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
+import { compress } from 'hono/compress'
 import { HTTPException } from 'hono/http-exception'
 import { streamSSE } from 'hono/streaming'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { CommandFailed, NotProvided } from './cmod.js'
 import { hear } from './live.js'
 import { agentsRoute } from './routes/agents.js'
@@ -41,6 +43,11 @@ const api = new Hono()
   .route('/instructions', instructionsRoute)
   .route('/files', filesRoute)
   .route('/skills', skillsRoute)
+  .post('/opening', zValidator('json', z.object({ thread: z.string(), waited: z.number(), hasOpened: z.boolean(), read: z.string(), failed: z.number(), connection: z.string(), isPhone: z.boolean() })), (c) => {
+    const { thread, waited, hasOpened, read, failed, connection, isPhone } = c.req.valid('json')
+    console.error(`cmod-web-ui kept ${isPhone ? 'a phone' : 'a computer'} waiting ${waited} ms for ${thread}: ${hasOpened ? 'it opened' : 'the person left it'}, read ${read}, ${failed} failed, stream ${connection}`)
+    return c.json({ ok: true })
+  })
   .get('/events', (c) =>
     streamSSE(c, async (stream) => {
       let open = true
@@ -62,6 +69,7 @@ export type Api = typeof api
 
 export function webApp(assets: (path: string) => Response | Promise<Response>) {
   return new Hono()
+    .use(compress())
     .use(async (c, next) => {
       const host = c.req.header('host') ?? ''
       const hostName = host.replace(/:\d+$/, '')

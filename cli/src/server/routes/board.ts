@@ -130,7 +130,7 @@ export const boardRoute = new Hono()
   })
   .get('/attachments/:id', id, async (c) => {
     const file = await call(downloadSchema, board, 'download', [null, c.req.valid('param').id])
-    return c.body(Buffer.from(file.data, 'base64'), 200, { 'content-type': file.type || 'application/octet-stream', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`, ...(file.type === 'application/pdf' ? {} : { 'content-security-policy': file.type === 'text/html' ? 'sandbox allow-scripts' : 'sandbox' }), 'x-content-type-options': 'nosniff' })
+    return c.body(Buffer.from(file.data, 'base64'), 200, { 'content-type': file.type || 'application/octet-stream', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`, ...(file.type === 'application/pdf' ? {} : { 'content-security-policy': file.type === 'text/html' ? 'sandbox allow-scripts' : 'sandbox' }), 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=31536000, immutable' })
   })
   .post('/tasks/:id/unblock', id, async (c) => c.json(await call(boardMessageSchema, board, 'tasksUnblock', [null, c.req.valid('param').id])))
   .post('/tasks/:id/assign', id, zValidator('json', z.object({ to: z.string().trim().min(1).nullable() })), async (c) => c.json(await call(boardMessageSchema, board, 'tasksAssign', [null, c.req.valid('param').id, c.req.valid('json').to])))

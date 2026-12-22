@@ -1,6 +1,7 @@
 import { refresh, useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
-import { linesOf, type Line } from '../../shared/tree.js'
+import { linesOf, newIn, type Line } from '../../shared/tree.js'
+import { useOpeningTime } from '../lib/opening-time.js'
 import { readPosts } from '../lib/thread-acts.js'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -325,13 +326,11 @@ const Writer = ({ post }: { readonly post: BoardMessage }) => (
 
 function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
   const thread = useQuery(queries.thread(id))
-  const marks = useQuery(queries.readMarks())
   const navigate = useNavigate()
   const { at, under } = useSearch({ strict: false })
-  const newFrom = marks.data === undefined ? undefined : (marks.data.find((each) => each.thread === id)?.unreadFrom ?? null)
-  const [opened, setOpened] = useState(newFrom)
-  if (opened === undefined && newFrom !== undefined) setOpened(newFrom)
   const isRead = thread.data !== undefined && !(thread.isPlaceholderData && listedOf(id)?.replies !== 0)
+  const [opened, setOpened] = useState<string | null>()
+  if (opened === undefined && isRead) setOpened(newIn(thread.data)[0] ?? null)
   const [canceling, setCanceling] = useState<string | null>(null)
   const unblock = useMutation({ mutationFn: () => unblockTask(id) })
   const cancel = useMutation({ mutationFn: (reason: string) => cancelTask(id, reason), onSuccess: () => setCanceling(null) })
@@ -359,6 +358,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
     return () => cancelAnimationFrame(frame)
   }, [drawn, isReady, lines.length, place, grown])
   useLeaving(id)
+  useOpeningTime(id, isReady)
   const unread = useMemo(() => new Set(thread.data?.unread ?? []), [thread.data?.unread])
   const readHere = useRef(new Set<string>()).current
   useEffect(() => {
@@ -383,7 +383,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   const answer = useCallback((post: string | undefined) => (stay(), setAnswering(post)), [stay])
   const first = thread.data?.message
   const audience = useMemo(() => (first === undefined ? {} : audienceOf(first)), [first])
-  if (thread.isPending || thread.isError)
+  if (thread.data === undefined)
     return (
       <>
         <ThreadBar id={id} onClose={onClose} buttons={inbox?.buttons} />
@@ -401,7 +401,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
       <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} buttons={inbox?.buttons} />
       <div
         ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+        className="relative min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
       >
         <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isReady && 'invisible')}>
           {unblock.isError && <p className="text-[13px] text-destructive">{unblock.error.message}</p>}
@@ -473,6 +473,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
           </div>
           <div id="thread-end" />
         </div>
+        {!isReady && <Loading shape="posts" className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
       </div>
       <ThreadComposer id={id} channel={message.channel} task={task} audience={audience} onSend={toEnd} onNext={inbox?.onNext} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>

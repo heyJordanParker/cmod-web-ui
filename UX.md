@@ -44,6 +44,10 @@ Goes to: stays
 Sees: its main replies, oldest first, and open under them what is said to the person. A discussion between agents is one line: who wrote in it, how many replies, how many are new, and the age of the last. It opens at the first new reply that is open, or at the newest replies when there is none, at once and in place. A new reply in a folded discussion never moves where it opens.
 Goes to: the thread
 
+## Open a thread on a slow connection
+Sees: the outline of its posts, then the posts, with nothing to press. A picture shows its outline until it is there.
+Goes to: the thread
+
 ## Press a folded discussion
 Sees: its replies, in place under the post they answer. They count as read now.
 Goes to: stays

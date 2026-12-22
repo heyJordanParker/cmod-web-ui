@@ -547,6 +547,7 @@ body {
 }
 .caret-list {
   position: fixed;
+  scroll-margin-top: env(safe-area-inset-top);
   inset: 0 auto auto 0;
   z-index: 60;
   width: min(24rem, calc(100vw - 16px));
