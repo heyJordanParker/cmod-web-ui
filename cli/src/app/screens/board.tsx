@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Archive, ArrowLeft, CheckCheck, Ban, Bookmark, Check, ChevronDown, Circle, CircleCheck, Copy, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, ListFilter, Loader2, MessageSquareText, Paperclip, Pencil, Plus, Search, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
-import type { BoardMessage, BoardThreads, Rule, Task } from '../../shared/board.js'
+import { ownerOf, type BoardMessage, type BoardThreads, type Rule, type Task } from '../../shared/board.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
@@ -76,7 +76,7 @@ function StateIcon({ task }: { readonly task: Task | undefined }) {
 
 function LabelChip({ name, value, onRemove }: { readonly name: string; readonly value: string; readonly onRemove?: (() => void) | undefined }) {
   const title = useSessionTitle(value)
-  const shown = name === 'owner' || name === 'wake' ? title : (name === 'due' || name === 'snoozed' || name === 'removed') && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : value
+  const shown = name === 'wake' ? title : (name === 'due' || name === 'snoozed' || name === 'removed') && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : value
   return (
     <span className="group/chip inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground">
       <span className="text-muted-foreground/70">{name}</span>
@@ -601,11 +601,20 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
     onSuccess: () => setAdding(null),
     onSettled: refresh,
   })
+  const assign = useMutation({
+    mutationFn: (to: string | null) => read(api.board.tasks[':id'].assign.$post({ param: { id: message.id }, json: { to } })),
+    onSuccess: () => setAdding(null),
+    onSettled: refresh,
+  })
+  const sessions = useMentionables()
+  const owner = ownerOf(message)
+  const labels = Object.entries(message.labels).filter(([name]) => owner === undefined || name !== 'owner')
+  const chip = ([name, value]: readonly [string, string]) => <LabelChip key={name} name={name} value={value} onRemove={name.startsWith('board.') ? undefined : () => label.mutate({ unset: [name] })} />
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {Object.entries(message.labels).map(([name, value]) => (
-        <LabelChip key={name} name={name} value={value} onRemove={name.startsWith('board.') ? undefined : () => label.mutate({ unset: [name] })} />
-      ))}
+      {labels.filter(([name]) => name === 'stage').map(chip)}
+      {owner !== undefined && <LabelChip name="owner" value={owner === 'person' ? 'Jordan' : nameOf(owner, sessions)} onRemove={message.task?.for == null ? undefined : () => assign.mutate(null)} />}
+      {labels.filter(([name]) => name !== 'stage').map(chip)}
       {adding === null ? (
         <button type="button" onClick={() => setAdding('')} className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground/70 hover:text-foreground">
           <Plus className="size-3" /> Label
@@ -615,13 +624,17 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
           onSubmit={(event) => {
             event.preventDefault()
             const [name = '', ...rest] = adding.split('=')
-            if (name.trim() !== '' && rest.length > 0) label.mutate({ set: { [name.trim()]: rest.join('=').trim() } })
+            const value = rest.join('=').trim()
+            if (name.trim() === '' || rest.length === 0) return
+            if (name.trim() === 'owner' && owner !== undefined) assign.mutate(value === '' ? null : value)
+            else label.mutate({ set: { [name.trim()]: value } })
           }}
         >
           <Input nativeInput size="sm" aria-label="Label" autoFocus value={adding} onChange={(event) => setAdding(event.target.value)} onBlur={() => adding === '' && setAdding(null)} placeholder="stage=review" className="w-40 sm:text-[12px]" />
         </form>
       )}
       {label.isError && <span className="text-xs text-destructive">{label.error.message}</span>}
+      {assign.isError && <span className="text-xs text-destructive">{assign.error.message}</span>}
     </div>
   )
 }

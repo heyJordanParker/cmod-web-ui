@@ -37,6 +37,8 @@ export const boardMessageSchema = z.looseObject({
 
 export type BoardMessage = z.infer<typeof boardMessageSchema>
 
+export const ownerOf = ({ by, task }: { readonly by: { readonly actor: string }; readonly task?: Pick<Task, 'for'> | undefined }): string | undefined => (task === undefined ? undefined : (task.for ?? by.actor).replace(/^person\+/, ''))
+
 export const threadsSchema = z.looseObject({
   threads: z.array(z.looseObject({ message: boardMessageSchema, replies: z.number(), last: boardMessageSchema.nullable(), statuses: z.array(threadStatusSchema).default([]) })),
   older: z.string().nullable(),
