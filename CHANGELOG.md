@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.40.1] - 2026-12-22
+
+### Fixed
+
+- The list of Skills reads git repositories only. It also read each other folder a session ever ran in, such as Downloads, which macOS guards.
+
 ## [1.40.0] - 2026-12-22
 
 ### Added
