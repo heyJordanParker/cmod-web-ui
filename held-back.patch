@@ -1,0 +1,132 @@
+diff --git a/cli/src/app/lib/api.ts b/cli/src/app/lib/api.ts
+index cee12c3..e4b54f7 100644
+--- a/cli/src/app/lib/api.ts
++++ b/cli/src/app/lib/api.ts
+@@ -2,7 +2,12 @@ import { DetailedError, hc, parseResponse, type ClientResponse } from 'hono/clie
+ import type { Api } from '../../server/app.js'
+ import { loadIfUpdated } from './version.js'
+ 
+-export const api = hc<Api>('/api')
++/** A read of the Board answers in under a second. One that takes this long is on a dead connection, and is asked again. */
++const boardAnswersIn = 8_000
++
++const isBoardRead = (input: RequestInfo | URL, init: RequestInit | undefined) => (init?.method ?? 'GET').toUpperCase() === 'GET' && /\/api\/board\//.test(input instanceof Request ? input.url : String(input))
++
++export const api = hc<Api>('/api', { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, isBoardRead(input, init) ? { ...init, signal: AbortSignal.timeout(boardAnswersIn) } : init) })
+ 
+ export class Refused extends Error {}
+ 
+diff --git a/cli/src/app/lib/events.ts b/cli/src/app/lib/events.ts
+index e39d39b..d6d61ee 100644
+--- a/cli/src/app/lib/events.ts
++++ b/cli/src/app/lib/events.ts
+@@ -1,6 +1,7 @@
++import type { Query } from '@tanstack/react-query'
+ import { serverEventSchema, type ServerEvent } from '../../shared/schemas.js'
+ import { pullDrafts } from './drafts.js'
+-import { checkLists, readAgain, takeChange } from './lists.js'
++import { checkLists, isHeld, readAgain, takeChange } from './lists.js'
+ import { statusesAfter } from '../../shared/statuses.js'
+ import { queries, queryClient } from './query.js'
+ import { isSending } from './send.js'
+@@ -123,20 +124,61 @@ function changeStatus({ thread, actor, status, at }: Extract<ServerEvent, { type
+   if (state.isInvalidated) void queryClient.invalidateQueries({ queryKey, refetchType: 'none' })
+ }
+ 
+-export function followEvents(): void {
+-  const source = new EventSource('/api/events')
+-  source.onopen = () => {
++/** The server sends a ping every 15 seconds. A stream this long without one is dead, whatever its state says. */
++const silentFor = 35_000
++
++/** A phone may cut the connections of a page hidden this long, and tells the page nothing. */
++const cutAfter = 5_000
++
++let source: EventSource | undefined
++
++let heardAt = 0
++
++let hiddenAt: number | undefined
++
++function openStream(): void {
++  source?.close()
++  liveSince = Infinity
++  heardAt = Date.now()
++  const stream = new EventSource('/api/events')
++  source = stream
++  stream.onopen = () => {
++    heardAt = Date.now()
+     checkVersion()
+     if (connection === 'lost') void readAgain([])
+     liveSince = Date.now()
+     setConnection('live')
+   }
+-  source.onerror = () => {
++  stream.onerror = () => {
+     liveSince = Infinity
+     setConnection('lost')
+   }
+-  source.onmessage = (message) => {
++  stream.addEventListener('ping', () => (heardAt = Date.now()))
++  stream.onmessage = (message) => {
++    heardAt = Date.now()
+     const parsed = serverEventSchema.safeParse(JSON.parse(message.data as string))
+     if (parsed.success) apply(parsed.data)
+   }
+ }
++
++/** Starts every read and the stream over, because the ones under way may never be answered. */
++async function startOver(): Promise<void> {
++  setConnection('lost')
++  openStream()
++  const isUnsent = ({ queryKey }: Query) => queryKey[1] !== 'thread' || !isSending(String(queryKey[2]))
++  await queryClient.cancelQueries({ fetchStatus: 'fetching', predicate: isUnsent })
++  await queryClient.invalidateQueries({ predicate: (query) => isUnsent(query) && (!isHeld(query) || query.state.data === undefined) })
++}
++
++export function followEvents(): void {
++  openStream()
++  document.addEventListener('visibilitychange', () => {
++    if (document.visibilityState === 'hidden') return void (hiddenAt = Date.now())
++    const wasHiddenFor = hiddenAt === undefined ? 0 : Date.now() - hiddenAt
++    hiddenAt = undefined
++    if (wasHiddenFor >= cutAfter) void startOver()
++  })
++  setInterval(() => {
++    if (document.visibilityState === 'visible' && Date.now() - heardAt > silentFor) void startOver()
++  }, 5_000)
++}
+diff --git a/cli/src/app/lib/held-post.ts b/cli/src/app/lib/held-post.ts
+index c9f4e5a..6a7bc42 100644
+--- a/cli/src/app/lib/held-post.ts
++++ b/cli/src/app/lib/held-post.ts
+@@ -38,10 +38,11 @@ function placeOf(element: HTMLElement): Place | undefined {
+   return undefined
+ }
+ 
+-const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollTop - element.clientHeight < nearEnd
++const isAtEnd = (element: HTMLElement) => -element.scrollTop < nearEnd
+ 
+ /**
+  * Holds the post the person reads in its place, whatever is drawn, opened, or posted above and below it.
++ * The element counts its scroll from the end, as `flex-col-reverse` makes it, so what is drawn above moves nothing by itself.
+  * `opensAt` is the post a thread opens at, or null for its end. A refresh opens it where it stood.
+  */
+ export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, { isReady, opensAt }: { readonly isReady: boolean; readonly opensAt: { readonly post: string; readonly isOnTop?: boolean } | null }) {
+@@ -57,14 +58,14 @@ export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, {
+       if (opensAt === null) return 'end'
+       const post = postIn(element, opensAt.post)
+       if (post === null) return 'end'
+-      if (opensAt.isOnTop === true) element.scrollTop = 0
++      if (opensAt.isOnTop === true) element.scrollTop = -element.scrollHeight
+       const { height } = post.getBoundingClientRect()
+       return { post: opensAt.post, from: opensAt.isOnTop === true ? topOf(element, post) : height > element.clientHeight ? 0 : (element.clientHeight - height) / 2 }
+     }
+     const settle = () => {
+       held.current ??= open()
+       if (held.current === undefined) return
+-      if (held.current === 'end') return void (element.scrollTop = element.scrollHeight)
++      if (held.current === 'end') return void (element.scrollTop = 0)
+       const post = postIn(element, held.current.post)
+       if (post === null) return
+       const moved = topOf(element, post) - held.current.from

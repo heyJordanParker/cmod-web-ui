@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { activityCounts, nextRow, reachOf, rowAfter, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { activityCounts, nextRow, reachOf, rowAfter, unreadIn, unreadRows, withCleared, withOpen, type Why } from '../src/shared/activity.js'
 import type { Task } from '../src/shared/board.js'
 
 const jordan = { actor: 'person' }
@@ -63,6 +63,22 @@ describe('what reaches a person in Activity', () => {
   })
 })
 
+describe('a question that waits on them', () => {
+  const asked = [post('a', 0, { labels: { proposal: 'hashtag' } }), post('b', 5)]
+  const waiting = (posts: ReturnType<typeof post>[], more = {}) => reachOf(item({ reasons: ['review'], ...more }, { task: askedAt(9) }), posts)
+  const reacted = asked.map((each) => (each.id === 'a' ? { ...each, reactions: { thumbs_up: ['person'] } } : each))
+
+  test('leaves Unread on their reaction, as any row does', () => {
+    expect(waiting(asked)).toMatchObject({ why: 'question', isUnread: true })
+    expect(waiting(reacted)).toMatchObject({ why: 'question', post: 'a', isUnread: false })
+  })
+
+  test('comes back when an agent tags them later, or they mark it unread', () => {
+    expect(waiting([...reacted, post('c', 7, { references: tagged })])).toMatchObject({ isUnread: true })
+    expect(waiting(reacted, { unread: 2, unreadFrom: 'a' })).toMatchObject({ isUnread: true })
+  })
+})
+
 describe('the post a question opens at', () => {
   const question = (posts: ReturnType<typeof post>[], task = askedAt(9)) => reachOf(item({ reasons: ['review'] }, { task }), posts)
 
@@ -100,6 +116,12 @@ describe('the Unread list', () => {
   test('counts questions in red, and each channel its own rows', () => {
     expect(activityCounts(rows)).toEqual({ questions: 2, unread: 5 })
     expect([...unreadIn(rows)]).toEqual([['dent', 4], ['cmod', 1]])
+  })
+
+  test('drops a row the person answered at once, and keeps it in All', () => {
+    const cleared = withCleared(rows, 'tag')
+    expect(unreadRows(cleared).map((each) => each.thread)).toEqual(['old question', 'new question', 'newer tag', 'follow'])
+    expect(cleared).toHaveLength(rows.length)
   })
 
   test('keeps the open row in its place until another opens', () => {

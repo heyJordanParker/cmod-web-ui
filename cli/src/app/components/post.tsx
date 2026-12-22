@@ -273,7 +273,7 @@ export function Attachments({ message }: { readonly message: BoardMessage }) {
 }
 
 function useReact(message: BoardMessage) {
-  return useMutation({ mutationFn: ({ emoji, remove }: { readonly emoji: string; readonly remove: boolean }) => read(api.board.messages[':id'].react.$post({ param: { id: message.id }, json: { emoji, remove } })), onSettled: refresh })
+  return useMutation({ mutationFn: ({ emoji, remove }: { readonly emoji: string; readonly remove: boolean }) => read(api.board.messages[':id'].react.$post({ param: { id: message.id }, json: { emoji, remove } })), onSuccess: (_saved, { remove }) => void (!remove && clearRow(message.thread)), onSettled: refresh })
 }
 
 export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', eyes: '👀', heart: '❤️', party: '🎉' }

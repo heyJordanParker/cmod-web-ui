@@ -29,11 +29,7 @@ import { Avatar, useAuthor } from '../components/post.js'
 import { OpenThread } from './thread.js'
 import { Loading } from '../components/loading.js'
 
-const answerFirst = 'Answer it first'
-
 const isDone = (row: ActivityItem) => row.cleared !== null
-
-const canBeDone = (row: ActivityItem) => row.why !== 'question' && !isDone(row)
 
 function useInboxActs() {
   return useMutation({ mutationFn: ({ ids, act }: { readonly ids: readonly string[]; readonly act: InboxAct }) => Promise.all(ids.map((id) => inboxAct(id, act))) })
@@ -50,7 +46,7 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
     ...(isDone(row)
       ? []
       : [
-          { label: row.why === 'question' ? `Done (${answerFirst.toLowerCase()})` : 'Done', icon: <CircleCheck />, isDisabled: !canBeDone(row), onSelect: () => done(row) },
+          { label: 'Done', icon: <CircleCheck />, onSelect: () => done(row) },
           { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => remind.mutate(until, { onSuccess: () => snoozed(row.thread) }), row.thread) },
           ...(row.isUnread ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
         ]),
@@ -81,7 +77,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   const author = useAuthor(row.post)
   const items = useRowItems(row, acts)
   const element = useRef<HTMLDivElement>(null)
-  const { wasSwiped, handlers } = useSwipe(element, canBeDone(row), () => acts.done(row))
+  const { wasSwiped, handlers } = useSwipe(element, !isDone(row), () => acts.done(row))
   useEffect(() => {
     if (isFocused) element.current?.scrollIntoView({ block: 'nearest' })
   }, [isFocused])
@@ -95,7 +91,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   return (
     <ContextMenu items={items}>
       <div data-activity={row.thread} className="relative overflow-hidden border-b border-border">
-        {!isDone(row) && <div aria-hidden className={cn('absolute inset-0 flex items-center justify-end px-6 text-[15px] font-semibold md:hidden', canBeDone(row) ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground')}>{canBeDone(row) ? 'Done' : answerFirst}</div>}
+        {!isDone(row) && <div aria-hidden className="absolute inset-0 flex items-center justify-end bg-emerald-500 px-6 text-[15px] font-semibold text-white md:hidden">Done</div>}
         <div
           ref={element}
           role="button"
@@ -198,7 +194,7 @@ export function ActivityScreen() {
     else setFocused(next?.thread)
   }
   const markDone = (row: ActivityItem) => {
-    if (!canBeDone(row)) return
+    if (isDone(row)) return
     inbox.mutate({ ids: [row.thread], act: 'done' })
     leave(row.thread)
   }
@@ -215,7 +211,7 @@ export function ActivityScreen() {
     [openThread],
   )
   const markSelectedDone = () => {
-    inbox.mutate({ ids: rows.filter((row) => selected.has(row.thread) && canBeDone(row)).map((row) => row.thread), act: 'done' })
+    inbox.mutate({ ids: rows.filter((row) => selected.has(row.thread) && !isDone(row)).map((row) => row.thread), act: 'done' })
     setSelected(new Set())
   }
   const isAllSelected = rows.length > 0 && rows.every((row) => selected.has(row.thread))

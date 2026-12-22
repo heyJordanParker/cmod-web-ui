@@ -1,7 +1,11 @@
+import { withCleared } from '../../shared/activity.js'
 import type { Level } from '../../shared/board.js'
 import { api, read } from './api.js'
 import { readAgain } from './lists.js'
 import { queries, queryClient } from './query.js'
+
+/** Takes a thread out of Unread as its answer is saved. The list's own change follows, and may be late on a phone. */
+export const clearRow = (thread: string): void => void queryClient.setQueryData(queries.activity().queryKey, (rows) => (rows === undefined ? undefined : withCleared(rows, thread)))
 
 const refreshing = <Answer>(queryKey: readonly string[], answer: Promise<Answer>) => answer.finally(() => void readAgain(queryKey))
 
@@ -11,7 +15,14 @@ const board = ['board']
 
 export type InboxAct = 'read' | 'unread' | 'done' | 'save' | 'unsave' | 'follow' | 'unfollow'
 
-export const inboxAct = (id: string, act: InboxAct) => refreshing(inbox, read(api.board.inbox[':id'][act].$post({ param: { id } })))
+export const inboxAct = (id: string, act: InboxAct) =>
+  refreshing(
+    inbox,
+    read(api.board.inbox[':id'][act].$post({ param: { id } })).then((answer) => {
+      if (act === 'done') clearRow(id)
+      return answer
+    }),
+  )
 
 export const remindAt = (id: string, until: string) => refreshing(inbox, read(api.board.inbox[':id'].snooze.$post({ param: { id }, json: { until } })))
 

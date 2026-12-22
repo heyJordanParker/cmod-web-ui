@@ -23,7 +23,9 @@ const person = 'person'
 
 const labelOf = (post: Pick<Post, 'labels'> | undefined): string | null => Object.keys(labelDefinitions).find((label) => post?.labels[label] !== undefined) ?? null
 
-const isAnswered = ({ by, reactions }: Post) => by.actor === person || Object.values(reactions).some((actors) => Array.isArray(actors) && actors.includes(person))
+const isReacted = ({ reactions }: Post) => Object.values(reactions).some((actors) => Array.isArray(actors) && actors.includes(person))
+
+const isAnswered = (post: Post) => post.by.actor === person || isReacted(post)
 
 export const isTag = (post: Post) => post.by.actor !== person && (post.references ?? []).some(({ kind }) => kind === 'person')
 
@@ -48,7 +50,7 @@ export function askedIn(task: Task, since: string | null, posts: readonly Post[]
 
 /**
  * Why a thread reaches the person, and the post that does. A question opens at the post that holds it, not at a note written after it.
- * What reaches them stays unread until they reply or react, and reading it changes nothing.
+ * What reaches them stays unread until they reply, react, or mark it Done, and reading it changes nothing.
  */
 export function reachOf(item: Item, posts: readonly Post[]): { readonly why: Why; readonly post: string; readonly label: string | null; readonly since: string | null; readonly isUnread: boolean } | undefined {
   const { first } = item
@@ -56,7 +58,11 @@ export function reachOf(item: Item, posts: readonly Post[]): { readonly why: Why
   if (first.task !== undefined && isWaitingOnYou(first.task)) {
     const since = waitingSince(first.task)
     const post = askedIn(first.task, since, posts)
-    return post === undefined ? undefined : { why: 'question', post: post.id, label: labelOf(post), since: since ?? post.createdAt, isUnread: true }
+    if (post === undefined) return undefined
+    const from = posts.indexOf(post)
+    const later = posts.slice(Math.max(from, posts.findLastIndex(isAnswered)))
+    const isCleared = posts.slice(from).some(isReacted) && !later.slice(1).some(isTag)
+    return { why: 'question', post: post.id, label: labelOf(post), since: since ?? post.createdAt, isUnread: !isCleared || item.unreadFrom === post.id }
   }
   const since = posts.slice(posts.findLastIndex(isAnswered) + 1)
   const asked = since.findLast((each) => isTag(each) && labelOf(each) !== null)
@@ -101,6 +107,9 @@ export function withOpen<Each extends { readonly thread: string }>(rows: readonl
 export const rowAfter = <Each extends { readonly thread: string }>(rows: readonly Each[], current: string): Each | undefined => rows[rows.findIndex((row) => row.thread === current) + 1] ?? rows.find((row) => row.thread !== current)
 
 export const activityCounts = (rows: readonly Row[]) => ({ questions: rows.filter((row) => row.why === 'question').length, unread: rows.filter((row) => row.isUnread).length })
+
+/** The rows once the person answered or cleared this thread, before the server says so. */
+export const withCleared = <Each extends { readonly thread: string; readonly isUnread: boolean }>(rows: readonly Each[], thread: string): Each[] => rows.map((row) => (row.thread === thread && row.isUnread ? { ...row, isUnread: false } : row))
 
 export const unreadIn = (rows: readonly Row[]): ReadonlyMap<string, number> => {
   const counts = new Map<string, number>()
