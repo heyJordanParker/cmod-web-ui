@@ -80,7 +80,7 @@ function SnoozeMenu({ thread, onClose, onSnoozed }: { readonly thread: string; r
   )
 }
 
-const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelected, isSelecting, isSnoozing, acts }: { readonly row: ActivityItem; readonly isOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly isSnoozing: boolean; readonly acts: RowActs }) {
+const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocused, isSelected, isSelecting, isSnoozing, acts }: { readonly row: ActivityItem; readonly isOpen: boolean; readonly isLastOpen: boolean; readonly isFocused: boolean; readonly isSelected: boolean; readonly isSelecting: boolean; readonly isSnoozing: boolean; readonly acts: RowActs }) {
   const sessions = useNames()
   const author = useAuthor(row.post)
   const items = useRowItems(row, acts)
@@ -107,7 +107,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
           onClick={(event) => !wasSwiped() && (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && acts.open(row)}
           className="group relative cursor-pointer touch-pan-y bg-background"
         >
-          <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'group-hover:bg-foreground/4', isFocused && 'shadow-[inset_2px_0_0_var(--color-primary)]')}>
+          <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'group-hover:bg-foreground/4', isLastOpen && 'max-lg:bg-primary/15 max-lg:shadow-[inset_3px_0_0_var(--color-primary)]', isFocused && 'lg:shadow-[inset_2px_0_0_var(--color-primary)]')}>
             {isSelecting && <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className="mt-3" />}
             <span className="mt-0.5 size-9 shrink-0">
               <Avatar message={row.post} name={author} size="large" />
@@ -191,8 +191,11 @@ export function ActivityScreen() {
   const asked = view === 'unread' ? activity : listed
   const waiting = activity.data ?? []
   const unanswered = useMemo(() => unreadRows(activity.data ?? []).filter(isUnanswered), [activity.data])
+  /** The row of the thread opened last. It keeps its place, and on a phone its mark, so going back finds it. */
+  const lastOpen = useRef(search.thread)
+  lastOpen.current = search.thread ?? lastOpen.current
   const before = useRef<{ readonly view: ActivityView; readonly rows: readonly ActivityItem[] }>({ view, rows: [] })
-  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread), [view, asked.data, search.thread])
+  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], lastOpen.current), [view, asked.data, search.thread])
   useEffect(() => {
     before.current = { view, rows }
   }, [view, rows])
@@ -275,7 +278,7 @@ export function ActivityScreen() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   })
-  const drawn = (row: ActivityItem) => <ActivityRow key={row.thread} row={row} isOpen={row.thread === search.thread} isFocused={row.thread === focused} isSelected={selected.has(row.thread)} isSelecting={selected.size > 0} isSnoozing={snoozing === row.thread && search.thread !== row.thread} acts={acts} />
+  const drawn = (row: ActivityItem) => <ActivityRow key={row.thread} row={row} isOpen={row.thread === search.thread} isLastOpen={row.thread === lastOpen.current} isFocused={row.thread === focused} isSelected={selected.has(row.thread)} isSelecting={selected.size > 0} isSnoozing={snoozing === row.thread && search.thread !== row.thread} acts={acts} />
   const buttons = openRow !== undefined && snoozing === openRow.thread && <SnoozeMenu thread={openRow.thread} onClose={() => setSnoozing(null)} onSnoozed={() => leaveByKey(openRow.thread)} />
   return (
     <div className="flex min-h-0 flex-1 flex-col">

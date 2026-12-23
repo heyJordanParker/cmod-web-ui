@@ -180,6 +180,10 @@ Goes to: stays
 Sees: the row as it was, with its dot when you have not answered it. The label of a question turns grey, because nothing waits on you.
 Goes to: stays
 
+## Go back from a thread on the phone, with a swipe or the arrow
+Sees: the list where they left it, and the thread's row marked, with a blue line at its left and a blue tint. After an answer it is still in its place. The mark stays until they open another row or leave Activity.
+Goes to: Activity
+
 ## Move with J, K, or an arrow key while a thread is open
 Sees: the next row's thread, with the cursor out of its message box, so the same keys go on. Return puts it in the box.
 Goes to: the next thread
