@@ -670,16 +670,18 @@ function ThreadBar({ id, message, taskItems = [], onClose, buttons }: { readonly
   )
 }
 
-export function OpenThread({ id, onClose, inbox }: { readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
+type Move = { readonly to: 'in' | 'out' | undefined; readonly onEnd: () => void }
+
+export function OpenThread({ id, onClose, inbox, move }: { readonly move?: Move; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
   return (
-    <ThreadPanel>
+    <ThreadPanel move={move}>
       <ThreadPane key={id} id={id} onClose={onClose} inbox={inbox} />
     </ThreadPanel>
   )
 }
 
 /** The Board's thread panel on the right. Its left edge drags to resize it, as the sidebar's right edge does, and the width is kept. */
-function ThreadPanel({ children }: { children: ReactNode }) {
+function ThreadPanel({ children, move }: { children: ReactNode; move: Move | undefined }) {
   const panel = useRef<HTMLDivElement>(null)
   const [saved, setSaved] = useState(() => getLocalStorageItem(threadWidthKey, z.number()))
   const [boardWidth, setBoardWidth] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth))
@@ -731,7 +733,7 @@ function ThreadPanel({ children }: { children: ReactNode }) {
   })
   const width = threadWidth(saved, boardWidth)
   return (
-    <div ref={panel} style={{ ['--thread-width' as string]: `${width}px` }} className="relative flex min-h-0 w-full min-w-0 flex-col border-border lg:w-(--thread-width) lg:shrink-0 lg:border-l">
+    <div ref={panel} onAnimationEnd={(event) => event.target === panel.current && move?.onEnd()} style={{ ['--thread-width' as string]: `${width}px` }} className={cn('flex min-h-0 w-full min-w-0 flex-col border-border bg-background lg:relative lg:w-(--thread-width) lg:shrink-0 lg:border-l', move === undefined ? 'relative' : 'max-lg:absolute max-lg:inset-0 max-lg:z-10', move?.to !== undefined && `screen-over-${move.to}`)}>
       <div
         ref={resize.ref}
         role="separator"

@@ -797,46 +797,29 @@ body {
     translate: none;
   }
 }
-@keyframes screen-from-right {
+/* React Navigation's forHorizontalIOS, the screens T3 Code's phone app moves: the thread crosses the whole width, and the list 30% of it, under a 10% shade. */
+@keyframes screen-over {
   from {
     transform: translateX(100%);
   }
 }
-@keyframes screen-to-right {
+@keyframes screen-under {
   to {
-    transform: translateX(100%);
+    transform: translateX(-30%);
+    filter: brightness(0.9);
   }
 }
-@keyframes screen-behind {
-  from {
-    transform: translateX(-24%);
-    opacity: 0.6;
-  }
+.screen-over-in {
+  animation: screen-over 240ms var(--ease-drawer) both;
 }
-@keyframes screen-back {
-  to {
-    transform: translateX(-24%);
-    opacity: 0.6;
-  }
+.screen-over-out {
+  animation: screen-over 240ms var(--ease-drawer) both reverse;
+  animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28);
+  pointer-events: none;
 }
-html:active-view-transition-type(screen-in, screen-out)::view-transition-group(root) {
-  animation-duration: 240ms;
+.screen-under-in {
+  animation: screen-under 240ms var(--ease-drawer) both;
 }
-html:active-view-transition-type(screen-in, screen-out)::view-transition-old(root),
-html:active-view-transition-type(screen-in, screen-out)::view-transition-new(root) {
-  animation: 240ms var(--ease-drawer) both;
-  mix-blend-mode: normal;
-}
-html:active-view-transition-type(screen-in)::view-transition-new(root) {
-  animation-name: screen-from-right;
-}
-html:active-view-transition-type(screen-in)::view-transition-old(root) {
-  animation-name: screen-back;
-}
-html:active-view-transition-type(screen-out)::view-transition-new(root) {
-  animation-name: screen-behind;
-}
-html:active-view-transition-type(screen-out)::view-transition-old(root) {
-  z-index: 1;
-  animation-name: screen-to-right;
+.screen-under-out {
+  animation: screen-under 240ms cubic-bezier(1, 0, 0.68, 0.28) both reverse;
 }

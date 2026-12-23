@@ -34,7 +34,7 @@ import { useRowMotion } from '../lib/row-motion.js'
 const answerFirst = 'Answer it first'
 
 /** On a phone a thread covers the list, so it slides in, and back out. The phone's own back swipe already moves the page. */
-const screenMove = (was: boolean, is: boolean) => (was === is || !matchMedia('(max-width: 1023px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches ? {} : { viewTransition: { types: [is ? 'screen-in' : 'screen-out'] } })
+const isMoving = () => matchMedia('(max-width: 1023px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const isDone = (row: ActivityItem) => row.cleared !== null
 
@@ -121,17 +121,17 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
                 {label !== undefined && <span className="shrink-0 rounded-md bg-needs/15 px-1.5 py-px text-[11px] font-semibold text-needs">{label.name}</span>}
                 <span className="truncate">#{row.first.channel}</span>
                 {row.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
-                <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto', !isSelecting && 'pointer-fine:group-hover:opacity-0')}>{time}</span>
+                <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto')}>{time}</span>
               </div>
-              <span className={cn('truncate text-[15px]', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{title}</span>
+              <span className={cn('truncate text-[15px]', !isSelecting && 'pointer-fine:group-hover:mr-10', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{title}</span>
               <span className="line-clamp-2 text-[13px] text-muted-foreground">
                 <span className="font-medium text-foreground/80">{author}: </span>
                 {said}
               </span>
             </div>
-            <span className={cn('mt-2 size-2 shrink-0 rounded-full group-hover:opacity-0 group-has-[[data-popup-open]]:opacity-0', isUnread && 'bg-primary', isSnoozing && 'opacity-0')} {...(isUnread && { 'aria-label': 'Unread' })} />
+            <span className={cn('mt-2 size-2 shrink-0 rounded-full', isUnread && 'bg-primary')} {...(isUnread && { 'aria-label': 'Unread' })} />
           </div>
-          <div className={cn('absolute top-2 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && 'pointer-fine:group-hover:flex')}>
+          <div className={cn('absolute top-7 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && 'pointer-fine:group-hover:flex')}>
             {canBeDone(row) && (
               <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title="Done (E)" onClick={() => acts.done(row)}>
                 <CircleCheck />
@@ -204,7 +204,11 @@ export function ActivityScreen() {
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [snoozing, setSnoozing] = useState<string | null>(null)
   const inbox = useInboxActs()
-  const openThread = useCallback((row: ActivityItem | undefined) => (setFocused(row?.thread), void navigate({ ...screenMove(document.querySelector('form[data-draft^="thread:"]') !== null, row !== undefined), search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate])
+  const [moving, setMoving] = useState<{ readonly to: 'in' | 'out'; readonly thread: string } | undefined>(undefined)
+  const isOver = useRef(false)
+  isOver.current = search.thread !== undefined
+  const shown = search.thread ?? (moving?.to === 'out' ? moving.thread : undefined)
+  const openThread = useCallback((row: ActivityItem | undefined, from?: string) => (isOver.current === (row !== undefined) || !isMoving() ? undefined : setMoving({ to: row === undefined ? 'out' : 'in', thread: row?.thread ?? from ?? '' }), setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate])
   /** Leaves a row that is answered, done, or snoozed: its thread gives way to the next one. */
   const leave = (thread: string) => {
     const next = rowAfter(rows, thread)
@@ -275,8 +279,8 @@ export function ActivityScreen() {
   const buttons = openRow !== undefined && snoozing === openRow.thread && <SnoozeMenu thread={openRow.thread} onClose={() => setSnoozing(null)} onSnoozed={() => leave(openRow.thread)} />
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1">
-        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
+      <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', shown !== undefined && moving === undefined && 'max-lg:invisible', moving !== undefined && `screen-under-${moving.to}`)}>
           <Header
             actions={
               selected.size === 0 ? (
@@ -318,7 +322,7 @@ export function ActivityScreen() {
             {asked.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{emptyText[view]}</p>}
           </div>
         </div>
-        {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => openThread(undefined)} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leave(openRow.thread) }} />}
+        {shown !== undefined && <OpenThread id={shown} onClose={() => openThread(undefined, shown)} move={{ to: moving?.to, onEnd: () => setMoving(undefined) }} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leave(openRow.thread) }} />}
       </div>
     </div>
   )
