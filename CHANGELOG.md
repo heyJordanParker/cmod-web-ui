@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.51.0] - 2026-12-23
+
+### Added
+
+- A row in Activity shows its thread's stage, due date, verdict, and goal, and a closed thread says Done or Canceled.
+
+### Changed
+
+- A row in Activity names what its post is, Proposal, Question, Options, Answer, or Result, in place of "Waits on you" or "Mentioned you". The label is orange while it waits on you, and grey once it does not.
+- A Proposal you asked about stays in its place in Activity after an agent answers, until you decide it.
+
 ## [1.50.5] - 2026-12-23
 
 ### Fixed
