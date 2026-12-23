@@ -46,7 +46,7 @@ The app's own `/api/board/activity` keeps its shape. No other program reads it.
 ### Depends on
 
 - #th_nzhwynglckhm, accepted and in build at cmod: a row stays in Unread until his Done. What he answered before that release stays away, so he gets no old rows back.
-- One more field of cmod's item, `isAnswered`: he replied or reacted after what reached him. cmod's `isUnread` stays true after an answer, so it can not tell the two apart. Asked for in #th_nzhwynglckhm.
+- One more field of cmod's item, `isAnswered`: he replied or reacted after what reached him, and has not marked it unread since. The close of a thread does not set it, and "Mark as unread" takes it back, also on a row that comes back from Done. cmod's `isUnread` stays true after an answer, so it can not tell the two apart. Asked for in #th_nzhwynglckhm.
 - #th_sqnfpbqteerx, built, for cmod 33.17.0: the Board says whether the person follows a thread, before any reply comes.
 
 One change goes out before both, because #th_nzhwynglckhm waits for it: the web app stops marking a closed thread Done in Jordan's name. cmod still does that itself until its release, so he sees no change from it. The rest is built against cmod's branch and goes out after its release, and `.claude-plugin/plugin.json` asks for that release.
@@ -66,13 +66,17 @@ One change goes out before both, because #th_nzhwynglckhm waits for it: the web 
 -Sees: ... The row stays in its place and unread, however often it opens, until you reply, react to it, mark it Done, or snooze it.
 +Sees: ... The row stays, however often it opens, until you mark it Done or snooze it.
 
-+## Reply, react, or have an agent close the thread
++## Reply in a row's thread, or react to its post
 +Sees: the row still there, as a row you have read: no dot, its title not bold, and its label grey. It keeps its place while its thread is open, and then stands under the rows you have not answered.
++Goes to: stays
++
++## Have an agent close a row's thread
++Sees: the row as it was, with its dot when you have not answered it. The label of a question turns grey, because nothing waits on you.
 +Goes to: stays
 +
  ## Press ⌘Return in the reply box
 -Sees: the reply sent, and the next row's thread with the cursor in its box. After the last: "Nothing needs you."
-+Sees: the reply sent, and the thread of the next row you have not answered, with the cursor in its box. After the last: the list.
++Sees: the reply sent, and the thread of the next row you have not answered, with the cursor in its box. After the last: the list, with "Nothing needs you." once no row is left in it.
 
  ## Press "Catch up"
 -Sees: the first unread thread. J and K open the next and the previous one.
@@ -132,7 +136,8 @@ On a Board of its own, never on Jordan's:
 - ⌘Return through three questions, and through two questions and two mentions: each thread opens once, and the last one goes to the list
 - a mention with the label Answer, and one with no label: after a reply neither has a dot nor a bold title
 - Done on the last row with answered rows above it opens the first of them, and Done on the only row says "Nothing needs you."
-- U on a Done row brings it back
+- U on an answered row, and on a Done row he had answered: the row has its dot and its bold title again, among the rows not answered
+- an agent closes the thread of a row he never answered: the row keeps its dot, its bold title, and its place among the rows not answered
 - a post with `#question` in its text carries the label
 
 On Jordan's Board, reading only: both ways again before the switch, for every row, as in the table above, with the time each one is sorted by.
@@ -150,3 +155,4 @@ On Jordan's Board, reading only: both ways again before the switch, for every ro
 2. The bell, the dot of a closed thread, the card of a snoozed question, the order, and a reaction keep what they do today. It waits for two parts of cmod.
 3. A row stays until Jordan clears it, as he asked. #th_rwzw72iygzy7 joins this design, a reaction clears nothing, and the wait for #th_7pkkw6clfizj is gone.
 4. An answered row looks read, ⌘Return and Catch up go only to rows not answered, what Done does on the last row is written, and a Done row can be marked unread.
+5. A closed thread leaves its row as it was, "Mark as unread" brings back the dot, and the end of ⌘Return is "Nothing needs you." once the list is empty.
