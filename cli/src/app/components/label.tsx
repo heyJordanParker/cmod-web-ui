@@ -2,8 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { BoardMessage } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
-import { api, read } from '../lib/api.js'
-import { queryClient } from '../lib/query.js'
+import { sendReply } from '../lib/send.js'
 import { PostButton, type Press } from './press.js'
 
 const filterBy = (word: string) => ({ rules: [{ channels: [], labels: [word] }] })
@@ -39,9 +38,6 @@ export function LabelButtons({ message }: { readonly message: BoardMessage }) {
 }
 
 export function useBoardPress(message: BoardMessage, thread: string): Press {
-  const answer = useMutation({
-    mutationFn: (text: string) => read(api.board.threads[':id'].replies.$post({ param: { id: thread }, json: { text } })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] }),
-  })
+  const answer = useMutation({ mutationFn: (text: string) => sendReply({ thread, channel: message.channel, body: { text } }) })
   return { answer: (label) => answer.mutate(message.by.actor === 'person' ? label : `@[${message.by.actor}] ${label}`), isPending: answer.isPending }
 }

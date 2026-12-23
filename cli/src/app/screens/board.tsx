@@ -1,6 +1,6 @@
-import { refresh, useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
+import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
 import { OpenThread } from './thread.js'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
@@ -24,12 +24,14 @@ import { ContextMenu, MenuActions, type Action } from '../components/ui/context-
 import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { useLevelItems } from '../components/notification-settings.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
-import { api, read } from '../lib/api.js'
+import { read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
-import { pendingMessage, sendKey, swappedThread, withoutThread, withThread } from '../lib/send.js'
+import { useArrived } from '../lib/arrived.js'
+import { useScreenMotion } from '../lib/screen-motion.js'
+import { startThread, type Body } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
-import { readAgain } from '../lib/lists.js'
+import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { Age, TimeLabel } from '../components/time.js'
@@ -48,7 +50,7 @@ function dayOf(at: string): string {
 }
 
 function useReadMarks() {
-  const marks = useQuery(queries.readMarks())
+  const marks = useShown(queries.readMarks())
   return new Map((marks.data ?? []).map((mark) => [mark.thread, mark]))
 }
 
@@ -93,7 +95,7 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
   )
 }
 
-const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
+const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, isArriving, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
   const onOpen = () => openThread(each.message.id)
   const { message, replies, last } = each
   const author = useAuthor(message)
@@ -159,28 +161,13 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
   const { text, setText, clear } = useDraft(`channel:${channel}`)
   const sessions = useMentionables()
   const attached = useAttachments()
-  const queryKey = ['board', 'threads', [channel], []]
   const post = useMutation({
-    mutationKey: sendKey(channel),
-    mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads.$post({ json: { channel, ...body } })),
-    onMutate: async ({ body }) => {
-      await queryClient.cancelQueries({ queryKey })
-      const pending = pendingMessage(channel, null, body.text)
-      queryClient.setQueryData<BoardThreads>(queryKey, (listing) => withThread(listing, pending))
-      clear()
-      return pending.id
-    },
-    onError: (_error, { draft }, pending) => {
-      if (pending !== undefined) queryClient.setQueryData<BoardThreads>(queryKey, (listing) => withoutThread(listing, pending))
-      setText(draft)
-    },
-    onSuccess: (saved, _sent, pending) => {
-      queryClient.setQueryData<BoardThreads>(queryKey, (listing) => swappedThread(listing, pending, saved))
+    mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
+    onMutate: () => clear(),
+    onError: (_error, { draft }) => setText(draft),
+    onSuccess: (saved) => {
       attached.clear()
       onPosted(saved.id)
-    },
-    onSettled: () => {
-      void readAgain(['board', 'inbox'])
     },
   })
   return (
@@ -195,7 +182,6 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} />
         <AttachedFiles attached={attached} />
-        {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
           <button type="submit" disabled={!attached.canSend(text) || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
@@ -211,7 +197,7 @@ const homeChannelKey = 'cmod-web-ui:home-channel'
 
 function BoardHome() {
   const navigate = useNavigate({ from: '/board' })
-  const channels = useQuery(queries.channels())
+  const channels = useShown(queries.channels())
   const postable = postableChannels(channels.data ?? [])
   const [picked, setPicked] = useState(() => localStorage.getItem(homeChannelKey))
   const channel = homeChannel(postable, picked)
@@ -219,8 +205,7 @@ function BoardHome() {
   const sessions = useMentionables()
   const attached = useAttachments()
   const post = useMutation({
-    mutationKey: sendKey(channel),
-    mutationFn: ({ body }: { readonly body: { readonly text: string; readonly attachments?: string[] }; readonly draft: string }) => read(api.board.threads.$post({ json: { channel, ...body } })),
+    mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
     onMutate: () => clear(),
     onError: (_error, { draft }) => setText(draft),
     onSuccess: (message) => {
@@ -228,7 +213,6 @@ function BoardHome() {
       attached.clear()
       void navigate({ search: { channel, thread: message.id } })
     },
-    onSettled: refresh,
   })
   const canPost = attached.canSend(text) && channel !== '' && !post.isPending
   return (
@@ -249,7 +233,6 @@ function BoardHome() {
           <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
             <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." audience={{ channel }} />
             <AttachedFiles attached={attached} />
-            {post.isError && <p className="px-1.5 text-[13px] text-destructive">{post.error.message}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-1 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <span aria-hidden>#</span>
@@ -425,7 +408,7 @@ export function BoardScreen() {
 function BoardStream() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
-  const channels = useQuery(queries.channels())
+  const channels = useShown(queries.channels())
   const current = search.channel === undefined ? undefined : channels.data?.find((each) => each.channel === search.channel)
   const isDynamic = current?.rules !== undefined
   const base: readonly Rule[] = search.channel === undefined ? blankRules : (current?.rules ?? [{ channels: [search.channel], labels: [] }])
@@ -459,7 +442,10 @@ function BoardStream() {
   const ruleText = editing.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')
   const known = (channels.data ?? []).map((each) => each.channel)
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
-  const open = useCallback((thread: string | undefined) => void navigate({ search: (before) => ({ ...before, thread, at: undefined, under: undefined }) }), [navigate])
+  const screens = useScreenMotion(search.thread)
+  const { start } = screens
+  const open = useCallback((thread: string | undefined) => (start(thread), void navigate({ search: (before) => ({ ...before, thread, at: undefined, under: undefined }) })), [navigate, start])
+  const isArriving = useArrived(place, listing.isPending || listing.isPlaceholder ? undefined : listing.threads.map((each) => each.message))
   const channelMenu = useChannelMenu({ channel: search.channel, isDynamic, rules: editing, onGone: () => void navigate({ search: {} }), onSaved: (path) => (setEditing(false), void navigate({ search: { channel: path } })) })
 
   useEffect(() => setEditing(false), [search.channel])
@@ -512,9 +498,9 @@ function BoardStream() {
   })
   const onlyChannel = !isDynamic && rules.length === 1 && rules[0]?.channels.length === 1 ? rules[0].channels[0] : undefined
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
       <Header
-        className={search.thread !== undefined ? 'max-lg:hidden' : undefined}
+        className={screens.under}
         actions={
           <div className="flex items-center gap-1.5">
             <label className="flex w-36 items-center rounded-md border border-border bg-card ps-2 focus-within:w-56 focus-within:border-primary/60 max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
@@ -550,7 +536,7 @@ function BoardStream() {
         {shown.length > 0 && <span className="text-xs text-muted-foreground/70 tabular-nums">{shown.length}</span>}
       </Header>
       <div className="flex min-h-0 flex-1">
-        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', search.thread !== undefined && 'max-lg:hidden')}>
+        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', screens.under)}>
           {!isFolded && (
             <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-3 py-2">
               {editing.map((rule, index) => (
@@ -599,6 +585,7 @@ function BoardStream() {
                     isSelected={each.message.id === search.thread}
                     isUnread={(marks.get(each.message.id)?.unread ?? 0) > 0}
                     openThread={open}
+                    isArriving={isArriving(each.message)}
                   />
                 ))}
               </section>
@@ -607,7 +594,7 @@ function BoardStream() {
           </div>
           {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
-        {search.thread !== undefined && <OpenThread id={search.thread} onClose={() => open(undefined)} />}
+        {screens.shown !== undefined && <OpenThread id={screens.shown} onClose={() => open(undefined)} move={screens.move} />}
       </div>
     </div>
   )

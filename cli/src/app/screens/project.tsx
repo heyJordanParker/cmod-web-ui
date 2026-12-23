@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
+import { useShown } from '../lib/pending.js'
 import { queries } from '../lib/query.js'
 import { Age } from '../components/time.js'
 import { cn } from '../lib/utils.js'
@@ -99,11 +99,11 @@ function Heading({ title, count }: { readonly title: string; readonly count?: nu
 
 export function ProjectScreen() {
   const { owner, name } = projectRoute.useParams()
-  const project = useQuery(queries.project(owner, name))
-  const agents = useQuery(queries.projectAgents(owner, name))
-  const tokens = useQuery(queries.projectTokens(owner, name))
-  const commits = useQuery(queries.projectCommits(owner, name))
-  const work = useQuery(queries.projectWork(owner, name))
+  const project = useShown(queries.project(owner, name))
+  const agents = useShown(queries.projectAgents(owner, name))
+  const tokens = useShown(queries.projectTokens(owner, name))
+  const commits = useShown(queries.projectCommits(owner, name))
+  const work = useShown(queries.projectWork(owner, name))
   const now = Date.now()
   const lastHour = (() => {
     if (tokens.data === undefined) return undefined

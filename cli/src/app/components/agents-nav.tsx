@@ -1,11 +1,15 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { AlarmClock, ChevronRight, Ellipsis, FolderInput, Pencil, Plus, SquareArrowOutUpRight, Trash2, Circle, CircleCheck, CircleDashed, CircleHelp, Folder, GitBranch, Layers, SquareStack, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { agentStates, countsOf, noProject, openShelves, type Agent, type AgentState, type Counts, type Shelf } from '../../shared/agents.js'
 import { plainReferences } from '../../shared/mentions.js'
 import { api, read } from '../lib/api.js'
-import { queries, queryClient } from '../lib/query.js'
+import { withFields } from '../../shared/early.js'
+import type { Agents } from '../../shared/agents.js'
+import { reordered } from '../../shared/project-sections.js'
+import { change, useShown } from '../lib/pending.js'
+import { queries } from '../lib/query.js'
 import { baseProjectSection, dropped, projectSections, type Drop, type Move, type ProjectSection } from '../../shared/project-sections.js'
 import { lengthSince } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
@@ -123,7 +127,7 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
   const isFaded = agent.isOffline || agent.shelf === 'settled' || agent.shelf === 'snoozed' || agent.shelf === 'deleted'
   const meta = [projectName, agent.isRemote ? agent.machine : null].filter(Boolean).join(' · ')
   const navigate = useNavigate()
-  const canMove = useQuery(queries.meta()).data?.sections.includes('machines') === true
+  const canMove = useShown(queries.meta()).data?.sections.includes('machines') === true
   const { items } = useSessionItems(agent.id, canMove)
   const open: Action = { label: 'Open', icon: <SquareArrowOutUpRight />, onSelect: () => (onNavigate(), void navigate({ to: '/sessions/$id', params: { id: agent.id } })) }
   return (
@@ -177,7 +181,7 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
 function ChildRow({ child, onNavigate }: { readonly child: Agent; readonly onNavigate: () => void }) {
   const sessions = useMentionables()
   const navigate = useNavigate()
-  const canMove = useQuery(queries.meta()).data?.sections.includes('machines') === true
+  const canMove = useShown(queries.meta()).data?.sections.includes('machines') === true
   const { items } = useSessionItems(child.id, canMove)
   const open: Action = { label: 'Open', icon: <SquareArrowOutUpRight />, onSelect: () => (onNavigate(), void navigate({ to: '/sessions/$id', params: { id: child.id } })) }
   return (
@@ -213,22 +217,24 @@ function ShelfHead({ shelf, count, isOpen, onToggle }: { readonly shelf: Shelf; 
 
 const projectDrag = 'text/x-cmod-project'
 
+const ordered = (listed: Agents, move: Move): Agents => {
+  const order = reordered(listed.projects.map((each) => each.key), move)
+  return withFields(listed, { projects: listed.projects.toSorted((a, b) => order.indexOf(a.key) - order.indexOf(b.key)) })
+}
+
 function useProjectSections() {
-  const stored = useQuery(queries.projectSections())
+  const stored = useShown(queries.projectSections())
   const saving = useMutation({
-    mutationFn: (sections: readonly ProjectSection[]) => read(api.agents.sections.$put({ json: { sections: [...sections] } })),
-    onMutate: (sections) => queryClient.setQueryData(queries.projectSections().queryKey, { sections: [...sections] }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queries.projectSections().queryKey }),
+    mutationFn: (sections: readonly ProjectSection[]) => change({ lane: 'projects', draws: [{ key: queries.projectSections().queryKey, isExact: true, draw: (held: { readonly sections: readonly ProjectSection[] }) => withFields(held, { sections }) }], refused: 'Sections not changed', send: () => read(api.agents.sections.$put({ json: { sections: [...sections] } })) }),
   })
   const ordering = useMutation({
-    mutationFn: (move: Move) => read(api.agents.order.$post({ json: { projects: [...move.projects], before: move.before } })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queries.agents().queryKey }),
+    mutationFn: (move: Move) => change({ lane: 'projects', draws: [{ key: queries.agents().queryKey, isExact: true, draw: (listed: Agents) => ordered(listed, move) }], refused: 'Projects not moved', send: () => read(api.agents.order.$post({ json: { projects: [...move.projects], before: move.before } })) }),
   })
-  return { saved: stored.data?.sections ?? [], save: (sections: readonly ProjectSection[]) => saving.mutate(sections), order: (move: Move) => ordering.mutate(move), error: saving.error ?? ordering.error ?? stored.error }
+  return { saved: stored.data?.sections ?? [], save: (sections: readonly ProjectSection[]) => saving.mutate(sections), order: (move: Move) => ordering.mutate(move), error: stored.error }
 }
 
 export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
-  const listing = useQuery(queries.agents())
+  const listing = useShown(queries.agents())
   const params = useParams({ strict: false }) as { readonly id?: string }
   const navigate = useNavigate()
   const [filter, setFilter] = useStored<Filter>(filterKey, { project: null, checkout: null })

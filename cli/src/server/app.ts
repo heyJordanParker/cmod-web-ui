@@ -1,5 +1,8 @@
 import type { ServerEvent } from '../shared/schemas.js'
+import { numberHeader } from '../shared/number.js'
+import { accepted } from './accepted.js'
 import { heldAt } from './held.js'
+import { numberNow } from './number.js'
 import { Hono } from 'hono'
 import { compress } from 'hono/compress'
 import { HTTPException } from 'hono/http-exception'
@@ -27,6 +30,13 @@ const isOwnTailnet = (request: Request, hostName: string) => {
 }
 
 const api = new Hono()
+  .use(async (c, next) => {
+    const asked = numberNow()
+    await next()
+    if (c.res.status >= 400) return
+    const number = c.req.method === 'GET' ? asked : accepted(c.req.path)
+    if (number !== undefined) c.header(numberHeader, String(number))
+  })
   .route('/meta', meta)
   .route('/sessions', sessions)
   .route('/agents', agentsRoute)

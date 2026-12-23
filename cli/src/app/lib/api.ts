@@ -1,5 +1,7 @@
 import { DetailedError, hc, parseResponse, type ClientResponse } from 'hono/client'
+import { numberHeader } from '../../shared/number.js'
 import type { Api } from '../../server/app.js'
+import { numbered } from './number.js'
 import { loadIfUpdated } from './version.js'
 
 export const api = hc<Api>('/api')
@@ -18,7 +20,8 @@ function errorOf(detail: unknown): string | undefined {
 
 export async function read<Response extends ClientResponse<unknown>>(request: Promise<Response>) {
   try {
-    return await parseResponse(request)
+    const response = await request
+    return numbered(await parseResponse(response), Number(response.headers.get(numberHeader) ?? 0))
   } catch (error) {
     if (error instanceof DetailedError && error.statusCode === 404) loadIfUpdated()
     if (error instanceof DetailedError) throw new Refused(errorOf(error.detail) ?? error.message)

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { existsSync } from 'node:fs'
 import { agentsOfSessions, agentsOfShell, shellRestSchema, shellRowSchema, type Agents, type Branch, type ShellRest, type ShellRow } from '../shared/agents.js'
+import { reordered, type Move } from '../shared/project-sections.js'
 import type { ServerEvent } from '../shared/schemas.js'
 import { liveSessions } from './live.js'
 
@@ -44,6 +45,16 @@ function soon(tell: (event: ServerEvent) => void): void {
     },
     Math.max(0, toldAt + tellMs - Date.now()),
   )
+}
+
+/** Shows these writes in the rows before the shell sends them, so the read after each write holds it. */
+export function noteAgentVisit(id: string, at: string): void {
+  const row = rows.get(id)
+  if (row !== undefined) rows.set(id, { ...row, visitedAt: at })
+}
+
+export function noteProjectOrder({ projects, before }: Move): void {
+  if (rest !== undefined) rest = { ...rest, projectOrder: reordered(rest.projectOrder, { projects, before }) }
 }
 
 async function shellAddress(): Promise<z.infer<typeof addressSchema> | undefined> {

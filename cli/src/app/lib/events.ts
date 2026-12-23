@@ -1,9 +1,9 @@
 import { serverEventSchema, type ServerEvent } from '../../shared/schemas.js'
 import { pullDrafts } from './drafts.js'
-import { checkLists, readAgain, takeChange } from './lists.js'
+import { checkLists, readAgain, takeChange, takeNumber } from './lists.js'
 import { statusesAfter } from '../../shared/statuses.js'
 import { queries, queryClient } from './query.js'
-import { isSending } from './send.js'
+import { takePosted } from './send.js'
 import { changeTyping } from './typing.js'
 import { checkVersion } from './version.js'
 
@@ -47,6 +47,12 @@ function apply(event: ServerEvent) {
   switch (event.type) {
     case 'rows':
       takeChange(event)
+      return
+    case 'number':
+      takeNumber(event)
+      return
+    case 'posted':
+      takePosted(event)
       return
     case 'held':
       checkLists(event.at)
@@ -97,7 +103,7 @@ function apply(event: ServerEvent) {
         return
       }
       if (event.event === 'message.edited' || event.event === 'message.deleted') void queryClient.invalidateQueries({ queryKey: ['post'] })
-      if (!isSending(thread)) void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
+      void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
       void readAgain(['board', 'inbox'])
       void queryClient.invalidateQueries({ queryKey: ['board', 'project'], predicate: ({ queryKey }) => queryKey[3] === channel })
       return

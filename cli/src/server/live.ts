@@ -77,6 +77,12 @@ export async function liveSessions(): Promise<Session[]> {
   return live
 }
 
+/** Shows a visit in the list before its event comes, so the read after the write holds it. */
+export function noteVisit(id: string, at: string): void {
+  const session = sessions.get(id)
+  if (session !== undefined) sessions.set(id, { ...session, visitedAt: at })
+}
+
 const sessionParts = ['running', 'status', 'title', 'metadata', 'deleted', 'visit', 'goal', 'tasks', 'release']
 
 type SessionChange = { readonly session: string; readonly part: string; readonly data?: unknown; readonly status?: Record<string, unknown> }
@@ -134,7 +140,7 @@ export async function follow(): Promise<void> {
     tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })
   })
   cmod.listen('cmod/Board', 'Event', (payload) => {
-    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string; readonly text?: string; readonly labels?: Readonly<Record<string, string>> }; readonly payload?: { readonly thread?: string; readonly reader?: string } }
+    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string; readonly text?: string; readonly labels?: Readonly<Record<string, string>> }; readonly payload?: { readonly thread?: string; readonly reader?: string; readonly key?: unknown } }
     if (type === 'thread.status') {
       const status = statusChangeSchema.safeParse(payload)
       if (status.success) tell({ type: 'status', ...status.data.payload, at: status.data.createdAt })
@@ -152,6 +158,8 @@ export async function follow(): Promise<void> {
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
     if (changedMessage !== undefined) {
       changePost(changedMessage)
+      const { version } = changedMessage
+      if (type === 'message.posted' && changedMessage.by.actor === reader && typeof woke?.key === 'string' && typeof version === 'number') tell({ type: 'posted', key: woke.key, id: changedMessage.id, version })
       if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })
     }
     if (thread !== undefined) {

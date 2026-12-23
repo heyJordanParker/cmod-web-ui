@@ -6,8 +6,8 @@ import { inboxSettingsSchema, levels, boardMessageSchema, downloadSchema, ruleSc
 import { activityOf, allActivity } from '../activity.js'
 import { channels } from '../channels.js'
 import { call, callHere } from '../cmod.js'
-import { answer, changed } from '../held.js'
-import { forgetMarks, readMarks, readPosts, readThread } from '../marks.js'
+import { answer } from '../held.js'
+import { readMarks, readPosts, readThread } from '../marks.js'
 import { sizesIn } from '../picture-sizes.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadsList } from '../../shared/changes.js'
@@ -17,6 +17,9 @@ const board = 'cmod/Board'
 const ok = z.looseObject({ ok: z.literal(true) })
 
 const id = zValidator('param', z.object({ id: z.string().min(1) }))
+
+/** The key the page made for a post it draws early. cmod posts a key once, and gives it back on the post's event. */
+const postKey = z.string().min(1).max(200).optional()
 
 const attachmentIds = z.array(z.string().min(1)).max(10).optional()
 
@@ -51,17 +54,11 @@ export const boardRoute = new Hono()
     await callHere(z.unknown(), keyValue, 'set', [store, 'sidebar', c.req.valid('json')])
     return c.json({ ok: true })
   })
-  .use('/inbox/*', async (c, next) => {
-    await next()
-    if (c.req.method === 'GET') return
-    forgetMarks()
-    changed((list) => list === 'activity' || list === 'marks')
-  })
   .get('/inbox', async (c) => c.json(await answer('marks', readMarks)))
   .get('/activity', zValidator('query', z.object({ list: z.enum(['all', 'saved', 'snoozed', 'done']).optional() })), async (c) => {
     const { list } = c.req.valid('query')
     if (list === undefined) return c.json(await answer('activity', () => activityOf()))
-    return c.json({ at: null, list: list === 'all' ? await allActivity() : await activityOf({ [list === 'done' ? 'cleared' : list]: true }) })
+    return c.json({ at: null, number: null, list: list === 'all' ? await allActivity() : await activityOf({ [list === 'done' ? 'cleared' : list]: true }) })
   })
   .get('/inbox/settings', async (c) => c.json(await call(inboxSettingsSchema, board, 'inboxSettings', [null])))
   .put('/inbox/level', zValidator('json', z.object({ channel: z.string().min(1), level: z.enum(levels) })), async (c) => {
@@ -105,17 +102,15 @@ export const boardRoute = new Hono()
   })
   .post('/threads/:id/read', id, zValidator('json', z.object({ posts: z.array(z.string().min(1)).min(1) })), async (c) => {
     await readPosts(c.req.valid('json').posts)
-    forgetMarks(c.req.valid('param').id)
-    changed((list) => list === 'marks')
     return c.json({ ok: true })
   })
-  .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
-    const { channel, text, labels, attachments } = c.req.valid('json')
-    return c.json(await call(boardMessageSchema, board, 'post', [null, channel, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }) }]))
+  .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
+    const { channel, text, labels, attachments, key } = c.req.valid('json')
+    return c.json(await call(boardMessageSchema, board, 'post', [null, channel, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
   })
-  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds })), async (c) => {
-    const { text, labels, attachments } = c.req.valid('json')
-    return c.json(await call(boardMessageSchema, board, 'reply', [null, c.req.valid('param').id, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }) }]))
+  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
+    const { text, labels, attachments, key } = c.req.valid('json')
+    return c.json(await call(boardMessageSchema, board, 'reply', [null, c.req.valid('param').id, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
   })
   .post('/attachments', zValidator('json', z.object({ data: z.string().min(1), name: z.string().trim().min(1), type: z.string().optional() })), async (c) => c.json(await call(attachmentSchema, board, 'upload', [null, c.req.valid('json')])))
   .post('/threads/:id/typing', id, async (c) => {

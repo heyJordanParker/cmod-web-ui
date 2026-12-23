@@ -1,0 +1,20 @@
+import { useCallback, useRef, useState } from 'react'
+import { cn } from './utils.js'
+
+/** On a phone a thread covers its list, so it slides over it, and back out. The phone's own back swipe already moves the page. */
+const isMoved = () => matchMedia('(max-width: 1023px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export type Move = { readonly to: 'in' | 'out' | undefined; readonly onEnd: () => void }
+
+/** Moves a thread over its list. `start` runs right before the thread opens or closes, and `shown` holds a closing thread until it is out. */
+export function useScreenMotion(open: string | undefined): { readonly shown: string | undefined; readonly start: (next: string | undefined) => void; readonly under: string; readonly move: Move } {
+  const [moving, setMoving] = useState<{ readonly to: 'in' | 'out'; readonly thread: string } | undefined>(undefined)
+  const now = useRef(open)
+  now.current = open
+  const start = useCallback((next: string | undefined) => {
+    const thread = next ?? now.current
+    if (thread !== undefined && (next === undefined) !== (now.current === undefined) && isMoved()) setMoving({ to: next === undefined ? 'out' : 'in', thread })
+  }, [])
+  const shown = open ?? (moving?.to === 'out' ? moving.thread : undefined)
+  return { shown, start, under: cn(shown !== undefined && moving === undefined && 'max-lg:invisible', moving !== undefined && `screen-under-${moving.to}`), move: { to: moving?.to, onEnd: () => setMoving(undefined) } }
+}

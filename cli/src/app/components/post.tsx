@@ -11,15 +11,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { type Action } from '../components/ui/context-menu.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
-import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
-import { readAgain } from '../lib/lists.js'
 import { useNames } from '../lib/names.js'
-import { inboxAct } from '../lib/thread-acts.js'
+import { inboxAct, react } from '../lib/thread-acts.js'
 import { withoutFrontMatter } from '../lib/text.js'
-
-export const refresh = () => readAgain(['board'])
 
 export const sessionId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/
 
@@ -273,7 +269,7 @@ export function Attachments({ message }: { readonly message: BoardMessage }) {
 }
 
 function useReact(message: BoardMessage) {
-  return useMutation({ mutationFn: ({ emoji, remove }: { readonly emoji: string; readonly remove: boolean }) => read(api.board.messages[':id'].react.$post({ param: { id: message.id }, json: { emoji, remove } })), onSettled: refresh })
+  return useMutation({ mutationFn: ({ emoji, remove }: { readonly emoji: string; readonly remove: boolean }) => react(message.id, emoji, !remove) })
 }
 
 export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', eyes: '👀', heart: '❤️', party: '🎉' }

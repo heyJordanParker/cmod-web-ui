@@ -79,6 +79,11 @@ const holderOf = (session: string) => [...devices.values()].find((device) => dev
 
 export const heldSession = (session: string): Session | undefined => holderOf(session)?.listed.find((listed) => listed.id === session)
 
+export function noteDeviceVisit(session: string, at: string): void {
+  const device = holderOf(session)
+  if (device !== undefined) device.listed = device.listed.map((listed) => (listed.id === session ? { ...listed, visitedAt: at } : listed))
+}
+
 export async function providerOn(name: string, mod: string, session: string): Promise<Provider | undefined> {
   const device = holderOf(session)?.sessions.device.id ?? (await hereId())
   return (await providersOf(name)).find((provider) => provider.mod === mod && provider.device.id === device)

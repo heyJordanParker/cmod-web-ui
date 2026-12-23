@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import { projectSectionsSchema } from '../../shared/project-sections.js'
-import { agentsNow } from '../agents.js'
+import { agentsNow, noteProjectOrder } from '../agents.js'
 import { callHere, hereId } from '../cmod.js'
 import { answer } from '../held.js'
 
@@ -27,5 +27,6 @@ export const agentsRoute = new Hono()
   .post('/order', zValidator('json', z.object({ projects: z.array(z.string().min(1)).min(1), before: z.string().min(1).nullable() })), async (c) => {
     const { projects, before } = c.req.valid('json')
     await organize([{ op: 'moveProjects', projects, before }])
+    noteProjectOrder({ projects, before })
     return c.json({ ok: true })
   })

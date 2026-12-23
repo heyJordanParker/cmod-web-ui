@@ -1,10 +1,7 @@
-import { readAgain } from '../lib/lists.js'
 import { useMutation } from '@tanstack/react-query'
 import { useState, useSyncExternalStore } from 'react'
 import { comesBackAt, customReminder, dayOf, reminderTimes, reminderUnits, timeOf, type CustomReminder } from '../../shared/reminders.js'
-import { api, read } from '../lib/api.js'
-import { queryClient } from '../lib/query.js'
-import { remindAt } from '../lib/thread-acts.js'
+import { pauseUntil, remindAt } from '../lib/thread-acts.js'
 import { cn } from '../lib/utils.js'
 import { Button } from './ui/button.js'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from './ui/dialog.js'
@@ -26,7 +23,7 @@ export const askCustomReminder = (thread: string) => ask({ thread })
 export const askCustomPause = () => ask({ pause: true })
 
 export function usePause() {
-  return useMutation({ mutationFn: (until: string | null) => read(api.board.inbox.pause.$put({ json: { until } })), onSettled: () => readAgain(['board', 'settings']) })
+  return useMutation({ mutationFn: pauseUntil })
 }
 
 export function useRemind(thread: string) {

@@ -6,9 +6,10 @@ import { messageSchema, mostMessages, sessionSchema } from '../../shared/schemas
 import { messagesHolding } from '../messages.js'
 import { HTTPException } from 'hono/http-exception'
 import { call, NotProvided } from '../cmod.js'
-import { callSession, heldSession, providerOn } from '../devices.js'
+import { callSession, heldSession, noteDeviceVisit, providerOn } from '../devices.js'
 import { keysFor, waitingOf } from '../waiting.js'
-import { liveSessions } from '../live.js'
+import { liveSessions, noteVisit } from '../live.js'
+import { noteAgentVisit } from '../agents.js'
 
 const mailSchema = z.looseObject({ deliveredAt: z.string().optional(), failure: z.string().optional() })
 
@@ -81,7 +82,10 @@ export const sessions = new Hono()
     return c.json({ ok: true })
   })
   .post('/:id/visit', zValidator('json', z.object({ at: z.iso.datetime().optional() })), async (c) => {
-    const { at } = c.req.valid('json')
-    await callSession(z.unknown(), 'cmod/Sessions', 'visit', c.req.param('id'), at === undefined ? [c.req.param('id')] : [c.req.param('id'), at])
+    const [id, at] = [c.req.param('id'), c.req.valid('json').at ?? new Date().toISOString()]
+    await callSession(z.unknown(), 'cmod/Sessions', 'visit', id, [id, at])
+    noteVisit(id, at)
+    noteDeviceVisit(id, at)
+    noteAgentVisit(id, at)
     return c.json({ ok: true })
   })

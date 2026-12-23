@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, Puzzle, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -9,6 +9,9 @@ import { Input } from '../components/ui/input.js'
 import { Switch } from '../components/ui/switch.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
+import { eachRow, withFields } from '../../shared/early.js'
+import type { ModRow } from '../../server/mods.js'
+import { change, useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { modSettingsRoute } from '../router.js'
 import { Loading } from '../components/loading.js'
@@ -27,7 +30,7 @@ const sections = [
 ] as const
 
 export function SettingsLayout() {
-  const meta = useQuery(queries.meta())
+  const meta = useShown(queries.meta())
   const on = new Set<string>(meta.data?.sections ?? [])
   const shown = sections.filter((section) => section.needs === undefined || on.has(section.needs))
   return (
@@ -68,7 +71,7 @@ export function SettingsPage({ title, description, actions, children }: { readon
 }
 
 export function ModsList() {
-  const meta = useQuery(queries.meta())
+  const meta = useShown(queries.meta())
   return (
     <SettingsPage title="Mods" description="Our mods installed on this computer. Each one adds to Claude Code, and to this app while it is on.">
       {meta.isPending && <Loading />}
@@ -96,7 +99,7 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
   const shown = value === undefined ? (spec.default === undefined ? '' : String(spec.default)) : String(value)
   const [draft, setDraft] = useState(spec.sensitive === true ? '' : shown)
   useEffect(() => setDraft(spec.sensitive === true ? '' : shown), [shown, spec.sensitive])
-  const save = useMutation({ mutationFn: (next: string) => read(api.mods[':name'].options.$put({ param: { name: mod }, json: { key: name, value: next } })), onSettled: refresh })
+  const save = useMutation({ mutationFn: (next: string) => change({ lane: mod, draws: spec.sensitive === true ? [] : [{ key: queries.options(mod).queryKey, isExact: true, draw: (held: { readonly person: Readonly<Record<string, unknown>> }) => (String(held.person[name]) === next ? held : { ...held, person: { ...held.person, [name]: next } }) }], refused: `${spec.title ?? name} not saved`, send: () => read(api.mods[':name'].options.$put({ param: { name: mod }, json: { key: name, value: next } })) }) })
   const commit = (next: string) => {
     if (next !== shown || spec.sensitive === true) save.mutate(next)
   }
@@ -105,7 +108,6 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
       <div className="flex flex-col gap-0.5 sm:w-1/2">
         <span className="font-medium">{spec.title ?? name}</span>
         {spec.description !== undefined && <span className="text-[13px] text-muted-foreground">{spec.description}</span>}
-        {save.isError && <span className="text-xs text-destructive">{save.error.message}</span>}
       </div>
       <div className="flex items-center gap-2 sm:w-1/2">
         {spec.type === 'boolean' ? (
@@ -124,7 +126,6 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
             }}
           />
         )}
-        {save.isPending && <span className="text-xs text-muted-foreground/70">Saving</span>}
       </div>
     </div>
   )
@@ -133,11 +134,11 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
 export function ModSettings() {
   const { mod } = modSettingsRoute.useParams()
   const navigate = useNavigate()
-  const meta = useQuery(queries.meta())
+  const meta = useShown(queries.meta())
   const row = meta.data?.mods.find((each) => each.name === mod)
-  const options = useQuery({ ...queries.options(mod), enabled: row !== undefined && Object.keys(row.options).length > 0 })
+  const options = useShown({ ...queries.options(mod), enabled: row !== undefined && Object.keys(row.options).length > 0 })
   const name = mod as ModName
-  const turn = useMutation({ mutationFn: (isOn: boolean) => read(isOn ? api.mods[':name'].on.$post({ param: { name } }) : api.mods[':name'].off.$post({ param: { name } })), onSettled: refresh })
+  const turn = useMutation({ mutationFn: (isOn: boolean) => change({ lane: name, draws: [{ key: queries.meta().queryKey, isExact: true, draw: (meta: { readonly mods: readonly ModRow[] }) => withFields(meta, { mods: eachRow(meta.mods, (each) => (each.name === name ? withFields(each, { isOn }) : each)) }) }], refused: isOn ? `${name} not turned on` : `${name} not turned off`, send: () => read(isOn ? api.mods[':name'].on.$post({ param: { name } }) : api.mods[':name'].off.$post({ param: { name } })) }) })
   const remove = useMutation({
     mutationFn: () => read(api.mods[':name'].remove.$post({ param: { name } })),
     onSuccess: () => void navigate({ to: '/settings/mods' }),
@@ -180,7 +181,6 @@ export function ModSettings() {
                 {each.program} stopped: {each.reason}
               </p>
             ))}
-            {turn.isError && <p className="text-xs text-destructive">{turn.error.message}</p>}
           </div>
           {Object.keys(row.options).length > 0 && (
             <section className="flex flex-col">

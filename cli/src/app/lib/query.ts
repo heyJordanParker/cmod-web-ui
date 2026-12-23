@@ -4,9 +4,10 @@ import { threadsList } from '../../shared/changes.js'
 import { attachmentHref, type PictureSize } from '../../shared/pictures.js'
 import { api, read, Unanswered } from './api.js'
 import { heldOptions, wholeList } from './lists.js'
+import { numbered, numberOf, shared } from './number.js'
 import { postIn, readPost } from './posts.js'
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: (failed, error) => failed < (error instanceof Unanswered ? 20 : 1), retryDelay: (_failed, error) => (error instanceof Unanswered ? 500 : 1000) } } })
+export const queryClient = new QueryClient({ defaultOptions: { queries: { structuralSharing: shared, staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: (failed, error) => failed < (error instanceof Unanswered ? 20 : 1), retryDelay: (_failed, error) => (error instanceof Unanswered ? 500 : 1000) } } })
 
 type Whole<Ask extends (...args: any[]) => unknown> = InferResponseType<Ask, 200> extends { readonly list: infer List } ? List : never
 
@@ -15,10 +16,11 @@ const readThreads = (channels: readonly string[], labels: readonly string[]): Pr
 type Threads = Awaited<ReturnType<typeof readThreads>>
 
 const readThread = async (id: string) => {
-  const { thread, linked, sizes } = await read(api.board.threads[':id'].$get({ param: { id } }))
+  const answer = await read(api.board.threads[':id'].$get({ param: { id } }))
+  const { thread, linked, sizes } = answer
   for (const [post, found] of Object.entries(linked)) queryClient.setQueryData(['post', post], found)
   for (const [picture, size] of Object.entries(sizes)) queryClient.setQueryData(['picture', attachmentHref(picture)], size)
-  return thread
+  return numbered(thread, numberOf(answer))
 }
 
 export const pictureSize = (href: string): PictureSize | undefined => queryClient.getQueryData(['picture', href])
@@ -74,7 +76,10 @@ export const queries = {
   projectFinished: (owner: string, name: string) => queryOptions({ queryKey: ['board', 'project', owner, name, 'finished'], queryFn: () => read(api.projects[':owner'][':name'].finished.$get({ param: { owner, name } })) }),
   readMarks: () => queryOptions({ queryKey: ['board', 'inbox'], queryFn: (): Promise<Whole<typeof api.board.inbox.$get>> => wholeList('marks', () => read(api.board.inbox.$get()))(), ...heldOptions('marks') }),
   activity: () => queryOptions({ queryKey: ['board', 'inbox', 'activity'], queryFn: (): Promise<Whole<typeof api.board.activity.$get>> => wholeList('activity', () => read(api.board.activity.$get({ query: {} })))(), ...heldOptions('activity') }),
-  activityList: (list: 'all' | 'saved' | 'snoozed' | 'done') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: async (): Promise<Whole<typeof api.board.activity.$get>> => (await read(api.board.activity.$get({ query: { list } }))).list, placeholderData: () => (list === 'all' ? queryClient.getQueryData<Whole<typeof api.board.activity.$get>>(['board', 'inbox', 'activity']) : undefined) }),
+  activityList: (list: 'all' | 'saved' | 'snoozed' | 'done') => queryOptions({ queryKey: ['board', 'inbox', 'activity', list], queryFn: async (): Promise<Whole<typeof api.board.activity.$get>> => {
+    const answer = await read(api.board.activity.$get({ query: { list } }))
+    return numbered(answer.list, numberOf(answer))
+  }, placeholderData: () => (list === 'all' ? queryClient.getQueryData<Whole<typeof api.board.activity.$get>>(['board', 'inbox', 'activity']) : undefined) }),
   inboxSettings: () => queryOptions({ queryKey: ['board', 'settings'], queryFn: () => read(api.board.inbox.settings.$get()) }),
   /** One post, from its thread when this page holds it. It is read again only when a post was edited. */
   post: (id: string) => queryOptions({ queryKey: ['post', id], queryFn: () => readPost(id), initialData: () => postIn(queryClient.getQueryData<Thread>(['board', 'thread', id.split('-')[0] ?? id]), id), staleTime: Infinity }),

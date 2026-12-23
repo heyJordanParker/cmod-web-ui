@@ -1,5 +1,5 @@
 import { readAgain } from '../lib/lists.js'
-import { keepPreviousData, useMutation, useQueries, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isWorking } from '../../shared/rows.js'
@@ -19,6 +19,8 @@ import { encodeMentions } from '../../shared/mentions.js'
 import { useMentionables } from '../components/mention.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { MessageBox } from '../components/message-box.js'
+import { withFields } from '../../shared/early.js'
+import { change, useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
@@ -155,7 +157,7 @@ export function Conversation({ session }: { readonly session: Session }) {
   const { at } = sessionRoute.useSearch()
   const place = `session ${session.id} ${at ?? ''}`
   const [last, setLast] = useKeptNumber(place, pageSize)
-  const messages = useQuery({ ...queries.messages(session.id, last, at), placeholderData: keepPreviousData })
+  const messages = useShown({ ...queries.messages(session.id, last, at), placeholderData: keepPreviousData })
   const items = useMemo(() => itemsOf(messages.data ?? []), [messages.data])
   const { names: skillNames } = useSkillsOf('/', { session: session.id })
   const scroller = useRef<HTMLDivElement>(null)
@@ -226,7 +228,7 @@ export function Conversation({ session }: { readonly session: Session }) {
 
 function WaitingCard({ session }: { readonly session: Session }) {
   const isWaiting = session.process?.status === 'waiting' && session.waitingFor !== undefined
-  const waiting = useQuery({ ...queries.waiting(session.id), enabled: isWaiting, retry: false })
+  const waiting = useShown({ ...queries.waiting(session.id), enabled: isWaiting, retry: false })
   const answer = useMutation({
     mutationFn: (choice: number) => read(api.sessions[':id'].answer.$post({ param: { id: session.id }, json: { choice } })),
     onSettled: () => Promise.all([readAgain(['sessions']), queryClient.invalidateQueries({ queryKey: ['waiting', session.id] })]),
@@ -264,10 +266,9 @@ function WaitingCard({ session }: { readonly session: Session }) {
 }
 
 function RolePicker({ session }: { readonly session: Session }) {
-  const role = useQuery({ ...queries.role(session.id), retry: false })
+  const role = useShown({ ...queries.role(session.id), retry: false })
   const enter = useMutation({
-    mutationFn: (name: string) => read(api.sessions[':id'].role.$post({ param: { id: session.id }, json: { role: name } })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['role', session.id] }),
+    mutationFn: (name: string) => change({ lane: session.id, draws: [{ key: queries.role(session.id).queryKey, isExact: true, draw: (held: { readonly role: string | null }) => withFields(held, { role: name }) }], refused: 'Role not changed', send: () => read(api.sessions[':id'].role.$post({ param: { id: session.id }, json: { role: name } })) }),
   })
   if (role.data === undefined || role.data.roles.length === 0) return null
   const current = role.data.role ?? role.data.defaultRole

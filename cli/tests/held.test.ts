@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { answer, changed, changeHeld, sendChanges } from '../src/server/held.js'
+import { answer, changed, changeHeld, heldAt, readAfter, sendChanges } from '../src/server/held.js'
+import { raiseNumber } from '../src/server/number.js'
 import { listedAfter } from '../src/shared/listed.js'
 import { changeOf, withChange } from '../src/shared/changes.js'
 import type { BoardMessage, BoardThreads } from '../src/shared/board.js'
@@ -86,5 +87,47 @@ describe('a list the server holds', () => {
     expect(got.map((each) => [each.at, each.rows])).toEqual([[first.at + 1, [agent('s1', 'working')]]])
     changeHeld('sessions', () => [])
     expect((await answer('sessions', read)).list).toEqual([])
+  })
+
+  test('after a write, a list it can change is read again with its number, and the others hold it as they are', async () => {
+    const got: object[] = []
+    let rows = [{ thread: 'a' }, { thread: 'b' }]
+    sendChanges((event) => got.push(event), () => true)
+    const before = await answer('activity', async () => rows)
+    const marks = await answer('marks', async () => [])
+    rows = [{ thread: 'b' }]
+    const number = raiseNumber()
+    expect(before.number).toBeLessThan(number)
+    readAfter(number, (list) => list === 'activity')
+    await new Promise((done) => setTimeout(done, 5))
+    expect(got).toContainEqual({ type: 'number', number, at: expect.objectContaining({ marks: marks.at }) })
+    expect(got).toContainEqual({ type: 'rows', list: 'activity', at: before.at + 1, number, rows: [], gone: ['a'], order: undefined, rest: undefined })
+    expect(heldAt()['activity']).toEqual({ at: before.at + 1, number })
+  })
+
+  test('a write accepted during a read makes one more read, whose number holds it', async () => {
+    let open: () => void = () => undefined
+    let reads = 0
+    sendChanges(() => undefined, () => true)
+    await answer('threads slow', async () => {
+      reads += 1
+      if (reads === 2) await new Promise<void>((done) => (open = done))
+      return { threads: [] }
+    })
+    changed((list) => list === 'threads slow')
+    const number = raiseNumber()
+    readAfter(number, () => false)
+    expect(heldAt()['threads slow']?.number).toBeLessThan(number)
+    open()
+    await new Promise((done) => setTimeout(done, 5))
+    expect([reads, heldAt()['threads slow']?.number]).toEqual([3, number])
+  })
+
+  test('a change in place claims no write', async () => {
+    const before = await answer('threads here', async () => ({ threads: [] as object[] }))
+    sendChanges(() => undefined, () => true)
+    raiseNumber()
+    changeHeld('threads here', () => ({ threads: [{ message: { id: 'x' } }] }))
+    expect((await answer('threads here', async () => ({ threads: [] }))).number).toBe(before.number)
   })
 })

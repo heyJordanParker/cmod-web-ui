@@ -109,7 +109,7 @@ Sees: Unread, with what waits on you first, the longest wait on top, then posts 
 Goes to: Activity
 
 ## Point at a row
-Sees: a checkbox, and its menu button in place of the unread dot
+Sees: Done and its menu button at the end of the title. The age and the unread dot stay, so the age still opens its card.
 Goes to: stays
 
 ## Press All, Saved, Snoozed, or Done
@@ -125,11 +125,11 @@ Sees: the reply sent, and the next row's thread. After the last: "Nothing needs 
 Goes to: the next thread
 
 ## Mark a row Done, with E, its menu, or a swipe to the left on a phone
-Sees: the row leave, and with its thread open, the next one. On a row that needs an answer, Done is grey, and the swipe says "Answer it first".
+Sees: the row leave at the press, and the rows under it close the gap. With its thread open, the next one. On a row that needs an answer, Done is grey, and the swipe says "Answer it first".
 Goes to: the next thread
 
 ## Snooze a row, with H or its menu
-Sees: the times to pick, then the row leave until then, or until an agent asks again
+Sees: the times to pick, then the row leave at the press, and "1 snoozed" with Undo. It comes back then, or when an agent asks again.
 Goes to: the next thread
 
 ## Mark a row unread, with U or its menu
@@ -140,8 +140,16 @@ Goes to: stays
 Sees: the first unread thread. J and K open the next and the previous one.
 Goes to: the thread
 
-## Check a row, or pick Select in its menu, which a long press opens on a phone
-Sees: how many are selected, "Select all", and Done for all of them
+## Press Undo, or ⌘Z outside a text box
+Sees: the row of the last snooze back in its place
+Goes to: stays
+
+## Press anything the server refuses
+Sees: what it changed go back, and a notice at the top right with the reason. A refused text returns to its box.
+Goes to: stays
+
+## Pick Select in a row's menu, by a right click, the three dots, or a long press on a phone
+Sees: that row selected and a checkbox on every row, how many are selected, "Select all", and Done for all of them. Esc, or clearing the last one, ends it and the checkboxes leave.
 Goes to: stays
 
 # Project Board

@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { Notices } from './notice.js'
+import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -11,6 +12,9 @@ import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
 import { useKeptBoardPlace } from '../lib/board-place.js'
+import { withFields } from '../../shared/early.js'
+import type { Sidebar as SidebarLayout } from '../../shared/board.js'
+import { change, useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
@@ -29,7 +33,7 @@ import { Loading } from './loading.js'
 
 
 function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
-  const usage = useQuery(queries.usage())
+  const usage = useShown(queries.usage())
   const pool = usage.data?.reading?.status.pool
   if (pool === undefined)
     return (
@@ -136,13 +140,11 @@ function moved(sections: readonly Section[], channel: string, to: string, before
 }
 
 function useSidebarSections() {
-  const sidebar = useQuery(queries.sidebar())
+  const sidebar = useShown(queries.sidebar())
   const save = useMutation({
-    mutationFn: (sections: readonly Section[]) => read(api.board.sidebar.$put({ json: { sections: [...sections] } })),
-    onMutate: (sections) => queryClient.setQueryData(queries.sidebar().queryKey, { sections: [...sections] }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['sidebar'] }),
+    mutationFn: (sections: readonly Section[]) => change({ lane: 'sidebar', draws: [{ key: queries.sidebar().queryKey, isExact: true, draw: (held: SidebarLayout) => withFields(held, { sections: [...sections] }) }], refused: 'Sidebar not changed', send: () => read(api.board.sidebar.$put({ json: { sections: [...sections] } })) }),
   })
-  return { saved: sidebar.data?.sections ?? [], save: (sections: readonly Section[]) => save.mutate(sections), error: save.error ?? sidebar.error }
+  return { saved: sidebar.data?.sections ?? [], save: (sections: readonly Section[]) => save.mutate(sections), error: sidebar.error }
 }
 
 
@@ -208,7 +210,7 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
 
 
 function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readonly onNavigate: () => void }) {
-  const activity = useQuery(queries.activity())
+  const activity = useShown(queries.activity())
   const counts = activityCounts(activity.data ?? [])
   const [isAsking, setAsking] = useState(false)
   const navigate = useNavigate()
@@ -235,7 +237,7 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
 }
 
 function useMentionsBadge(): void {
-  const activity = useQuery(queries.activity())
+  const activity = useShown(queries.activity())
   const { questions } = activityCounts(activity.data ?? [])
   useEffect(() => {
     document.title = questions > 0 ? `(${questions}) cmod` : 'cmod'
@@ -244,7 +246,7 @@ function useMentionsBadge(): void {
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
-  const channels = useQuery(queries.channels())
+  const channels = useShown(queries.channels())
   useEffect(() => void queryClient.prefetchQuery(queries.threads([], [])), [])
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
   const [acting, setActing] = useState<{ readonly does: 'create' | 'rename' | 'delete'; readonly channel: string } | null>(null)
@@ -252,8 +254,8 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const navigate = useNavigate()
   const [folded, fold] = useFolded('cmod-web-ui:folded-sections')
   const { saved, save, error } = useSidebarSections()
-  const marks = useQuery(queries.readMarks())
-  const forYou = unreadIn(useQuery(queries.activity()).data ?? [])
+  const marks = useShown(queries.readMarks())
+  const forYou = unreadIn(useShown(queries.activity()).data ?? [])
   const unread = new Set((marks.data ?? []).filter((mark) => mark.unread > 0 && mark.snoozed === null).map((mark) => mark.channel))
   const named = (channels.data ?? []).filter((each) => !each.channel.includes(':') && !each.channel.startsWith('#')).toSorted((a, b) => a.channel.localeCompare(b.channel))
   const dynamic = new Set(named.filter((each) => each.rules !== undefined).map((each) => each.channel))
@@ -336,7 +338,7 @@ export const reload: Action = { label: 'Reload', icon: <RotateCw />, onSelect: (
 function Sidebar() {
   const { setOpenMobile } = useSidebar()
   const onNavigate = () => setOpenMobile(false)
-  const meta = useQuery(queries.meta())
+  const meta = useShown(queries.meta())
   const connection = useSyncExternalStore(onConnection, connectionState)
   const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
   const sections = new Set(meta.data?.sections ?? [])
@@ -383,7 +385,7 @@ function Sidebar() {
 }
 
 function useSessionKeys() {
-  const sessions = useQuery(queries.sessions())
+  const sessions = useShown(queries.sessions())
   const params = useParams({ strict: false }) as { readonly id?: string }
   const navigate = useNavigate()
   const visit = useVisit()
@@ -425,6 +427,7 @@ export function Shell() {
       </SidebarFrame>
       <SidebarInset className="h-dvh min-h-0 overflow-hidden">
         <Outlet />
+        <Notices />
       </SidebarInset>
       <FilePreview />
       <CommandMenu />

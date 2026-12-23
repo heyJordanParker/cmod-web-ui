@@ -1,21 +1,27 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { Rule } from '../../shared/board.js'
+import type { Channel, Rule } from '../../shared/board.js'
+import { eachRow } from '../../shared/early.js'
 import { api, read } from '../lib/api.js'
 import { readAgain } from '../lib/lists.js'
-import { queryClient } from '../lib/query.js'
+import { change, type Draw } from '../lib/pending.js'
+import { queries, queryClient } from '../lib/query.js'
 import { Button } from './ui/button.js'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Input } from './ui/input.js'
 
 const refresh = () => Promise.all([readAgain(['board']), queryClient.invalidateQueries({ queryKey: ['sidebar'] })])
 
+const inChannels = (path: string, to: (channel: Channel) => Channel | undefined): Draw[] => [{ key: queries.channels().queryKey, isExact: true, draw: (channels: readonly Channel[]) => eachRow(channels, (each) => (each.channel === path ? to(each) : each)) }]
+
+const gone = () => undefined
+
 export function useChannelActions() {
   const create = useMutation({ mutationFn: ({ path, rules }: { readonly path: string; readonly rules?: readonly Rule[] }) => read(api.board.channels.$post({ json: { path, ...(rules === undefined ? {} : { rules: [...rules] }) } })), onSettled: refresh })
-  const rename = useMutation({ mutationFn: ({ path, to }: { readonly path: string; readonly to: string }) => read(api.board.channels[':path'].rename.$post({ param: { path }, json: { to } })), onSettled: refresh })
-  const archive = useMutation({ mutationFn: (path: string) => read(api.board.channels[':path'].archive.$post({ param: { path } })), onSettled: refresh })
-  const remove = useMutation({ mutationFn: (path: string) => read(api.board.channels[':path'].$delete({ param: { path } })), onSettled: refresh })
-  const error = create.error ?? rename.error ?? archive.error ?? remove.error
+  const rename = useMutation({ mutationFn: ({ path, to }: { readonly path: string; readonly to: string }) => change({ lane: `channel ${path}`, draws: inChannels(path, (each) => ({ ...each, channel: to })), refused: `#${path} not renamed`, send: () => read(api.board.channels[':path'].rename.$post({ param: { path }, json: { to } })) }) })
+  const archive = useMutation({ mutationFn: (path: string) => change({ lane: `channel ${path}`, draws: inChannels(path, gone), refused: `#${path} not archived`, send: () => read(api.board.channels[':path'].archive.$post({ param: { path } })) }) })
+  const remove = useMutation({ mutationFn: (path: string) => change({ lane: `channel ${path}`, draws: inChannels(path, gone), refused: `#${path} not deleted`, send: () => read(api.board.channels[':path'].$delete({ param: { path } })) }) })
+  const { error } = create
   return { create, rename, archive, remove, error }
 }
 

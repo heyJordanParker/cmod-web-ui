@@ -1,8 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Bell, BellOff, Check } from 'lucide-react'
 import type { Level } from '../../shared/board.js'
 import { comesBackAt, pauseTimes } from '../../shared/reminders.js'
 import { notifyAbout } from '../lib/thread-acts.js'
+import { useShown } from '../lib/pending.js'
 import { queries } from '../lib/query.js'
 import { askCustomPause, usePause } from './remind.js'
 import type { Action } from './ui/context-menu.js'
@@ -15,7 +16,7 @@ export const pickedLevels = ['mentions', 'mute'] as const satisfies readonly Lev
 export const isPaused = (paused: string | null | undefined) => paused !== null && paused !== undefined && Date.parse(paused) > Date.now()
 
 export function useInboxSettings() {
-  return useQuery(queries.inboxSettings()).data
+  return useShown(queries.inboxSettings()).data
 }
 
 export function useLevelItems(channel: string | undefined): { readonly level: Level; readonly item: Action } {

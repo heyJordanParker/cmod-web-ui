@@ -1,5 +1,6 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import type { BoardThreads, Rule } from '../../shared/board.js'
+import { usePending, useShown, withPending } from './pending.js'
 import { queries } from './query.js'
 
 export type Listed = BoardThreads['threads'][number]
@@ -9,11 +10,12 @@ const activity = (each: Listed) => (each.last ?? each.message).createdAt
 const finished = new Set(['completed', 'canceled', 'failed'])
 
 export function useFilterThreads(rules: readonly Rule[], { showFinished = false, hideReminded = false }: { readonly showFinished?: boolean; readonly hideReminded?: boolean } = {}) {
-  const marks = useQuery({ ...queries.readMarks(), enabled: hideReminded })
+  usePending()
+  const marks = useShown({ ...queries.readMarks(), enabled: hideReminded })
   const now = new Date().toISOString()
   const reminded = new Set(hideReminded ? (marks.data ?? []).filter((mark) => mark.snoozed !== null && mark.snoozed > now).map((mark) => mark.thread) : [])
   return useQueries({
-    queries: rules.map((rule) => queries.threads(rule.channels, rule.labels)),
+    queries: rules.map((rule) => withPending(queries.threads(rule.channels, rule.labels))),
     combine: (answers) => {
       const byId = new Map<string, Listed>()
       for (const answer of answers) for (const each of answer.data?.threads ?? []) if ((showFinished || !finished.has(each.message.task?.state ?? '')) && !reminded.has(each.message.id)) byId.set(each.message.id, each)

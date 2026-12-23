@@ -3,18 +3,32 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRightLeft, Circle, CircleDot } from 'lucide-react'
 import { rowOf } from '../../shared/rows.js'
 import { api, read } from '../lib/api.js'
-import { queries, queryClient } from '../lib/query.js'
+import type { Agents } from '../../shared/agents.js'
+import { eachRow, withFields } from '../../shared/early.js'
+import type { Session } from '../../shared/schemas.js'
+import { change, useShown } from '../lib/pending.js'
+import { queries } from '../lib/query.js'
 import type { Action } from './ui/context-menu.js'
 
-export function useVisit() {
-  return useMutation({
-    mutationFn: ({ id, at }: { readonly id: string; readonly at?: string }) => read(api.sessions[':id'].visit.$post({ param: { id }, json: at === undefined ? {} : { at } })),
-    onSettled: () => readAgain(['sessions']),
+/** Sets when the person last read a session. Only a press they made says so when it is refused. */
+function visit(id: string, at: string, isPressed: boolean) {
+  return change({
+    lane: id,
+    draws: [
+      { key: queries.sessions().queryKey, isExact: true, draw: (sessions: readonly Session[]) => eachRow(sessions, (session) => (session.id === id ? withFields(session, { visitedAt: at }) : session)) },
+      { key: queries.agents().queryKey, isExact: true, draw: (listed: Agents) => withFields(listed, { agents: eachRow(listed.agents, (agent) => (agent.id === id ? withFields(agent, { isUnread: agent.at > at }) : agent)) as Agents['agents'] }) },
+    ],
+    ...(isPressed && { refused: 'Read mark not changed' }),
+    send: () => read(api.sessions[':id'].visit.$post({ param: { id }, json: { at } })),
   })
 }
 
+export function useVisit() {
+  return useMutation({ mutationFn: ({ id, at = new Date().toISOString(), isPressed = true }: { readonly id: string; readonly at?: string; readonly isPressed?: boolean }) => visit(id, at, isPressed) })
+}
+
 export function useSessionItems(id: string, canMove: boolean): { readonly items: Action[]; readonly move: ReturnType<typeof useMoveSession> } {
-  const sessions = useQuery(queries.sessions())
+  const sessions = useShown(queries.sessions())
   const machines = useQuery({ ...queries.machines(), enabled: canMove })
   const visit = useVisit()
   const move = useMoveSession(id)

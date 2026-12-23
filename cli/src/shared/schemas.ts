@@ -98,8 +98,10 @@ export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('status'), thread: z.string(), actor: z.string(), status: z.literal('thinking').nullable(), at: z.string() }),
   z.object({ type: z.literal('typing'), thread: z.string(), actor: z.string(), name: z.string().nullable() }),
   z.object({ type: z.literal('keyValue') }),
-  z.object({ type: z.literal('rows'), list: z.string(), at: z.number().nullable(), rows: z.array(z.unknown()).readonly(), gone: z.array(z.string()).readonly(), order: z.array(z.string()).readonly().optional(), rest: z.record(z.string(), z.unknown()).readonly().optional() }),
-  z.object({ type: z.literal('held'), at: z.record(z.string(), z.number()) }),
+  z.object({ type: z.literal('rows'), list: z.string(), at: z.number().nullable(), number: z.number().nullable(), rows: z.array(z.unknown()).readonly(), gone: z.array(z.string()).readonly(), order: z.array(z.string()).readonly().optional(), rest: z.record(z.string(), z.unknown()).readonly().optional() }),
+  z.object({ type: z.literal('number'), number: z.number(), at: z.record(z.string(), z.number()) }),
+  z.object({ type: z.literal('held'), at: z.record(z.string(), z.object({ at: z.number(), number: z.number() })) }),
+  z.object({ type: z.literal('posted'), key: z.string(), id: z.string(), version: z.number() }),
   z.object({ type: z.literal('agents') }),
 ])
 

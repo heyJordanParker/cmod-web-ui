@@ -30,6 +30,13 @@ const placed = (order: readonly string[], project: string, before: string | null
   return { projects: next.filter((key) => key !== noProject), before: null }
 }
 
+/** The order once these projects moved, before that one or to the end. */
+export function reordered(order: readonly string[], { projects, before }: Move): string[] {
+  const rest = order.filter((key) => !projects.includes(key))
+  const at = before === null ? -1 : rest.indexOf(before)
+  return at === -1 ? [...rest, ...projects] : [...rest.slice(0, at), ...projects, ...rest.slice(at)]
+}
+
 export function dropped(saved: readonly ProjectSection[], order: readonly string[], project: string, on: Drop): { readonly sections: ProjectSection[]; readonly move: Move | null } {
   const to = 'before' in on ? sectionOf(saved, on.before) : on.section
   const sections = saved.map((section) => ({ ...section, projects: [...section.projects.filter((key) => key !== project), ...(section.id === to ? [project] : [])] }))

@@ -1,5 +1,4 @@
 import { timeLabel } from '@cmodjs/core/references.js'
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { agentsOf, chipTitle, mentionIdOf, plainReferences } from '../../shared/mentions.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
@@ -13,6 +12,7 @@ import { groupTitles, rowsOf } from '../../shared/rows.js'
 import { useMentionables } from '../components/mention.js'
 import { levelNames, pickedLevels } from '../components/notification-settings.js'
 import { copyLinkTo } from './link.js'
+import { useShown } from './pending.js'
 import { queries } from './query.js'
 import { assignTo, changeLabels, inboxAct, notifyAbout, remindAt, unblockTask, type InboxAct } from './thread-acts.js'
 import { titleOf } from './text.js'
@@ -25,15 +25,15 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 export function useCommands(thread: string | undefined, query: string): Command[] {
   const navigate = useNavigate()
   const agents = agentsOf(useMentionables())
-  const sessions = useQuery(queries.sessions()).data ?? []
-  const meta = useQuery(queries.meta()).data
-  const channels = useQuery(queries.channels()).data ?? []
-  const threads = useQuery(queries.threads([], [])).data?.threads ?? []
-  const open = useQuery({ ...queries.thread(thread ?? ''), enabled: thread !== undefined }).data?.message
+  const sessions = useShown(queries.sessions()).data ?? []
+  const meta = useShown(queries.meta()).data
+  const channels = useShown(queries.channels()).data ?? []
+  const threads = useShown(queries.threads([], [])).data?.threads ?? []
+  const open = useShown({ ...queries.thread(thread ?? ''), enabled: thread !== undefined }).data?.message
   const times: Option[] = reminderTimes(new Date()).map((each) => ({ id: each.until, label: each.label, hint: each.detail }))
   const channelOptions: Option[] = postableChannels(channels).map((channel) => ({ id: channel, label: channel }))
   const place = (id: string, label: string, group: string, hint: string | undefined, run: () => unknown, words?: string): Command => ({ id, label, group, hint, words, slots: [], isPlace: true, run })
-  const kept = useQuery(queries.activity()).data?.find((each) => each.thread === thread)
+  const kept = useShown(queries.activity()).data?.find((each) => each.thread === thread)
   const onThread = (id: string): Command[] => {
     const act = (name: string, does: InboxAct): Command => ({ id: does, label: name, group: 'This thread', slots: [], run: () => inboxAct(id, does) })
     const ask = (name: string, label: string, slot: Slot, run: (picked: Option) => unknown): Command => ({ id: name, label, group: 'This thread', slots: [slot], run: ([picked]) => picked !== undefined && run(picked) })

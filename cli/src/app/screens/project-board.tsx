@@ -1,9 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CircleCheck, CircleDashed, CircleDot, CircleSlash, Hand } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Header } from '../components/shell.js'
 import { useNames } from '../lib/names.js'
+import { useShown } from '../lib/pending.js'
+import { useRowMotion } from '../lib/row-motion.js'
+import { useScreenMotion } from '../lib/screen-motion.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inOneLine, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
@@ -37,7 +39,7 @@ function useNameOf() {
 }
 
 function ThreadTitle({ id }: { readonly id: string }) {
-  const post = useQuery(queries.post(id))
+  const post = useShown(queries.post(id))
   const names = useNames()
   return <>{post.data == null ? 'another thread' : titleIn(post.data.post, names)}</>
 }
@@ -72,7 +74,7 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
   const claim = task.claim?.actor
   const hasStarted = startedStages.has(stageOf(message))
   return (
-    <button type="button" onClick={onOpen} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} className="flex w-full flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-primary">
+    <button type="button" onClick={onOpen} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} data-card={message.id} className="flex w-full flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-primary">
       <span className="line-clamp-3 text-[13px] leading-snug font-medium break-words text-foreground">{titleIn(message, names)}</span>
       {done === undefined && isBlocked(task) && <Blocks task={task} />}
       <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
@@ -84,15 +86,28 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
   )
 }
 
+/** One column's cards. They move as rows do when one comes or goes. */
+function CardList({ order, children }: { readonly order: string; readonly children: ReactNode }) {
+  const list = useRef<HTMLDivElement>(null)
+  const isStill = useRef(false)
+  useRowMotion(list, order, isStill)
+  return (
+    <div ref={list} className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-px pb-6 max-md:px-4 max-md:pt-1">
+      {children}
+    </div>
+  )
+}
+
 export function ProjectBoardScreen() {
   const { owner, name } = projectBoardRoute.useParams()
   const { thread } = projectBoardRoute.useSearch()
   const navigate = useNavigate()
-  const work = useQuery(queries.projectWork(owner, name))
-  const finished = useQuery(queries.projectFinished(owner, name))
+  const work = useShown(queries.projectWork(owner, name))
+  const finished = useShown(queries.projectFinished(owner, name))
   const [shown, setShown] = useState<string>('triage')
   const board = useRef<HTMLDivElement>(null)
-  const open = (id: string | undefined) => void navigate({ to: '/projects/$owner/$name/board', params: { owner, name }, search: id === undefined ? {} : { thread: id } })
+  const screens = useScreenMotion(thread)
+  const open = (id: string | undefined) => (screens.start(id), void navigate({ to: '/projects/$owner/$name/board', params: { owner, name }, search: id === undefined ? {} : { thread: id } }))
   const inStages = columnsOf((work.data?.tasks ?? []) as readonly BoardMessage[])
   const done = (finished.data ?? []) as readonly Finished[]
   const cardsIn = (stage: (typeof columns)[number]): readonly { readonly message: BoardMessage; readonly done?: Finished }[] => (stage === 'done' ? done.map((each) => ({ message: each.message, done: each })) : inStages[stage].map((message) => ({ message })))
@@ -119,8 +134,8 @@ export function ProjectBoardScreen() {
     strip.current?.querySelector('[data-on=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [shown])
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', thread !== undefined && 'max-lg:hidden')}>
+    <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+      <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', screens.under)}>
         <Header>
           <h1 className="truncate font-semibold">{name}</h1>
         </Header>
@@ -144,16 +159,16 @@ export function ProjectBoardScreen() {
                   {nameOfStage(stage)}
                   <span className="font-normal text-muted-foreground tabular-nums">{cards.length}</span>
                 </h2>
-                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-px pb-6 max-md:px-4 max-md:pt-1">
+                <CardList order={cards.map(({ message }) => message.id).join(' ')}>
                   {cards.map(({ message, done: finish }) => <Card key={message.id} message={message} done={finish} isOpen={thread === message.id} onOpen={() => open(message.id)} />)}
                   {cards.length === 0 && <p className="py-10 text-center text-[13px] text-muted-foreground md:hidden">Nothing in {nameOfStage(stage)}</p>}
-                </div>
+                </CardList>
               </section>
             )
           })}
         </div>
       </div>
-      {thread !== undefined && <OpenThread id={thread} onClose={() => open(undefined)} />}
+      {screens.shown !== undefined && <OpenThread id={screens.shown} onClose={() => open(undefined)} move={screens.move} />}
     </div>
   )
 }
