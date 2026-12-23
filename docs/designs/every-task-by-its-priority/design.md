@@ -14,7 +14,7 @@ What a priority is, who sets it, and what agents do with it is #th_femejrha2pkj.
 ## cmod-web-ui
 ### Capabilities
 ```diff title="Capabilities.md"
-+- A person sees every project's open tasks in one list, the most important first, each with why it is that important and whether they approved it.
++- A person sees every project's open tasks in one list, the most important first, each with why it is that important and whether they asked for it.
 +- A person sees which tasks are new since they last looked, on top of their priority and in a tab of their own.
 +- A person changes how important a task is in that list, on a project's Board, in the task's thread, and with cmd+K, and the agent that has a task hears at once that they made it urgent.
 ```
@@ -22,11 +22,11 @@ What a priority is, who sets it, and what agents do with it is #th_femejrha2pkj.
 Linear, which Activity and the project's Board copy already.
 - The list is Linear's issue list across all teams, grouped by priority: Urgent, High, Medium, Low, then No priority. A press on a group's heading, which holds its count, folds it.
 - The icons are Linear's: a filled square with an exclamation mark for Urgent, and three bars with three, two, or one filled for the rest. The icon is the button that opens the four levels, and P opens it on the picked row.
-- It stands in the sidebar under Activity, as Linear's lists of issues stand under its Inbox.
+- It stands under Activity, as Linear's lists stand under its Inbox.
 
 ```diff title="Precedent.md"
 +- Deviation: a row of Tasks holds the reason for its priority, where Linear's holds only the icon <- Jordan corrects the priority from that line, without opening the thread.
-+- Deviation: Tasks has a tab for what the person approved and one for what agents found, where Linear's tabs are by status <- Jordan asked to see where work came from.
++- Deviation: Tasks has a tab for what the person asked for and one for what agents found, where Linear's tabs are by status <- Jordan asked to see where work came from.
 +- Deviation: a new task stands in New until the person opens it, changes it, or marks all as seen, where Linear's Triage has each one accepted <- agents triage here, and about 200 tasks come in a day.
 ```
 ### API changes
@@ -54,8 +54,8 @@ Refused:
 
 ## Overlaps
 #th_femejrha2pkj owns all three facts, and this design only reads them:
-- **Where a task came from:** the label `source`, `jordan` when his words ask for the work or approve it, and `agent` when an agent found it.
-- **Why a task has its priority:** the `Priority:` line of its first post.
+- **Where a task came from:** the label `source`, who started the work, `jordan` or `agent`.
+- **Why it has its priority:** the `Priority:` line of its first post.
 - **That his level holds:** a rule there reads who set the label, which the Board keeps.
 
 ## UX changes
@@ -63,11 +63,11 @@ Refused:
 +# Tasks
 +
 +## Press Tasks, under Activity
-+Sees: every project's open tasks in one list, under Urgent, High, Medium, Low, and No priority, each with its count. A row shows the icon of its priority, its title, the reason for its priority, whether you approved it, its project, its stage, who holds it, and its age. In each group the new tasks come first, the newest on top, bold and with a blue dot. Then comes what has not started: Todo, then Backlog, then Triage, and in each of them what you approved, the oldest first.
++Sees: every project's open tasks in one list, under Urgent, High, Medium, Low, and No priority, each with its count. A row shows the icon of its priority, its title, the reason for its priority, whether you asked for it, its project, its stage, who holds it, and its age. In each group the new tasks come first, the newest on top, bold and with a blue dot. Then comes what has not started: Todo, then Backlog, then Triage, and in each of them what you asked for, the oldest first.
 +Goes to: Tasks
 +
 +## Look at where a task came from
-+Sees: "You approved" in white, for what you asked for or approved, "Agent found" in grey, and "No source" in a frame
++Sees: "You asked" in white, "Agent found" in grey, and "No source" in a frame
 +Goes to: stays
 +
 +## Look at Tasks in the sidebar
@@ -82,7 +82,7 @@ Refused:
 +Sees: every dot gone, New at 0, and "50 marked as seen" with Undo
 +Goes to: stays
 +
-+## Press You approved, Agents found, or No source
++## Press You asked, Agents found, or No source
 +Sees: those tasks alone, in the same groups. Each tab holds its count.
 +Goes to: stays
 +
@@ -91,7 +91,7 @@ Refused:
 +Goes to: stays
 +
 +## Pick another priority
-+Sees: the row move to its group at once. Its reason now starts with "Was High:", so what the agent had set and why stays readable. Made urgent, its agent hears it at once. Any other change counts when that agent takes its next task.
++Sees: the row move to its group at once. Its reason now starts with "Was High:", so what the agent had set and why stays readable. Where you gave the level in a post, the reason is your words. Made urgent, its agent hears it at once. Any other change counts when that agent takes its next task.
 +Goes to: stays
 +
 +## Press a row, or move with J and K and press Return
@@ -123,9 +123,9 @@ Refused:
 
 The list is kept current by `cli/src/server/held.ts`, as Activity is, and a reply reads nothing again. `cli/src/server/tasks.ts` reads every open task, of one channel or of all, and the project's Board reads through it too. One component, `cli/src/app/components/priority.tsx`, draws the icon and its menu in every place.
 
-**The wait:** the first open reads 381 tasks in 0.6 seconds, as 62 KB. A row carries its title and reason alone, because the whole texts are 294 KB. Later opens draw at once from the kept answer.
+**The wait:** the first open reads 381 tasks in 0.6 seconds, as 62 KB. A row carries its title and reason alone, because the whole texts are 294 KB.
 
-**Order of the build:** the server part first. The screen goes out once #th_femejrha2pkj has the labels on the tasks, as it says there. No other project changes.
+**Order of the build:** the server part first. The screen goes out once #th_femejrha2pkj has the labels on the tasks, as it says there.
 
 ## Verification
 - `bun test cli/tests/tasks.test.ts`: the order in and between the groups, what is new, where a task came from, and the reason.
@@ -151,5 +151,6 @@ The priorities and reasons in the pictures are examples I wrote for the trial. N
 
 ## Revisions
 1. The first design.
-2. New tasks stand on top and in a tab of their own. The app tells the agent of an urgent task, and cmod changes nothing. `source` is owned by #th_femejrha2pkj, and its words here fit what he approved too.
-3. The same design in fewer words.
+2. New tasks stand on top and in a tab of their own. The app tells the agent of an urgent task, and cmod changes nothing. `source` is owned by #th_femejrha2pkj, and says who started the work.
+3. Fewer words.
+4. A level he gave in a post shows his words.
