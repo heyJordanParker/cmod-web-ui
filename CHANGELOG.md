@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.54.2] - 2026-12-23
+
 ### Removed
 
 - A post draws no progress bar. The words beside it stay.
