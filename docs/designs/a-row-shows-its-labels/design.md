@@ -88,7 +88,7 @@ The cmod release with the two labels.
 
 - **The post's label takes the place of "Waits on you", "Mentioned you", and "Thread reply",** which only say why the row came.
 - **The label's color says whether it still waits on him.** A Proposal, a Question, or Options is orange until he answers, then grey. An Answer and a Result are always grey. So in All, an answered Proposal does not look like an open one.
-- **A row that waits on him shows what he has to decide, never an Answer or a Result.** He asks about a Proposal, an agent answers, and the Proposal still waits: the row stays an orange "Proposal" and opens at the Proposal. The answer is in the thread under it. Once nothing waits on him, the row is a grey "Answer" and opens at the answer.
+- **A row that waits on him shows what he has to decide, never an Answer or a Result.** He asks about a Proposal, an agent answers, and the Proposal still waits: the row stays an orange "Proposal" and opens at the Proposal. The answer is in the thread under it. It stays so when the agent blocks the thread on him again after the answer, however often he asks. Once nothing waits on him, the row is a grey "Answer" and opens at the answer.
 - **A waiting row whose post has no label that asks says "Waits on you",** as today.
 - **The words of #th_7pkkw6clfizj stand beside the label:** an orange "Proposal" and "Still waits on you", or a grey "Proposal" and "You replied".
 - **The thread's labels are under the message,** drawn as the thread itself draws them: Stage, Due, Verdict, Goal. A late due date is red.
@@ -107,7 +107,7 @@ Every row is 107 px high today. On his 170 rows, at the phone's width: 4 have no
 4. **Does today's Architecture support it?** Yes. Both facts are labels in the row's data.
 
 - `LabelChip`, the label names, and `isDone` move from `cli/src/app/screens/thread.tsx` to `cli/src/app/components/label.tsx`, so the thread and the row draw one component.
-- `labelDefinitions` in `cli/src/shared/labels.ts` gets the two labels, each definition saying whether it asks. `reachOf` counts only one that asks as a question, so an Answer never goes on top. `askedIn`, which picks the post a waiting row opens at, passes over every Answer and Result, so neither the post nor its label can take the question's place. `LabelPills` draws the two grey in a thread as well. In a row, a label is orange when `why` is `question`, which stays so in All until he answers.
+- `labelDefinitions` in `cli/src/shared/labels.ts` gets the two labels, each definition saying whether it asks. `reachOf` counts only one that asks as a question, so an Answer never goes on top. `askedIn`, which picks the post a waiting row opens at, passes over every Answer and Result, so neither the post nor its label can take the question's place. A post of his that got an Answer is no reply to the question, so `askedIn` passes over it too, and what waited before he asked still waits. A newer post labeled Proposal, Question, or Options takes the question's place. A new question with no label does not, because /board has every question carry one. `LabelPills` draws the two grey in a thread as well. In a row, a label is orange when `why` is `question`, which stays so in All until he answers.
 
 Parts, each its own release:
 
@@ -124,6 +124,9 @@ A build of part 2 ran on his real Board, reading only, at 393 px and 1440 px. Al
 I also ran the rule on his 14 waiting rows, with every tagged reply that has no label marked as an answer, 20 in all. Each row opens at the same post as in the app he runs, #th_6zsttuuik6kv and #th_t2pzmc4hizny too, and none says Answer.
 
 - `bun test` in `cli/`: a Proposal he asked about and an agent answered still opens at the Proposal, whether the agent blocked the thread on him before the answer or again after it. The same row says Answer once nothing waits. A waiting row with no post that asks has no label.
+Then I ran the block that follows an answer on the same 14, reading only: he asks, the agent that blocked the thread answers with `answer`, and blocks it on him again, once and then twice, with no edit of the first post. All 14 keep their label and open at the same post as before he asked.
+
+- `bun test` in `cli/`: in a thread with an older note by the same agent, a Proposal and a first post with no label both keep the row after one such round and after two. A newer Question takes it, and so does a new post once he replied and got no Answer.
 - `bun test` in `cli/`: a tag with `answer` or `result` is why `tag`, sorts under every question, and leaves on a reply or a reaction. A tag with `proposal` stays a question.
 - On a Board of its own, at both widths: a row for each of the five labels, a Proposal he answered beside one he did not, a Proposal that waits with an Answer under it, none, a late due date, a goal, a closed thread, and a thread with no labels.
 - cmod: a reply with `@[person] #answer` leaves its task ready and opens no question, and an edit without the word removes the label.
@@ -143,3 +146,4 @@ I also ran the rule on his 14 waiting rows, with every tagged reply that has no 
 2. Two counts corrected.
 3. The words of #th_7pkkw6clfizj stay beside the label, and the label's color says whether it still waits. A goal can be read on the phone. The refusal of a tag with no label is gone. One post is followed from an agent to the row before the last part ships.
 4. A row that waits on him never turns into an Answer. It keeps the label and the post that ask.
+5. The same holds when the thread is blocked on him again after an answer, and an older note of the agent never takes the row.
