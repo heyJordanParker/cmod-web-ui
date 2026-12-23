@@ -14,6 +14,7 @@ export const taskSchema = z.looseObject({
   blockedBy: z.array(blockerSchema),
   result: z.string().nullable().optional(),
   reason: z.string().nullable().optional(),
+  closed: z.looseObject({ at: z.string(), by: z.string() }).nullable().optional(),
 })
 
 export type Task = z.infer<typeof taskSchema>

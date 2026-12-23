@@ -5,9 +5,9 @@ import { existsSync } from 'node:fs'
 import { z } from 'zod'
 import { tasksSchema, threadsSchema } from '../../shared/board.js'
 import { checkoutsOf, commitCount, commitsOf, isIn, keyOf, summed, type AgentRow } from '../../shared/project.js'
+import { doneSince } from '../../shared/project-board.js'
 import { usageTableSchema } from '../../shared/schemas.js'
 import { call, callHere } from '../cmod.js'
-import { finishedIn } from '../finished.js'
 import { unreachedDevices } from '../devices.js'
 import { liveSessions } from '../live.js'
 
@@ -113,6 +113,11 @@ async function openTasks(channel: string): Promise<z.infer<typeof tasksSchema>> 
     cursor = page.cursor
   }
 }
+
+const finishedPage = 500
+
+/** A channel's tasks finished in the past day. A task finished today was active today, so the latest page holds them all. */
+const finishedIn = async (channel: string) => doneSince((await call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, state: 'completed', latest: true, limit: finishedPage }])).tasks, Date.now())
 
 export const projectsRoute = new Hono()
   .get('/:owner/:name', param, async (c) => c.json(await projectOf(c.req.valid('param').owner, c.req.valid('param').name)))
