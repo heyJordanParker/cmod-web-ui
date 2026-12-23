@@ -6,6 +6,7 @@ import DOMPurify from 'dompurify'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { filesOf } from '../../shared/fence-diff.js'
 import { boxOf } from '../../shared/pictures.js'
+import { highlight } from '../lib/highlight.js'
 import { pictureSize } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { isOfOldPage } from '../lib/version.js'
@@ -18,17 +19,6 @@ function useCopy(text: string) {
     return () => window.clearTimeout(timer)
   }, [isCopied])
   return { isCopied, copy: () => void navigator.clipboard.writeText(text).then(() => setCopied(true)) }
-}
-
-const highlighted = new Map<string, Promise<string>>()
-
-const highlight = (code: string, language: string) => {
-  const key = `${language}\n${code}`
-  const known = highlighted.get(key)
-  if (known !== undefined) return known
-  const made = import('shiki').then(({ codeToHtml, bundledLanguages }) => (language in bundledLanguages ? codeToHtml(code, { lang: language, theme: 'github-dark-default' }) : Promise.reject(new Error(`${language} has no grammar`))))
-  highlighted.set(key, made)
-  return made
 }
 
 function FenceFrame({ label, tools, children }: { readonly label: string; readonly tools: ReactNode; readonly children: ReactNode }) {

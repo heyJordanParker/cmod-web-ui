@@ -6,6 +6,7 @@
     "cmod-web-ui": "src/main.ts"
   },
   "scripts": {
+    "postinstall": "curl -fsSL --create-dirs -o build/sharp.tmLanguage.json https://github.com/heyJordanParker/php-sharp/releases/latest/download/sharp.tmLanguage.json",
     "dev": "vite",
     "build:app": "vite build",
     "build": "vite build && bun build.ts",
