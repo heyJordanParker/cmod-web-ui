@@ -2,7 +2,7 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
-## [Unreleased]
+## [1.55.0] - 2026-12-23
 
 ### Changed
 
