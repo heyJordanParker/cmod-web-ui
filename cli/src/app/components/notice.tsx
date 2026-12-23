@@ -1,6 +1,7 @@
 import { Toast } from '@base-ui/react/toast'
-import { X } from 'lucide-react'
+import { WifiOff, X } from 'lucide-react'
 import { useEffect } from 'react'
+import { onConnection, reconnect } from '../lib/events.js'
 
 const notices = Toast.createToastManager()
 
@@ -47,21 +48,43 @@ export function noticeState(control: string, title: string): void {
 /** Stays until the person refreshes or dismisses it. The one id keeps it a single notice. */
 export const noticeTooOld = (): void => void notices.add({ id: 'too-old', title: 'This page is too old to show everything', timeout: 0, actionProps: { children: 'Refresh', onClick: () => location.reload() } })
 
+/** T3 Code's wait before its banner, so a line that is back at once says nothing. */
+const lostGraceMs = 2000
+
+/** Stays for as long as the page does not follow its server, so it has no Dismiss. */
+function followConnection(): () => void {
+  let wait: ReturnType<typeof setTimeout> | undefined
+  const stop = onConnection((state) => {
+    if (state === 'live') {
+      clearTimeout(wait)
+      wait = undefined
+      notices.close('lost')
+    } else wait ??= setTimeout(() => notices.add({ id: 'lost', type: 'lost', title: 'cmod is reconnecting', description: 'This page is not updating', timeout: 0, actionProps: { children: 'Retry now', onClick: () => reconnect() } }), lostGraceMs)
+  })
+  return () => {
+    clearTimeout(wait)
+    stop()
+  }
+}
+
 export const noticeRefused = (what: string, why: string): void => void notices.add({ title: what, description: why, timeout: 8000 })
 
 function Shown() {
   const { toasts } = Toast.useToastManager()
   return toasts.map((toast) => (
-    <Toast.Root key={toast.id} toast={toast} role="status" aria-modal={undefined} className="notice">
+    <Toast.Root key={toast.id} toast={toast} swipeDirection={toast.type === 'lost' ? [] : undefined} role="status" aria-modal={undefined} className="notice">
       <Toast.Content className="flex items-center gap-3">
+        {toast.type === 'lost' && <WifiOff aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
         <div className="flex min-w-0 flex-col">
           <Toast.Title className="text-[13px] font-medium" />
           <Toast.Description className="text-xs text-muted-foreground" />
         </div>
         <Toast.Action className="rounded-md px-2 py-1 text-[13px] font-medium text-primary hover:bg-foreground/6" />
-        <Toast.Close aria-label="Dismiss" className="-mr-1 rounded-md p-1 text-muted-foreground hover:bg-foreground/6">
-          <X className="size-3.5" />
-        </Toast.Close>
+        {toast.type !== 'lost' && (
+          <Toast.Close aria-label="Dismiss" className="-mr-1 rounded-md p-1 text-muted-foreground hover:bg-foreground/6">
+            <X className="size-3.5" />
+          </Toast.Close>
+        )}
       </Toast.Content>
     </Toast.Root>
   ))
@@ -89,6 +112,7 @@ function followKeyboard(): () => void {
 
 export function Notices() {
   useEffect(followKeyboard, [])
+  useEffect(followConnection, [])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'z' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !isTyping(event.target) && undoLast()) event.preventDefault()

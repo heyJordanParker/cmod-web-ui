@@ -8,7 +8,6 @@ import { unreadCount, unreadIn } from '../../shared/activity.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { useIsBehind } from '../lib/version.js'
-import { connectionState, onConnection } from '../lib/events.js'
 import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
@@ -354,7 +353,6 @@ function Sidebar() {
   const { setOpenMobile } = useSidebar()
   const onNavigate = () => setOpenMobile(false)
   const meta = useShown(queries.meta())
-  const connection = useSyncExternalStore(onConnection, connectionState)
   const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
   const sections = new Set(meta.data?.sections ?? [])
   const chosen = useMode()
@@ -366,7 +364,6 @@ function Sidebar() {
           <img src="/icon.svg" alt="" className="size-5" />
           <span className="font-semibold tracking-tight">cmod</span>
         </Link>
-        <span className={cn('size-1.5 rounded-full', connection === 'live' ? 'bg-working' : 'bg-muted-foreground/70')} title={connection === 'live' ? 'Live' : connection === 'lost' ? 'Reconnecting' : 'Connecting'} />
         <Link to={mode === 'board' ? '/board' : '/'} onClick={onNavigate} className="ml-auto rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={mode === 'board' ? 'New message' : 'New session'} title={mode === 'board' ? 'New message' : 'New session'}>
           <SquarePen className="size-4" />
         </Link>

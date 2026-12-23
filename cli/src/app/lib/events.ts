@@ -33,8 +33,6 @@ const connectionListeners = new Set<(state: Connection) => void>()
 
 let connection: Connection = 'connecting'
 
-export const connectionState = () => connection
-
 export function onConnection(listener: (state: Connection) => void): () => void {
   connectionListeners.add(listener)
   return () => connectionListeners.delete(listener)
@@ -131,8 +129,11 @@ function changeStatus({ thread, actor, status, at }: Extract<ServerEvent, { type
   if (state.isInvalidated) void queryClient.invalidateQueries({ queryKey, refetchType: 'none' })
 }
 
-export const followEvents = (): void =>
-  followStream('/api/events', {
+/** Asks the server again now, when the page waits to. */
+export let reconnect = (): void => undefined
+
+export function followEvents(): void {
+  reconnect = followStream('/api/events', {
     onOpen: () => {
       void checkVersion()
       if (connection === 'lost') void readAgain([])
@@ -150,3 +151,4 @@ export const followEvents = (): void =>
       void checkVersion().then((isBehind) => isBehind && noticeTooOld())
     },
   })
+}
