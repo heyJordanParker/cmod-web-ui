@@ -118,7 +118,7 @@ Outside select mode a row starts at its picture, with no space held for a checkb
 
 - `cli/src/server/number.ts`, new: one number that only goes up, for the whole server.
   - A read takes it before it asks cmod, and its answer carries it. So an answer numbered N holds every write numbered N or lower.
-  - A write raises it once cmod has accepted, and answers with the new number. The program then reads every held list of the Board again. Such a read starts after the raise, so it holds the write and carries its number, whatever arrived before it. A list of threads takes cmod 6 to 17 ms to answer, read on this Mac under a load of 190.
+  - A write raises it once cmod has accepted, and answers with the new number. The program then reads again each held list that this write can change, and tells the page that the others hold it as they are. `cli/src/server/accepted.ts` picks the lists: marking posts read changes the read marks alone, an inbox act changes Activity and the marks, and a write to a thread changes the lists that hold the thread or filter by a label. Such a read starts after the raise, so it holds the write and carries its number, whatever arrived before it. A list of threads takes cmod 6 to 17 ms to answer, read on this Mac under a load of 190.
   - This covers every read alike: an open thread, the channels, the settings, and All, Saved, Snoozed, and Done.
 - `cli/src/server/held.ts`: a held list still counts its own changes, so a page sees a missing one. Each change also carries the server's number its last read began at. A list whose rows did not change sends its number alone.
   - A list of threads also changes in place when a post, a reply, or a reaction arrives, with no read. Such a change carries the number the list already had, so it takes no early change off. The read after the write does.
@@ -131,10 +131,11 @@ Outside select mode a row starts at its picture, with no space held for a checkb
   - Every other early change sets a state, as "Jordan's thumbs up is on" does. Drawn over a list that already has it, it changes nothing.
   - After an accept, `pending.ts` asks again for each open query that no stream keeps current.
   - A server that restarts begins above its last number, because the number starts at the clock's milliseconds.
+- `cli/src/shared/early.ts`, new: what each press sets in each kind of answer, with no request in it, so `tests/early.test.ts` covers it. An answer that shows it already comes back as the same object.
 - `cli/src/app/lib/lists.ts`: gives each list with those changes on top. `waiting`, `isSending`, and the 100 ms timer are deleted.
 - `cli/src/app/lib/send.ts`: a pending post becomes one such change. `withReply`, `withoutReply`, `swappedReply`, and the three for threads are deleted.
 - `cli/src/app/lib/row-motion.ts`, new: T3 Code's `Sidebar.motion.ts` without its drag and its sections.
-- `cli/src/app/components/notice.tsx`, new: the one notice, on Base UI's toast, which the app has and T3 Code uses. It has the role `status`, because the app's keys stop while a dialog is open.
+- `cli/src/app/components/notice.tsx`, new: the one notice, on Base UI's toast, which the app has and T3 Code uses. It has the role `status`, because the app's keys stop while a dialog is open. It stands at the top right, as in T3 Code. On a phone it stands at the bottom, above the message box when there is one, because the tabs and the first row are at the top.
 - `cli/src/app/screens/activity.tsx`, `board.tsx`: on a phone the list stays where it is under the thread, and both move as real elements. Nothing waits for a picture of the page, as the browser's view transitions do.
 
 Undo: publish 1.49.1 again.
@@ -221,3 +222,4 @@ In a headless browser at 1440 px and iPhone 15 size, one at a time, with every w
 3. Undo of Done needs cmod. One number for every answer. The phone's screens copy React Navigation, and show the posts as soon as today. The age stays on a row he points at.
 4. Corrects the name of the call that ends a snooze.
 5. An accepted write reads the Board's lists again, so each early change comes off. A post is known by its key, so it shows once.
+6. As built: `accepted.ts` picks the lists a write reads again, `early.ts` holds what each press sets, and the notice has its places. An open session reads each reply once, so a refused read is not sent again.

@@ -25,6 +25,6 @@ export async function read<Response extends ClientResponse<unknown>>(request: Pr
   } catch (error) {
     if (error instanceof DetailedError && error.statusCode === 404) loadIfUpdated()
     if (error instanceof DetailedError) throw new Refused(errorOf(error.detail) ?? error.message)
-    throw new Unanswered(error instanceof Error ? `cmod-web-ui did not answer: ${error.message}` : String(error))
+    throw new Unanswered(navigator.onLine === false ? 'This device has no network.' : 'The server did not answer. Check the network of this device.')
   }
 }
