@@ -42,6 +42,9 @@ describe('the line of a post an Activity row shows', () => {
     expect(titleOf('The Board labels a post that holds #proposal, #question, or #options, and none that holds #answer or #report', [])).toBe('The Board labels a post that holds #proposal, #question, or #options, and none that holds #answer or #report')
     expect(titleOf('**Proposal: you quote a part** #proposal', [])).toBe('Proposal: you quote a part')
   })
+  test('holds the line right under a quote', () => {
+    expect(saidIn('Source:\n> no words\n> <cite>Jordan</cite>\nProblem: it is slow', [])).toBe('Source: Problem: it is slow')
+  })
   test('holds the words of a folded part', () => {
     expect(saidIn('Done.\n\n<details><summary>Evidence</summary>\n\n12 passed\n\n</details>', [])).toBe('Done. Evidence 12 passed')
   })

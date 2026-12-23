@@ -152,13 +152,16 @@ const enough = 250
 /** Reads this much of a post first, up to the end of a paragraph, because a row shows only its start. */
 const firstPart = 500
 
+/** Markdown takes a line right under a quote into the quote, and its writer meant it as their own. */
+const underQuote = /^(>.*)\n(?=[^>\s])/gm
+
 /** What the writer of a post says in it, as plain words: without the words they quote and without code, unless it holds nothing else. */
 export function saidIn(text: string, names: Names, references?: readonly FoundRef[]): string {
   const shown = withoutFrontMatter(text)
   for (let upTo = firstPart; ; upTo *= 4) {
     const end = shown.indexOf('\n\n', upTo)
     const part = end === -1 ? shown : shown.slice(0, end)
-    const own = oneLine(wordsOf(treeOf(markdownOf(part, within(text, references, part))), names, false))
+    const own = oneLine(wordsOf(treeOf(markdownOf(part, within(text, references, part)).replace(underQuote, '$1\n\n')), names, false))
     if (own.length >= enough || (end === -1 && own !== '')) return own
     if (end === -1) return plainOf(text, names, references)
   }
