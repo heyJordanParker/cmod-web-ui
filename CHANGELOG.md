@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.50.2] - 2026-12-23
+
+### Fixed
+
+- A double press of Enter in a dialog sends its answer once.
+
 ## [1.50.1] - 2026-12-23
 
 ### Fixed
