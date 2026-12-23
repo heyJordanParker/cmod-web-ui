@@ -313,3 +313,21 @@ Goes to: the thread
 ## Open the Agent menu beside the folder and the machine
 Sees: the agents the chosen folder has on the chosen machine, the project's own first, each with its description. The one that runs when nothing is picked is chosen already.
 Goes to: stays
+
+# Signing in
+
+## Open the web app in a new browser (not built)
+Sees: everything, to read. A bar on top says "You are reading as a guest", with the button "Sign in as Jordan".
+Goes to: stays
+
+## Press Send, a reaction, or Done as a guest (not built)
+Sees: "Sign in as Jordan" there. After that one press it does what was pressed, and the typed text is still in the box.
+Goes to: stays
+
+## Press "Sign out", the last row of Settings (not built)
+Sees: the browser as a guest again
+Goes to: stays
+
+## Open the link of a test user (not built)
+Sees: the web app as that user, with its own Activity, drafts, and sidebar. It changes nothing of anyone else's.
+Goes to: stays
