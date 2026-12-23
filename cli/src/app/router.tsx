@@ -14,8 +14,8 @@ import { ProjectBoardScreen } from './screens/project-board.js'
 import { ProjectScreen } from './screens/project.js'
 import { RolesScreen } from './screens/roles.js'
 import { SessionScreen } from './screens/session.js'
-import { ModSettings, ModsList, SettingsLayout } from './screens/settings.js'
-import { InstructionEditor, InstructionsList } from './screens/instructions.js'
+import { ModsScreen, SettingsLayout } from './screens/settings.js'
+import { InstructionsScreen } from './screens/instructions.js'
 import { UsageScreen } from './screens/usage.js'
 
 const rootRoute = createRootRoute({ component: Shell, validateSearch: z.object({ file: z.string().optional(), from: z.string().optional(), version: z.string().optional() }) })
@@ -84,25 +84,25 @@ const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/set
 
 const settingsIndexRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/', beforeLoad: () => redirect({ to: '/settings/mods' }) })
 
-const modsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'mods', component: ModsList })
+const modsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'mods', component: ModsScreen })
 
-export const modSettingsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'mods/$mod', component: ModSettings })
+const modSettingsRoute = createRoute({ getParentRoute: () => modsRoute, path: '$mod' })
 
 const rolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'roles', loader: () => void queryClient.prefetchQuery(queries.roles()), component: RolesScreen })
 
-const agentsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'agents', loader: () => void queryClient.prefetchQuery(queries.instructions('agents')), component: () => <InstructionsList kind="agents" /> })
+const agentsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'agents', loader: () => void queryClient.prefetchQuery(queries.instructions('agents')), component: () => <InstructionsScreen kind="agents" /> })
 
-const agentRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'agents/$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('agents', params.name)), component: function AgentEditor() { return <InstructionEditor kind="agents" name={agentRoute.useParams().name} /> } })
+const agentRoute = createRoute({ getParentRoute: () => agentsRoute, path: '$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('agents', params.name)) })
 
-const skillsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'skills', loader: () => void queryClient.prefetchQuery(queries.instructions('skills')), component: () => <InstructionsList kind="skills" /> })
+const skillsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'skills', loader: () => void queryClient.prefetchQuery(queries.instructions('skills')), component: () => <InstructionsScreen kind="skills" /> })
 
-const skillRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'skills/$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('skills', params.name)), component: function SkillEditor() { return <InstructionEditor kind="skills" name={skillRoute.useParams().name} /> } })
+const skillRoute = createRoute({ getParentRoute: () => skillsRoute, path: '$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('skills', params.name)) })
 
 const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'machines', loader: () => void queryClient.prefetchQuery(queries.machines()), component: MachinesScreen })
 
 export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), loader: () => void queryClient.prefetchQuery(queries.log()), component: LogScreen })
 
-const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute, modSettingsRoute, agentsRoute, agentRoute, skillsRoute, skillRoute, machinesRoute, rolesRoute, logRoute])])
+const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute.addChildren([modSettingsRoute]), agentsRoute.addChildren([agentRoute]), skillsRoute.addChildren([skillRoute]), machinesRoute, rolesRoute, logRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 

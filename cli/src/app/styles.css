@@ -400,6 +400,12 @@ body {
 [role='dialog'][data-state='closed'] {
   animation: dialog-out 120ms ease-out;
 }
+[data-slot='dialog-popup'][data-ending-style],
+[data-slot='dialog-backdrop'][data-ending-style] {
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+  pointer-events: none;
+}
 .dialog-overlay[data-state='open'] {
   animation: overlay-in 200ms ease-out;
 }
@@ -799,6 +805,11 @@ body {
   /* A box under a post scrolls, so there the notice stands over the thread's own box, below the text being typed. */
   body:has(form[data-draft^='reply:']:focus-within) .notices {
     bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  }
+  /* The keyboard covers the page's bottom, and the box being typed in stands right above it, so the notice goes to the top of what is seen. */
+  :root[data-keyboard] body .notices.notices {
+    top: calc(var(--seen-top) + env(safe-area-inset-top) + 0.5rem);
+    bottom: auto;
   }
 }
 .notice {

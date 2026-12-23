@@ -6,8 +6,9 @@ import { api, read } from '../lib/api.js'
 import { readAgain } from '../lib/lists.js'
 import { change, type Draw } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
+import { AskedDialog } from './asked.js'
 import { Button } from './ui/button.js'
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
+import { DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Input } from './ui/input.js'
 
 const refresh = () => Promise.all([readAgain(['board']), queryClient.invalidateQueries({ queryKey: ['sidebar'] })])
@@ -31,7 +32,7 @@ export function ChannelNameDialog({ title, description, initial, action, onDone 
   const [name, setName] = useState(initial)
   const path = pathOf(name)
   return (
-    <Dialog open onOpenChange={(open) => !open && onDone(null)}>
+    <AskedDialog onOpenChange={(open) => !open && onDone(null)}>
       <DialogPopup className="max-w-sm">
         <form
           onSubmit={(event) => {
@@ -56,13 +57,13 @@ export function ChannelNameDialog({ title, description, initial, action, onDone 
           </DialogFooter>
         </form>
       </DialogPopup>
-    </Dialog>
+    </AskedDialog>
   )
 }
 
 export function ConfirmDialog({ title, description, action, onDone }: { readonly title: string; readonly description: string; readonly action: string; readonly onDone: (isConfirmed: boolean) => void }) {
   return (
-    <Dialog open onOpenChange={(open) => !open && onDone(false)}>
+    <AskedDialog onOpenChange={(open) => !open && onDone(false)}>
       <DialogPopup className="max-w-sm">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -77,6 +78,6 @@ export function ConfirmDialog({ title, description, action, onDone }: { readonly
           </Button>
         </DialogFooter>
       </DialogPopup>
-    </Dialog>
+    </AskedDialog>
   )
 }

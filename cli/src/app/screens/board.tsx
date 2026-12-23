@@ -27,6 +27,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.
 import { read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
+import { Asking } from '../components/asked.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
 import { startThread, type Body } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
@@ -354,13 +355,13 @@ function useChannelMenu({ channel, isDynamic, rules, onGone, onSaved }: { readon
         ]
   const dialogs = (
     <>
-      {asking === 'save' && (
+      <Asking>{asking === 'save' && (
         <ChannelNameDialog title="Save as a dynamic channel" description="It lists every thread this filter matches, live, on every machine." initial="" action="Save" onDone={(path) => (setAsking(null), path !== null && actions.create.mutate({ path, rules }, { onSuccess: () => onSaved(path) }))} />
-      )}
-      {asking === 'rename' && channel !== undefined && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={channel} action="Rename" onDone={(to) => (setAsking(null), to !== null && to !== channel && actions.rename.mutate({ path: channel, to }, { onSuccess: () => onSaved(to) }))} />}
-      {asking === 'delete' && channel !== undefined && (
+      )}</Asking>
+      <Asking>{asking === 'rename' && channel !== undefined && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={channel} action="Rename" onDone={(to) => (setAsking(null), to !== null && to !== channel && actions.rename.mutate({ path: channel, to }, { onSuccess: () => onSaved(to) }))} />}</Asking>
+      <Asking>{asking === 'delete' && channel !== undefined && (
         <ConfirmDialog title={`Delete #${channel}?`} description={isDynamic ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setAsking(null), isConfirmed && actions.remove.mutate(channel, { onSuccess: onGone }))} />
-      )}
+      )}</Asking>
     </>
   )
   const update = () => {

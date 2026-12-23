@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { AskedDialog } from './asked.js'
 import { Button } from './ui/button.js'
-import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
+import { DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Input } from './ui/input.js'
 
 export function useFolded(key: string): readonly [ReadonlySet<string>, (id: string) => void] {
@@ -12,7 +13,7 @@ export function useFolded(key: string): readonly [ReadonlySet<string>, (id: stri
 export function SectionName({ title, initial, onDone }: { readonly title: string; readonly initial: string; readonly onDone: (name: string | null) => void }) {
   const [name, setName] = useState(initial)
   return (
-    <Dialog open onOpenChange={(open) => !open && onDone(null)}>
+    <AskedDialog onOpenChange={(open) => !open && onDone(null)}>
       <DialogPopup className="max-w-sm">
         <form
           onSubmit={(event) => {
@@ -36,6 +37,6 @@ export function SectionName({ title, initial, onDone }: { readonly title: string
           </DialogFooter>
         </form>
       </DialogPopup>
-    </Dialog>
+    </AskedDialog>
   )
 }

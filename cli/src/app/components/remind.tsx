@@ -4,7 +4,8 @@ import { comesBackAt, customReminder, dayOf, reminderTimes, reminderUnits, timeO
 import { pauseUntil, remindAt } from '../lib/thread-acts.js'
 import { cn } from '../lib/utils.js'
 import { Button } from './ui/button.js'
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from './ui/dialog.js'
+import { AskedDialog, Asking } from './asked.js'
+import { DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Input } from './ui/input.js'
 
 type Asked = { readonly thread: string } | { readonly pause: true } | null
@@ -44,7 +45,7 @@ function CustomTimeDialog({ title, describe, action, onPick }: { readonly title:
   const change = (to: Partial<CustomReminder>) => (setForm((before) => ({ ...before, ...to })), setError(null))
   const choice = (isOn: boolean) => cn('rounded-md border px-2.5 py-1 text-[13px]', isOn ? 'border-primary/60 bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground')
   return (
-    <Dialog open onOpenChange={(open) => !open && ask(null)}>
+    <AskedDialog onOpenChange={(open) => !open && ask(null)}>
       <DialogPopup className="max-w-sm">
         <form
           onSubmit={(event) => {
@@ -103,7 +104,7 @@ function CustomTimeDialog({ title, describe, action, onPick }: { readonly title:
           </DialogFooter>
         </form>
       </DialogPopup>
-    </Dialog>
+    </AskedDialog>
   )
 }
 
@@ -119,6 +120,5 @@ function CustomPause() {
 
 export function CustomTimeHost() {
   const shown = useSyncExternalStore(subscribe, () => asked)
-  if (shown === null) return null
-  return 'thread' in shown ? <CustomReminder key={shown.thread} thread={shown.thread} /> : <CustomPause />
+  return <Asking>{shown !== null && ('thread' in shown ? <CustomReminder key={shown.thread} thread={shown.thread} /> : <CustomPause />)}</Asking>
 }

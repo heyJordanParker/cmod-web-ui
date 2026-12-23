@@ -24,6 +24,7 @@ import { useVisit } from './session-items.js'
 import { CustomTimeHost } from './remind.js'
 import { useLevelItems, usePauseItem } from './notification-settings.js'
 import { MarkAllRead, useMarkAllReadKey, useMarkChannelRead } from './mark-all-read.js'
+import { Asking } from './asked.js'
 import { SectionName, useFolded } from './sections.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
@@ -111,7 +112,7 @@ function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavi
       <button type="button" role="tab" aria-selected={mode === 'board'} onClick={() => go('board')} className={cn(tab, mode === 'board' && 'bg-card text-foreground shadow-sm')}>
         <MessagesSquare className="size-3.5" /> Board
       </button>
-      {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
+      <Asking>{isAsking && <MarkAllRead onDone={() => setAsking(false)} />}</Asking>
     </div>
   )
 }
@@ -231,7 +232,7 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
           {counts.questions > 0 ? <span aria-label={`${counts.questions} waiting on your answer`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.questions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
         </Link>
       </ContextMenu>
-      {isAsking && <MarkAllRead onDone={() => setAsking(false)} />}
+      <Asking>{isAsking && <MarkAllRead onDone={() => setAsking(false)} />}</Asking>
     </>
   )
 }
@@ -315,10 +316,10 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
           </section>
         )
       })}
-      {acting?.does === 'create' && <ChannelNameDialog title="Create a channel" description="Agents and people post threads in it, on every machine." initial="" action="Create" onDone={(path) => (setActing(null), path !== null && actions.create.mutate({ path }, { onSuccess: () => (onNavigate(), void navigate({ to: '/board', search: { channel: path } })) }))} />}
-      {acting?.does === 'rename' && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={acting.channel} action="Rename" onDone={(to) => (setActing(null), to !== null && to !== acting.channel && actions.rename.mutate({ path: acting.channel, to }, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: { channel: to } }) }))} />}
-      {acting?.does === 'delete' && <ConfirmDialog title={`Delete #${acting.channel}?`} description={dynamic.has(acting.channel) ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setActing(null), isConfirmed && actions.remove.mutate(acting.channel, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: {} }) }))} />}
-      {naming !== null && (
+      <Asking>{acting?.does === 'create' && <ChannelNameDialog title="Create a channel" description="Agents and people post threads in it, on every machine." initial="" action="Create" onDone={(path) => (setActing(null), path !== null && actions.create.mutate({ path }, { onSuccess: () => (onNavigate(), void navigate({ to: '/board', search: { channel: path } })) }))} />}</Asking>
+      <Asking>{acting?.does === 'rename' && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={acting.channel} action="Rename" onDone={(to) => (setActing(null), to !== null && to !== acting.channel && actions.rename.mutate({ path: acting.channel, to }, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: { channel: to } }) }))} />}</Asking>
+      <Asking>{acting?.does === 'delete' && <ConfirmDialog title={`Delete #${acting.channel}?`} description={dynamic.has(acting.channel) ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setActing(null), isConfirmed && actions.remove.mutate(acting.channel, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: {} }) }))} />}</Asking>
+      <Asking>{naming !== null && (
         <SectionName
           title={naming.id === null ? 'Create a section' : 'Rename section'}
           initial={naming.name}
@@ -327,7 +328,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
             setNaming(null)
           }}
         />
-      )}
+      )}</Asking>
     </div>
     </ContextMenu>
   )

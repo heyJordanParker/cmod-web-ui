@@ -17,6 +17,7 @@ import { useMentionables } from './mention.js'
 import { useSessionItems } from './session-items.js'
 import { ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
+import { Asking } from './asked.js'
 import { SectionName, useFolded } from './sections.js'
 import { Loading } from './loading.js'
 import { Age } from './time.js'
@@ -367,7 +368,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
             )
           })}
           {(arranged.error ?? null) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{arranged.error?.message}</p>}
-          {naming !== null && (
+          <Asking>{naming !== null && (
             <SectionName
               title={naming.id === null ? 'Create a section' : 'Rename section'}
               initial={naming.name}
@@ -376,7 +377,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                 if (name !== null) save(naming.id === null ? [{ id: `section-${Date.now().toString(36)}`, name, projects: [] }, ...saved] : saved.map((each) => (each.id === naming.id ? { ...each, name } : each)))
               }}
             />
-          )}
+          )}</Asking>
           <div className="my-2 h-px bg-border" />
           {(['pinned', 'active', 'working', 'snoozed', 'settled', 'deleted'] as const).map((shelf) => {
             const agents = model.shelved(shelf)

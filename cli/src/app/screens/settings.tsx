@@ -1,9 +1,10 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
 import { BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, Puzzle, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { OptionSpec } from '../../shared/schemas.js'
+import { OverList } from '../components/over-list.js'
 import { Header } from '../components/shell.js'
 import { Input } from '../components/ui/input.js'
 import { Switch } from '../components/ui/switch.js'
@@ -13,7 +14,6 @@ import { eachRow, withFields } from '../../shared/early.js'
 import type { ModRow } from '../../server/mods.js'
 import { change, useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
-import { modSettingsRoute } from '../router.js'
 import { Loading } from '../components/loading.js'
 
 type ModName = Parameters<typeof api.mods[':name']['on']['$post']>[0]['param']['name']
@@ -70,7 +70,12 @@ export function SettingsPage({ title, description, actions, children }: { readon
   )
 }
 
-export function ModsList() {
+export function ModsScreen() {
+  const { mod } = useParams({ strict: false })
+  return <OverList open={mod} list={(start) => <ModsList onOpen={start} />} page={(shown, start) => <ModSettings mod={shown} onClose={() => start(undefined)} />} />
+}
+
+function ModsList({ onOpen }: { readonly onOpen: (mod: string) => void }) {
   const meta = useShown(queries.meta())
   return (
     <SettingsPage title="Mods" description="Our mods installed on this computer. Each one adds to Claude Code, and to this app while it is on.">
@@ -79,7 +84,7 @@ export function ModsList() {
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {meta.data?.mods.map((each) => (
           <li key={each.name}>
-            <Link to="/settings/mods/$mod" params={{ mod: each.name }} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
+            <Link to="/settings/mods/$mod" params={{ mod: each.name }} onClick={() => onOpen(each.name)} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
               <span className={cn('size-2 shrink-0 rounded-full', each.isOn ? 'bg-working' : 'bg-muted-foreground/70')} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{each.name}</span>
@@ -131,8 +136,7 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
   )
 }
 
-export function ModSettings() {
-  const { mod } = modSettingsRoute.useParams()
+function ModSettings({ mod, onClose }: { readonly mod: string; readonly onClose: () => void }) {
   const navigate = useNavigate()
   const meta = useShown(queries.meta())
   const row = meta.data?.mods.find((each) => each.name === mod)
@@ -141,7 +145,7 @@ export function ModSettings() {
   const turn = useMutation({ mutationFn: (isOn: boolean) => change({ lane: name, draws: [{ key: queries.meta().queryKey, isExact: true, draw: (meta: { readonly mods: readonly ModRow[] }) => withFields(meta, { mods: eachRow(meta.mods, (each) => (each.name === name ? withFields(each, { isOn }) : each)) }) }], refused: isOn ? `${name} not turned on` : `${name} not turned off`, send: () => read(isOn ? api.mods[':name'].on.$post({ param: { name } }) : api.mods[':name'].off.$post({ param: { name } })) }) })
   const remove = useMutation({
     mutationFn: () => read(api.mods[':name'].remove.$post({ param: { name } })),
-    onSuccess: () => void navigate({ to: '/settings/mods' }),
+    onSuccess: () => (onClose(), void navigate({ to: '/settings/mods' })),
     onSettled: refresh,
   })
   const [isRemoving, setRemoving] = useState(false)
@@ -151,7 +155,7 @@ export function ModSettings() {
     <SettingsPage
       title={
         <span className="flex items-center gap-2">
-          <Link to="/settings/mods" className="-ml-1 rounded-control p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Back to Mods">
+          <Link to="/settings/mods" onClick={onClose} className="-ml-1 rounded-control p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Back to Mods">
             <ChevronLeft className="size-4" />
           </Link>
           {row.name}

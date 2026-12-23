@@ -145,7 +145,7 @@ Sees: the row of the last snooze back in its place
 Goes to: stays
 
 ## Press anything the server refuses
-Sees: what it changed go back, and a notice with the reason, at the top right, or at the bottom on a phone. A refused text returns to its box.
+Sees: what it changed go back, and a notice with the reason, at the top right, or at the bottom on a phone, and at the top of it while the keyboard is up. A refused text returns to its box.
 Goes to: stays
 
 ## Pick Select in a row's menu, by a right click, the three dots, or a long press on a phone

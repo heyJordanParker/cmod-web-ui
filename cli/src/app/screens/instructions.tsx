@@ -1,9 +1,10 @@
 import { MultiFileDiff } from '@pierre/diffs/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, GitCommitHorizontal, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { MarkdownEditor } from '../components/markdown-editor.js'
+import { OverList } from '../components/over-list.js'
 import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
 import { SettingsPage } from './settings.js'
@@ -16,7 +17,12 @@ const pages: Readonly<Record<Kind, { readonly title: string; readonly one: strin
   skills: { title: 'Skills', one: 'Skill', description: 'Every Skill in ~/.agents/skills. Open one to read and edit it. A save commits the file in its own repository.' },
 }
 
-export function InstructionsList({ kind }: { readonly kind: Kind }) {
+export function InstructionsScreen({ kind }: { readonly kind: Kind }) {
+  const { name } = useParams({ strict: false })
+  return <OverList open={name} list={(start) => <InstructionsList kind={kind} onOpen={start} />} page={(shown, start) => <InstructionEditor kind={kind} name={shown} onClose={() => start(undefined)} />} />
+}
+
+function InstructionsList({ kind, onOpen }: { readonly kind: Kind; readonly onOpen: (name: string) => void }) {
   const list = useQuery(queries.instructions(kind))
   const page = pages[kind]
   return (
@@ -26,7 +32,7 @@ export function InstructionsList({ kind }: { readonly kind: Kind }) {
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {list.data?.map((each) => (
           <li key={each.name}>
-            <Link to={kind === 'agents' ? '/settings/agents/$name' : '/settings/skills/$name'} params={{ name: each.name }} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
+            <Link to={kind === 'agents' ? '/settings/agents/$name' : '/settings/skills/$name'} params={{ name: each.name }} onClick={() => onOpen(each.name)} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{each.name}</span>
                 <span className="line-clamp-2 text-[13px] text-muted-foreground">{each.description}</span>
@@ -42,7 +48,7 @@ export function InstructionsList({ kind }: { readonly kind: Kind }) {
 
 type Saved = { readonly before: string; readonly text: string; readonly commit: { readonly hash: string; readonly subject: string } | null; readonly repository: string | null }
 
-export function InstructionEditor({ kind, name }: { readonly kind: Kind; readonly name: string }) {
+function InstructionEditor({ kind, name, onClose }: { readonly kind: Kind; readonly name: string; readonly onClose: () => void }) {
   const file = useQuery(queries.instruction(kind, name))
   const [draft, setDraft] = useState<string | undefined>(undefined)
   const [saved, setSaved] = useState<Saved | undefined>(undefined)
@@ -67,7 +73,7 @@ export function InstructionEditor({ kind, name }: { readonly kind: Kind; readonl
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">
-        <Link to={kind === 'agents' ? '/settings/agents' : '/settings/skills'} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`All ${pages[kind].title.toLowerCase()}`}>
+        <Link to={kind === 'agents' ? '/settings/agents' : '/settings/skills'} onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`All ${pages[kind].title.toLowerCase()}`}>
           <ChevronLeft className="size-4" />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col">

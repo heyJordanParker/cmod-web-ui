@@ -56,7 +56,26 @@ function Shown() {
 
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input:not([type=checkbox]), textarea, [contenteditable]') !== null
 
+/** A phone's keyboard lies over the page and leaves its size alone, so only the visible part of the page tells of it. */
+function followKeyboard(): () => void {
+  const root = document.documentElement
+  const view = window.visualViewport
+  const place = () => {
+    const isUp = view !== null && view.scale === 1 && root.clientHeight - view.height > 150
+    root.toggleAttribute('data-keyboard', isUp)
+    root.style.setProperty('--seen-top', `${isUp ? view.offsetTop : 0}px`)
+  }
+  place()
+  view?.addEventListener('resize', place)
+  view?.addEventListener('scroll', place)
+  return () => {
+    view?.removeEventListener('resize', place)
+    view?.removeEventListener('scroll', place)
+  }
+}
+
 export function Notices() {
+  useEffect(followKeyboard, [])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'z' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !isTyping(event.target) && undoLast()) event.preventDefault()
