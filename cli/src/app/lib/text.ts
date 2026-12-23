@@ -13,11 +13,10 @@ export const withoutFrontMatter = (text: string) => (text.startsWith('---\n') ? 
 
 const schema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'small', 'details', 'summary', 'progress', 'header', 'cite', 'icon', 'button'],
+  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'small', 'details', 'summary', 'header', 'cite', 'icon', 'button'],
   attributes: {
     ...defaultSchema.attributes,
     mark: ['className', 'class'],
-    progress: ['value', 'max', 'className', 'class'],
     details: ['open'],
     header: ['style'],
     icon: ['name'],
