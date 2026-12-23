@@ -9,10 +9,11 @@ import { PluginKey } from '@tiptap/pm/state'
 import { Fragment, Slice, type Node } from '@tiptap/pm/model'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
-import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash } from 'lucide-react'
+import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, refsIn, withLabels, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
+import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
@@ -32,6 +33,7 @@ const icons: Readonly<Record<TagKind, ReactNode>> = {
   time: null,
   person: null,
   skill: <SquareSlash className="size-4" />,
+  label: <TagIcon className="size-4" />,
 }
 
 function useKnown(): Known {
@@ -91,14 +93,14 @@ const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
     name: 'tagSuggestions',
     addProseMirrorPlugins() {
-      return (['@', '/'] as const).map((trigger) => {
+      return (['@', '/', '#'] as const).map((trigger) => {
         const show = ({ query, command }: SuggestionProps<Choice, Choice>) => live.current.onMenu({ trigger, query, pick: command })
         return Suggestion<Choice, Choice>({
           editor: this.editor,
           char: trigger,
           findSuggestionMatch: ({ $position }) => {
             const isNamed = (query: string) =>
-              live.current.choicesOf(trigger, query).some((choice) => (choice.kind !== 'thread' || /\s/.test(query)) && choice.label.replace(/^\//, '').toLowerCase().startsWith(query.toLowerCase()))
+              live.current.choicesOf(trigger, query).some((choice) => (choice.kind !== 'thread' || /\s/.test(query)) && choice.label.replace(/^[/#]/, '').toLowerCase().startsWith(query.toLowerCase()))
             const typed = typedAt(plainText($position.nodeBefore), plainText($position.nodeAfter), trigger, (query) => live.current.choicesOf(trigger, query).length > 0, isNamed)
             return typed === undefined ? null : { range: { from: $position.pos + typed.start, to: $position.pos + typed.end }, query: typed.query, text: trigger + typed.query }
           },
@@ -254,7 +256,13 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const picks = useQuery(queries.picks()).data
   const order = useRef<Picks>({})
   if (menu === null) order.current = picks ?? {}
-  const choicesOf = (trigger: Trigger, query: string): readonly Choice[] => (trigger === '@' ? choicesFor(query, known, new Date(), order.current) : skills === undefined ? [] : skillChoices(query, names, readers, skills, order.current))
+  /** A hashtag labels a post on the Board, so a prompt to a session has none. */
+  const hashtags = audience.session === undefined && audience.place === undefined ? labelsByWord : undefined
+  const choicesOf = (trigger: Trigger, query: string): readonly Choice[] => {
+    if (trigger === '@') return choicesFor(query, known, new Date(), order.current)
+    if (trigger === '#') return hashtags === undefined ? [] : hashtagChoices(query, order.current)
+    return skills === undefined ? [] : skillChoices(query, names, readers, skills, order.current)
+  }
   const choices = useMemo(() => (shown === null ? [] : choicesOf(shown.trigger, shown.query)), [shown, known, names, readers, skills])
   const isOpen = menu !== null && isFocused && choices.length > 0
   const picked = Math.min(chosen, Math.max(choices.length - 1, 0))
@@ -270,13 +278,13 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       type: 'doc',
       content: text.split('\n').map((line) => ({
         type: 'paragraph',
-        content: partsOf(line, agents, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+        content: partsOf(line, agents, named, hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
       })),
     }
   }
   live.current = {
     parse,
-    typedPartsOf: (text) => partsOf(text, known.sessions, names),
+    typedPartsOf: (text) => partsOf(text, known.sessions, names, hashtags),
     labelOf,
     choicesOf,
     onMenu: (next) => {

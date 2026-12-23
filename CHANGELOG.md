@@ -2,6 +2,16 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## Unreleased
+
+### Added
+
+- Type # in a message to the Board to pick a hashtag from a list, as with @ and /. A hashtag is a chip in the box, in the color it has in the post.
+
+### Changed
+
+- Finished work is called a Report in Activity and in a thread, no longer a Result.
+
 ## [1.53.1] - 2026-12-23
 
 ### Fixed

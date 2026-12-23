@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { hashtagsOf, labelChanges, linkHashtags } from '../src/shared/labels.js'
+import { hashtagChoices, hashtagsOf, labelChanges, labelDefinitions, labelsByWord, linkHashtags } from '../src/shared/labels.js'
+import { partsOf } from '../src/shared/mentions.js'
 
 describe('a #proposal hashtag labels its message', () => {
   test('finds a defined hashtag in prose, and none in code, ids, or reference forms', () => {
@@ -21,4 +22,27 @@ describe('a #proposal hashtag labels its message', () => {
     expect(linkHashtags('an ordinary #proposal here')).toBe('an ordinary [#proposal](#label/proposal) here')
     expect(linkHashtags('[#cmod-web-ui](#ref/channel/cmod-web-ui) and `#proposal`')).toBe('[#cmod-web-ui](#ref/channel/cmod-web-ui) and `#proposal`')
   })
+})
+
+describe('the list a # opens', () => {
+  const words = (query: string, picks = {}) => hashtagChoices(query, picks).map((choice) => choice.written)
+  test('holds every hashtag, narrowed as the person types', () => {
+    expect(words('')).toEqual(['#proposal', '#options', '#question', '#answer', '#report'])
+    expect(words('pro')).toEqual(['#proposal'])
+    expect(words('123')).toEqual([])
+  })
+  test('puts what the person picks most and latest first', () => {
+    expect(words('', { 'label:answer': Date.now() })[0]).toBe('#answer')
+  })
+})
+
+test('a typed hashtag is a chip in a message to the Board, and text in a prompt to a session', () => {
+  const chips = (text: string, labels?: typeof labelsByWord) => partsOf(text, [], undefined, labels).flatMap((part) => (part.tag === undefined ? [] : [part.text]))
+  expect(chips('a #proposal, #123, #other and `#answer`', labelsByWord)).toEqual(['#proposal'])
+  expect(chips('a #proposal')).toEqual([])
+})
+
+test('finished work is a Report, in a post that still says #result too', () => {
+  expect(labelDefinitions['report']?.name).toBe('Report')
+  expect(labelDefinitions['result']?.name).toBe('Report')
 })

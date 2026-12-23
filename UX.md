@@ -10,20 +10,24 @@ Goes to: stays
 Sees: a list at the cursor of the Skills whoever reads the message can run, each name with its description, narrowed as they type. What they pick most and latest comes first, then the rest A to Z, in the same direction as the @ list. With two readers, a Skill only one has names that agent.
 Goes to: stays
 
+## Type # at the start, or after a space, ( or "
+Sees: a list at the cursor of the hashtags that say what a post is, each with what it means, narrowed as they type, in the same direction as the @ list. In a session's box, no list, because a hashtag labels only a post on the Board.
+Goes to: stays
+
 ## Press the up or down arrow in the list
 Sees: the next row that way picked. In a list above the cursor, up goes from the first suggestion to the second.
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click
-Sees: its name as a chip, opened by @, or by / for a Skill, with the cursor right after it and no space added. A channel, a project, and a thread carry the icon the list shows. With the cursor inside a typed name, the chip takes the place of the whole name.
+Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. A channel, a project, and a thread carry the icon the list shows. With the cursor inside a typed name, the chip takes the place of the whole name.
 Goes to: stays
 
 ## Delete or type a letter inside a chip
 Sees: that one letter change, the chip turn into plain text, and the list open again on what is left
 Goes to: stays
 
-## Type the whole name of an agent or a Skill
-Sees: it as a chip at once, with nothing picked. The post tags it.
+## Type the whole name of an agent, a Skill, or a hashtag
+Sees: it as a chip at once, with nothing picked. The post tags it, or takes the hashtag as its label.
 Goes to: stays
 
 ## Leave the list without a pick, with Esc or by typing on

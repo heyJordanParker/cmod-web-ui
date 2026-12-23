@@ -424,7 +424,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                 {task !== undefined && isBlocked(task) && <div className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
                 {(task?.result != null || task?.reason != null) && (
                   <div className="mb-1 rounded-lg border border-border bg-card px-3 py-2 text-[14px]">
-                    <div className="mb-0.5 text-xs font-semibold text-muted-foreground">{task.state === 'completed' ? 'Result' : 'Reason'}</div>
+                    <div className="mb-0.5 text-xs font-semibold text-muted-foreground">{task.state === 'completed' ? 'Report' : 'Reason'}</div>
                     <Markdown text={task.result ?? task.reason ?? ''} />
                   </div>
                 )}
