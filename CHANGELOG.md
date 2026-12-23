@@ -2,7 +2,7 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
-## [Unreleased]
+## [1.54.0] - 2026-12-23
 
 ### Added
 
@@ -12,6 +12,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 - Every row in Activity can be marked Done, a Proposal or a question too. It stays open for its agent, and a new tag brings it back.
 - Done has a plain check as its icon everywhere.
+
+## [1.53.2] - 2026-12-23
+
+### Fixed
+
+- The number beside Activity is red whenever Unread holds anything, and it is the number of rows in Unread. It was grey as soon as nothing waited on your answer.
 
 ## [1.53.1] - 2026-12-23
 

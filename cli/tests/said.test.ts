@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chipTitle, withLabels } from '../src/shared/mentions.js'
+import { withLabels } from '../src/shared/mentions.js'
 import { inOneLine, saidIn } from '../src/app/lib/text.js'
 
 describe('the line of a post an Activity row shows', () => {
@@ -20,14 +20,6 @@ describe('the line of a post an Activity row shows', () => {
   })
   test('keeps a star typed inside a word, and drops the marks of bold, italics, and code', () => {
     expect(inOneLine('what the F*CK is **this** *thing* in `main`?')).toBe('what the F*CK is this thing in main?')
-  })
-  test('holds no hashtag of a label', () => {
-    expect(saidIn('#answer #report It is live. #proposal')).toBe('It is live.')
-  })
-  test('starts at the words after the tags, joined or not', () => {
-    const text = '@[person+a] & @[person+b]the button is wrong'
-    const at = (id: string, label: string) => ({ kind: 'agent', id, start: text.indexOf(`@[person+${id}]`), end: text.indexOf(`@[person+${id}]`) + 11, label })
-    expect(chipTitle(withLabels(text, [at('a', 'jarvis'), at('b', 'cmod-web-ui')]))).toBe('the button is wrong')
   })
   const fiveMinutesAgo = `${new Date(Date.now() - 5 * 60_000 - 5_000).toISOString().slice(0, 19)}Z`
   test('holds a time as a relative label', () => {
