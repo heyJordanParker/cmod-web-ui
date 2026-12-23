@@ -1,21 +1,25 @@
-# A swiped row keeps the finger's speed
+# The app measures the swipe on Jordan's phone
 
 ## Problem
 
-Jordan clears Activity on his phone by swiping rows, and calls the swipe janky.
+Jordan clears Activity on his phone by swiping rows, and calls the swipe janky. I cannot see what he sees, so every fix is a guess.
 
 Source: #th_7i4cowk7dqzp, from his request in #th_pq3kysbiql57-3j39pj. This is a bug in the swipe he uses today.
 
-I swiped rows on the live 1.50.1 at iPhone 15 size and recorded every frame, with the writes held in the page:
+I looked for the cause in a headless Chrome at iPhone 15 size, on the live 1.50.3. Real touches came from the browser's debugger, and every write was answered inside the page. Eight swipes at each processor speed:
 
-| Part | Measured | Verdict |
-| --- | --- | --- |
-| The row under the finger | At most 5 px behind it, and no frame over 34 ms | Good |
-| A quick flick of 60 px in 60 ms, and of 85 px in 90 ms | The row comes back, and nothing is done | **Wrong.** Only a drag of 96 px counts, however fast it is |
-| The row leaving after the finger lets go | Always 180 ms, however fast the finger was | **Wrong.** The row changes its speed as the finger leaves it |
-| The rows under it closing the gap | They start about 200 ms after the finger lets go, and stand still at 350 ms | **Late.** A timer of 180 ms starts them, and not the row's own end |
+| | Full speed | Half speed | A quarter |
+| --- | --- | --- | --- |
+| Longest frame while the finger moves | 29 ms | 46 ms | 126 ms |
+| Longest frame after it lets go | 54 ms | 58 ms | 213 ms |
+| The row is gone | 196 to 217 ms | 210 to 228 ms | 247 to 315 ms |
+| The rows under it stand still | 312 to 365 ms | 327 to 383 ms | 366 to 463 ms |
 
-No iPhone was measured. A touch there may also be taken by Safari's own scrolling, which this does not show.
+<small>Full speed is four swipes.</small>
+
+So the row follows the finger here, and it stalls only on a slow processor. I built a fix for that stall: the page drew, saved, and read nothing while a finger moved a row. At a quarter of the speed the longest frame stayed at 129 ms, and at half speed nothing got better. I took it out.
+
+What this cannot show is Safari: whether it takes the touch for its own scrolling and cancels the swipe, how often it sends the finger's place, and how it draws the row.
 
 ## cmod-web-ui
 
@@ -23,16 +27,10 @@ No iPhone was measured. A touch there may also be taken by Safari's own scrollin
 none
 
 ### Precedent
-
-T3 Code's phone app swipes its rows with `ReanimatedSwipeable` of React Native Gesture Handler. Two of its rules are copied:
-
-- where a flick ends is judged with its speed: the distance plus 0.05 s of the speed at release (`DRAG_TOSS`)
-- the row goes on from the speed the finger had
-
-- Deviation: the row acts at 96 px, where T3 Code's full swipe takes 58% of the width <- the swipe Jordan uses today acts there, and what a swipe does stays as it is.
+T3 Code, as today. The motion does not change: the row leaves in 180 ms and the gap closes in 150 ms, where T3 Code's phone app takes 220 ms and 180 ms.
 
 ### API changes
-none
+The app's own server gains `POST /api/swipes`. No other program calls it.
 
 ### Depends on
 No change.
@@ -40,42 +38,36 @@ No change.
 ## Overlaps
 
 - #th_7pkkw6clfizj decides what a swipe on a question does. This changes no such rule.
-- #th_qtxh2fmstfny, released, moves the rows that close the gap. This keeps its 150 ms.
 
 ## UX changes
-
-none in `UX.md`. A quick flick marks the row Done, where it came back before.
+none. A swipe looks and does what it does today.
 
 ## Architecture
 
-1. **One Precedent?** Yes, T3 Code.
-2. **Do the Modules' Precedents hold?** Yes. Activity stays Linear's.
-3. **First principles?** A row is one body: it goes on from where, and how fast, the finger left it.
-4. **Does today's Architecture support it?** Yes. All of it is in `cli/src/app/lib/useSwipe.ts`.
+1. **One Precedent?** Yes.
+2. **Do the Modules' Precedents hold?** Yes.
+3. **First principles?** A fault on one phone is found on that phone.
+4. **Does today's Architecture support it?** Yes.
 
-- The speed is taken over the last 80 ms of the finger's moves, so a drag that stops first has none.
-- Past the line, the row leaves in the time its speed needs for the way that is left, between 80 and 180 ms. Not past it, the row comes back in 180 ms as today.
-- The leaving is one `Animation`, and its end calls `onSwipe`. The timer is deleted. A finger that takes the row again stops the animation where it is.
-- With reduced motion set, the row leaves at once.
+- `cli/src/app/lib/useSwipe.ts` records each swipe that a finger makes: how far and how long it went, how many moves arrived, the longest frame during it and in the 600 ms after it, and whether it ended with the finger or was cancelled by the browser. It sends them once the rows stand still.
+- A touch that Safari takes before the row moves is recorded too, with its direction.
+- `cli/src/server/routes/swipes.ts` writes one line for each swipe into `swipes.jsonl` in the mod's own data folder. A line holds numbers and the browser's name, and no thread and no text.
+- All of it is deleted by the commit that fixes the swipe.
 
 Undo: revert the commit, and publish the version before.
 
 ## Verification
 
-The same recording, on the live version and on the new build, with real touches of the browser's debugger in place of written events:
-
-- drags of 200 px in 250 ms and of 100 px in 600 ms, and flicks of 60 px in 60 ms and of 85 px in 90 ms: each marks the row Done
-- a drag of 60 px in 600 ms, and a flick that turns back: each row comes back
-- a scroll that starts on a row moves no row
-- the first frame after release moves on at the finger's speed, within 20%
-- three rows swiped one after another, and a refused one: each row leaves once, and the refused one is back
-- a row that waits on an answer says "Answer it first" and comes back
+- The debugger's swipes again: each one writes one line, and its numbers match what the debugger recorded within a frame.
+- A cancelled touch writes a line that says so.
+- The table above again, with no number worse than today's by more than a frame.
 
 ## Done when
 
-- All of the above holds in the recording, and the list stands still within 330 ms of a flick.
-- Jordan swipes several rows away in a row on the phone, and each one follows the finger and leaves smoothly.
+- Jordan's own swipes stand in the file, and they name which part is wrong: a cancelled touch, late moves, or long frames.
+- The next revision fixes that part. #th_7i4cowk7dqzp stays open until his swipes are smooth in the same file.
 
 ## Revisions
 
-1. The first design.
+1. The row keeps the finger's speed, and a flick clears it. Rejected: its cause was a guess, and a flick that clears is a UX change.
+2. The app measures the swipe on his phone first. The speed and the flick are gone.
