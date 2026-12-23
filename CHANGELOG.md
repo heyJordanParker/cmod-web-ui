@@ -2,6 +2,24 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.56.0] - 2026-12-23
+
+### Added
+
+- Select text in a post and press Quote to put it in your reply, as many parts as you answer, each with your words under it. On a phone, hold a word to select it. The menu a hold opened is now on the row with the title and the writer, beside the text, and on "…" next to Quote.
+- Swipe a post to the right on a phone to reply to it.
+- The foot of the sidebar says "Update ready" when a new version is out, and Refresh takes it. What you were writing, an edit, and attached files are still there after it.
+- A page that is too old to show everything says so, with Refresh.
+- On a phone, the row of the thread you just left stays blue in Activity when you go back, on the screen, until you open another.
+
+### Changed
+
+- On a phone, one message box shows at a time.
+
+### Fixed
+
+- A page left open through an update still draws flowcharts and colored code.
+
 ## [1.55.0] - 2026-12-23
 
 ### Changed
