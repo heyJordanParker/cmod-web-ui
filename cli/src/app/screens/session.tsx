@@ -1,7 +1,7 @@
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { plainReferences } from '../../shared/mentions.js'
-import { rowOf } from '../../shared/rows.js'
+import { projectNameOf, rowOf } from '../../shared/rows.js'
 import type { Session } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
 import { useSessionItems, useVisit } from '../components/session-items.js'
@@ -12,8 +12,6 @@ import { queries } from '../lib/query.js'
 import { sessionRoute } from '../router.js'
 import { Conversation } from './conversation.js'
 import { Loading } from '../components/loading.js'
-
-const baseName = (path: string) => path.split('/').filter((part) => part !== '').at(-1) ?? path
 
 function SessionMenu({ session, canMove }: { readonly session: Session; readonly canMove: boolean }) {
   const { items, move } = useSessionItems(session.id, canMove)
@@ -62,7 +60,7 @@ export function SessionScreen() {
         {fetched.isError ? <div className="flex flex-1 items-center justify-center text-muted-foreground">{fetched.error.message}</div> : <Loading shape="posts" className="mx-auto max-w-3xl py-8" />}
       </div>
     )
-  const facts = [baseName(session.project || session.cwd), session.device?.name, session.model, session.contextPercent === undefined ? undefined : `${Math.round(session.contextPercent)}% context`].filter((fact) => fact !== undefined && fact !== '')
+  const facts = [projectNameOf(session), session.device?.name, session.model, session.contextPercent === undefined ? undefined : `${Math.round(session.contextPercent)}% context`].filter((fact) => fact !== undefined && fact !== '')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header actions={<SessionMenu session={session} canMove={meta.data?.sections.includes('machines') === true} />}>

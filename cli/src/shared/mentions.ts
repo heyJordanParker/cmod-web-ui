@@ -1,6 +1,7 @@
 import { timeLabel } from '@cmodjs/core/references.js'
 import { byPicks, type Picks } from './picks.js'
 import { keyOf } from './project.js'
+import { projectNameOf } from './rows.js'
 
 export type Mentionable = { readonly id: string; readonly title: string; readonly lastAt: string; readonly agent?: string | undefined; readonly repository?: string | undefined; readonly parent?: string | undefined }
 
@@ -24,7 +25,7 @@ export type FoundRef = { readonly kind: string; readonly id: string; readonly st
 export type Choice = Tag & { readonly label: string; readonly detail: string; readonly written: string; readonly group: string; readonly isWorking?: boolean }
 
 export type Known = {
-  readonly sessions: readonly (Mentionable & { readonly project: string; readonly device?: { readonly name: string } | undefined; readonly process?: { readonly status?: string | undefined } | undefined })[]
+  readonly sessions: readonly (Mentionable & { readonly cwd: string; readonly device?: { readonly name: string } | undefined; readonly process?: { readonly status?: string | undefined } | undefined })[]
   readonly channels: readonly string[]
   readonly threads: readonly { readonly id: string; readonly channel: string; readonly title: string; readonly at: string; readonly stage?: string | undefined }[]
 }
@@ -238,7 +239,7 @@ export const choicesFor = (query: string, known: Known, now: Date, picks: Picks 
       kind: 'agent',
       id: mentionIdOf(session),
       label: session.title,
-      detail: [session.project.split('/').at(-1), session.device?.name].filter(Boolean).join(' · '),
+      detail: [projectNameOf(session), session.device?.name].filter(Boolean).join(' · '),
       written: `@[person+${mentionIdOf(session)}]`,
       isWorking: session.process?.status === 'working' || session.process?.status === 'busy',
     }),

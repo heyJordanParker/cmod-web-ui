@@ -2,14 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { chipTitle, choicesFor, encodeMentions, linkReferences, partsOf, plainReferences, referencesIn, refOf, refsIn, withLabels, withParents } from '../src/shared/mentions.js'
 
 const sessions = [
-  { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
-  { id: 'd784a290-3900-4af1-9c53-adf42b208f67', title: 'jarvis', lastAt: '2026-12-18T08:00:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
-  { id: '665d8413-fdb8-49df-a208-59061bad5f57', title: 'jarvis', lastAt: '2026-12-18T09:30:00Z', project: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
-  { id: '345d8519-d589-441b-947d-8f4fe33a0aaa', title: 'php#', lastAt: '2026-12-18T07:00:00Z', project: '/dev/php-sharp', repository: 'github.com/acme/php-sharp' },
-  { id: '11111111-2222-3333-4444-555555555555', title: 'PHP# laws lane builder', lastAt: '2026-12-18T07:00:00Z', project: '/dev/php-sharp', repository: 'github.com/acme/php-sharp' },
-  { id: '6a9f9ff3-75a6-48d0-b44c-e41e57558dfa', title: 'cmod-web-ui', agent: 'ag_bf5ng32m3ghm', lastAt: '2026-12-19T11:57:00Z', project: '/dev/cmod-web-ui', repository: 'github.com/acme/cmod-web-ui' },
-  { id: '7b000000-0000-0000-0000-000000000000', title: 'cmod-web-ui', agent: 'ag_bf5ng32m3ghm', lastAt: '2026-12-17T10:00:00Z', project: '/dev/cmod-web-ui', repository: 'github.com/acme/cmod-web-ui' },
-  { id: 'af4cf5be-c629-4eb3-87ce-995ba7497689', title: 'cmod', agent: 'ag_cg4otpowt7am', lastAt: '2026-12-19T11:00:00Z', project: '/dev/cmod', repository: 'github.com/acme/cmod' },
+  { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', cwd: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
+  { id: 'd784a290-3900-4af1-9c53-adf42b208f67', title: 'jarvis', lastAt: '2026-12-18T08:00:00Z', cwd: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
+  { id: '665d8413-fdb8-49df-a208-59061bad5f57', title: 'jarvis', lastAt: '2026-12-18T09:30:00Z', cwd: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
+  { id: '345d8519-d589-441b-947d-8f4fe33a0aaa', title: 'php#', lastAt: '2026-12-18T07:00:00Z', cwd: '/dev/php-sharp', repository: 'github.com/acme/php-sharp' },
+  { id: '11111111-2222-3333-4444-555555555555', title: 'PHP# laws lane builder', lastAt: '2026-12-18T07:00:00Z', cwd: '/dev/php-sharp', repository: 'github.com/acme/php-sharp' },
+  { id: '6a9f9ff3-75a6-48d0-b44c-e41e57558dfa', title: 'cmod-web-ui', agent: 'ag_bf5ng32m3ghm', lastAt: '2026-12-19T11:57:00Z', cwd: '/dev/cmod-web-ui', repository: 'github.com/acme/cmod-web-ui' },
+  { id: '7b000000-0000-0000-0000-000000000000', title: 'cmod-web-ui', agent: 'ag_bf5ng32m3ghm', lastAt: '2026-12-17T10:00:00Z', cwd: '/dev/cmod-web-ui', repository: 'github.com/acme/cmod-web-ui' },
+  { id: 'af4cf5be-c629-4eb3-87ce-995ba7497689', title: 'cmod', agent: 'ag_cg4otpowt7am', lastAt: '2026-12-19T11:00:00Z', cwd: '/dev/cmod', repository: 'github.com/acme/cmod' },
 ]
 
 const known = {
@@ -138,7 +138,7 @@ describe('the @ menu', () => {
   })
 
   test('an exact title comes before titles that only start with it', () => {
-    const more = { ...known, sessions: [{ id: '22222222-0000', title: 'cmod builder 2', lastAt: '2026-12-18T12:00:00Z', project: '/dev/cmod' }, { id: 'af4cf5be-0000', title: 'cmod', lastAt: '2026-12-18T10:00:00Z', project: '/dev/cmod' }] }
+    const more = { ...known, sessions: [{ id: '22222222-0000', title: 'cmod builder 2', lastAt: '2026-12-18T12:00:00Z', cwd: '/dev/cmod' }, { id: 'af4cf5be-0000', title: 'cmod', lastAt: '2026-12-18T10:00:00Z', cwd: '/dev/cmod' }] }
     expect(choicesFor('cmod', more, now).filter((choice) => choice.kind === 'agent').map((choice) => choice.label)).toEqual(['cmod', 'cmod builder 2'])
   })
 
@@ -188,12 +188,12 @@ describe('the post a waiting thread points at', () => {
 
 describe('an agent and its forks', () => {
   const live = [
-    { id: 'd784a290-3900-4af1-9c53-adf42b208f67', title: 'jarvis', agent: 'ag_aqvskuv4gw6s', parent: '', lastAt: '2026-12-19T16:08:00Z', project: '/dev/parkerlabs' },
-    { id: '6f292af6-0000', title: '@[person+d784a290-3900-4af1-9c53-adf42b208f67] Jarvis tick: give every verdict o', agent: 'ag_aqvskuv4gw6s', parent: 'd784a290-3900-4af1-9c53-adf42b208f67', lastAt: '2026-12-19T16:19:00Z', project: '/dev/parkerlabs' },
-    { id: '192d58a1-0000', title: 'Built: ec7cc49, anyhost 0.23.0. Local gates', agent: 'ag_aqvskuv4gw6s', parent: 'd784a290-3900-4af1-9c53-adf42b208f67', lastAt: '2026-12-19T15:23:00Z', project: '/dev/parkerlabs' },
-    { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', agent: 'ag_b6jsagi5gben', parent: '', lastAt: '2026-12-19T15:49:00Z', project: '/dev/parkerlabs' },
-    { id: '9046810c-0000', title: '@[person+ag_aqvskuv4gw6s] Four list changes from round 1 and 2', agent: 'ag_b6jsagi5gben', parent: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', lastAt: '2026-12-19T16:16:00Z', project: '/dev/parkerlabs' },
-    { id: '2b199c3e-0000', title: 'jarvis: review deploy.yml deletion brief', agent: 'ag_hfs4bug2qkhp', parent: 'b0c1aad3-944c', lastAt: '2026-12-19T16:15:00Z', project: '/dev/dent' },
+    { id: 'd784a290-3900-4af1-9c53-adf42b208f67', title: 'jarvis', agent: 'ag_aqvskuv4gw6s', parent: '', lastAt: '2026-12-19T16:08:00Z', cwd: '/dev/parkerlabs' },
+    { id: '6f292af6-0000', title: '@[person+d784a290-3900-4af1-9c53-adf42b208f67] Jarvis tick: give every verdict o', agent: 'ag_aqvskuv4gw6s', parent: 'd784a290-3900-4af1-9c53-adf42b208f67', lastAt: '2026-12-19T16:19:00Z', cwd: '/dev/parkerlabs' },
+    { id: '192d58a1-0000', title: 'Built: ec7cc49, anyhost 0.23.0. Local gates', agent: 'ag_aqvskuv4gw6s', parent: 'd784a290-3900-4af1-9c53-adf42b208f67', lastAt: '2026-12-19T15:23:00Z', cwd: '/dev/parkerlabs' },
+    { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', agent: 'ag_b6jsagi5gben', parent: '', lastAt: '2026-12-19T15:49:00Z', cwd: '/dev/parkerlabs' },
+    { id: '9046810c-0000', title: '@[person+ag_aqvskuv4gw6s] Four list changes from round 1 and 2', agent: 'ag_b6jsagi5gben', parent: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', lastAt: '2026-12-19T16:16:00Z', cwd: '/dev/parkerlabs' },
+    { id: '2b199c3e-0000', title: 'jarvis: review deploy.yml deletion brief', agent: 'ag_hfs4bug2qkhp', parent: 'b0c1aad3-944c', lastAt: '2026-12-19T16:15:00Z', cwd: '/dev/dent' },
   ]
   const board = { sessions: live, channels: [], threads: [] }
   const agentRows = (query: string) => choicesFor(query, board, now).filter((choice) => choice.kind === 'agent').map(({ id, label, written }) => [id, label, written])

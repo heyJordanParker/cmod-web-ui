@@ -32,3 +32,10 @@ test('sessions group as Needs you, Replied, Working, Idle, as cmod web groups th
     { id: 'idle', group: 'idle', reason: 'Done.', isUnread: false },
   ])
 })
+
+test('a session shows the repository it works in, and its folder when it is in none', () => {
+  const nameOf = (fields: Partial<Session>) => rowsOf([session('one', fields)])[0]?.project
+  expect(nameOf({ project: '/Users/jordan/dotfiles', cwd: '/Users/jordan/Developer/rulebook', repository: 'github.com/owner/rulebook' })).toBe('rulebook')
+  expect(nameOf({ project: '/dev/dent/worktrees/design', cwd: '/dev/dent/worktrees/design', repository: 'github.com/owner/dent' })).toBe('dent')
+  expect(nameOf({ project: '/tmp/first', cwd: '/tmp/second' })).toBe('second')
+})

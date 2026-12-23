@@ -1,3 +1,4 @@
+import { keyOf } from './project.js'
 import type { Session } from './schemas.js'
 
 export type Group = 'needs' | 'replied' | 'working' | 'idle'
@@ -15,7 +16,10 @@ export type Row = {
   readonly project: string
 }
 
-const baseName = (path: string) => path.split('/').filter((part) => part !== '').at(-1) ?? path
+export const folderNameOf = (path: string) => path.split('/').filter((part) => part !== '').at(-1) ?? path
+
+/** The repository a session works in, which its sidebar row stands under, or its folder when it is in none. */
+export const projectNameOf = ({ repository, cwd }: { readonly repository?: string | undefined; readonly cwd: string }) => keyOf(repository)?.split('/').at(-1) ?? folderNameOf(cwd)
 
 const stoppedRunning = 'Stopped, and a command still runs in its terminal'
 
@@ -47,7 +51,7 @@ export function rowOf(session: Session): Row {
             ? ['replied', reply]
             : ['idle', isStillRunning ? stoppedRunning : reply === '' ? 'No reply yet' : reply]
   const at = [session.lastAt, ended?.at ?? ''].reduce((latest, each) => (each > latest ? each : latest), '')
-  return { session, group, reason, at, isUnread: isUnread && (group === 'needs' || group === 'replied'), project: baseName(session.project || session.cwd) }
+  return { session, group, reason, at, isUnread: isUnread && (group === 'needs' || group === 'replied'), project: projectNameOf(session) }
 }
 
 export function rowsOf(sessions: readonly Session[]): Row[] {
