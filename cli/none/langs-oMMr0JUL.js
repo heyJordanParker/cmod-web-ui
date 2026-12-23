@@ -1,1 +1,0 @@
-export{t as bundledLanguages}from"./langs-bundle-full-CSdmXkDy-30FBcNW6.js";

@@ -27,3 +27,15 @@ const follow = (listener: () => void) => {
 }
 
 export const useIsBehind = (): boolean => useSyncExternalStore(follow, () => isBehind)
+
+const missing = new WeakSet<object>()
+
+/** Remembers the errors of files this page asked for and did not get, before anything on the page sees them. */
+export const followMissingFiles = (onOld: () => void): void =>
+  window.addEventListener('vite:preloadError', ({ payload }) => {
+    missing.add(payload)
+    void checkVersion().then((isOld) => isOld && onOld())
+  })
+
+/** Answers whether an error is only a file of this page's version that the server no longer has. The page's one notice says so. */
+export const isOfOldPage = async (error: unknown): Promise<boolean> => typeof error === 'object' && error !== null && missing.has(error) && (await checkVersion())

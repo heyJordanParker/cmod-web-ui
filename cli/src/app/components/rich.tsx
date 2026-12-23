@@ -8,6 +8,7 @@ import { filesOf } from '../../shared/fence-diff.js'
 import { boxOf } from '../../shared/pictures.js'
 import { pictureSize } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
+import { isOfOldPage } from '../lib/version.js'
 
 function useCopy(text: string) {
   const [isCopied, setCopied] = useState(false)
@@ -133,7 +134,10 @@ function Diagram({ code, onError, className }: { readonly code: string; readonly
   useEffect(() => {
     let isLive = true
     let mounted: { destroy: () => void } | undefined
-    const failed = (error: unknown) => isLive && onError(error instanceof Error ? error.message : String(error))
+    const failed = async (error: unknown) => {
+      const message = (await isOfOldPage(error)) ? '' : error instanceof Error ? error.message : String(error)
+      if (isLive) onError(message)
+    }
     void import('pele/lazy')
       .then(async ({ detectType, load, mount }) => {
         const type = typeOf(detectType, code)
@@ -143,7 +147,7 @@ function Diagram({ code, onError, className }: { readonly code: string; readonly
           return
         }
         await load(type)
-        if (isLive && container.current !== null) mounted = mount(container.current, code, { links: false, images: false, zoom: false, autoDirection: false, sanitize: cleanSvg, onError: failed })
+        if (isLive && container.current !== null) mounted = mount(container.current, code, { links: false, images: false, zoom: false, autoDirection: false, sanitize: cleanSvg, onError: (error) => void failed(error) })
       })
       .catch(failed)
     return () => {
@@ -180,7 +184,7 @@ export function MermaidBlock({ code, title }: { readonly code: string; readonly 
     >
       {isCode || error !== null ? (
         <>
-          {error !== null && <p className="border-b border-border px-3 py-1.5 text-xs text-destructive">{error}</p>}
+          {error !== null && error !== '' && <p className="border-b border-border px-3 py-1.5 text-xs text-destructive">{error}</p>}
           <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed">
             <code>{code}</code>
           </pre>
