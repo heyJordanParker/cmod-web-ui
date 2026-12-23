@@ -38,12 +38,14 @@ export function NewSessionScreen() {
   const chosenFolder = folder === '' ? (folders[0] ?? '') : folder
 
   const [picked, setPicked] = useState<string>()
-  const agents = useQuery(queries.agentsAt(chosenMachine, chosenFolder)).data ?? []
-  const { shown, named } = startingAs(agents, picked)
+  const agentsThere = queries.agentsAt(chosenMachine, chosenFolder)
+  const agents = useQuery(agentsThere).data ?? []
+  const shown = startingAs(agents, picked)
 
   const start = useMutation({
     mutationFn: async () => {
-      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), mentionables), ...(named === undefined ? {} : { agent: named }) }
+      const agent = startingAs(await queryClient.ensureQueryData(agentsThere).catch(() => []), picked)
+      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), mentionables), ...(agent === undefined ? {} : { agent }) }
       return hasMachines && chosenMachine !== '' ? read(api.machines[':machine'].sessions.$post({ param: { machine: chosenMachine }, json })) : read(api.sessions.$post({ json }))
     },
     onSuccess: (started) => {

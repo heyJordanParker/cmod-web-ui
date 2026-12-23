@@ -19,19 +19,24 @@ describe('the agent a new session starts as', () => {
     expect(own(null, { file: { path: '/work/dent-old/.agents/agents/x.md' } })).toBe(false)
   })
 
-  test('an untouched menu shows the default and names no agent', () => {
-    expect(startingAs(dent, undefined)).toEqual({ shown: 'cto', named: undefined })
+  test("an untouched menu names the folder's default", () => {
+    expect(startingAs(dent, undefined)).toBe('cto')
+    expect(startingAs([agent('cto'), agent('dent-orchestrator', { isOwn: true, isDefault: true })], undefined)).toBe('dent-orchestrator')
   })
 
-  test('a picked agent is shown and named', () => {
-    expect(startingAs(dent, 'tester')).toEqual({ shown: 'tester', named: 'tester' })
+  test('with no default, an untouched menu names cto', () => {
+    expect(startingAs([agent('tester'), agent('cto')], undefined)).toBe('cto')
+  })
+
+  test('a picked agent wins over the default', () => {
+    expect(startingAs(dent, 'tester')).toBe('tester')
   })
 
   test('a pick the next folder lacks falls back to its default', () => {
-    expect(startingAs([agent('cto', { isDefault: true })], 'dent-orchestrator')).toEqual({ shown: 'cto', named: undefined })
+    expect(startingAs([agent('cto', { isDefault: true })], 'dent-orchestrator')).toBe('cto')
   })
 
-  test('a folder with no default shows none', () => {
-    expect(startingAs([agent('tester')], undefined)).toEqual({ shown: undefined, named: undefined })
+  test('a folder with no default and no cto names none', () => {
+    expect(startingAs([agent('tester')], undefined)).toBeUndefined()
   })
 })
