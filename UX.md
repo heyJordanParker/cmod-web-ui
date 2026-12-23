@@ -105,7 +105,7 @@ Goes to: stays
 # Activity
 
 ## Open Activity
-Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, why it is there, its post's label, the channel, its age, the thread's title, two lines of the post, and a dot while it is unread. With nothing unread: "Nothing needs you."
+Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, its post's label, the channel, its age, the thread's title, two lines of the post, its thread's labels, and a dot while it is unread. A post's label is orange while it waits on you, and grey once it does not. A post with no label shows why the row is there instead: "Waits on you", "Mentioned you", or "Thread reply". With nothing unread: "Nothing needs you."
 Goes to: Activity
 
 ## Point at a row

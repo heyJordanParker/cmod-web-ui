@@ -23,6 +23,12 @@ const person = 'person'
 
 const labelOf = (post: Pick<Post, 'labels'> | undefined): string | null => Object.keys(labelDefinitions).find((label) => post?.labels[label] !== undefined) ?? null
 
+/** The label of a post that asks, so a row that waits never says Answer or Result. */
+const askOf = (post: Pick<Post, 'labels'> | undefined): string | null => {
+  const label = labelOf(post)
+  return label !== null && labelDefinitions[label]?.asks === true ? label : null
+}
+
 const isAnswered = ({ by, reactions }: Post) => by.actor === person || Object.values(reactions).some((actors) => Array.isArray(actors) && actors.includes(person))
 
 export const isTag = (post: Post) => post.by.actor !== person && (post.references ?? []).some(({ kind }) => kind === 'person')
@@ -33,17 +39,26 @@ export const isFollowed = ({ reasons, first }: Pick<Item, 'reasons' | 'first'>):
 /** Whether a thread can reach the person at all, so its posts are worth reading. */
 export const mayReach = (item: Item): boolean => item.first !== null && (isWaitingOnYou(item.first.task) || item.reasons.includes('mention') || isFollowed(item))
 
+/** Whether a post of the person asked something an agent then answered, so it settled nothing and what waited before it still waits. */
+const gotAnswer = (thread: readonly Post[], at: number): boolean => {
+  const after = thread.slice(at + 1)
+  const reply = after.findIndex((each) => each.by.actor !== person)
+  const next = after.findIndex((each, index) => index > reply && each.by.actor === person)
+  return reply !== -1 && after.slice(reply, next === -1 ? undefined : next).some((each) => labelOf(each) === 'answer')
+}
+
 /**
  * The post that holds the question: the one the agent links as it asks, then a Proposal, Question, or Options post
- * written or edited since the person last replied, then the one `questionIn` picks.
+ * written or edited since the person last replied, then the one `questionIn` picks. An Answer or a Result holds none, and a post of the person that got an Answer is no reply to the question.
  */
-export function askedIn(task: Task, since: string | null, posts: readonly Post[]): Post | undefined {
+export function askedIn(task: Task, since: string | null, thread: readonly Post[]): Post | undefined {
+  const posts = thread.filter((each, at) => at === 0 || (each.by.actor === person ? !gotAnswer(thread, at) : labelOf(each) === null || askOf(each) !== null))
   const inThread = (id: string | undefined) => posts.find((each) => each.id === id)
   const linked = since === null ? undefined : posts.findLast((each) => isTag(each) && each.createdAt >= since)?.references?.findLast(({ kind, id }) => kind === 'thread' && inThread(id) !== undefined)?.id
   const before = posts.filter((each) => since === null || each.createdAt <= since)
   const answered = before.findLast((each) => each.by.actor === person && each.id !== posts[0]?.id)?.createdAt ?? ''
   const theirs = before.filter((each) => each.by.actor !== person)
-  return inThread(linked) ?? inThread(/#(th_[\w-]+)/.exec(task.blocked?.reason ?? '')?.[1]) ?? theirs.findLast((each) => labelOf(each) !== null && (each.editedAt ?? each.createdAt) > answered) ?? inThread(questionIn(task, posts)) ?? theirs.at(-1) ?? posts[0]
+  return inThread(linked) ?? inThread(/#(th_[\w-]+)/.exec(task.blocked?.reason ?? '')?.[1]) ?? theirs.findLast((each) => askOf(each) !== null && (each.editedAt ?? each.createdAt) > answered) ?? inThread(questionIn(task, posts)) ?? theirs.at(-1) ?? thread.findLast((each) => each.by.actor !== person) ?? thread[0]
 }
 
 /**
@@ -56,13 +71,13 @@ export function reachOf(item: Item, posts: readonly Post[]): { readonly why: Why
   if (first.task !== undefined && isWaitingOnYou(first.task)) {
     const since = waitingSince(first.task)
     const post = askedIn(first.task, since, posts)
-    return post === undefined ? undefined : { why: 'question', post: post.id, label: labelOf(post), since: since ?? post.createdAt, isUnread: true }
+    return post === undefined ? undefined : { why: 'question', post: post.id, label: askOf(post), since: since ?? post.createdAt, isUnread: true }
   }
   const since = posts.slice(posts.findLastIndex(isAnswered) + 1)
-  const asked = since.findLast((each) => isTag(each) && labelOf(each) !== null)
+  const asked = since.findLast((each) => isTag(each) && askOf(each) !== null)
   if (asked !== undefined) return { why: 'question', post: asked.id, label: labelOf(asked), since: asked.createdAt, isUnread: true }
   const unanswered = since.findLast(isTag)
-  if (unanswered !== undefined) return { why: 'tag', post: unanswered.id, label: null, since: null, isUnread: true }
+  if (unanswered !== undefined) return { why: 'tag', post: unanswered.id, label: labelOf(unanswered), since: null, isUnread: true }
   const reply = isFollowed(item) ? since.findLast((each) => each.id !== posts[0]?.id) : undefined
   if (reply !== undefined) return { why: 'follow', post: reply.id, label: labelOf(reply), since: null, isUnread: true }
   const from = item.unread === 0 ? -1 : posts.findIndex((each) => each.id === item.unreadFrom)

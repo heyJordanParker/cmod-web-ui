@@ -26,6 +26,7 @@ import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { useSwipe } from '../lib/useSwipe.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
+import { ThreadLabels } from '../components/label.js'
 import { Avatar, useAuthor } from '../components/post.js'
 import { OpenThread } from './thread.js'
 import { Loading } from '../components/loading.js'
@@ -115,8 +116,8 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
-                {row.why !== null && <span className={cn('shrink-0', isUnread && row.why !== 'follow' && 'font-medium text-primary')}>{whyNames[row.why]}</span>}
-                {label !== undefined && <span className="shrink-0 rounded-md bg-needs/15 px-1.5 py-px text-[11px] font-semibold text-needs">{label.name}</span>}
+                {row.why !== null && label === undefined && <span className={cn('shrink-0', isUnread && row.why !== 'follow' && 'font-medium text-primary')}>{whyNames[row.why]}</span>}
+                {label !== undefined && <span className={cn('shrink-0 rounded-md px-1.5 py-px text-[11px] font-semibold', row.why === 'question' ? 'bg-needs/15 text-needs' : 'bg-foreground/8 text-foreground')}>{label.name}</span>}
                 <span className="truncate">#{row.first.channel}</span>
                 {row.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
                 <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto')}>{time}</span>
@@ -126,6 +127,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
                 <span className="font-medium text-foreground/80">{author}: </span>
                 {said}
               </span>
+              <ThreadLabels message={row.first} />
             </div>
             <span className={cn('mt-2 size-2 shrink-0 rounded-full', isUnread && 'bg-primary')} {...(isUnread && { 'aria-label': 'Unread' })} />
           </div>
