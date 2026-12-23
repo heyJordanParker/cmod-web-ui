@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Changed
+
+- The bell above a thread says what the thread notifies you about: All messages, Only @mentions, or Nothing. A press goes to the next one, and a right click, or a hold on a phone, shows all three. The same choices are in a thread's menu in a channel, a row's menu in Activity, and cmd+K.
+- A channel's "Tags" is now "Only @mentions".
+
 ## [1.54.2] - 2026-12-23
 
 ### Removed

@@ -39,12 +39,6 @@ export const saved = (thread: string, row: ActivityItem | undefined, at: string 
   return view === 'saved' ? withRow(changed, row && { ...row, saved: at }) : changed
 }
 
-export const followed = (thread: string, row: ActivityItem | undefined, isFollowing: boolean): InActivity => (rows, view) => {
-  if (!isFollowing) return eachRow(rows, (each) => (each.thread !== thread ? each : view === 'unread' && each.why === 'follow' ? undefined : withFields(each, { reasons: each.reasons.filter((reason) => reason !== 'thread') })))
-  const changed = inRow(rows, thread, (each) => ({ reasons: each.reasons.includes('thread') ? each.reasons : [...each.reasons, 'thread'] }))
-  return view === 'unread' || view === 'all' ? withRow(changed, row) : changed
-}
-
 export const unread = (thread: string, row: ActivityItem | undefined): InActivity => (rows, view) => {
   if (view === 'done') return without(rows, thread)
   const changed = inRow(rows, thread, () => ({ isUnread: true, cleared: null }))
@@ -53,12 +47,6 @@ export const unread = (thread: string, row: ActivityItem | undefined): InActivit
 
 /** The person answered this thread at this time, so what came before it is not unread and waits on nobody. */
 export const answered = (thread: string, at: string): InActivity => (rows) => inRow(rows, thread, (row) => (row.post.createdAt <= at ? { isUnread: false, why: null, since: null } : {}))
-
-/** The row of a thread the person starts to follow, before it was ever in their Activity. */
-export function followedRow({ message, replies }: BoardThread): ActivityItem {
-  const post = replies.at(-1) ?? message
-  return { thread: message.id, first: message, post, why: 'follow', label: null, since: null, isUnread: false, reasons: ['thread'], snoozed: null, saved: null, cleared: null, at: post.createdAt }
-}
 
 export const marksRead = (thread: string) => (marks: readonly ReadMark[]) => eachRow(marks, (mark) => (mark.thread !== thread ? mark : mark.snoozed === null ? undefined : withFields(mark, { unread: 0, unreadFrom: null })))
 

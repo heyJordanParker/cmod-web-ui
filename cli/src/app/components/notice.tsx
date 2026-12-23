@@ -34,6 +34,16 @@ function undoLast(): boolean {
   return true
 }
 
+/** Says what a press on a control with several states just set, as one notice that follows each press. */
+const states = new Map<string, string>()
+
+export function noticeState(control: string, title: string): void {
+  const shown = states.get(control)
+  const says = { title, timeout: 2000, onRemove: () => void states.delete(control) }
+  if (shown === undefined) states.set(control, notices.add(says))
+  else notices.update(shown, says)
+}
+
 export const noticeRefused = (what: string, why: string): void => void notices.add({ title: what, description: why, timeout: 8000 })
 
 function Shown() {
