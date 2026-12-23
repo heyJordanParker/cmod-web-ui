@@ -14,7 +14,7 @@ The page follows `/api/events` with the browser's `EventSource`. That one asks a
 ### Capabilities
 none
 ### Precedent
-No change. T3 Code's web app asks for its backend again after it restarts, in `apps/web/src/connection/platform.ts`.
+No change. T3 Code's connection asks again after 1 second and doubles the wait with each failure, in `packages/client-runtime/src/connection/supervisor.ts`. Ours does the same, up to 16 seconds, because our server is away for seconds.
 ### API changes
 none
 ### Depends on
@@ -22,31 +22,46 @@ No change. cmod 33.16.0 names a computer it did not reach as an object with its 
 
 ## Overlaps
 - How the page shows a lost connection stays #th_3blxiwrnkfpt.
-- When a page takes a new version stays #th_7j7m6bwzkic7. Until that ships, a page that comes back takes the new version once it is hidden, as every connected page does today. Jordan refused that, so #th_7j7m6bwzkic7 is my next one.
+- The sign in the sidebar that a new version is there, with its press, stays #th_7j7m6bwzkic7. It goes to Jordan as a Proposal next, because he wants to approve it. The refresh he refused goes here, because this fix would bring it to him at every release.
 
 ## UX changes
-none
+```diff
+ UX.md, Thread
+-## Refresh, or come back to the tab after a new version loaded
++## Refresh the page
+ Sees: the same discussions open and hidden, and the same post at the same height. ...
+```
+An open page never reloads itself any more, neither while it is hidden nor when a file of its version is gone. Jordan's words:
+> No f*cking no. That should be f*cking manual. I don't want my fuckign app to be randomly f*cking refreshing.
+> ...
+> <cite>Jordan, 12-23, #th_6zsttuuik6kv-46t9pj</cite>
+
+Until the sign is there, an old page says nothing of it, and a flowchart opened on one shows the error it shows today. A refresh cures both.
 
 ## Architecture
 1. **One Precedent?** Yes.
 2. **Do the Modules' Precedents hold?** Yes.
 3. **First principles?** The page follows the server for as long as it is open. Nothing else is needed: on its return the server already sends the number of each list, and the page reads whole each list whose number differs.
 4. **Does today's Architecture support it?** Yes, but for the browser giving up.
-5. **One simple call?** `followStream` in `cli/src/app/lib/stream.ts`. A source the browser closed is opened again after one second, until it holds.
+5. **One simple call?** `followStream` in `cli/src/app/lib/stream.ts`. A source the browser closed is opened again after 1 second, then 2, 4, 8, and 16, until it holds.
+
+`cli/src/app/lib/version.ts` goes, with its three reloads: of a hidden page, after a 404, and after a file that is gone.
 
 `unreachedSchema` in `cli/src/shared/board.ts` reads both shapes of a computer that was not reached. The live log holds 19 lists lost to the new shape.
 
-A page costs its server one small request a second while the server is away, and none after.
+A page sends at most one small request a second while the server is away, and none after.
 
 Undo: publish 1.53.2 again.
 
 ## Verification
 - `cli/tests/stream.test.ts`: a source that answers with an error twice is opened a third time, and is live. A list with a computer that was not reached is read.
 - In a headless browser, through a proxy that answers 502 for 5 seconds: "Reconnecting" while it is down, and "Live" after. 1.53.2 stays "Reconnecting".
-- The same, with a thread that tags the person posted while the server is away: its row is in Unread after the return.
+- `location.reload` stands only behind the Reload row of a menu, which a person presses. A hidden page behind a server of another version stays as it is.
+- The outage again, with a thread that tags the person posted while the server is away: its row is in Unread after the return.
 
 ## Done when
-- The three checks pass on the build.
+- The checks above pass on the build.
 
 ## Revisions
 1. First design.
+2. The page never reloads itself, and the waits copy T3 Code's connection.

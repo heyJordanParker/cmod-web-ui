@@ -16,6 +16,7 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 ### Fixed
 
 - An open page comes back by itself after the server restarts, with every row it missed. It went silent for good, and Unread said nothing needed you.
+- An open page never refreshes itself. You take a new version when you refresh the page.
 - Channels and projects open while one of your computers can not be reached.
 
 ## [1.53.2] - 2026-12-23

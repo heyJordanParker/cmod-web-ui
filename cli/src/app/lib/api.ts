@@ -2,7 +2,6 @@ import { DetailedError, hc, parseResponse, type ClientResponse } from 'hono/clie
 import { numberHeader } from '../../shared/number.js'
 import type { Api } from '../../server/app.js'
 import { numbered } from './number.js'
-import { loadIfUpdated } from './version.js'
 
 export const api = hc<Api>('/api')
 
@@ -23,7 +22,6 @@ export async function read<Response extends ClientResponse<unknown>>(request: Pr
     const response = await request
     return numbered(await parseResponse(response), Number(response.headers.get(numberHeader) ?? 0))
   } catch (error) {
-    if (error instanceof DetailedError && error.statusCode === 404) loadIfUpdated()
     if (error instanceof DetailedError) throw new Refused(errorOf(error.detail) ?? error.message)
     throw new Unanswered(navigator.onLine === false ? 'This device has no network.' : 'The server did not answer. Check the network of this device.')
   }
