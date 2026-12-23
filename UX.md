@@ -100,7 +100,7 @@ Goes to: stays
 Sees: that post on top, with everything under it. "Back to the whole thread" and the browser's Back return to the same place, with the same discussions open.
 Goes to: stays
 
-## Refresh, or come back to the tab after a new version loaded
+## Refresh the page
 Sees: the same discussions open and hidden, and the same post at the same height. Opening another thread and coming back starts fresh.
 Goes to: stays
 

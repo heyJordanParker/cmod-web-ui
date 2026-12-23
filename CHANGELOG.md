@@ -23,6 +23,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 - Every row in Activity can be marked Done, a Proposal or a question too. It stays open for its agent, and a new tag brings it back.
 - Done has a plain check as its icon everywhere.
 
+### Fixed
+
+- An open page comes back by itself after the server restarts, with every row it missed. It went silent for good, and Unread said nothing needed you.
+- An open page never refreshes itself. You take a new version when you refresh the page.
+- Channels and projects open while one of your computers can not be reached.
+
 ## [1.53.2] - 2026-12-23
 
 ### Fixed

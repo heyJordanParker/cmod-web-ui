@@ -85,7 +85,7 @@ export async function workWithin(key: string, read: Promise<readonly [z.infer<ty
   const kept = read.then(([open, goals]) => {
     const board = { tasks: open.tasks.filter((task) => !finished.has(task.task?.state ?? '')), goals: goals.threads.filter(({ message }) => (message.labels['status'] ?? 'done') !== 'done') }
     lastBoard.set(key, board)
-    return { board, unreached: [...new Set([...((open as { readonly unreached?: readonly string[] }).unreached ?? []), ...(goals.unreached ?? [])])] }
+    return { board, unreached: [...new Set([...(open.unreached ?? []), ...(goals.unreached ?? [])])] }
   })
   const answered = await within(kept, wait)
   if (answered === undefined) {
