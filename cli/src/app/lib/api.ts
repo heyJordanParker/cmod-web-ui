@@ -7,8 +7,10 @@ export const api = hc<Api>('/api')
 
 export class Refused extends Error {}
 
-/** The server did not answer, as while it restarts. */
+/** The server did not answer, as while it restarts. The tailnet's proxy then answers in its place, and never in JSON as the server does. */
 export class Unanswered extends Refused {}
+
+const isFromServer = ({ detail }: DetailedError): boolean => typeof (detail as { readonly data?: unknown } | undefined)?.data === 'object'
 
 function errorOf(detail: unknown): string | undefined {
   if (typeof detail !== 'object' || detail === null) return undefined
@@ -22,7 +24,7 @@ export async function read<Response extends ClientResponse<unknown>>(request: Pr
     const response = await request
     return numbered(await parseResponse(response), Number(response.headers.get(numberHeader) ?? 0))
   } catch (error) {
-    if (error instanceof DetailedError) throw new Refused(errorOf(error.detail) ?? error.message)
+    if (error instanceof DetailedError && isFromServer(error)) throw new Refused(errorOf(error.detail) ?? error.message)
     throw new Unanswered(navigator.onLine === false ? 'This device has no network.' : 'The server did not answer. Check the network of this device.')
   }
 }

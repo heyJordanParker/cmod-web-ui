@@ -7,7 +7,10 @@ import { heldOptions, wholeList } from './lists.js'
 import { numbered, numberOf, shared } from './number.js'
 import { postIn, readPost } from './posts.js'
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { structuralSharing: shared, staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: (failed, error) => failed < (error instanceof Unanswered ? 20 : 1), retryDelay: (_failed, error) => (error instanceof Unanswered ? 500 : 1000) } } })
+/** A read the server did not answer is asked again until it does, so no screen draws that as an error. The notice of a lost connection says it once. */
+export const untilAnswered = (_failed: number, error: Error): boolean => error instanceof Unanswered
+
+export const queryClient = new QueryClient({ defaultOptions: { queries: { structuralSharing: shared, staleTime: 5_000, gcTime: 24 * 3_600_000, refetchOnWindowFocus: true, retry: (failed, error) => untilAnswered(failed, error) || failed < 1, retryDelay: (failed, error) => (error instanceof Unanswered && failed < 20 ? 500 : error instanceof Unanswered ? 2000 : 1000) } } })
 
 type Whole<Ask extends (...args: any[]) => unknown> = InferResponseType<Ask, 200> extends { readonly list: infer List } ? List : never
 
@@ -43,8 +46,8 @@ export const queries = {
   waiting: (id: string) => queryOptions({ queryKey: ['waiting', id], queryFn: () => read(api.sessions[':id'].waiting.$get({ param: { id } })) }),
   role: (id: string) => queryOptions({ queryKey: ['role', id], queryFn: () => read(api.sessions[':id'].role.$get({ param: { id } })) }),
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
-  file: (path: string, from: string | undefined) => queryOptions({ queryKey: ['file', path, from ?? ''], queryFn: () => read(api.files.$get({ query: { path, from } })), retry: false }),
-  versions: (id: string) => queryOptions({ queryKey: ['board', 'versions', id], queryFn: () => read(api.board.messages[':id'].versions.$get({ param: { id } })), staleTime: 0, retry: false }),
+  file: (path: string, from: string | undefined) => queryOptions({ queryKey: ['file', path, from ?? ''], queryFn: () => read(api.files.$get({ query: { path, from } })), retry: untilAnswered }),
+  versions: (id: string) => queryOptions({ queryKey: ['board', 'versions', id], queryFn: () => read(api.board.messages[':id'].versions.$get({ param: { id } })), staleTime: 0, retry: untilAnswered }),
   skills: () => queryOptions({ queryKey: ['skills'], queryFn: () => read(api.skills.$get()) }),
   agentsAt: (machine: string, folder: string) => queryOptions({ queryKey: ['skills', 'agents', machine, folder], queryFn: () => read(api.skills.agents.$get({ query: { machine, folder } })), enabled: folder !== '' }),
   roles: () => queryOptions({ queryKey: ['role', 'all'], queryFn: () => read(api.roles.$get()) }),

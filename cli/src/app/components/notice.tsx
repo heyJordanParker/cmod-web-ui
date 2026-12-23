@@ -48,10 +48,10 @@ export function noticeState(control: string, title: string): void {
 /** Stays until the person refreshes or dismisses it. The one id keeps it a single notice. */
 export const noticeTooOld = (): void => void notices.add({ id: 'too-old', title: 'This page is too old to show everything', timeout: 0, actionProps: { children: 'Refresh', onClick: () => location.reload() } })
 
-/** T3 Code's wait before its banner, so a line that is back at once says nothing. */
-const lostGraceMs = 2000
+/** Longer than a restart of the server cuts the page, so a release says nothing, as T3 Code's banner says nothing during an update. */
+const lostGraceMs = 10_000
 
-/** Stays for as long as the page does not follow its server, so it has no Dismiss. */
+/** Leaves by itself once the page follows its server again. */
 function followConnection(): () => void {
   let wait: ReturnType<typeof setTimeout> | undefined
   const stop = onConnection((state) => {
@@ -72,7 +72,7 @@ export const noticeRefused = (what: string, why: string): void => void notices.a
 function Shown() {
   const { toasts } = Toast.useToastManager()
   return toasts.map((toast) => (
-    <Toast.Root key={toast.id} toast={toast} swipeDirection={toast.type === 'lost' ? [] : undefined} role="status" aria-modal={undefined} className="notice">
+    <Toast.Root key={toast.id} toast={toast} role="status" aria-modal={undefined} className="notice">
       <Toast.Content className="flex items-center gap-3">
         {toast.type === 'lost' && <WifiOff aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
         <div className="flex min-w-0 flex-col">
@@ -80,11 +80,9 @@ function Shown() {
           <Toast.Description className="text-xs text-muted-foreground" />
         </div>
         <Toast.Action className="rounded-md px-2 py-1 text-[13px] font-medium text-primary hover:bg-foreground/6" />
-        {toast.type !== 'lost' && (
-          <Toast.Close aria-label="Dismiss" className="-mr-1 rounded-md p-1 text-muted-foreground hover:bg-foreground/6">
-            <X className="size-3.5" />
-          </Toast.Close>
-        )}
+        <Toast.Close aria-label="Dismiss" className="-mr-1 rounded-md p-1 text-muted-foreground hover:bg-foreground/6">
+          <X className="size-3.5" />
+        </Toast.Close>
       </Toast.Content>
     </Toast.Root>
   ))

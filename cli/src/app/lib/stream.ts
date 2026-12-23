@@ -5,8 +5,8 @@ const longestWaitMs = 16_000
 const quietMs = 35_000
 
 /**
- * Follows the server's events for as long as the page is open. The browser itself comes back after a lost line,
- * and gives up for good once it gets an error, as the tailnet's proxy answers while the server restarts.
+ * Follows the server's events for as long as the page is open. A lost line is opened again here and not by the browser,
+ * which waits 3 seconds and gives up for good once it gets an error, as the tailnet's proxy answers while the server restarts.
  * Each try that fails doubles the wait before the next. A line that went silent is opened again too, because no browser reports it.
  * What it returns tries again now.
  */
@@ -41,7 +41,7 @@ export function followStream(address: string, handlers: Handlers, firstWaitMs = 
     }
     source.onerror = () => {
       handlers.onLost()
-      if (source.readyState !== EventSource.CLOSED) return
+      source.close()
       clearTimeout(next)
       next = setTimeout(tryAgain, waitMs)
       waitMs = Math.min(waitMs * 2, longestWaitMs)

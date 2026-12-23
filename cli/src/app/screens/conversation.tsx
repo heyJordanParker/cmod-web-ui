@@ -23,7 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MessageBox } from '../components/message-box.js'
 import { withFields } from '../../shared/early.js'
 import { change, useShown } from '../lib/pending.js'
-import { queries, queryClient } from '../lib/query.js'
+import { queries, queryClient, untilAnswered } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
 import { TimeLabel } from '../components/time.js'
@@ -230,7 +230,7 @@ export function Conversation({ session }: { readonly session: Session }) {
 
 function WaitingCard({ session }: { readonly session: Session }) {
   const isWaiting = session.process?.status === 'waiting' && session.waitingFor !== undefined
-  const waiting = useShown({ ...queries.waiting(session.id), enabled: isWaiting, retry: false })
+  const waiting = useShown({ ...queries.waiting(session.id), enabled: isWaiting, retry: untilAnswered })
   const answer = useMutation({
     mutationFn: (choice: number) => read(api.sessions[':id'].answer.$post({ param: { id: session.id }, json: { choice } })),
     onSettled: () => Promise.all([readAgain(['sessions']), queryClient.invalidateQueries({ queryKey: ['waiting', session.id] })]),
@@ -268,7 +268,7 @@ function WaitingCard({ session }: { readonly session: Session }) {
 }
 
 function RolePicker({ session }: { readonly session: Session }) {
-  const role = useShown({ ...queries.role(session.id), retry: false })
+  const role = useShown({ ...queries.role(session.id), retry: untilAnswered })
   const enter = useMutation({
     mutationFn: (name: string) => change({ lane: session.id, draws: [{ key: queries.role(session.id).queryKey, isExact: true, draw: (held: { readonly role: string | null }) => withFields(held, { role: name }) }], refused: 'Role not changed', send: () => read(api.sessions[':id'].role.$post({ param: { id: session.id }, json: { role: name } })) }),
   })
