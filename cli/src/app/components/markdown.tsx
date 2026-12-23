@@ -1,39 +1,18 @@
 import { Children, isValidElement, memo, type ReactElement, type ReactNode } from 'react'
 import { TextLink } from './file-preview.js'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
-import rehypeRaw from 'rehype-raw'
-import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
-import remarkGfm from 'remark-gfm'
-import { linkReferences, linkSkills, referencesIn, refOf, skillHref, type FoundRef } from '../../shared/mentions.js'
-import { linkHashtags, labelHref } from '../../shared/labels.js'
+import { referencesIn, refOf, skillHref, type FoundRef } from '../../shared/mentions.js'
+import { labelHref } from '../../shared/labels.js'
 import { isAttachmentHref, pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
 import { iconOf, toneOf } from '../lib/constructs.js'
+import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/text.js'
 import { Reference } from './mention.js'
 import { PostButton } from './press.js'
 import { CodeBlock, DiffBlock, ImageAttachment, MermaidBlock } from './rich.js'
 import { SkillChip, useSkillNames } from './skill.js'
 
-const schema = {
-  ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'small', 'details', 'summary', 'progress', 'header', 'cite', 'icon', 'button'],
-  attributes: {
-    ...defaultSchema.attributes,
-    mark: ['className', 'class'],
-    progress: ['value', 'max', 'className', 'class'],
-    details: ['open'],
-    header: ['style'],
-    icon: ['name'],
-    button: ['value', 'className', 'class'],
-    input: ['type', 'checked', 'disabled'],
-    code: [...(defaultSchema.attributes?.['code'] ?? []), 'dataMeta'],
-  },
-  protocols: { ...defaultSchema.protocols, src: [...(defaultSchema.protocols?.['src'] ?? []), 'attachment'] },
-}
-
 const calloutColors: Readonly<Record<string, string>> = { note: 'var(--info)', tip: 'var(--success)', important: 'var(--merged)', warning: 'var(--warning)', caution: 'var(--destructive)' }
-
-const calloutMark = /^\[!([a-z]+)\][ \t]*([^\n]*)\n?/i
 
 function textOf(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
@@ -53,13 +32,6 @@ function withoutMark(node: ReactNode): ReactNode {
     return { ...element, props: { ...element.props, children: withoutMark(element.props.children) } }
   }
   return node
-}
-
-type Hast = { readonly type: string; readonly tagName?: string; readonly data?: { readonly meta?: string }; readonly properties?: Record<string, unknown>; readonly children?: readonly Hast[] }
-
-const keepMeta = () => function keep(node: Hast): void {
-  if (node.tagName === 'code' && node.data?.meta != null && node.properties !== undefined) node.properties['dataMeta'] = node.data.meta
-  node.children?.forEach(keep)
 }
 
 const Pre: Components['pre'] = ({ node, children }) => {
@@ -135,10 +107,10 @@ const keptMost = 500
 const drawn = new Map<string, ReactElement>()
 
 function drawnOf(text: string, references: readonly FoundRef[] | undefined, skills: ReadonlyMap<string, unknown>): ReactElement {
-  const key = linkHashtags(linkSkills(linkReferences(text, references), skills))
+  const key = markdownOf(text, references, skills)
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins: [remarkGfm], rehypePlugins: [keepMeta, rehypeRaw, [rehypeSanitize, schema]], components, urlTransform: (url, name) => defaultUrlTransform(name === 'src' ? pictureSrc(url) : url), children: key })
+  const element = ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => defaultUrlTransform(name === 'src' ? pictureSrc(url) : url), children: key })
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
   drawn.set(key, element)
   return element

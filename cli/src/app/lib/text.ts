@@ -1,15 +1,155 @@
+import { timeLabel } from '@cmodjs/core/references.js'
+import type { Element, Nodes, Root } from 'hast'
+import rehypeRaw from 'rehype-raw'
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import remarkGfm from 'remark-gfm'
+import remarkParse from 'remark-parse'
+import remarkRehype from 'remark-rehype'
+import { unified, type PluggableList } from 'unified'
+import { labelHref, linkHashtags } from '../../shared/labels.js'
+import { linkReferences, linkSkills, nameOf, outsideLinks, referencesIn, refOf, type FoundRef, type Mentionable, type Ref } from '../../shared/mentions.js'
+
 export const withoutFrontMatter = (text: string) => (text.startsWith('---\n') ? text.slice(text.indexOf('\n---\n', 4) + 5) : text)
 
-export const titleOf = (text: string) => withoutFrontMatter(text).split('\n').find((line) => line.trim() !== '')?.replace(/^#+\s*/, '') ?? ''
+const schema = {
+  ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'small', 'details', 'summary', 'progress', 'header', 'cite', 'icon', 'button'],
+  attributes: {
+    ...defaultSchema.attributes,
+    mark: ['className', 'class'],
+    progress: ['value', 'max', 'className', 'class'],
+    details: ['open'],
+    header: ['style'],
+    icon: ['name'],
+    button: ['value', 'className', 'class'],
+    input: ['type', 'checked', 'disabled'],
+    code: [...(defaultSchema.attributes?.['code'] ?? []), 'dataMeta'],
+  },
+  protocols: { ...defaultSchema.protocols, src: [...(defaultSchema.protocols?.['src'] ?? []), 'attachment'] },
+}
 
-/** A post's text in one line, without the marks of its Markdown. A star inside a word is the writer's own. */
-export const inOneLine = (text: string) => text.replace(/<\/?(?:mark|kbd|ins|del|small|details|summary|header|cite|progress|icon)\b[^>]*>/g, ' ').replace(/\[!\w+\]/g, '').replace(/#(?:proposal|question|options)\b/gi, '').replace(/\*{2,}|(?<!\w)\*|\*(?!\w)|`/g, '').replace(/(?:^|\s)(?:>|#+)(?=\s)/g, ' ').replace(/\s+/g, ' ').trim()
+type Hast = { readonly type: string; readonly tagName?: string; readonly data?: { readonly meta?: string }; readonly properties?: Record<string, unknown>; readonly children?: readonly Hast[] }
 
-const isQuote = (line: string) => /^\s*>(?!\s*\[!)/.test(line)
+const keepMeta = () => function keep(node: Hast): void {
+  if (node.tagName === 'code' && node.data?.meta != null && node.properties !== undefined) node.properties['dataMeta'] = node.data.meta
+  node.children?.forEach(keep)
+}
 
-/** What the writer of a post says in it, in one line: without the words they quote and without code, unless it holds nothing else. */
-export function saidIn(text: string): string {
-  const prose = text.replace(/^\s*(`{3,}|~{3,}).*\n[\s\S]*?(?:\n\s*\1.*$|$(?![\s\S]))/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-  const own = inOneLine(prose.split('\n').filter((line) => !isQuote(line)).join(' '))
-  return own === '' ? inOneLine(text) : own
+/** How every text in the app is read, drawn with its styling or as plain words. */
+export const remarkPlugins: PluggableList = [remarkGfm]
+export const rehypePlugins: PluggableList = [keepMeta, rehypeRaw, [rehypeSanitize, schema]]
+
+export const calloutMark = /^\[!([a-z]+)\][ \t]*([^\n]*)\n?/i
+
+/** A star between two letters is the writer's own, so it styles nothing. */
+const starInWord = /(?<=[\p{L}\p{N}])\*(?=[\p{L}\p{N}])/gu
+
+const noSkills: ReadonlyMap<string, unknown> = new Map()
+
+/** A text as Markdown whose references, Skills, and hashtags are links. */
+export const markdownOf = (text: string, references?: readonly FoundRef[], skills = noSkills): string =>
+  outsideLinks(linkHashtags(linkSkills(linkReferences(text, references), skills)), (part) => part.replace(starInWord, '\\*'))
+
+const reader = unified().use(remarkParse).use(remarkPlugins).use(remarkRehype).freeze()
+
+/** Reads the HTML tags in a text too, which takes most of the time and which most texts have none of. */
+const htmlReader = unified().use(remarkParse).use(remarkPlugins).use(remarkRehype, { allowDangerousHtml: true }).use(rehypePlugins).freeze()
+
+const keptMost = 2000
+
+const kept = new Map<string, Root>()
+
+function treeOf(markdown: string): Root {
+  const known = kept.get(markdown)
+  if (known !== undefined) return known
+  const read = markdown.includes('<') ? htmlReader : reader
+  const tree = read.runSync(read.parse(markdown)) as Root
+  if (kept.size >= keptMost) kept.delete(kept.keys().next().value ?? '')
+  kept.set(markdown, tree)
+  return tree
+}
+
+type Names = readonly Mentionable[]
+
+/** Stands after a name, so a word typed right against it stays apart from it. */
+const nameEnd = '\0'
+
+const inLine = new Set(['a', 'code', 'del', 'em', 'icon', 'ins', 'kbd', 'mark', 'small', 'span', 'strong', 'sub', 'sup', 'cite'])
+
+const withTimes = (label: string): string => label.replace(/#time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeLabel(instant))
+
+function refName({ kind, id, label }: Ref, names: Names): string {
+  if (kind === 'time') return timeLabel(id)
+  if (kind === 'agent') return `@${label ?? nameOf(id, names)}`
+  if (kind === 'person') return `@${label ?? id}`
+  if (kind === 'channel') return `#${id}`
+  if (kind === 'project') return id.split('/').at(-1) ?? id
+  return `#${label === undefined ? id : plainOf(withTimes(label), names)}`
+}
+
+const isCallout = (quote: Element) => calloutMark.test(wordsOf(quote, [], true).trimStart())
+
+/** `isWhole` keeps what a preview leaves out: the words the writer quotes, code blocks, and folded details. */
+function wordsOf(node: Nodes, names: Names, isWhole: boolean): string {
+  if (node.type === 'text') return node.value
+  if (node.type !== 'element' && node.type !== 'root') return ''
+  const inside = () => node.children.map((child) => wordsOf(child, names, isWhole)).join('')
+  if (node.type === 'root') return inside()
+  if (node.tagName === 'a') {
+    const href = String(node.properties['href'] ?? '')
+    const ref = refOf(href)
+    return ref !== undefined ? refName(ref, names) + nameEnd : href.startsWith(labelHref) ? ' ' : inside()
+  }
+  if (!isWhole && (node.tagName === 'pre' || node.tagName === 'details' || (node.tagName === 'blockquote' && !isCallout(node)))) return ' '
+  return inLine.has(node.tagName) ? inside() : ` ${inside()} `
+}
+
+const oneLine = (words: string): string => words.replace(/\0(?=[\p{L}\p{N}])/gu, ' ').replaceAll(nameEnd, '').replace(/(^|\s)\[![a-z]+\]/gi, '$1').replace(/\s+/g, ' ').trim()
+
+const linesOf = (text: string) => withoutFrontMatter(text).split('\n').filter((line) => line.trim() !== '')
+
+const within = (text: string, references: readonly FoundRef[] | undefined, part: string) => (references === undefined ? undefined : referencesIn(text, references, part))
+
+/** A text as plain words in one line, with none of the marks that style it. */
+export const plainOf = (text: string, names: Names, references?: readonly FoundRef[]): string => {
+  const shown = withoutFrontMatter(text)
+  return oneLine(wordsOf(treeOf(markdownOf(shown, within(text, references, shown))), names, true))
+}
+
+/** Whom a title is sent to is no part of it. */
+const receivers = /^(?:@(?:\[person(?:\+[^\]\s]+)?\]|[\w.-]+?(?=[\s&,]|$))\s*(?:(?:&|,|and\b)\s*(?=@))?)+/
+
+/** The first line of a text that says something, as plain words, without the agents it is sent to. */
+export function titleOf(text: string, names: Names, references?: readonly FoundRef[]): string {
+  for (const line of linesOf(text)) {
+    const title = plainOf(line.replace(receivers, ''), names, within(text, references, line.replace(receivers, '')))
+    if (title !== '') return title
+  }
+  return ''
+}
+
+/** What the writer of a post says in it, as plain words: without the words they quote and without code, unless it holds nothing else. */
+export function saidIn(text: string, names: Names, references?: readonly FoundRef[]): string {
+  const shown = withoutFrontMatter(text)
+  const own = oneLine(wordsOf(treeOf(markdownOf(shown, within(text, references, shown))), names, false))
+  return own === '' ? plainOf(text, names, references) : own
+}
+
+/** What a post says after its title. A post of one line says that line. */
+export function saidAfterTitle(text: string, names: Names, references?: readonly FoundRef[]): string {
+  const [title, ...rest] = linesOf(text)
+  if (title === undefined || rest.length === 0) return saidIn(text, names, references)
+  const body = text.slice(text.indexOf(title) + title.length)
+  return saidIn(body, names, within(text, references, body))
+}
+
+/** The headings of a Markdown file, in the order they are drawn. */
+export const headingsOf = (text: string): { readonly level: number; readonly title: string }[] => {
+  const found: { level: number; title: string }[] = []
+  const find = (node: Nodes): void => {
+    if (node.type === 'element' && /^h[1-3]$/.test(node.tagName)) found.push({ level: Number(node.tagName[1]), title: oneLine(wordsOf(node, [], true)) })
+    else if (node.type === 'element' || node.type === 'root') node.children.forEach(find)
+  }
+  find(treeOf(markdownOf(text)))
+  return found
 }

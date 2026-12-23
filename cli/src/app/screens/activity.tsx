@@ -6,7 +6,6 @@ import { activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadCount,
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { threadPath } from '../../shared/links.js'
-import { chipTitle, plainReferences, withLabels } from '../../shared/mentions.js'
 import { comesBackAt } from '../../shared/reminders.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 import { Header } from '../components/shell.js'
@@ -19,7 +18,7 @@ import { useNames } from '../lib/names.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
-import { inOneLine, saidIn, titleOf, withoutFrontMatter } from '../lib/text.js'
+import { saidAfterTitle, saidIn, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
 import { Age } from '../components/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
@@ -92,10 +91,8 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   }, [isFocused])
   const isUnread = row.isUnread && !isDone(row)
   const label = row.label === null ? undefined : labelDefinitions[row.label]
-  const title = inOneLine(chipTitle(plainReferences(titleOf(withLabels(row.first.text, row.first.references)), sessions)))
-  const body = withoutFrontMatter(withLabels(row.post.text, row.post.references))
-  const lines = body.split('\n').filter((line) => line.trim() !== '')
-  const said = plainReferences(saidIn((row.post.id === row.thread && lines.length > 1 ? lines.slice(1) : lines).join('\n')), sessions)
+  const title = titleOf(row.first.text, sessions, row.first.references)
+  const said = (row.post.id === row.thread ? saidAfterTitle : saidIn)(row.post.text, sessions, row.post.references)
   const time = row.snoozed !== null ? `Back ${comesBackAt(row.snoozed, new Date())}` : <Age at={row.cleared ?? row.since ?? row.at} />
   return (
     <ContextMenu items={items}>

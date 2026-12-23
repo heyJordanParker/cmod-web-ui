@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 import { useMemo } from 'react'
-import { chipTitle, nameOf, plainReferences, withLabels, sessionOf, withParents, type Ref } from '../../shared/mentions.js'
+import { nameOf, sessionOf, withParents, type Ref } from '../../shared/mentions.js'
 import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
 import { boardPlaceKey } from '../lib/board-place.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
-import { titleOf, withoutFrontMatter } from '../lib/text.js'
+import { saidIn, titleOf } from '../lib/text.js'
 import { TimeLabel } from './time.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 import { cn } from '../lib/utils.js'
@@ -63,12 +63,12 @@ function ThreadCard({ id }: { readonly id: string }) {
         <span className="text-muted-foreground">
           <span className="font-medium text-foreground">{post.author.name}</span> · {timeLabel(post.createdAt)} · #{message.channel}
         </span>
-        <span className="line-clamp-3">{plainReferences(withoutFrontMatter(withLabels(post.text, post.references)).replace(/\s+/g, ' ').trim(), sessions)}</span>
+        <span className="line-clamp-3">{saidIn(post.text, sessions, post.references)}</span>
       </span>
     )
   return (
     <span className="flex flex-col gap-1 py-0.5">
-      <span className="font-medium">{chipTitle(plainReferences(titleOf(withLabels(message.text, message.references)), sessions))}</span>
+      <span className="font-medium">{titleOf(message.text, sessions, message.references)}</span>
       <span className="text-muted-foreground">
         #{message.channel}
         {message.labels['stage'] === undefined ? '' : ` · ${message.labels['stage']}`} · {replies.length} {replies.length === 1 ? 'reply' : 'replies'} · last {timeLabel(last.createdAt)}
@@ -87,12 +87,12 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
   const post = found === undefined || found.thread.id === id ? undefined : found.post
   const title =
     post !== undefined
-      ? `${post.author.name}: ${chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions))}`
+      ? `${post.author.name}: ${titleOf(post.text, sessions, post.references)}`
       : isLabeled
-        ? chipTitle(plainReferences(label, sessions))
+        ? titleOf(label, sessions)
         : found === undefined
           ? undefined
-          : chipTitle(plainReferences(titleOf(withLabels(found.thread.text, found.thread.references)), sessions))
+          : titleOf(found.thread.text, sessions, found.thread.references)
   return (
     <Tooltip>
       <TooltipTrigger

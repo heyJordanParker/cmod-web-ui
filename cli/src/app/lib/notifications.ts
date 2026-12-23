@@ -53,7 +53,7 @@ export function useNotifications(): void {
   useEffect(
     () =>
       onReminder((thread) =>
-        void queryClient.fetchQuery(queries.thread(thread)).then(({ message }) => show(`Reminder: #${message.channel}`, titleOf(message.text), `/board?thread=${encodeURIComponent(thread)}`)),
+        void queryClient.fetchQuery(queries.thread(thread)).then(({ message }) => show(`Reminder: #${message.channel}`, titleOf(message.text, queryClient.getQueryData(queries.sessions().queryKey) ?? [], message.references), `/board?thread=${encodeURIComponent(thread)}`)),
       ),
     [],
   )

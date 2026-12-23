@@ -7,7 +7,7 @@ import { useShown } from '../lib/pending.js'
 import { useRowMotion } from '../lib/row-motion.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
 import { queries, queryClient } from '../lib/query.js'
-import { inOneLine, titleOf } from '../lib/text.js'
+import { plainOf, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
 import { Age } from '../components/time.js'
 import { cn } from '../lib/utils.js'
@@ -15,12 +15,12 @@ import { projectBoardRoute } from '../router.js'
 import { isBlocked, isWaitingOnYou, type Blocker } from '../../shared/blockers.js'
 import { columnsOf, stageOf, stages, startedStages, type Finished } from '../../shared/project-board.js'
 import type { BoardMessage } from '../../shared/board.js'
-import { chipTitle, plainReferences, sessionOf, withLabels } from '../../shared/mentions.js'
+import { sessionOf } from '../../shared/mentions.js'
 import { OpenThread } from './thread.js'
 
 const columns = [...stages, 'done'] as const
 
-const titleIn = ({ text, references }: Pick<BoardMessage, 'text' | 'references'>, names: ReturnType<typeof useNames>) => inOneLine(chipTitle(plainReferences(titleOf(withLabels(text, references)), names)))
+const titleIn = ({ text, references }: Pick<BoardMessage, 'text' | 'references'>, names: ReturnType<typeof useNames>) => titleOf(text, names, references)
 
 const nameOfStage = (stage: string) => stage.charAt(0).toUpperCase() + stage.slice(1)
 
@@ -59,7 +59,7 @@ function Blocks({ task }: { readonly task: NonNullable<BoardMessage['task']> }) 
     <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
       <CircleSlash className="mt-px size-3.5 shrink-0 text-destructive" aria-label="Blocked" />
       <span className="line-clamp-2 min-w-0 break-words">
-        {first === undefined ? plainReferences(task.blocked?.reason ?? '', names) : first.kind === 'agent' ? `Waits on ${nameOf(first.agent)}` : first.kind === 'check' ? 'Waits on a check' : first.kind === 'person' ? '' : <>Waits on “<ThreadTitle id={first.kind === 'thread' ? first.thread : first.reply} />”</>}
+        {first === undefined ? plainOf(task.blocked?.reason ?? '', names) : first.kind === 'agent' ? `Waits on ${nameOf(first.agent)}` : first.kind === 'check' ? 'Waits on a check' : first.kind === 'person' ? '' : <>Waits on “<ThreadTitle id={first.kind === 'thread' ? first.thread : first.reply} />”</>}
         {more > 0 && ` and ${more} more`}
       </span>
     </p>

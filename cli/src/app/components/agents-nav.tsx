@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { AlarmClock, ChevronRight, Ellipsis, FolderInput, Pencil, Plus, SquareArrowOutUpRight, Trash2, Circle, CircleCheck, CircleDashed, CircleHelp, Folder, GitBranch, Layers, SquareStack, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { agentStates, countsOf, noProject, openShelves, type Agent, type AgentState, type Counts, type Shelf } from '../../shared/agents.js'
-import { plainReferences } from '../../shared/mentions.js'
+import { plainOf } from '../lib/text.js'
 import { api, read } from '../lib/api.js'
 import { withFields } from '../../shared/early.js'
 import type { Agents } from '../../shared/agents.js'
@@ -149,7 +149,7 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
         </span>
         <span className="flex h-5 items-center gap-2">
           <Harness harness={agent.harness} />
-          <span className={cn('min-w-0 truncate', isFaded ? 'text-muted-foreground' : 'text-foreground', agent.isUnread ? 'font-semibold' : 'font-medium')}>{plainReferences(agent.title, sessions)}</span>
+          <span className={cn('min-w-0 truncate', isFaded ? 'text-muted-foreground' : 'text-foreground', agent.isUnread ? 'font-semibold' : 'font-medium')}>{plainOf(agent.title, sessions)}</span>
           <span className="flex-1" />
           {children.length + agent.resting > 0 && (
             <button
@@ -165,7 +165,7 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
             </button>
           )}
         </span>
-        <span className="h-5 truncate text-xs text-muted-foreground/70">{agent.lastSaid === '' ? 'No reply yet' : agent.lastSaid}</span>
+        <span className="h-5 truncate text-xs text-muted-foreground/70">{agent.lastSaid === '' ? 'No reply yet' : plainOf(agent.lastSaid, sessions)}</span>
       </Link>
       {isUnfolded && children.length > 0 && (
         <div className="flex flex-col pb-1 pl-6">
@@ -188,7 +188,7 @@ function ChildRow({ child, onNavigate }: { readonly child: Agent; readonly onNav
   return (
     <ContextMenu items={[open, ...items]}>
             <Link to="/sessions/$id" params={{ id: child.id }} onClick={onNavigate} data-session={child.id} className="flex h-6 items-center gap-2 rounded-control px-2 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span className="min-w-0 flex-1 truncate">{plainReferences(child.title, sessions)}</span>
+              <span className="min-w-0 flex-1 truncate">{plainOf(child.title, sessions)}</span>
               <StateChip agent={child} />
             </Link>
     </ContextMenu>

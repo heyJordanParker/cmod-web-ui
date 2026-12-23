@@ -12,7 +12,7 @@ import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
 import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, refsIn, withLabels, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
+import { choicesFor, matchIn, nameOf, partsOf, refsIn, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
@@ -42,7 +42,7 @@ function useKnown(): Known {
     () => ({
       sessions,
       channels: (channels ?? []).map((each) => each.channel),
-      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: chipTitle(plainReferences(titleOf(each.message.text), sessions)), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
+      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: titleOf(each.message.text, sessions, each.message.references), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
     }),
     [sessions, channels, threads],
   )
@@ -58,7 +58,7 @@ function useLabels(text: string, { sessions, threads }: Known): (tag: Tag, writt
     if (kind === 'project') return `@${id.split('/').at(-1) || id}`
     if (kind !== 'thread') return written
     const post = posts[ids.indexOf(id)]?.data?.post
-    const title = (threads.find((each) => each.id === id)?.title ?? (post === undefined ? '' : chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions)))).trim()
+    const title = (threads.find((each) => each.id === id)?.title ?? (post === undefined ? '' : titleOf(post.text, sessions, post.references))).trim()
     return `@${title === '' ? id : title}`
   }
 }
