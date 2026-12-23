@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import type { BoardMessage, Task } from '../../shared/board.js'
-import { labelDefinitions } from '../../shared/labels.js'
+import { labelDefinitions, labelOf } from '../../shared/labels.js'
 import { sendReply } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { Reference } from './mention.js'
@@ -13,20 +13,22 @@ const filterBy = (word: string) => ({ rules: [{ channels: [], labels: [word] }] 
 
 export function Hashtag({ word }: { readonly word: string }) {
   return (
-    <Link to="/board" search={filterBy(word)} className="rounded-sm bg-needs/12 px-0.5 font-medium text-needs no-underline hover:bg-needs/20">
+    <Link to="/board" search={filterBy(word)} className="rounded-sm bg-needs/12 px-0.5 font-medium !text-needs no-underline hover:bg-needs/20">
       #{word}
     </Link>
   )
 }
 
-const definedOf = (message: BoardMessage) => Object.keys(message.labels).flatMap((key) => (labelDefinitions[key] === undefined ? [] : [{ key, ...labelDefinitions[key] }]))
-
 export function LabelPills({ message }: { readonly message: BoardMessage }) {
-  return definedOf(message).map(({ key, name, description, asks }) => (
-    <Link key={key} to="/board" search={filterBy(key)} title={description} className={cn('shrink-0 self-center rounded-md px-1.5 py-px text-[11px] font-semibold no-underline', asks ? 'bg-needs/15 text-needs hover:bg-needs/25' : 'bg-foreground/8 text-foreground hover:bg-foreground/12')}>
+  const key = labelOf(message)
+  const label = key === null ? undefined : labelDefinitions[key]
+  if (key === null || label === undefined) return null
+  const { name, description, asks } = label
+  return (
+    <Link to="/board" search={filterBy(key)} title={description} className={cn('shrink-0 self-center rounded-md px-1.5 py-px text-[11px] font-semibold no-underline', asks ? 'bg-needs/15 text-needs hover:bg-needs/25' : 'bg-foreground/8 text-foreground hover:bg-foreground/12')}>
       {name}
     </Link>
-  ))
+  )
 }
 
 export function useBoardPress(message: BoardMessage, thread: string): Press {

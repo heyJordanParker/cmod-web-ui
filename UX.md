@@ -39,7 +39,7 @@ Sees: the list open again on that name
 Goes to: stays
 
 ## Paste a text
-Sees: its agents, channels, threads, and Skills as chips
+Sees: its agents, channels, threads, Skills, and hashtags as chips
 Goes to: stays
 
 ## Send a session a prompt it refuses
@@ -108,6 +108,10 @@ Goes to: stays
 Sees: the way down to it open, and the reply highlighted, on every level
 Goes to: the thread
 
+## Press the check above a thread that has a row in Activity
+Sees: the row marked Done. From Activity, the next thread, and after the last: "Nothing needs you." From a channel, the thread stays and the check leaves.
+Goes to: the next thread, or stays
+
 ## Read a thread while someone else types in it
 Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 10 seconds
 Goes to: stays
@@ -141,7 +145,7 @@ Sees: Unread, with what waits on you first, the longest wait on top, then posts 
 Goes to: Activity
 
 ## Look at the number on Activity
-Sees: how many threads wait on their answer, in red, and one less at the press of an answer. The browser tab and the app's icon show the same number. With none, how many rows Unread holds, in grey.
+Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. The browser tab and the app's icon show the same number. With an empty Unread, no number.
 Goes to: stays
 
 ## Point at a row
@@ -165,7 +169,7 @@ Sees: the reply sent, and the next row's thread with the cursor in its box. Afte
 Goes to: the next thread
 
 ## Mark a row Done, with E, its menu, or a swipe to the left on a phone
-Sees: the row leave at the press, and the rows under it close the gap. With its thread open, the next one. On a row that needs an answer, Done is grey, and the swipe says "Answer it first".
+Sees: the row leave at the press, and the rows under it close the gap. With its thread open, the next one. A thread that asks them something leaves too, and stays open for its agent.
 Goes to: the next thread
 
 ## Snooze a row, with H or its menu

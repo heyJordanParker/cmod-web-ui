@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
-import { AlarmClock, Bookmark, Check, CircleCheck, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
+import { AlarmClock, Bookmark, Check, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { type BoardMessage } from '../../shared/board.js'
@@ -74,7 +74,7 @@ export function messageItems({ react, mark, settle, reminders, copyLink }: Pick<
     ...(message.re === null
       ? [
           { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
-          { label: 'Done', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
+          { label: 'Done', icon: <Check />, onSelect: () => settle.mutate('done') },
         ]
       : []),
     null,

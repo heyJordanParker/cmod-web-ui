@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { hashtagChoices, hashtagsOf, labelChanges, labelDefinitions, labelsByWord, linkHashtags } from '../src/shared/labels.js'
+import { hashtagChoices, hashtagsOf, labelChanges, labelDefinitions, labelOf, labelsByWord, linkHashtags } from '../src/shared/labels.js'
 import { partsOf } from '../src/shared/mentions.js'
 
 describe('a #proposal hashtag labels its message', () => {
@@ -45,4 +45,17 @@ test('a typed hashtag is a chip in a message to the Board, and text in a prompt 
 test('finished work is a Report, in a post that still says #result too', () => {
   expect(labelDefinitions['report']?.name).toBe('Report')
   expect(labelDefinitions['result']?.name).toBe('Report')
+})
+
+describe('what a post is', () => {
+  const agentPost = (text: string, labels = {}) => labelOf({ text, labels })
+  test('is what the Board labeled it, or an Answer or a Report by its own hashtag', () => {
+    expect(agentPost('Which one? #question', { question: 'hashtag' })).toBe('question')
+    expect(agentPost('@[person] #answer\n\nIt is live.')).toBe('answer')
+    expect(agentPost('@[person] #report\n\nIt is live.')).toBe('report')
+  })
+  test('is not a hashtag it quotes, and asks nothing the Board does not know of', () => {
+    expect(agentPost('> what is a #result\n\nIt is a report.')).toBeNull()
+    expect(agentPost('the word #proposal')).toBeNull()
+  })
 })

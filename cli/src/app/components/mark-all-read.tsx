@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { activityCounts } from '../../shared/activity.js'
+import { unreadCount } from '../../shared/activity.js'
 import { useShown } from '../lib/pending.js'
 import { queries } from '../lib/query.js'
 import { inboxAct, readEverything } from '../lib/thread-acts.js'
@@ -7,7 +7,7 @@ import { ConfirmDialog } from './channel-actions.js'
 
 export function MarkAllRead({ onDone }: { readonly onDone: () => void }) {
   const activity = useShown(queries.activity())
-  const count = activityCounts(activity.data ?? []).unread
+  const count = unreadCount(activity.data ?? [])
   return <ConfirmDialog title={`Mark ${count} ${count === 1 ? 'thread' : 'threads'} as read?`} description="Every unread thread on the Board becomes read, on every machine." action="Mark all as read" onDone={(isConfirmed) => (onDone(), isConfirmed && void readEverything().catch(() => undefined))} />
 }
 

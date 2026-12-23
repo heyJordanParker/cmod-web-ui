@@ -1,6 +1,6 @@
 import { isWaitingOnYou, questionIn, waitingSince } from './blockers.js'
 import type { BoardMessage, Task } from './board.js'
-import { labelDefinitions } from './labels.js'
+import { labelDefinitions, labelOf } from './labels.js'
 
 export const activityViews = ['unread', 'all', 'saved', 'snoozed', 'done'] as const
 
@@ -13,7 +13,7 @@ export type Why = 'question' | 'tag' | 'follow'
 
 export const whyNames: Readonly<Record<Why, string>> = { question: 'Waits on you', tag: 'Mentioned you', follow: 'Thread reply' }
 
-type Post = Pick<BoardMessage, 'id' | 'createdAt' | 'editedAt' | 'by' | 'labels' | 'references' | 'reactions'>
+type Post = Pick<BoardMessage, 'id' | 'text' | 'createdAt' | 'editedAt' | 'by' | 'labels' | 'references' | 'reactions'>
 
 type First = { readonly by: { readonly actor: string }; readonly labels: Readonly<Record<string, string>>; readonly task?: Task | undefined }
 
@@ -21,11 +21,9 @@ type Item = { readonly reasons: readonly string[]; readonly unread: number; read
 
 const person = 'person'
 
-const labelOf = (post: Pick<Post, 'labels'> | undefined): string | null => Object.keys(labelDefinitions).find((label) => post?.labels[label] !== undefined) ?? null
-
-/** The label of a post that asks, so a row that waits never says Answer or Result. */
-const askOf = (post: Pick<Post, 'labels'> | undefined): string | null => {
-  const label = labelOf(post)
+/** The label of a post that asks, so a row that waits never says Answer or Report. */
+const askOf = (post: Pick<Post, 'labels' | 'text'> | undefined): string | null => {
+  const label = post === undefined ? null : labelOf(post)
   return label !== null && labelDefinitions[label]?.asks === true ? label : null
 }
 
@@ -49,7 +47,7 @@ const gotAnswer = (thread: readonly Post[], at: number): boolean => {
 
 /**
  * The post that holds the question: the one the agent links as it asks, then a Proposal, Question, or Options post
- * written or edited since the person last replied, then the one `questionIn` picks. An Answer or a Result holds none, and a post of the person that got an Answer is no reply to the question.
+ * written or edited since the person last replied, then the one `questionIn` picks. An Answer or a Report holds none, and a post of the person that got an Answer is no reply to the question.
  */
 export function askedIn(task: Task, since: string | null, thread: readonly Post[]): Post | undefined {
   const posts = thread.filter((each, at) => at === 0 || (each.by.actor === person ? !gotAnswer(thread, at) : labelOf(each) === null || askOf(each) !== null))
@@ -115,8 +113,8 @@ export function withOpen<Each extends { readonly thread: string }>(rows: readonl
 /** The row to open after this one is answered or done: the one under it, or the first one left. */
 export const rowAfter = <Each extends { readonly thread: string }>(rows: readonly Each[], current: string): Each | undefined => rows[rows.findIndex((row) => row.thread === current) + 1] ?? rows.find((row) => row.thread !== current)
 
-/** The questions that still wait on the person, which the red number counts, and every row Unread holds. */
-export const activityCounts = (rows: readonly Row[]) => ({ questions: rows.filter((row) => row.why === 'question' && row.isUnread).length, unread: rows.filter((row) => row.isUnread).length })
+/** How many rows Unread holds, which every number on the screen shows. */
+export const unreadCount = (rows: readonly Row[]): number => rows.filter((row) => row.isUnread).length
 
 export const unreadIn = (rows: readonly Row[]): ReadonlyMap<string, number> => {
   const counts = new Map<string, number>()

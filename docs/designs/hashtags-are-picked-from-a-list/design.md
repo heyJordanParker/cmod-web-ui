@@ -1,7 +1,7 @@
 # Hashtags are picked from a list
 
 ## Problem
-Jordan writes a hashtag, such as `#proposal`, to say what a post is. In a message box, @ and / open a list, and # opens none, so nobody learns which hashtags exist. A typed one stays plain text in the box. The hashtag for finished work is called a Result on screen, a word Jordan never asked for.
+Jordan writes a hashtag, such as `#proposal`, to say what a post is. In a message box, @ and / open a list, and # opens none, so nobody learns which hashtags exist. A typed one stays plain text in the box. In an Activity row, most answers say "Mentioned you" in place of Answer. The hashtag for finished work is called a Result on screen, a word Jordan never asked for.
 
 Source:
 > ...
@@ -23,6 +23,8 @@ The parts left out are in #th_f5pbse6dlfnb, #th_rwzw72iygzy7, and #th_ahw2afwpu2
 +- A person types # in a message to the Board to pick the hashtag that says what it is.
 -- A person finds what they pick most and latest first in the @ and / menus, on every device.
 +- A person finds what they pick most and latest first in the @, /, and # menus, on every device.
+-- A person sees in an Activity row what its post is, a Proposal, a Question, Options, an Answer, or a Result, ...
++- A person sees in an Activity row what its post is, a Proposal, a Question, Options, an Answer, or a Report, ...
 ```
 ### Precedent
 ```diff
@@ -52,13 +54,17 @@ none. `labelDefinitions` in `cli/src/shared/labels.ts` stays the one place that 
 -Sees: it as a chip at once, with nothing picked. The post tags it.
 +## Type the whole name of an agent, a Skill, or a hashtag
 +Sees: it as a chip at once, with nothing picked. The post tags it, or takes the hashtag as its label.
+
+ ## Paste a text
+-Sees: its agents, channels, threads, and Skills as chips
++Sees: its agents, channels, threads, Skills, and hashtags as chips
 ```
 
 The list holds five rows: #proposal "A proposal to approve", #options "Options to pick from", #question "A question to answer", #answer "An answer to a question", and #report "Finished work".
 
 - **A heading or a number:** the list opens at the #, and closes at the space or the first digit. Nothing turns into a chip.
 - **#result:** a post that holds it shows Report, and the list does not offer it.
-- **The color** in the box is the one a hashtag has in a sent post.
+- **The color** is orange in the box and in a sent post. A sent one was blue on orange, because the color of a link won.
 
 ## Architecture
 1. **One Precedent?** Yes. The third trigger of the same list.
@@ -69,7 +75,9 @@ The list holds five rows: #proposal "A proposal to approve", #options "Options t
 
 A typed # costs no read, because the hashtags are in the page.
 
-A sent post draws a known hashtag in color since 1.51.0, and the live app does so for the posts in Jordan's picture. Why the page in that picture did not is unknown.
+**Why Jordan's picture shows plain text.** The page in it was an old one. The picture is from #time:2026-12-23T09:20Z, and 1.51.0, released at #time:2026-12-23T06:22Z, was the first version that knew `#answer`. That page still ran 1.50.4: it later failed to load a chart file that only 1.50.4 had, in #th_7j7m6bwzkic7. It could not take a new version, because an open page stops following the server at its first restart. #th_o3buondkutkp fixes that. On the live 1.53.0 the same post draws in color.
+
+**Why most answers have no label.** The Board labels #proposal, #question, and #options itself, as it stores the post. For #answer and #result the web app's server writes the label after the fact, and 46 of 56 of today's replies have none. So a row reads what a post is from its text, with `labelOf` in `cli/src/shared/labels.ts`: the Board's label first, then a hashtag of its own lines that asks nothing. A hashtag in a quote is another writer's and counts for nothing. The Board will label these two as it does the other three, in a thread of its own, and then the server's write goes.
 
 Undo: publish the version before it again.
 
@@ -79,10 +87,13 @@ Real keys in a headless browser, at Mac and iPhone 15 size, on a private copy wi
 - Return puts `#proposal` in as a chip. A whole typed `#answer` is a chip with nothing picked.
 - "# A heading #12" opens nothing that stays, and holds no chip.
 - `/new`, a session's box, opens no list.
+- Jordan's live rows: the row of each thread whose newest tag is an answer says Answer, also where the Board has no label.
+- `cli/tests/labels.test.ts`: a post that holds #report or #result says Report, one that quotes #result says nothing, and a pasted hashtag is a chip.
 
 ## Done when
-- Each check above passes on the live app.
-- In Activity, a post that holds #report or #result says Report.
+- Each check above passes on a private copy.
+- In Activity, a post that holds #answer says Answer, and one that holds #report or #result says Report, with a label from the Board or without.
 
 ## Revisions
 1. First design.
+2. Says why the picture showed plain text, reads what a post is from its text, and names every changed line.

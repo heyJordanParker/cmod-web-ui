@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { activityCounts, nextRow, reachOf, rowAfter, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { nextRow, reachOf, rowAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
 import type { Task } from '../src/shared/board.js'
 
 const jordan = { actor: 'person' }
 const agent = { actor: 'person+ag_a' }
 const tagged = [{ kind: 'person', id: 'person', start: 0, end: 9 }]
 
-const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, reactions: {}, ...more })
+const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, text: '', reactions: {}, ...more })
 
 const askedAt = (minute: number): Task => ({ state: 'waiting', for: 'person+ag_a', blockedBy: [{ kind: 'person', by: agent.actor, since: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z` }] })
 
@@ -133,9 +133,9 @@ describe('the Unread list', () => {
     expect(ids).toEqual(['old question', 'new question', 'newer tag', 'tag', 'follow'])
   })
 
-  test('counts what waits on them in red, and each channel its own rows', () => {
-    expect(activityCounts(rows)).toEqual({ questions: 2, unread: 5 })
-    expect(activityCounts([row('just answered', 'question', '5', { since: '5', isUnread: false })]).questions).toBe(0)
+  test('is as long as the red number says, and each channel counts its own rows', () => {
+    expect(unreadCount(rows)).toBe(5)
+    expect(unreadCount([row('just answered', 'question', '5', { since: '5', isUnread: false })])).toBe(0)
     expect([...unreadIn(rows)]).toEqual([['dent', 4], ['cmod', 1]])
   })
 

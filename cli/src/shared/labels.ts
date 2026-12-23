@@ -21,9 +21,16 @@ const offered = [...labelsByWord.keys()].filter((word) => word !== 'result')
 export const hashtagChoices = (query: string, picks: Picks = {}): Choice[] =>
   ranked(query, offered, (word) => word, byPicks(picks, (word) => `label:${word}`, (a, b) => offered.indexOf(a) - offered.indexOf(b))).map((word) => ({ group: 'Hashtags', kind: 'label', id: word, label: `#${word}`, detail: labelDefinitions[word]?.description ?? '', written: `#${word}` }))
 
-export const labelHref = '#label/'
+const isQuoted = (line: string) => /^\s*>/.test(line)
 
-export const hashtagValue = 'hashtag'
+/**
+ * What a post is. The Board labels a post that asks. One that asks nothing says so by its own hashtag,
+ * and a hashtag it quotes is another writer's.
+ */
+export const labelOf = ({ text, labels }: { readonly text: string; readonly labels: Readonly<Record<string, string>> }): string | null =>
+  [...labelsByWord.keys()].find((word) => labels[word] !== undefined) ?? hashtagsOf(text.split('\n').filter((line) => !isQuoted(line)).join('\n')).find((word) => labelsByWord.get(word)?.asks === false) ?? null
+
+export const labelHref = '#label/'
 
 const definedIn = (part: string) => [...part.matchAll(hashtag)].map((match) => (match[1] ?? '').toLowerCase()).filter((word) => labelDefinitions[word] !== undefined)
 
@@ -32,6 +39,8 @@ export const hashtagsOf = (text: string): readonly string[] => {
   outsideCode(text, (part) => (found.push(...definedIn(part)), part))
   return [...new Set(found)]
 }
+
+export const hashtagValue = 'hashtag'
 
 export const labelChanges = (text: string, labels: Readonly<Record<string, string>>): { readonly set: Record<string, string>; readonly unset: string[] } => {
   const words = hashtagsOf(text)

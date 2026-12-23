@@ -1,52 +1,67 @@
-# The red number goes down as Jordan answers
+# The number beside Activity is red, and is the length of Unread
 
 ## Problem
-Jordan reads the red number to know how many agents wait on an answer. It said 14 above an Unread list of 4, because it went on counting the threads Jordan had just answered.
+Jordan looks at the red number beside Activity to know that something is there. In 1.53.0 it said 14 above an Unread list of 4. In 1.53.1 it turned grey once nothing waited on an answer, with a row still in Unread.
 
 Source:
 > the fukcing activity number is even wrong @cmod-web-ui
 > <cite>Jordan, 12-23, #th_gkeq3w7z7wcz</cite>
 
+> WHY THE F*CK IS THE RED GONE NEXT OT THE F*CKING ACTIVITY? I EXPLICITLY FUCKIGN SAID THAT ONE SHOULD FUCKIGN STAY?
+> <cite>Jordan, 12-23, #th_gkeq3w7z7wcz-48rgpj</cite>
+
+> make sure this is PRECEDENTED & sensible.
+>
+> ...
+> <cite>Jordan, 12-23, #th_gkeq3w7z7wcz-48wfpj</cite>
+
+> We have ONE fcuking red badge, next to the f*cking activity.
+> <cite>Jordan, 12-23, #th_r5x3egun4icv</cite>
+
 ## cmod-web-ui
 ### Capabilities
 none
 ### Precedent
-No change.
+Slack's Activity, which the Board already copies. Slack's help says: "By default, the Activity icon and Slack app icon (if enabled) will show a numbered badge for every unread notification." ([Triage notifications from the Activity tab](https://slack.com/help/articles/45573197224467-Triage-notifications-from-the-Activity-tab--legacy-)). One number, for everything unread, the same beside Activity and on the app's icon. A reaction adds nothing to it there, and adds no row here.
+
+Two numbers in one place, one red for questions and one grey for the rest, is in neither Slack's help nor Linear's. It was mine, and it goes. Slack's page names no color. Red is Jordan's order.
 ### API changes
 none
 ### Depends on
 No change.
 
 ## Overlaps
-Whether a row leaves by itself is #th_rwzw72iygzy7's. The number does not depend on it: an answered row that stays no longer counts, as #th_nzhwynglckhm has it in the Board.
+Whether a row leaves by itself is #th_rwzw72iygzy7's. The number counts the rows Unread holds, whatever makes one leave.
 
 ## UX changes
 ```diff
  UX.md, Activity
-+## Look at the number on Activity
-+Sees: how many threads wait on their answer, in red, and one less at the press of an answer. The browser tab and the app's icon show the same number. With none, how many rows Unread holds, in grey.
-+Goes to: stays
+ ## Look at the number on Activity
+-Sees: how many threads wait on their answer, in red, and one less at the press of an answer. The browser tab and the app's icon show the same number. With none, how many rows Unread holds, in grey.
++Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. The browser tab and the app's icon show the same number. With an empty Unread, no number.
+ Goes to: stays
 ```
-This is what the number means since 1.44.0. UX.md had no line for it.
-
-Right after an answer, the row of the open thread no longer says "Waits on you", and Done works on it at once.
+A row that waits on an answer still says so by its orange label, and stands on top.
 
 ## Architecture
-1. **One Precedent?** Yes.
+1. **One Precedent?** Yes, Slack's Activity, named above.
 2. **Do the Modules' Precedents hold?** Yes.
-3. **First principles?** One fact, which questions are still open. The number is worked out from it.
-4. **Does today's Architecture support it?** Yes. `activityCounts` in `cli/src/shared/activity.ts` counts a question only while it is unread. `answered` in `cli/src/shared/early.ts` takes the question off at the press. `withOpen` shows the open thread's row as it is now, and not as it was.
+3. **First principles?** One fact, which rows are unread. The number is worked out from it.
+4. **Does today's Architecture support it?** Yes. `unreadCount` in `cli/src/shared/activity.ts` takes the place of the two counts of `activityCounts`, for the sidebar, the browser tab, the icon, the Unread tab, and "Mark all as read".
+5. **One simple call?** Yes, `unreadCount`.
 
-Undo: publish 1.53.0 again.
+The sensible part, on Jordan's live rows at #time:2026-12-23T10:47Z: 1.53.1 showed a red 1 above an Unread tab that said 5. With this design both say 5.
+
+Undo: publish 1.53.1 again.
 
 ## Verification
-- **At the press,** on Jordan's live rows with sends blocked, at Mac size: 7, then 6, then 5, in the sidebar and the browser tab alike. 1.53.0 stayed at 8.
-- **After a real answer,** on a private Board: 29, then 28, from what the server says once the Board has the reply.
-- The app's icon takes the same count in the same line of code as the browser tab. A headless browser has no icon to read. The phone draws the same component.
+On Jordan's live rows with sends blocked, at Mac and phone size: the red number, the browser tab, and the Unread tab say the same, and the number is red with no question open.
 
 ## Done when
-- The red number and the browser tab go down by one at the press of an answer, and stay there once the Board has it.
+- With one row in Unread and no question open, the number beside Activity is a red 1.
+- The red number, the Unread tab, and the browser tab always say the same.
 
 ## Revisions
-1. The first design, which made the number every row of Unread.
-2. The number keeps the meaning Jordan approved. Checked with a real answer.
+1. The number was every row of Unread.
+2. The number was red for what waits on an answer, and grey for the rest.
+3. The number is red and is every row of Unread, by Jordan's words on 1.53.1, and Slack's Activity is its Precedent.
