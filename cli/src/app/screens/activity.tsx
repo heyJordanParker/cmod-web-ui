@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
+import { AlarmClock, BellOff, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { activityCounts, activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
@@ -34,11 +34,9 @@ import { useRowMotion } from '../lib/row-motion.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
 import { hasBox, writeIn } from '../lib/thread-box.js'
 
-const answerFirst = 'Answer it first'
-
 const isDone = (row: ActivityItem) => row.cleared !== null
 
-const canBeDone = (row: ActivityItem) => row.why !== 'question' && !isDone(row)
+const canBeDone = (row: ActivityItem) => !isDone(row)
 
 function useInboxActs() {
   return useMutation({ mutationFn: ({ ids, act }: { readonly ids: readonly string[]; readonly act: InboxAct }) => Promise.all(ids.map((id) => inboxAct(id, act))) })
@@ -55,7 +53,7 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
     ...(isDone(row)
       ? []
       : [
-          { label: row.why === 'question' ? `Done (${answerFirst.toLowerCase()})` : 'Done', icon: <CircleCheck />, isDisabled: !canBeDone(row), onSelect: () => done(row) },
+          { label: 'Done', icon: <Check />, onSelect: () => done(row) },
           { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => (remind.mutate(until), snoozed(row.thread)), row.thread) },
           ...(row.isUnread ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
         ]),
@@ -100,7 +98,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   return (
     <ContextMenu items={items}>
       <div data-activity={row.thread} className="relative overflow-hidden border-b border-border">
-        {!isDone(row) && <div aria-hidden className={cn('absolute inset-0 flex items-center justify-end px-6 text-[15px] font-semibold md:hidden', canBeDone(row) ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground')}>{canBeDone(row) ? 'Done' : answerFirst}</div>}
+        {!isDone(row) && <div aria-hidden className="absolute inset-0 flex items-center justify-end bg-emerald-500 px-6 text-[15px] font-semibold text-white md:hidden">Done</div>}
         <div
           ref={element}
           role="button"
@@ -135,7 +133,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
           <div className={cn('absolute top-7 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && 'pointer-fine:group-hover:flex')}>
             {canBeDone(row) && (
               <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title="Done (E)" onClick={() => acts.done(row)}>
-                <CircleCheck />
+                <Check />
               </Button>
             )}
             {isSnoozing && <SnoozeMenu thread={row.thread} onClose={() => acts.snooze(null)} onSnoozed={() => acts.snoozedByKey(row.thread)} />}
@@ -293,7 +291,7 @@ export function ActivityScreen() {
                     {isAllSelected ? 'Clear' : 'Select all'}
                   </Button>
                   <Button size="sm" variant="ghost-muted" onClick={markSelectedDone}>
-                    <CircleCheck /> Done
+                    <Check /> Done
                   </Button>
                 </div>
               )
@@ -319,7 +317,7 @@ export function ActivityScreen() {
             {asked.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{emptyText[view]}</p>}
           </div>
         </div>
-        {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== walkedTo} onClose={() => openThread(undefined)} move={screens.move} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leaveByKey(openRow.thread, true) }} />}
+        {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== walkedTo} onClose={() => openThread(undefined)} move={screens.move} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leaveByKey(openRow.thread, true), onDone: canBeDone(openRow) ? () => markDone(openRow) : undefined }} />}
       </div>
     </div>
   )
