@@ -46,6 +46,7 @@ The app's own `/api/board/activity` keeps its shape. No other program reads it.
 ### Depends on
 
 - #th_nzhwynglckhm, accepted and in build at cmod: a row stays in Unread until his Done. What he answered before that release stays away, so he gets no old rows back.
+- One more field of cmod's item, `isAnswered`: he replied or reacted after what reached him. cmod's `isUnread` stays true after an answer, so it can not tell the two apart. Asked for in #th_nzhwynglckhm.
 - #th_sqnfpbqteerx, built, for cmod 33.17.0: the Board says whether the person follows a thread, before any reply comes.
 
 One change goes out before both, because #th_nzhwynglckhm waits for it: the web app stops marking a closed thread Done in Jordan's name. cmod still does that itself until its release, so he sees no change from it. The rest is built against cmod's branch and goes out after its release, and `.claude-plugin/plugin.json` asks for that release.
@@ -66,21 +67,29 @@ One change goes out before both, because #th_nzhwynglckhm waits for it: the web 
 +Sees: ... The row stays, however often it opens, until you mark it Done or snooze it.
 
 +## Reply, react, or have an agent close the thread
-+Sees: the row still there. After a reply, or once the thread is closed, its label turns grey, because nothing waits on you. It keeps its place while its thread is open, and then stands under the rows that still wait.
++Sees: the row still there, as a row you have read: no dot, its title not bold, and its label grey. It keeps its place while its thread is open, and then stands under the rows you have not answered.
 +Goes to: stays
 +
  ## Press ⌘Return in the reply box
 -Sees: the reply sent, and the next row's thread with the cursor in its box. After the last: "Nothing needs you."
-+Sees: the reply sent, and the next row's thread with the cursor in its box. After the last row: the list.
++Sees: the reply sent, and the thread of the next row you have not answered, with the cursor in its box. After the last: the list.
+
+ ## Press "Catch up"
+-Sees: the first unread thread. J and K open the next and the previous one.
++Sees: the first thread you have not answered. J and K open the next and the previous row. Its number counts the rows you have not answered.
+
+ ## Mark a row Done, with E, its menu, the check above its thread, or a swipe
++Sees: ... With its thread open, the row under it opens, or the first one left. After the last row: "Nothing needs you."
 
  ## Mark a row unread, with U or its menu
 -Sees: the row back in Unread, after you replied
-+Sees: the row back in Unread, after you marked it Done
++Sees: the row back in Unread with its dot, after you answered it or marked it Done
 ```
 
 - **The number beside Activity** is still the number of rows in Unread, so an answered row counts until he clears it.
 - **Clearing many** is there today: a right click, or a long press on a phone, then Select all and Done.
-- The rows, the reply box, and their look do not change. A row is sorted by the time of the post it shows. A question in a post with no label shows no label.
+- **Where each part comes from.** The look of an answered row is the one it has today while its thread stays open, and in All. What needs him stands on top, as he approved in #th_a2fcilq7wtid. ⌘Return leads to what is left to answer, as it does today, because an answered row is gone today. His order to keep the rows changes none of the three.
+- The reply box does not change. A row is sorted by the time of the post it shows. A question in a post with no label shows no label.
 
 ## Architecture
 
@@ -99,7 +108,9 @@ Changed:
 
 - `answered` in `cli/src/shared/early.ts`: a reply takes the question off the row at once, and the row stays. A reaction changes no row.
 - `withOpen` in `cli/src/shared/activity.ts`: the open thread's row keeps its place when its reply sorts it lower, so J and K go on from there. A row he clears leaves at once.
-- `leave` in `cli/src/app/screens/activity.tsx`: ⌘Return on the last row goes to the list, because the first row may be one he has answered.
+- `unreadRows`: the rows he has not answered first, in today's order, then the answered ones, the newest first.
+- `leave` in `cli/src/app/screens/activity.tsx`: after ⌘Return the next row he has not answered, and the list when none is left. After Done or a snooze the row under it, or the first one left, as today. Both end, because each press takes one row out of what it walks through.
+- "Mark as unread" stands in the menu of an answered row and of a Done row, and U does the same. cmod 33.16.0 puts a Done row back.
 - `cli/src/shared/board.ts`: the inbox item gains cmod's four fields, checked with zod.
 - `cli/src/server/routes/board.ts`: reads the pages of a list and gives each item as a row. The label is the one on the post.
 - `cli/src/app/screens/thread.tsx`: the question card opens the post of the thread's row in the All list, which holds the snoozed and the cleared rows too. So a question he snoozed or cleared without an answer keeps its link.
@@ -118,7 +129,10 @@ On a Board of its own, never on Jordan's:
 - a thread with an unread reply is closed: its dot goes
 - a question is snoozed, and one is cleared: "Go to the question" opens it in both
 - a tag, a question by label, and a question by block, each followed by a reply, a reaction, and the close of its thread: the row stays in two open pages, and the number does not change. Done and a snooze take it out of both
-- ⌘Return through three rows: each opens the next, and the last one goes to the list
+- ⌘Return through three questions, and through two questions and two mentions: each thread opens once, and the last one goes to the list
+- a mention with the label Answer, and one with no label: after a reply neither has a dot nor a bold title
+- Done on the last row with answered rows above it opens the first of them, and Done on the only row says "Nothing needs you."
+- U on a Done row brings it back
 - a post with `#question` in its text carries the label
 
 On Jordan's Board, reading only: both ways again before the switch, for every row, as in the table above, with the time each one is sorted by.
@@ -135,3 +149,4 @@ On Jordan's Board, reading only: both ways again before the switch, for every ro
 1. The first design.
 2. The bell, the dot of a closed thread, the card of a snoozed question, the order, and a reaction keep what they do today. It waits for two parts of cmod.
 3. A row stays until Jordan clears it, as he asked. #th_rwzw72iygzy7 joins this design, a reaction clears nothing, and the wait for #th_7pkkw6clfizj is gone.
+4. An answered row looks read, ⌘Return and Catch up go only to rows not answered, what Done does on the last row is written, and a Done row can be marked unread.
