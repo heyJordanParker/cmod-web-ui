@@ -35,7 +35,7 @@ function undoLast(): boolean {
 }
 
 /** Stays until the person refreshes or dismisses it. The one id keeps it a single notice. */
-export const noticeTooOld = (): void => void notices.add({ id: 'too-old', title: 'This page is too old to show new posts', timeout: 0, actionProps: { children: 'Refresh', onClick: () => location.reload() } })
+export const noticeTooOld = (): void => void notices.add({ id: 'too-old', title: 'This page is too old to show everything', timeout: 0, actionProps: { children: 'Refresh', onClick: () => location.reload() } })
 
 export const noticeRefused = (what: string, why: string): void => void notices.add({ title: what, description: why, timeout: 8000 })
 

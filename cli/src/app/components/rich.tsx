@@ -1,4 +1,3 @@
-import { reasonOf } from '../lib/version.js'
 import { getFiletypeFromFileName, getHighlighterIfLoaded, preloadHighlighter, type SupportedLanguages } from '@pierre/diffs'
 import { FileDiff } from '@pierre/diffs/react'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -134,7 +133,7 @@ function Diagram({ code, onError, className }: { readonly code: string; readonly
   useEffect(() => {
     let isLive = true
     let mounted: { destroy: () => void } | undefined
-    const failed = (error: unknown) => void reasonOf(error).then((reason) => isLive && onError(reason))
+    const failed = (error: unknown) => isLive && onError(error instanceof Error ? error.message : String(error))
     void import('pele/lazy')
       .then(async ({ detectType, load, mount }) => {
         const type = typeOf(detectType, code)

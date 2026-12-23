@@ -4,14 +4,17 @@ import { del, get, set } from 'idb-keyval'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { noticeTooOld } from './components/notice.js'
 import { pullDrafts } from './lib/drafts.js'
 import { followEvents } from './lib/events.js'
 import { keptVersion } from './lib/kept.js'
 import { queryClient } from './lib/query.js'
+import { checkVersion } from './lib/version.js'
 import { router } from './router.js'
 import './styles.css'
 
 followEvents()
+window.addEventListener('vite:preloadError', () => void checkVersion().then((isBehind) => isBehind && noticeTooOld()))
 pullDrafts()
 
 const kept = 24 * 3_600_000
