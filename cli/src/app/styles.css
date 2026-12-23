@@ -500,18 +500,30 @@ body {
   }
 }
 @media (pointer: coarse) {
-  :root[data-hold='select'] .quotable,
-  .quotable[data-selecting] {
+  .quotable {
     -webkit-user-select: text;
     user-select: text;
   }
 }
-/* The box under a post stays in view while the person reads the post it answers, so they write under a quote and pick the next one. */
-:root:not([data-box='scrolls']) .reply-under {
+/* The box under a post stays in view while the person reads the posts around it, so they write under a quote and pick the next one. */
+.reply-under {
   position: sticky;
+  top: 0;
   bottom: 0;
   z-index: 20;
   background: var(--background);
+}
+/* The keyboard leaves a phone about 460 px. One box at a time, and four lines of one that quotes, leave the post in view above it. */
+@media (pointer: coarse) {
+  :has(> * .reply-under) > form[data-draft^='thread:'] {
+    display: none;
+  }
+  .reply-under {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  form[data-draft]:has(.message-quote) .message-box {
+    max-height: 6rem;
+  }
 }
 .message-tag {
   -webkit-box-decoration-break: clone;

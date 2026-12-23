@@ -415,6 +415,8 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   /** Opens the box of a refused reply again, unless another reply is being written. */
   const reopen = (post: string) => (stay(), setAnswering((open) => open ?? post))
   useSelecting(scroller, isReady)
+  const known = useRef(thread.data)
+  known.current = thread.data
   /** Puts a quote in the box being written in, or in a new one under its post. The box at the end answers the thread's first post. */
   const quote = useCallback(
     (post: string, text: string) => {
@@ -422,7 +424,11 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
       const open = answering ?? (post === id || (drafts[`thread:${id}`]?.text ?? '').trim() !== '' ? undefined : post)
       const key = open === undefined ? `thread:${id}` : `reply:${open}`
       const box = () => document.querySelector<HTMLElement>(`[data-draft="${CSS.escape(key)}"] [contenteditable]`)
-      const next = withQuote(drafts[key]?.text ?? '', text, post === (open ?? id) ? undefined : post)
+      const { message, replies } = known.current!
+      const actorOf = (of: string) => (of === id ? message : replies.find((each) => each.id === of))?.by.actor
+      const writer = actorOf(post)
+      const isHeard = writer === undefined || writer === 'person' || writer === actorOf(open ?? id)
+      const next = withQuote(drafts[key]?.text ?? '', text, post === (open ?? id) ? undefined : { post, agent: isHeard ? undefined : writer })
       stay()
       flushSync(() => {
         write(key, next)

@@ -15,7 +15,8 @@ export function QuoteBar({ post, onQuote, onMore }: { readonly post: string; rea
     const { offsetWidth: width, offsetHeight: height } = element
     const above = selected.top - height - 6
     const under = selected.bottom + (selected.isTouch ? 26 : 6)
-    const most = (window.visualViewport?.height ?? innerHeight) - height - edge
+    const seen = window.visualViewport
+    const most = (seen === null ? innerHeight : seen.offsetTop + seen.height) - height - edge
     const top = selected.isTouch ? Math.min(under, most) : above >= edge ? above : Math.min(under, most)
     element.style.translate = `${Math.round(Math.max(edge, Math.min(selected.left - width / 2, innerWidth - width - edge)))}px ${Math.round(top)}px`
   }, [selected])

@@ -129,85 +129,23 @@
   z-index: 40;
   left: 1rem;
   bottom: 1rem;
-  width: 17rem;
-  border-radius: 0.75rem;
-  background: var(--popover);
-  box-shadow: 0 0 0 1px var(--input), 0 12px 32px -8px rgb(0 0 0 / 0.5);
-  font-size: 0.8125rem;
 }
 .try__toggle {
-  display: none;
-}
-.try__body {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0.875rem;
-}
-.try__field {
-  display: grid;
-  gap: 0.25rem;
-  color: var(--muted-foreground);
-}
-.try__field > select,
-.try__field > input {
-  min-height: 2rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--input);
-  border-radius: 0.5rem;
-  background: var(--background);
-  color: var(--foreground);
-}
-.try__check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.try__acts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-.try__acts > button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 0.375rem;
   min-height: 2rem;
-  border: 1px solid var(--input);
+  padding: 0 0.75rem;
   border-radius: 0.5rem;
+  background: var(--popover);
+  box-shadow: 0 0 0 1px var(--input);
+  font-size: 0.8125rem;
 }
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .try {
-    inset: calc(env(safe-area-inset-top) + 3.5rem) 0.75rem auto auto;
-    width: auto;
-  }
-  .try__toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: 2.25rem;
-    margin-left: auto;
-    padding: 0 0.75rem;
-  }
-  .try__body {
-    display: none;
-    width: 17rem;
-    padding-top: 0.25rem;
-  }
-  .try[data-open='true'] .try__body {
-    display: grid;
-  }
-  .try__field > select,
-  .try__field > input {
-    min-height: 2.75rem;
-    font-size: 1rem;
-  }
-  .try__acts > button {
-    min-height: 2.75rem;
-  }
-}
-@media (pointer: coarse) {
-  .try [data-keys='true'] {
-    display: none;
+    left: 50%;
+    top: 0.5rem;
+    bottom: auto;
+    translate: -50% 0;
   }
 }

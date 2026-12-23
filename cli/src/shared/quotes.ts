@@ -23,10 +23,13 @@ const endsQuote = (next: Line | undefined, after: Line | undefined) => next?.isQ
 export const textFrom = (lines: readonly Line[]): string =>
   lines.map(({ isQuoted, text }, index) => (isQuoted ? `> ${text}`.trimEnd() + (endsQuote(lines[index + 1], lines[index + 2]) ? '\n' : '') : text)).join('\n')
 
-/** A draft with a quote at its end and an empty line under it to write on. `from` names the post the quote is of. */
-export function withQuote(draft: string, quote: string, from?: string): string {
+/** The post a quote is of, and the agent who wrote it when the reply would not reach them. */
+export type QuoteOf = { readonly post: string; readonly agent?: string | undefined }
+
+/** A draft with a quote at its end and an empty line under it to write on. `from` closes the quote with its writer's tag, which the Board wakes them by, and a link to the post. */
+export function withQuote(draft: string, quote: string, from?: QuoteOf): string {
   const before = linesIn(draft.trimEnd())
-  const quoted = [...quote.trim().split('\n'), ...(from === undefined ? [] : ['', `#${from}`])].map((text) => ({ isQuoted: true, text }))
+  const quoted = [...quote.trim().split('\n'), ...(from === undefined ? [] : ['', `${from.agent === undefined ? '' : `@[${from.agent}] `}#${from.post}`])].map((text) => ({ isQuoted: true, text }))
   const isEmpty = draft.trim() === ''
   return textFrom([...(isEmpty ? [] : [...before, { isQuoted: false, text: '' }]), ...quoted, { isQuoted: false, text: '' }])
 }

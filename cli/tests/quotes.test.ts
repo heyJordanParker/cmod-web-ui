@@ -21,7 +21,12 @@ test('two quotes in a row stay two', () => {
 })
 
 test('a quote of another post names it', () => {
-  expect(withQuote('', 'a', 'th_x-1')).toBe('> a\n>\n> #th_x-1\n\n')
+  expect(withQuote('', 'a', { post: 'th_x-1' })).toBe('> a\n>\n> #th_x-1\n\n')
+})
+
+test('a quote of an agent the reply would not reach tags that agent, and the tag is sent', () => {
+  const draft = withQuote('', 'a', { post: 'th_x-1', agent: 'person+ag_2' })
+  expect(encodeMentions(draft, [])).toBe('> a\n>\n> @[person+ag_2] #th_x-1\n\n')
 })
 
 test('a name in a quote tags nobody, and one the writer types does', () => {
