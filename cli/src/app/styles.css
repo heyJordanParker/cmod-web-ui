@@ -792,12 +792,13 @@ body {
   form[data-draft] {
     anchor-name: --message-box;
   }
-  form[data-draft]:focus-within {
-    anchor-name: --message-box, --typed-box;
-  }
   body:has(form[data-draft]) .notices {
     bottom: calc(env(safe-area-inset-bottom) + 9.5rem);
-    bottom: clamp(1rem, anchor(--typed-box top, anchor(--message-box top, 9rem)) + 0.5rem, 100% - 9rem);
+    bottom: clamp(1rem, anchor(--message-box top, 9rem) + 0.5rem, 100% - 9rem);
+  }
+  /* A box under a post scrolls, so there the notice stands over the thread's own box, below the text being typed. */
+  body:has(form[data-draft^='reply:']:focus-within) .notices {
+    bottom: calc(env(safe-area-inset-bottom) + 1rem);
   }
 }
 .notice {
