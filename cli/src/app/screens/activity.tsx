@@ -205,7 +205,11 @@ export function ActivityScreen() {
   useRowMotion(rowsRef, rows.map((row) => row.thread).join(' '), isStill)
   useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess && isWhole, endsAtBottom: false })
   useLayoutEffect(() => {
-    if (search.thread === undefined && matchMedia('(max-width: 1023px)').matches) rowsRef.current?.querySelector(`[data-activity="${lastOpen.current}"]`)?.scrollIntoView({ block: 'nearest' })
+    const list = rowsRef.current
+    const row = list?.querySelector<HTMLElement>(`[data-activity="${lastOpen.current}"]`)
+    if (search.thread !== undefined || !list || !row || !matchMedia('(max-width: 1023px)').matches) return
+    // The row's own place, because scrollIntoView goes by where a row still sliding for news is drawn.
+    list.scrollTop = Math.min(row.offsetTop, Math.max(list.scrollTop, row.offsetTop + row.offsetHeight - list.clientHeight))
   }, [search.thread])
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
