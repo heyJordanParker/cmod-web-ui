@@ -1,12 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { activityCounts, activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
+import { AlarmClock, BellOff, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { threadPath } from '../../shared/links.js'
-import { chipTitle, plainReferences, withLabels } from '../../shared/mentions.js'
 import { comesBackAt } from '../../shared/reminders.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 import { Header } from '../components/shell.js'
@@ -19,24 +18,24 @@ import { useNames } from '../lib/names.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
-import { inOneLine, saidIn, titleOf, withoutFrontMatter } from '../lib/text.js'
+import { saidAfterTitle, saidIn, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
 import { Age } from '../components/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { useSwipe } from '../lib/useSwipe.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
+import { ThreadLabels } from '../components/label.js'
 import { Avatar, useAuthor } from '../components/post.js'
 import { OpenThread } from './thread.js'
 import { Loading } from '../components/loading.js'
 import { useRowMotion } from '../lib/row-motion.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
-
-const answerFirst = 'Answer it first'
+import { hasBox, writeIn } from '../lib/thread-box.js'
 
 const isDone = (row: ActivityItem) => row.cleared !== null
 
-const canBeDone = (row: ActivityItem) => row.why !== 'question' && !isDone(row)
+const canBeDone = (row: ActivityItem) => !isDone(row)
 
 function useInboxActs() {
   return useMutation({ mutationFn: ({ ids, act }: { readonly ids: readonly string[]; readonly act: InboxAct }) => Promise.all(ids.map((id) => inboxAct(id, act))) })
@@ -53,7 +52,7 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
     ...(isDone(row)
       ? []
       : [
-          { label: row.why === 'question' ? `Done (${answerFirst.toLowerCase()})` : 'Done', icon: <CircleCheck />, isDisabled: !canBeDone(row), onSelect: () => done(row) },
+          { label: 'Done', icon: <Check />, onSelect: () => done(row) },
           { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => (remind.mutate(until), snoozed(row.thread)), row.thread) },
           ...(row.isUnread ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
         ]),
@@ -90,15 +89,13 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   }, [isFocused])
   const isUnread = row.isUnread && !isDone(row)
   const label = row.label === null ? undefined : labelDefinitions[row.label]
-  const title = inOneLine(chipTitle(plainReferences(titleOf(withLabels(row.first.text, row.first.references)), sessions)))
-  const body = withoutFrontMatter(withLabels(row.post.text, row.post.references))
-  const lines = body.split('\n').filter((line) => line.trim() !== '')
-  const said = plainReferences(saidIn((row.post.id === row.thread && lines.length > 1 ? lines.slice(1) : lines).join('\n')), sessions)
+  const title = titleOf(row.first.text, sessions, row.first.references)
+  const said = (row.post.id === row.thread ? saidAfterTitle : saidIn)(row.post.text, sessions, row.post.references)
   const time = row.snoozed !== null ? `Back ${comesBackAt(row.snoozed, new Date())}` : <Age at={row.cleared ?? row.since ?? row.at} />
   return (
     <ContextMenu items={items}>
       <div data-activity={row.thread} className="relative overflow-hidden border-b border-border">
-        {!isDone(row) && <div aria-hidden className={cn('absolute inset-0 flex items-center justify-end px-6 text-[15px] font-semibold md:hidden', canBeDone(row) ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground')}>{canBeDone(row) ? 'Done' : answerFirst}</div>}
+        {!isDone(row) && <div aria-hidden className="absolute inset-0 flex items-center justify-end bg-emerald-500 px-6 text-[15px] font-semibold text-white md:hidden">Done</div>}
         <div
           ref={element}
           role="button"
@@ -115,8 +112,8 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
-                {row.why !== null && <span className={cn('shrink-0', isUnread && row.why !== 'follow' && 'font-medium text-primary')}>{whyNames[row.why]}</span>}
-                {label !== undefined && <span className="shrink-0 rounded-md bg-needs/15 px-1.5 py-px text-[11px] font-semibold text-needs">{label.name}</span>}
+                {row.why !== null && label === undefined && <span className={cn('shrink-0', isUnread && row.why !== 'follow' && 'font-medium text-primary')}>{whyNames[row.why]}</span>}
+                {label !== undefined && <span className={cn('shrink-0 rounded-md px-1.5 py-px text-[11px] font-semibold', row.why === 'question' ? 'bg-needs/15 text-needs' : 'bg-foreground/8 text-foreground')}>{label.name}</span>}
                 <span className="truncate">#{row.first.channel}</span>
                 {row.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
                 <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto')}>{time}</span>
@@ -126,13 +123,14 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
                 <span className="font-medium text-foreground/80">{author}: </span>
                 {said}
               </span>
+              <ThreadLabels message={row.first} />
             </div>
             <span className={cn('mt-2 size-2 shrink-0 rounded-full', isUnread && 'bg-primary')} {...(isUnread && { 'aria-label': 'Unread' })} />
           </div>
           <div className={cn('absolute top-7 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && 'pointer-fine:group-hover:flex')}>
             {canBeDone(row) && (
               <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title="Done (E)" onClick={() => acts.done(row)}>
-                <CircleCheck />
+                <Check />
               </Button>
             )}
             {isSnoozing && <SnoozeMenu thread={row.thread} onClose={() => acts.snooze(null)} onSnoozed={() => acts.snoozedByKey(row.thread)} />}
@@ -178,6 +176,9 @@ function useThreadsReadAhead(threads: readonly string[]): void {
 
 const emptyText: Readonly<Record<ActivityView, string>> = { unread: 'Nothing needs you.', all: 'Nothing here.', saved: 'Save a thread from its menu to keep it here.', snoozed: 'A thread you snooze waits here until it comes back.', done: 'Threads you mark Done, and closed ones, are here.' }
 
+/** More rows than the tallest screen shows. */
+const firstDrawn = 30
+
 export function ActivityScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
@@ -189,24 +190,28 @@ export function ActivityScreen() {
   const waiting = activity.data ?? []
   const unread = useMemo(() => unreadRows(activity.data ?? []), [activity.data])
   const before = useRef<{ readonly view: ActivityView; readonly rows: readonly ActivityItem[] }>({ view, rows: [] })
-  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread), [view, asked.data, search.thread])
+  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread, asked.data ?? []), [view, asked.data, search.thread])
   useEffect(() => {
     before.current = { view, rows }
   }, [view, rows])
+  /** A press draws the rows of the first screens in its own frame, and the rest right after. */
+  const isWhole = useDeferredValue(view, null) === view
   const rowsRef = useRef<HTMLDivElement>(null)
   useRowMotion(rowsRef, rows.map((row) => row.thread).join(' '), isStill)
-  useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess, endsAtBottom: false })
+  useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess && isWhole, endsAtBottom: false })
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [snoozing, setSnoozing] = useState<string | null>(null)
   const inbox = useInboxActs()
   const screens = useScreenMotion(search.thread)
   const { start } = screens
-  const openThread = useCallback((row: ActivityItem | undefined) => (start(row?.thread), setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate, start])
+  /** The thread the list's own keys opened. The cursor stays out of its box, so they go on. */
+  const [walkedTo, setWalkedTo] = useState<string>()
+  const openThread = useCallback((row: ActivityItem | undefined, isWriting = false) => (start(row?.thread), setWalkedTo(isWriting ? undefined : row?.thread), setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate, start])
   /** Leaves a row that is answered, done, or snoozed: its thread gives way to the next one. */
-  const leave = (thread: string) => {
+  const leave = (thread: string, isWriting = false) => {
     const next = rowAfter(rows, thread)
-    if (search.thread === thread) openThread(view === 'unread' ? next : rows[rows.findIndex((row) => row.thread === thread) + 1])
+    if (search.thread === thread) openThread(view === 'unread' ? next : rows[rows.findIndex((row) => row.thread === thread) + 1], isWriting)
     else setFocused(next?.thread)
   }
   const markDone = (row: ActivityItem) => {
@@ -215,12 +220,12 @@ export function ActivityScreen() {
     leave(row.thread)
   }
   /** What a key did moves nothing: the row is gone in the next frame. */
-  const leaveByKey = (thread: string) => ((isStill.current = true), leave(thread))
+  const leaveByKey = (thread: string, isWriting = false) => ((isStill.current = true), leave(thread, isWriting))
   const latest = useRef({ leave, leaveByKey, markDone })
   latest.current = { leave, leaveByKey, markDone }
   const acts = useMemo<RowActs>(
     () => ({
-      open: openThread,
+      open: (row) => (openThread(row, true), writeIn(row.thread)),
       select: (thread) => setSelected((was) => (was.has(thread) ? new Set([...was].filter((each) => each !== thread)) : new Set([...was, thread]))),
       done: (row) => latest.current.markDone(row),
       snooze: setSnoozing,
@@ -258,9 +263,9 @@ export function ActivityScreen() {
       if (key === 'Escape' && search.thread !== undefined) return does(() => openThread(undefined))
       const row = rows.find((each) => each.thread === here)
       if (row === undefined) return
-      if (key === 'Enter') return does(() => openThread(row))
+      if (key === 'Enter') return does(() => acts.open(row))
       if (key === 'x') return does(() => acts.select(row.thread))
-      if (isDone(row)) return
+      if (isDone(row) || (search.thread !== undefined && search.thread !== walkedTo && !hasBox(search.thread))) return // Typed before the box is there.
       if (key === 'e') return does(() => ((isStill.current = canBeDone(row)), markDone(row)))
       if (key === 'h') return does(() => setSnoozing(row.thread))
       if (key === 'u') return does(() => inbox.mutate({ ids: [row.post.id], act: 'unread' }))
@@ -288,7 +293,7 @@ export function ActivityScreen() {
                     {isAllSelected ? 'Clear' : 'Select all'}
                   </Button>
                   <Button size="sm" variant="ghost-muted" onClick={markSelectedDone}>
-                    <CircleCheck /> Done
+                    <Check /> Done
                   </Button>
                 </div>
               )
@@ -298,7 +303,7 @@ export function ActivityScreen() {
           </Header>
           <div role="tablist" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-2 md:px-3">
             {activityViews.map((to) => {
-              const count = to === 'unread' ? activityCounts(waiting).unread : 0
+              const count = to === 'unread' ? unreadCount(waiting) : 0
               return (
                 <button key={to} type="button" role="tab" aria-selected={view === to} onClick={() => ((isStill.current = true), setFocused(undefined), void navigate({ search: { view: 'activity', show: to === 'unread' ? undefined : to } }))} className={tabLook(view === to)}>
                   {viewNames[to]}
@@ -310,11 +315,11 @@ export function ActivityScreen() {
           <div ref={rowsRef} className="relative min-h-0 flex-1 overflow-y-auto">
             {asked.isPending && <Loading shape="posts" />}
             {asked.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{asked.error.message}</p>}
-            {rows.map(drawn)}
+            {(isWhole ? rows : rows.slice(0, firstDrawn)).map(drawn)}
             {asked.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{emptyText[view]}</p>}
           </div>
         </div>
-        {screens.shown !== undefined && <OpenThread id={screens.shown} onClose={() => openThread(undefined)} move={screens.move} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leaveByKey(openRow.thread) }} />}
+        {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== walkedTo} onClose={() => openThread(undefined)} move={screens.move} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leaveByKey(openRow.thread, true), onDone: canBeDone(openRow) ? () => markDone(openRow) : undefined }} />}
       </div>
     </div>
   )

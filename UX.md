@@ -3,23 +3,31 @@
 The box in a thread, a channel, a new message, a session, and a new session.
 
 ## Type @ at the start, or after a space, a bracket, or a quote
-Sees: a list at the cursor of agents, projects, and channels, and threads once they type a word, narrowed as they type. In each group, what they pick most and latest comes first.
+Sees: a list at the cursor of agents, projects, and channels, and threads once they type a word, narrowed as they type. In each group, what they pick most and latest comes first. The first suggestion stands next to the cursor and is picked already: at the bottom of a list above the cursor, and on top of a list under it.
 Goes to: stays
 
 ## Type / at the start, or after a space, ( or "
-Sees: a list at the cursor of the Skills whoever reads the message can run, each name with its description, narrowed as they type. What they pick most and latest comes first, then the rest A to Z. With two readers, a Skill only one has names that agent.
+Sees: a list at the cursor of the Skills whoever reads the message can run, each name with its description, narrowed as they type. What they pick most and latest comes first, then the rest A to Z, in the same direction as the @ list. With two readers, a Skill only one has names that agent.
+Goes to: stays
+
+## Type # at the start, or after a space, ( or "
+Sees: a list at the cursor of the hashtags that say what a post is, each with what it means, narrowed as they type, in the same direction as the @ list. In a session's box, no list, because a hashtag labels only a post on the Board.
+Goes to: stays
+
+## Press the up or down arrow in the list
+Sees: the next row that way picked. In a list above the cursor, up goes from the first suggestion to the second.
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click
-Sees: its name as a chip, opened by @, or by / for a Skill, with the cursor right after it and no space added. A channel, a project, and a thread carry the icon the list shows. With the cursor inside a typed name, the chip takes the place of the whole name.
+Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. A channel, a project, and a thread carry the icon the list shows. With the cursor inside a typed name, the chip takes the place of the whole name.
 Goes to: stays
 
 ## Delete or type a letter inside a chip
 Sees: that one letter change, the chip turn into plain text, and the list open again on what is left
 Goes to: stays
 
-## Type the whole name of an agent or a Skill
-Sees: it as a chip at once, with nothing picked. The post tags it.
+## Type the whole name of an agent, a Skill, or a hashtag
+Sees: it as a chip at once, with nothing picked. The post tags it, or takes the hashtag as its label.
 Goes to: stays
 
 ## Leave the list without a pick, with Esc or by typing on
@@ -31,7 +39,7 @@ Sees: the list open again on that name
 Goes to: stays
 
 ## Paste a text
-Sees: its agents, channels, threads, and Skills as chips
+Sees: its agents, channels, threads, Skills, and hashtags as chips
 Goes to: stays
 
 ## Send a session a prompt it refuses
@@ -43,6 +51,14 @@ Goes to: stays
 ## Press a thread in a channel or in Activity
 Sees: its main replies, oldest first, and open under them what is said to the person. A discussion between agents is one line: who wrote in it, how many replies, how many are new, and the age of the last. It opens at the first new reply that is open, or at the newest replies when there is none, at once and in place. A new reply in a folded discussion never moves where it opens.
 Goes to: the thread
+
+## Type as soon as a thread is open, on a Mac
+Sees: the words in its message box, because the cursor is there already. On a phone the box waits for a tap, so the keyboard covers nothing.
+Goes to: stays
+
+## Press Esc in the message box of a thread
+Sees: the cursor out of the box, with the text kept. J, K, and the other keys of the list work again, Return goes back to the box, and Esc closes the thread.
+Goes to: stays
 
 ## Open a thread on a slow connection
 Sees: the outline of its posts, then the posts, with nothing to press. A picture shows its outline until it is there.
@@ -64,17 +80,37 @@ Goes to: stays
 Sees: the message box under that post and its replies, with "Reply to" and its writer's name. Return sends, and the reply stands under the post, in view on every level. Esc or Cancel closes the box and keeps the text.
 Goes to: stays
 
+## Open a thread that asks you something
+Sees: the answers as a list joined to the top of the message box, each with its explanation under it when the agent wrote one, and the cursor free to type. Approve is one slim row. The post is drawn without the choices the list holds.
+Goes to: stays
+
+## Press an answer
+Sees: it as your reply under the post that asked, and the list gone. What you had typed stays in the box, unsent. The post shows its choices again, as what was offered.
+Goes to: stays
+
+## Press up in the empty box
+Sees: the recommended answer picked. Up and down move, Return sends it, ⌘Return sends it and opens the next thread, and Esc goes back to typing.
+Goes to: stays
+
+## Type, or tap into the box on a phone
+Sees: the list as one line, "3 quick answers". A press on it opens the list again. Approve stays, because it is one row.
+Goes to: stays
+
 ## Press "Continue this thread", the folded line of a post on the third level
 Sees: that post on top, with everything under it. "Back to the whole thread" and the browser's Back return to the same place, with the same discussions open.
 Goes to: stays
 
-## Refresh, or come back to the tab after a new version loaded
+## Refresh the page
 Sees: the same discussions open and hidden, and the same post at the same height. Opening another thread and coming back starts fresh.
 Goes to: stays
 
 ## Open a link to a folded reply
 Sees: the way down to it open, and the reply highlighted, on every level
 Goes to: the thread
+
+## Press the check above a thread that has a row in Activity
+Sees: the row marked Done. From Activity, the next thread, and after the last: "Nothing needs you." From a channel, the thread stays and the check leaves.
+Goes to: the next thread, or stays
 
 ## Read a thread while someone else types in it
 Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 10 seconds
@@ -105,8 +141,12 @@ Goes to: stays
 # Activity
 
 ## Open Activity
-Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, why it is there, its post's label, the channel, its age, the thread's title, two lines of the post, and a dot while it is unread. With nothing unread: "Nothing needs you."
+Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, its post's label, the channel, its age, the thread's title, two lines of the post, its thread's labels, and a dot while it is unread. A post's label is orange while it waits on you, and grey once it does not. A post with no label shows why the row is there instead: "Waits on you", "Mentioned you", or "Thread reply". With nothing unread: "Nothing needs you."
 Goes to: Activity
+
+## Look at the number on Activity
+Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. The browser tab and the app's icon show the same number. With an empty Unread, no number.
+Goes to: stays
 
 ## Point at a row
 Sees: Done and its menu button at the end of the title. The age and the unread dot stay, so the age still opens its card.
@@ -120,12 +160,16 @@ Goes to: stays
 Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in its place and unread, however often it opens, until you reply, react to it, mark it Done, or snooze it.
 Goes to: the thread
 
+## Move with J, K, or an arrow key while a thread is open
+Sees: the next row's thread, with the cursor out of its message box, so the same keys go on. Return puts it in the box.
+Goes to: the next thread
+
 ## Press ⌘Return in the reply box
-Sees: the reply sent, and the next row's thread. After the last: "Nothing needs you."
+Sees: the reply sent, and the next row's thread with the cursor in its box. After the last: "Nothing needs you."
 Goes to: the next thread
 
 ## Mark a row Done, with E, its menu, or a swipe to the left on a phone
-Sees: the row leave at the press, and the rows under it close the gap. With its thread open, the next one. On a row that needs an answer, Done is grey, and the swipe says "Answer it first".
+Sees: the row leave at the press, and the rows under it close the gap. With its thread open, the next one. A thread that asks them something leaves too, and stays open for its agent.
 Goes to: the next thread
 
 ## Snooze a row, with H or its menu

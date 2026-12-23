@@ -130,11 +130,7 @@ export function agentsOfShell(rows: readonly ShellRow[], rest: ShellRest, now: n
   const checkouts = new Map<string, Map<string, { readonly machine: string; readonly folder: string; readonly branch: string }>>()
   const byId = new Map(rows.map((row) => [row.id, row]))
   const listedChild = (row: ShellRow) => !row.deleted && (row.state === 'working' || row.state === 'inbox')
-  const claimedOf = (row: ShellRow) => {
-    const parent = row.parent || row.instance
-    const held = byId.get(parent)
-    return row.parent !== '' && parent === row.parent && row.instance === '' && row.repo !== '' && row.repo !== held?.repo ? '' : parent
-  }
+  const claimedOf = (row: ShellRow) => row.parent || row.instance
   const parentOf = (row: ShellRow) => {
     const parent = claimedOf(row)
     return byId.has(parent) ? parent : ''

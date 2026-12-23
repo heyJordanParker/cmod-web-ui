@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { BoardMessage } from '../src/shared/board.js'
-import { columnsOf, doneSince, finishedAfter, stageOf } from '../src/shared/project-board.js'
+import { columnsOf, doneSince, stageOf } from '../src/shared/project-board.js'
 
 const task = (id: string, stage: string | undefined, createdAt: string, more: Partial<NonNullable<BoardMessage['task']>> = {}): BoardMessage => ({
   id, channel: 'dent', text: id, re: null, replyTo: null, thread: id, labels: stage === undefined ? {} : { stage }, reactions: {}, createdAt, editedAt: null, deleted: false, attachments: [],
@@ -9,7 +9,7 @@ const task = (id: string, stage: string | undefined, createdAt: string, more: Pa
 
 const claim = { actor: 'person+ag_builder', until: '2026-12-22T16:00:00Z' }
 
-const event = (type: string, id: string, createdAt: string, by = 'person+ag_builder') => ({ type, createdAt, payload: { id, by: { actor: by } }, message: task(id, 'release', '2026-12-20T10:00:00Z', { state: 'completed' }) })
+const closed = (id: string, at: string, by = 'person+ag_builder', state = 'completed') => task(id, 'verify', '2026-12-20T10:00:00Z', { state, closed: { at, by } })
 
 describe('a project as columns', () => {
   test('what waits on you comes first, then what an agent holds, then the newest', () => {
@@ -31,16 +31,12 @@ describe('a project as columns', () => {
 describe('what a project finished', () => {
   const now = Date.parse('2026-12-22T15:00:00Z')
 
-  test('the past day, the newest first, each with who finished it', () => {
-    const finished = finishedAfter(new Map(), [event('task.completed', 'early', '2026-12-21T14:00:00Z'), event('task.completed', 'a', '2026-12-22T09:00:00Z'), event('task.completed', 'b', '2026-12-22T14:00:00Z', 'person+ag_other')])
-    expect(doneSince(finished.values(), now).map(({ message, by }) => [message.id, by])).toEqual([['b', 'person+ag_other'], ['a', 'person+ag_builder']])
+  test('the past day, the newest first, each with when and by whom', () => {
+    const list = [closed('early', '2026-12-21T14:00:00Z'), closed('a', '2026-12-22T09:00:00Z'), closed('b', '2026-12-22T14:00:00Z', 'person+ag_other')]
+    expect(doneSince(list, now).map(({ message, at, by }) => [message.id, at, by])).toEqual([['b', '2026-12-22T14:00:00Z', 'person+ag_other'], ['a', '2026-12-22T09:00:00Z', 'person+ag_builder']])
   })
 
-  test('a task opened again leaves, and comes back once it is finished again', () => {
-    const once = finishedAfter(new Map(), [event('task.completed', 'a', '2026-12-22T09:00:00Z'), event('task.canceled', 'b', '2026-12-22T09:00:00Z')])
-    expect([...once.keys()]).toEqual(['a'])
-    const again = finishedAfter(once, [event('task.reopened', 'a', '2026-12-22T10:00:00Z')])
-    expect(again.size).toBe(0)
-    expect(finishedAfter(again, [event('task.completed', 'a', '2026-12-22T11:00:00Z')]).get('a')?.at).toBe('2026-12-22T11:00:00Z')
+  test('neither a canceled task nor one opened again', () => {
+    expect(doneSince([closed('canceled', '2026-12-22T09:00:00Z', 'person', 'canceled'), task('again', 'build', '2026-12-20T10:00:00Z', { closed: null })], now)).toEqual([])
   })
 })

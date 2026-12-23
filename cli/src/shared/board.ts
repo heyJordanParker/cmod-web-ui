@@ -14,6 +14,7 @@ export const taskSchema = z.looseObject({
   blockedBy: z.array(blockerSchema),
   result: z.string().nullable().optional(),
   reason: z.string().nullable().optional(),
+  closed: z.looseObject({ at: z.string(), by: z.string() }).nullable().optional(),
 })
 
 export type Task = z.infer<typeof taskSchema>
@@ -45,10 +46,13 @@ export type BoardMessage = z.infer<typeof boardMessageSchema>
 
 export const ownerOf = ({ by, task }: { readonly by: { readonly actor: string }; readonly task?: Pick<Task, 'for'> | undefined }): string | undefined => (task === undefined ? undefined : (task.for ?? by.actor).replace(/^person\+/, ''))
 
+/** The computers an answer lacks, by name. cmod 33.16.0 says since when, too. */
+const unreachedSchema = z.array(z.union([z.string(), z.looseObject({ device: z.string() }).transform(({ device }) => device)])).optional()
+
 export const threadsSchema = z.looseObject({
   threads: z.array(z.looseObject({ message: boardMessageSchema, replies: z.number(), last: boardMessageSchema.nullable(), statuses: z.array(threadStatusSchema).default([]) })),
   older: z.string().nullable(),
-  unreached: z.array(z.string()).optional(),
+  unreached: unreachedSchema,
 })
 
 export type BoardThreads = z.infer<typeof threadsSchema>
@@ -57,7 +61,7 @@ export const threadSchema = z.looseObject({ message: boardMessageSchema, replies
 
 export type BoardThread = z.infer<typeof threadSchema>
 
-export const tasksSchema = z.looseObject({ tasks: z.array(boardMessageSchema), cursor: z.string().nullable() })
+export const tasksSchema = z.looseObject({ tasks: z.array(boardMessageSchema), cursor: z.string().nullable(), unreached: unreachedSchema })
 
 export const channelSchema = z.object({ channel: z.string(), threads: z.number(), at: z.string(), rules: z.array(z.lazy(() => ruleSchema)).optional() })
 

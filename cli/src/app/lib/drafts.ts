@@ -41,7 +41,11 @@ function mirror(key: string, draft: Draft): void {
   )
 }
 
-const focusedDraft = () => document.activeElement?.closest('[data-draft]')?.getAttribute('data-draft') ?? null
+/** The box the person writes in. A thread opens with the cursor in its box, so an empty one is not written in yet. */
+const focusedDraft = (drafts: Drafts) => {
+  const key = document.activeElement?.closest('[data-draft]')?.getAttribute('data-draft') ?? null
+  return key !== null && (drafts[key]?.text ?? '') !== '' ? key : null
+}
 
 export const useDrafts = create<DraftStore>()(
   persist(
@@ -52,7 +56,7 @@ export const useDrafts = create<DraftStore>()(
         set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
         mirror(key, draft)
       },
-      take: (remote) => set(({ drafts }) => ({ drafts: taken(drafts, remote, focusedDraft()) })),
+      take: (remote) => set(({ drafts }) => ({ drafts: taken(drafts, remote, focusedDraft(drafts)) })),
     }),
     { name: 'cmod-web-ui:drafts', storage: createJSONStorage(() => storage), partialize: ({ drafts }) => ({ drafts }) },
   ),

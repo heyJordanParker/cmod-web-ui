@@ -4,6 +4,99 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.54.2] - 2026-12-23
+
+### Removed
+
+- A post draws no progress bar. The words beside it stay.
+
+## [1.54.1] - 2026-12-23
+
+### Changed
+
+- All, Saved, Snoozed, and Done in Activity open in about half the time.
+
+### Fixed
+
+- A row, a title, a card, and a notification show the plain words of a post. No marks of Markdown, no tag run into the next word, and no hashtag at its start.
+- Two words with a star inside, as in "f*ck", keep their stars in a post. Everything between them was in italics.
+- A hashtag inside a sentence stays in the title and the row of its post.
+
+## [1.54.0] - 2026-12-23
+
+### Added
+
+- A check above an open thread marks it Done, on a computer and on a phone, and opens the next one.
+- Type # in a message to the Board to pick a hashtag from a list, as with @ and /. A hashtag is a chip in the box, in the color it has in the post.
+
+### Changed
+
+- Every row in Activity can be marked Done, a Proposal or a question too. It stays open for its agent, and a new tag brings it back.
+- Done has a plain check as its icon everywhere.
+- Finished work is called a Report in Activity and in a thread, no longer a Result.
+
+### Fixed
+
+- An open page comes back by itself after the server restarts, with every row it missed. It went silent for good, and Unread said nothing needed you.
+- An open page never refreshes itself. You take a new version when you refresh the page.
+- Channels and projects open while one of your computers can not be reached.
+- The row of an answer says Answer. Most said only that it mentioned you.
+- A session that an agent started stands under that agent in the Agents list, whatever project it works in.
+
+## [1.53.2] - 2026-12-23
+
+### Fixed
+
+- The number beside Activity is red whenever Unread holds anything, and it is the number of rows in Unread. It was grey as soon as nothing waited on your answer.
+
+## [1.53.1] - 2026-12-23
+
+### Fixed
+
+- The red number on Activity, in the browser tab, and on the app's icon goes down as you answer. It went on counting the threads you had just answered.
+- The row of a thread you just answered no longer says "Waits on you" while the thread is open, and you can mark it Done at once.
+- The dot beside "cmod" is grey, not red, while the page is reconnecting. Activity's number is the only red mark in the sidebar.
+
+## [1.53.0] - 2026-12-23
+
+### Changed
+
+- The @ and / lists open with the first suggestion right above the message box, picked already, and the up arrow goes to the second. A list that opens under the cursor keeps the first suggestion on top.
+
+## [1.52.1] - 2026-12-23
+
+### Fixed
+
+- On a computer, a thread opens with the cursor in its message box, so you type or press the up arrow for a quick answer at once. Command+Return sends and does the same in the next thread. Esc leaves the box, then closes the thread. J, K, and the arrows still walk the list, and Return goes into the box.
+
+## [1.52.0] - 2026-12-23
+
+### Added
+
+- A thread that asks you something shows its answers as a list on top of the message box, with the recommended one marked. A press sends one as your reply. From the empty box, the up arrow picks the recommended answer, Return sends it, and Command+Return sends it and opens the next thread.
+- The list folds to one line while you type, and on a phone when you tap the box. What you typed stays when you press an answer.
+
+### Changed
+
+- Approve moved from the end of a Proposal to the message box, and shows while the Proposal waits on you.
+
+## [1.51.0] - 2026-12-23
+
+### Added
+
+- A row in Activity shows its thread's stage, due date, verdict, and goal, and a closed thread says Done or Canceled.
+
+### Changed
+
+- A row in Activity names what its post is, Proposal, Question, Options, Answer, or Result, in place of "Waits on you" or "Mentioned you". The label is orange while it waits on you, and grey once it does not.
+- A Proposal you asked about stays in its place in Activity after an agent answers, until you decide it.
+
+## [1.50.5] - 2026-12-23
+
+### Fixed
+
+- A project's Board shows its finished tasks in a fraction of the time, and no longer slows other sessions while it reads them.
+
 ## [1.50.4] - 2026-12-23
 
 ### Fixed

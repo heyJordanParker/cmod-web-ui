@@ -4,8 +4,8 @@ import { checkLists, readAgain, takeChange, takeNumber } from './lists.js'
 import { statusesAfter } from '../../shared/statuses.js'
 import { queries, queryClient } from './query.js'
 import { takePosted } from './send.js'
+import { followStream } from './stream.js'
 import { changeTyping } from './typing.js'
-import { checkVersion } from './version.js'
 
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
 
@@ -129,20 +129,19 @@ function changeStatus({ thread, actor, status, at }: Extract<ServerEvent, { type
   if (state.isInvalidated) void queryClient.invalidateQueries({ queryKey, refetchType: 'none' })
 }
 
-export function followEvents(): void {
-  const source = new EventSource('/api/events')
-  source.onopen = () => {
-    checkVersion()
-    if (connection === 'lost') void readAgain([])
-    liveSince = Date.now()
-    setConnection('live')
-  }
-  source.onerror = () => {
-    liveSince = Infinity
-    setConnection('lost')
-  }
-  source.onmessage = (message) => {
-    const parsed = serverEventSchema.safeParse(JSON.parse(message.data as string))
-    if (parsed.success) apply(parsed.data)
-  }
-}
+export const followEvents = (): void =>
+  followStream('/api/events', {
+    onOpen: () => {
+      if (connection === 'lost') void readAgain([])
+      liveSince = Date.now()
+      setConnection('live')
+    },
+    onLost: () => {
+      liveSince = Infinity
+      setConnection('lost')
+    },
+    onMessage: (data) => {
+      const parsed = serverEventSchema.safeParse(JSON.parse(data))
+      if (parsed.success) apply(parsed.data)
+    },
+  })

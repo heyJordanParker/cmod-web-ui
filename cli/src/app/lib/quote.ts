@@ -1,4 +1,4 @@
-import { mergeAttributes, Node, textblockTypeInputRule, type JSONContent } from '@tiptap/core'
+import { mergeAttributes, Node, type JSONContent } from '@tiptap/core'
 import type { Node as NodeOf } from '@tiptap/pm/model'
 import { linesIn, textFrom } from '../../shared/quotes.js'
 import { tagOf } from './tag.js'
@@ -10,9 +10,6 @@ export const QuotedLine = Node.create({
   content: 'inline*',
   parseHTML: () => [{ tag: 'div[data-quoted]' }],
   renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes(HTMLAttributes, { 'data-quoted': '', class: 'message-quote' }), 0],
-  addInputRules() {
-    return [textblockTypeInputRule({ find: /^>\s$/, type: this.type })]
-  },
   addKeyboardShortcuts() {
     const leave = (isWanted: (at: { readonly parentOffset: number; readonly parent: NodeOf }) => boolean) => () => {
       const { $from, empty } = this.editor.state.selection

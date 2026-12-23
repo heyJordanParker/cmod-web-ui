@@ -5,7 +5,7 @@ import { router } from '../router.js'
 import { isPaused } from '../components/notification-settings.js'
 import { onNotify, onReminder } from './events.js'
 import { queries, queryClient } from './query.js'
-import { titleOf } from './text.js'
+import { plainOf, titleOf } from './text.js'
 
 type Permission = NotificationPermission | 'unsupported'
 
@@ -48,12 +48,12 @@ export function useNotifications(): void {
     const before = groups.current
     groups.current = new Map(rows.map((row) => [row.session.id, row.group]))
     if (before === undefined) return
-    for (const row of rows) if (row.group === 'needs' && before.get(row.session.id) !== 'needs') show(`${row.session.title} needs you`, row.reason, `/sessions/${row.session.id}`)
+    for (const row of rows) if (row.group === 'needs' && before.get(row.session.id) !== 'needs') show(`${plainOf(row.session.title, [])} needs you`, row.reason, `/sessions/${row.session.id}`)
   }, [sessions.data])
   useEffect(
     () =>
       onReminder((thread) =>
-        void queryClient.fetchQuery(queries.thread(thread)).then(({ message }) => show(`Reminder: #${message.channel}`, titleOf(message.text), `/board?thread=${encodeURIComponent(thread)}`)),
+        void queryClient.fetchQuery(queries.thread(thread)).then(({ message }) => show(`Reminder: #${message.channel}`, titleOf(message.text, queryClient.getQueryData(queries.sessions().queryKey) ?? [], message.references), `/board?thread=${encodeURIComponent(thread)}`)),
       ),
     [],
   )

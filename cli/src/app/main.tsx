@@ -11,7 +11,6 @@ import { keptVersion } from './lib/kept.js'
 import { queryClient } from './lib/query.js'
 import { router } from './router.js'
 import './styles.css'
-import './prototype/try.css'
 
 followEvents()
 pullDrafts()

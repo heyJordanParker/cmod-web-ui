@@ -9,10 +9,11 @@ import { PluginKey } from '@tiptap/pm/state'
 import { Fragment, Slice, type Node } from '@tiptap/pm/model'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
-import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, refsIn, withLabels, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
+import { choicesFor, matchIn, nameOf, partsOf, refsIn, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
+import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
@@ -33,6 +34,7 @@ const icons: Readonly<Record<TagKind, ReactNode>> = {
   time: null,
   person: null,
   skill: <SquareSlash className="size-4" />,
+  label: <TagIcon className="size-4" />,
 }
 
 function useKnown(): Known {
@@ -43,7 +45,7 @@ function useKnown(): Known {
     () => ({
       sessions,
       channels: (channels ?? []).map((each) => each.channel),
-      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: chipTitle(plainReferences(titleOf(each.message.text), sessions)), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
+      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: titleOf(each.message.text, sessions, each.message.references), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
     }),
     [sessions, channels, threads],
   )
@@ -59,7 +61,7 @@ function useLabels(text: string, { sessions, threads }: Known): (tag: Tag, writt
     if (kind === 'project') return `@${id.split('/').at(-1) || id}`
     if (kind !== 'thread') return written
     const post = posts[ids.indexOf(id)]?.data?.post
-    const title = (threads.find((each) => each.id === id)?.title ?? (post === undefined ? '' : chipTitle(plainReferences(titleOf(withLabels(post.text, post.references)), sessions)))).trim()
+    const title = (threads.find((each) => each.id === id)?.title ?? (post === undefined ? '' : titleOf(post.text, sessions, post.references))).trim()
     return `@${title === '' ? id : title}`
   }
 }
@@ -92,14 +94,14 @@ const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
     name: 'tagSuggestions',
     addProseMirrorPlugins() {
-      return (['@', '/'] as const).map((trigger) => {
+      return (['@', '/', '#'] as const).map((trigger) => {
         const show = ({ query, command }: SuggestionProps<Choice, Choice>) => live.current.onMenu({ trigger, query, pick: command })
         return Suggestion<Choice, Choice>({
           editor: this.editor,
           char: trigger,
           findSuggestionMatch: ({ $position }) => {
             const isNamed = (query: string) =>
-              live.current.choicesOf(trigger, query).some((choice) => (choice.kind !== 'thread' || /\s/.test(query)) && choice.label.replace(/^\//, '').toLowerCase().startsWith(query.toLowerCase()))
+              live.current.choicesOf(trigger, query).some((choice) => (choice.kind !== 'thread' || /\s/.test(query)) && choice.label.replace(/^[/#]/, '').toLowerCase().startsWith(query.toLowerCase()))
             const typed = typedAt(plainText($position.nodeBefore), plainText($position.nodeAfter), trigger, (query) => live.current.choicesOf(trigger, query).length > 0, isNamed)
             return typed === undefined ? null : { range: { from: $position.pos + typed.start, to: $position.pos + typed.end }, query: typed.query, text: trigger + typed.query }
           },
@@ -144,7 +146,8 @@ export function Underlined({ label, query }: { readonly label: string; readonly 
 const edge = 8
 const gap = 6
 
-function CaretList({ id, editor, isOpen, query, choices, picked, onPick, onHover }: { readonly id: string; readonly editor: Editor; readonly isOpen: boolean; readonly query: string; readonly choices: readonly Choice[]; readonly picked: number; readonly onPick: (choice: Choice) => void; readonly onHover: (index: number) => void }) {
+/** The first choice stands next to the caret: on top of a list under it, and at the bottom of a list above it. */
+function CaretList({ id, editor, side, isOpen, query, choices, picked, onPick, onHover }: { readonly id: string; readonly editor: Editor; readonly side: RefObject<'above' | 'below'>; readonly isOpen: boolean; readonly query: string; readonly choices: readonly Choice[]; readonly picked: number; readonly onPick: (choice: Choice) => void; readonly onHover: (index: number) => void }) {
   const shell = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const wasOpen = useRef(false)
@@ -156,7 +159,7 @@ function CaretList({ id, editor, isOpen, query, choices, picked, onPick, onHover
       wasOpen.current = false
       return
     }
-    const place = () => {
+    const place = (keepsSide = false) => {
       const caret = editor.view.coordsAtPos(editor.state.selection.head)
       const view = window.visualViewport
       const [top, width, tall] = [view?.offsetTop ?? 0, view?.width ?? innerWidth, view?.height ?? innerHeight]
@@ -164,9 +167,10 @@ function CaretList({ id, editor, isOpen, query, choices, picked, onPick, onHover
       const above = caret.top - top - parseFloat(getComputedStyle(element).scrollMarginTop) - gap - edge - frame
       const below = top + tall - caret.bottom - gap - edge - frame
       const wanted = list.current?.scrollHeight ?? 0
-      const isAbove = below < Math.min(wanted, 320) && above > below
+      const isAbove = (keepsSide && side.current === 'above') || (below < Math.min(wanted, 320) && above > below)
       const left = Math.max(edge, Math.min(caret.left - 12, width - element.offsetWidth - edge))
-      element.dataset['side'] = isAbove ? 'above' : 'below'
+      side.current = isAbove ? 'above' : 'below'
+      element.dataset['side'] = side.current
       element.style.setProperty('--from', `${Math.max(12, caret.left - left)}px`)
       element.style.setProperty('--most', `${Math.min(384, Math.max(96, isAbove ? above : below))}px`)
       element.style.translate = isAbove ? `${left}px calc(${caret.top - gap}px - 100%)` : `${left}px ${caret.bottom + gap}px`
@@ -177,49 +181,58 @@ function CaretList({ id, editor, isOpen, query, choices, picked, onPick, onHover
       place()
       void element.offsetWidth
       element.style.transition = ''
-    } else place()
+    } else place(true)
     wasOpen.current = true
-    window.visualViewport?.addEventListener('resize', place)
-    window.visualViewport?.addEventListener('scroll', place)
-    window.addEventListener('scroll', place, true)
+    const move = () => place()
+    const follow = () => place(true)
+    window.visualViewport?.addEventListener('resize', move)
+    window.visualViewport?.addEventListener('scroll', move)
+    window.addEventListener('scroll', follow, true)
     return () => {
-      window.visualViewport?.removeEventListener('resize', place)
-      window.visualViewport?.removeEventListener('scroll', place)
-      window.removeEventListener('scroll', place, true)
+      window.visualViewport?.removeEventListener('resize', move)
+      window.visualViewport?.removeEventListener('scroll', move)
+      window.removeEventListener('scroll', follow, true)
     }
   }, [editor, isOpen, query, choices])
   useEffect(() => {
     if (isOpen) list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
-  }, [isOpen, picked])
+  }, [isOpen, picked, choices])
+  const groups = [...new Set(choices.map((choice) => choice.group))].map((group) => ({ group, rows: choices.flatMap((choice, index) => (choice.group === group ? [{ choice, index }] : [])) }))
   return createPortal(
     <div ref={shell} data-open={isOpen} className="caret-list" aria-hidden={!isOpen}>
       <div className="caret-list-card">
         <div className="caret-list-clip" style={{ height }}>
           <div ref={list} id={id} role="listbox" aria-label="Suggestions" className="caret-list-rows">
-            {choices.map((choice, index) => (
-              <div key={`${choice.kind}:${choice.id}`} role="presentation" className="caret-list-row" style={{ '--i': Math.min(index, 6) } as React.CSSProperties}>
-                {choices[index - 1]?.group !== choice.group && <div className="px-2.5 pt-2 pb-1 text-[11px] font-medium text-muted-foreground/80">{choice.group}</div>}
-                <div
-                  id={`${id}-${index}`}
-                  role="option"
-                  data-kind={choice.kind}
-                  aria-selected={index === picked}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onPointerMove={() => index !== picked && onHover(index)}
-                  onClick={() => onPick(choice)}
-                  className={cn('flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-100', index === picked && 'bg-accent')}
-                >
-                  <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/8 text-foreground/75">
-                    {icons[choice.kind]}
-                    {choice.isWorking === true && <span aria-label="Working" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-popover bg-working" />}
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[13px] font-medium text-foreground">
-                      <Underlined label={choice.label} query={query} />
-                    </span>
-                    {choice.detail !== '' && <span className="truncate text-xs text-muted-foreground">{choice.detail}</span>}
-                  </span>
+            {groups.map(({ group, rows }) => (
+              <div key={group} role="group" aria-label={group} className="caret-list-group">
+                <div aria-hidden className="caret-list-heading px-2.5 pt-2 pb-1 text-[11px] font-medium text-muted-foreground/80">
+                  {group}
                 </div>
+                {rows.map(({ choice, index }) => (
+                  <div key={`${choice.kind}:${choice.id}`} role="presentation" className="caret-list-row" style={{ '--i': Math.min(index, 6) } as React.CSSProperties}>
+                    <div
+                      id={`${id}-${index}`}
+                      role="option"
+                      data-kind={choice.kind}
+                      aria-selected={index === picked}
+                      onPointerDown={(event) => event.preventDefault()}
+                      onPointerMove={() => index !== picked && onHover(index)}
+                      onClick={() => onPick(choice)}
+                      className={cn('flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-100', index === picked && 'bg-accent')}
+                    >
+                      <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/8 text-foreground/75">
+                        {icons[choice.kind]}
+                        {choice.isWorking === true && <span aria-label="Working" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-popover bg-working" />}
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-[13px] font-medium text-foreground">
+                          <Underlined label={choice.label} query={query} />
+                        </span>
+                        {choice.detail !== '' && <span className="truncate text-xs text-muted-foreground">{choice.detail}</span>}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
@@ -242,11 +255,18 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const picks = useQuery(queries.picks()).data
   const order = useRef<Picks>({})
   if (menu === null) order.current = picks ?? {}
-  const choicesOf = (trigger: Trigger, query: string): readonly Choice[] => (trigger === '@' ? choicesFor(query, known, new Date(), order.current) : skills === undefined ? [] : skillChoices(query, names, readers, skills, order.current))
+  /** A hashtag labels a post on the Board, so a prompt to a session has none. */
+  const hashtags = audience.session === undefined && audience.place === undefined ? labelsByWord : undefined
+  const choicesOf = (trigger: Trigger, query: string): readonly Choice[] => {
+    if (trigger === '@') return choicesFor(query, known, new Date(), order.current)
+    if (trigger === '#') return hashtags === undefined ? [] : hashtagChoices(query, order.current)
+    return skills === undefined ? [] : skillChoices(query, names, readers, skills, order.current)
+  }
   const choices = useMemo(() => (shown === null ? [] : choicesOf(shown.trigger, shown.query)), [shown, known, names, readers, skills])
   const isOpen = menu !== null && isFocused && choices.length > 0
   const picked = Math.min(chosen, Math.max(choices.length - 1, 0))
   const written = useRef(value)
+  const side = useRef<'above' | 'below'>('below')
   const labelOf = useLabels(value, known)
 
   const live = useRef<Live>(null as unknown as Live)
@@ -254,12 +274,12 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     const named = skillsIn(pasted?.around ?? text)
     const agents = pasted === undefined ? [] : known.sessions
     return docOf(text, (line, isQuoted) =>
-      partsOf(line, isQuoted ? [] : agents, isQuoted ? undefined : named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+      partsOf(line, isQuoted ? [] : agents, isQuoted ? undefined : named, isQuoted ? undefined : hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
     )
   }
   live.current = {
     parse,
-    typedPartsOf: (text) => partsOf(text, known.sessions, names),
+    typedPartsOf: (text) => partsOf(text, known.sessions, names, hashtags),
     labelOf,
     choicesOf,
     onMenu: (next) => {
@@ -270,7 +290,8 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     },
     onMenuKey: (key) => {
       if (!isOpen) return false
-      if (key === 'ArrowDown' || key === 'ArrowUp') setChosen((picked + (key === 'ArrowDown' ? 1 : choices.length - 1)) % choices.length)
+      const onward = side.current === 'above' ? 'ArrowUp' : 'ArrowDown'
+      if (key === 'ArrowDown' || key === 'ArrowUp') setChosen((picked + (key === onward ? 1 : choices.length - 1)) % choices.length)
       else if (key === 'Enter' || key === 'Tab') menu.pick(choices[picked]!)
       else return false
       return true
@@ -354,7 +375,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         </span>
       )}
       <EditorContent editor={editor} />
-      <CaretList id={listId} editor={editor} isOpen={isOpen} query={shown?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
+      <CaretList id={listId} editor={editor} side={side} isOpen={isOpen} query={shown?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
       <span className="sr-only" aria-live="polite">
         {isOpen ? `${choices.length} found. Up and down move, Enter picks.` : ''}
       </span>

@@ -29,6 +29,7 @@ import { useDraft } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import { Asking } from '../components/asked.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
+import { writeIn } from '../lib/thread-box.js'
 import { startThread, type Body } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
@@ -445,7 +446,8 @@ function BoardStream() {
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
   const screens = useScreenMotion(search.thread)
   const { start } = screens
-  const open = useCallback((thread: string | undefined) => (start(thread), void navigate({ search: (before) => ({ ...before, thread, at: undefined, under: undefined }) })), [navigate, start])
+  const [walkedTo, setWalkedTo] = useState<string>()
+  const open = useCallback((thread: string | undefined, isWalking = false) => (start(thread), setWalkedTo(isWalking ? thread : undefined), void navigate({ search: (before) => ({ ...before, thread, at: undefined, under: undefined }) }), thread !== undefined && !isWalking && writeIn(thread)), [navigate, start])
   const isArriving = useArrived(place, listing.isPending || listing.isPlaceholder ? undefined : listing.threads.map((each) => each.message))
   const channelMenu = useChannelMenu({ channel: search.channel, isDynamic, rules: editing, onGone: () => void navigate({ search: {} }), onSaved: (path) => (setEditing(false), void navigate({ search: { channel: path } })) })
 
@@ -487,11 +489,12 @@ function BoardStream() {
         channelMenu.markRead()
         return
       }
+      if (event.key === 'Enter' && search.thread !== undefined && target.closest('button, a, [role=button]') === null) return event.preventDefault(), writeIn(search.thread)
       if (step === 0) return
       const found = stream[index === -1 ? (step === 1 ? 0 : stream.length - 1) : Math.min(Math.max(index + step, 0), stream.length - 1)]
       if (found === undefined) return
       event.preventDefault()
-      open(found.message.id)
+      open(found.message.id, true)
       document.querySelector(`[data-thread="${CSS.escape(found.message.id)}"]`)?.scrollIntoView({ block: 'nearest' })
     }
     window.addEventListener('keydown', onKey)
@@ -595,7 +598,7 @@ function BoardStream() {
           </div>
           {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
-        {screens.shown !== undefined && <OpenThread id={screens.shown} onClose={() => open(undefined)} move={screens.move} />}
+        {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== walkedTo} onClose={() => open(undefined)} move={screens.move} />}
       </div>
     </div>
   )

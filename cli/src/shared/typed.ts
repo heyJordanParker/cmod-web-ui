@@ -1,9 +1,9 @@
-export type Trigger = '@' | '/'
+export type Trigger = '@' | '/' | '#'
 
 /** What each list opens after, besides the start of a line: what a typed name turns into a chip after. */
-const opensAfter: Readonly<Record<Trigger, string>> = { '@': ' \u00a0([{"\'“‘', '/': ' \u00a0("' }
+const opensAfter: Readonly<Record<Trigger, string>> = { '@': ' \u00a0([{"\'“‘', '/': ' \u00a0("', '#': ' \u00a0("' }
 
-const restOfWord: Readonly<Record<Trigger, RegExp>> = { '@': /^[^\s,;:!?()[\]{}"'“”‘’@/]*/, '/': /^[\w:-]*/ }
+const restOfWord: Readonly<Record<Trigger, RegExp>> = { '@': /^[^\s,;:!?()[\]{}"'“”‘’@/]*/, '/': /^[\w:-]*/, '#': /^[\w-]*/ }
 
 const endsName = /[,;:!?)\]}"'”’.]$/
 

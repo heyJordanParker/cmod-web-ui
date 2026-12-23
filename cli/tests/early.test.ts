@@ -31,7 +31,7 @@ describe('what a press sets in Activity', () => {
   for (const [name, after, threads] of looks) test(name, () => expect(threadsIn(after)).toEqual([...threads]))
 
   test('an answer reads the row, and not a post that came after it', () => {
-    expect(answered('a', now)(rows, 'unread')[0]?.isUnread).toBe(false)
+    expect(answered('a', now)([row('a', { why: 'question', since: now }), row('b')], 'unread')[0]).toMatchObject({ isUnread: false, why: null, since: null })
     expect(answered('a', '2026-12-20T10:00:00Z')(rows, 'unread')).toBe(rows)
   })
 

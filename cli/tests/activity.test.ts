@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { activityCounts, nextRow, reachOf, rowAfter, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { nextRow, reachOf, rowAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
 import type { Task } from '../src/shared/board.js'
 
 const jordan = { actor: 'person' }
 const agent = { actor: 'person+ag_a' }
 const tagged = [{ kind: 'person', id: 'person', start: 0, end: 9 }]
 
-const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, reactions: {}, ...more })
+const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, text: '', reactions: {}, ...more })
 
 const askedAt = (minute: number): Task => ({ state: 'waiting', for: 'person+ag_a', blockedBy: [{ kind: 'person', by: agent.actor, since: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z` }] })
 
@@ -63,6 +63,42 @@ describe('what reaches a person in Activity', () => {
   })
 })
 
+describe('an answer or a result', () => {
+  const answer = (id: string, minute: number, label = 'answer') => post(id, minute, { references: tagged, labels: { [label]: 'hashtag' } })
+  const proposal = post('a', 0, { labels: { proposal: 'hashtag' } })
+  const asks = post('b', 2, { by: jordan })
+
+  test('names a tag, asks nothing, and leaves once they reply', () => {
+    for (const label of ['answer', 'result']) {
+      expect(reachOf(item({ reasons: ['mention'] }), [post('a', 0), answer('b', 1, label)])).toMatchObject({ why: 'tag', post: 'b', label, isUnread: true })
+      expect(reachOf(item({ reasons: ['mention'] }), [post('a', 0), answer('b', 1, label), post('c', 2, { by: jordan })])).toMatchObject({ why: 'tag', label, isUnread: false })
+    }
+  })
+
+  test('never takes the place of the Proposal that still waits', () => {
+    for (const minute of [1, 9]) expect(reachOf(item({ reasons: ['mention'] }, { task: askedAt(minute) }), [proposal, asks, answer('c', 4)])).toMatchObject({ why: 'question', post: 'a', label: 'proposal' })
+    expect(reachOf(item({ reasons: ['mention'] }), [proposal, asks, answer('c', 4)])).toMatchObject({ why: 'tag', post: 'c', label: 'answer' })
+  })
+
+  test('never puts an older note in the place of what waits, when the thread is blocked on them again', () => {
+    const asked = (id: string, minute: number) => post(id, minute, { by: jordan })
+    const waits = (posts: ReturnType<typeof post>[]) => reachOf(item({ reasons: ['mention'] }, { task: askedAt(20) }), posts)
+    for (const labels of [{ proposal: 'hashtag' }, {}]) {
+      const label = 'proposal' in labels ? 'proposal' : null
+      const start = [post('a', 0, { labels, editedAt: '2026-12-22T10:03:00Z' }), post('note', 2)]
+      expect(waits([...start, asked('b', 5), answer('c', 6)])).toMatchObject({ why: 'question', post: 'a', label })
+      expect(waits([...start, asked('b', 5), asked('b2', 6), post('note2', 7), answer('c', 8), asked('d', 9), answer('e', 10)])).toMatchObject({ why: 'question', post: 'a', label })
+    }
+    const start = [post('a', 0, { labels: { proposal: 'hashtag' } }), post('note', 2)]
+    expect(waits([...start, asked('b', 5), answer('c', 6), post('d', 7, { labels: { question: 'hashtag' } })])).toMatchObject({ post: 'd', label: 'question' })
+    expect(waits([...start, asked('b', 5), answer('c', 6), asked('yes', 7), post('d', 8)])).toMatchObject({ post: 'd', label: null })
+  })
+
+  test('is never the label of a row that waits, also when no post in it asks', () => {
+    expect(reachOf(item({ reasons: ['mention'] }, { task: askedAt(9) }), [post('a', 0, { by: jordan }), answer('b', 1)])).toMatchObject({ why: 'question', label: null })
+  })
+})
+
 describe('the post a question opens at', () => {
   const question = (posts: ReturnType<typeof post>[], task = askedAt(9)) => reachOf(item({ reasons: ['review'] }, { task }), posts)
 
@@ -97,16 +133,22 @@ describe('the Unread list', () => {
     expect(ids).toEqual(['old question', 'new question', 'newer tag', 'tag', 'follow'])
   })
 
-  test('counts questions in red, and each channel its own rows', () => {
-    expect(activityCounts(rows)).toEqual({ questions: 2, unread: 5 })
+  test('is as long as the red number says, and each channel counts its own rows', () => {
+    expect(unreadCount(rows)).toBe(5)
+    expect(unreadCount([row('just answered', 'question', '5', { since: '5', isUnread: false })])).toBe(0)
     expect([...unreadIn(rows)]).toEqual([['dent', 4], ['cmod', 1]])
   })
 
   test('keeps the open row in its place until another opens', () => {
     const before = unreadRows(rows)
     const after = before.filter((each) => each.thread !== 'newer tag')
-    expect(withOpen(after, before, 'newer tag')).toEqual(before)
-    expect(withOpen(after, before, 'tag')).toEqual(after)
+    expect(withOpen(after, before, 'newer tag', after)).toEqual(before)
+    expect(withOpen(after, before, 'tag', after)).toEqual(after)
+  })
+
+  test('an answered row stops waiting while its thread is still open', () => {
+    const [asked, answered] = [row('a', 'question', '5', { since: '5' }), row('a', 'tag', '5', { isUnread: false })]
+    expect(withOpen([], [asked], 'a', [answered])).toEqual([answered])
   })
 
   test('opens the row below next, then the first one left, then none', () => {

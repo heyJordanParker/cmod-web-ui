@@ -1,3 +1,4 @@
+import { plainOf } from '../lib/text.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -369,7 +370,7 @@ function Optimize() {
       <NativeSelect aria-label="Session" size="sm" value={target ?? ''} onChange={(event) => setChosen(event.target.value)} className="w-full">
         {running.map((session) => (
           <NativeSelectOption key={session.id} value={session.id}>
-            {session.title || session.id.slice(0, 8)}
+            {plainOf(session.title, []) || session.id.slice(0, 8)}
           </NativeSelectOption>
         ))}
       </NativeSelect>

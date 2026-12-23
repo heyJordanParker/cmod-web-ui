@@ -6,9 +6,9 @@ import { labelChanges } from '../shared/labels.js'
 import { call, connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
-import { forgetReach, settleClosed } from './activity.js'
+import { forgetReach } from './activity.js'
 import { followAgents } from './agents.js'
-import { forgetMarks } from './marks.js'
+import { forgetMarks, readThread } from './marks.js'
 import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
 import { filterOf, isThreadsList } from '../shared/changes.js'
 import { changePost } from './posts.js'
@@ -166,7 +166,7 @@ export async function follow(): Promise<void> {
       forgetReach(thread)
       forgetMarks(thread)
     }
-    if (closing.has(type) && thread !== undefined) void settleClosed(thread)
+    if (closing.has(type) && thread !== undefined) void readThread(thread).catch((error: unknown) => console.error(`cmod-web-ui left the closed thread ${thread} unread: ${error instanceof Error ? error.message : String(error)}`))
     changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })
   })

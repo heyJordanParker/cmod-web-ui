@@ -41,11 +41,11 @@ export const typedIn = (doc: Node, partsOf: (text: string) => readonly Part[]): 
     lines.push({ at: text.length, from: offset + 1 })
     line.forEach((node) => (text += tagOf(node) === undefined && line.type.name === 'paragraph' ? (node.text ?? '') : '\0'.repeat(node.nodeSize)))
   })
-  if (!/[@/]/.test(text)) return []
+  if (!/[@/#]/.test(text)) return []
   const found: { from: number; to: number; tag: Tag }[] = []
   let at = 0
   for (const part of partsOf(text)) {
-    if (part.tag?.kind === 'agent' || part.tag?.kind === 'skill') {
+    if (part.tag?.kind === 'agent' || part.tag?.kind === 'skill' || part.tag?.kind === 'label') {
       const line = lines.findLast((each) => each.at <= at)!
       const from = line.from + at - line.at
       found.push({ from, to: from + part.text.length, tag: part.tag })
