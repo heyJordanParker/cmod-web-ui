@@ -450,6 +450,69 @@ body {
     font-size: 16px;
   }
 }
+.message-quote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75em;
+  color: var(--muted-foreground);
+}
+.message-quote:empty::after {
+  content: '\200b';
+}
+.quote-bar {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 60;
+  display: flex;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  background: var(--popover);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.35);
+  user-select: none;
+  -webkit-user-select: none;
+  animation: tag-in 120ms var(--ease-out-smooth);
+}
+.quote-bar__button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.quote-bar__button svg {
+  width: 15px;
+  height: 15px;
+  color: var(--muted-foreground);
+}
+.quote-bar__button:is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+@media (pointer: coarse) {
+  .quote-bar__button {
+    min-width: 44px;
+    min-height: 40px;
+    justify-content: center;
+    padding-inline: 14px;
+    font-size: 15px;
+  }
+}
+@media (pointer: coarse) {
+  :root[data-hold='select'] .quotable,
+  .quotable[data-selecting] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+/* The box under a post stays in view while the person reads the post it answers, so they write under a quote and pick the next one. */
+:root:not([data-box='scrolls']) .reply-under {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: var(--background);
+}
 .message-tag {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;

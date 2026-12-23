@@ -1,6 +1,7 @@
 import { timeLabel } from '@cmodjs/core/references.js'
 import { byPicks, type Picks } from './picks.js'
 import { keyOf } from './project.js'
+import { outsideQuotes } from './quotes.js'
 import { projectNameOf } from './rows.js'
 
 export type Mentionable = { readonly id: string; readonly title: string; readonly lastAt: string; readonly agent?: string | undefined; readonly repository?: string | undefined; readonly parent?: string | undefined }
@@ -153,7 +154,7 @@ const typedMentions = (sessions: readonly Mentionable[]) => {
 export const encodeMentions = (text: string, sessions: readonly Mentionable[]): string => {
   const { byTitle, typed } = typedMentions(sessions)
   if (typed === undefined) return text
-  return outsideCode(text, (part) => part.replace(typed, (_, title: string) => `@[person+${byTitle.get(title)}]`))
+  return outsideCode(text, (code) => outsideQuotes(code, (part) => part.replace(typed, (_, title: string) => `@[person+${byTitle.get(title)}]`)))
 }
 
 export type TagKind = RefKind | 'skill'

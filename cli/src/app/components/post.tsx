@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
-import { AlarmClock, Bookmark, Check, CircleCheck, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
+import { AlarmClock, Bookmark, Check, CircleCheck, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus, TextSelect } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { type BoardMessage } from '../../shared/board.js'
@@ -14,6 +14,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.
 import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { useNames } from '../lib/names.js'
+import { useSettings } from '../prototype/settings.js'
 import { inboxAct, react } from '../lib/thread-acts.js'
 import { withoutFrontMatter } from '../lib/text.js'
 
@@ -100,7 +101,7 @@ export function useLongPress(onPress: () => void) {
     },
     handlers: {
       onPointerDown: (event: PointerEvent) => {
-        if (event.pointerType !== 'touch' || (event.target as HTMLElement).closest('a, button, input, textarea, [contenteditable=true]') !== null) return
+        if (event.pointerType !== 'touch' || (event.target as HTMLElement).closest(useSettings.getState().settings.hold === 'select' ? '[data-quotable]' : '[data-selecting]') !== null || (event.target as HTMLElement).closest('a, button, input, textarea, [contenteditable=true]') !== null) return
         isFired.current = false
         start.current = { x: event.clientX, y: event.clientY }
         cancel()
@@ -181,6 +182,22 @@ export function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetCh
   )
 }
 
+/** Selects a post's whole text once its menu has closed, and lets the person drag it down to a part. */
+function selectAll(id: string): void {
+  const body = document.querySelector<HTMLElement>(`[data-quotable="${CSS.escape(id)}"]`)
+  if (body === null) return
+  body.dataset['selecting'] = ''
+  window.setTimeout(() => {
+    window.getSelection()?.selectAllChildren(body)
+    const over = () => {
+      if (window.getSelection()?.isCollapsed === false) return
+      delete body.dataset['selecting']
+      document.removeEventListener('selectionchange', over)
+    }
+    document.addEventListener('selectionchange', over)
+  }, 260)
+}
+
 const sheetItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[15px] active:bg-accent'
 
 type SheetProps = { readonly replyName: string; readonly message: BoardMessage; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }
@@ -244,6 +261,11 @@ function SheetRows({ message, isOwn, actions, onClose, onReply, replyName, onEdi
           <button type="button" className={sheetItem} onClick={then(() => void navigator.clipboard.writeText(withoutFrontMatter(message.text)))}>
             <Copy className="size-5 text-muted-foreground" /> Copy text
           </button>
+          {useSettings.getState().settings.hold === 'menu' && (
+            <button type="button" className={sheetItem} onClick={then(() => selectAll(message.id))}>
+              <TextSelect className="size-5 text-muted-foreground" /> Select text
+            </button>
+          )}
           {isOwn && onEdit !== undefined && (
             <button type="button" className={sheetItem} onClick={then(onEdit)}>
               <Pencil className="size-5 text-muted-foreground" /> Edit message

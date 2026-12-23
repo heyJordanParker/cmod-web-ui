@@ -7,6 +7,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, ArrowLeft, Ban, Bell, BellRing, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, X } from 'lucide-react'
 import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type Task } from '../../shared/board.js'
 import { blockersText, isBlocked, isWaitingOnYou, waitingSince } from '../../shared/blockers.js'
@@ -19,6 +20,9 @@ import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
 import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
+import { QuoteBar } from '../components/quote-bar.js'
+import { useSelecting } from '../lib/selected.js'
+import { withQuote } from '../../shared/quotes.js'
 import { MessageBox } from '../components/message-box.js'
 import { encodeMentions, nameOf, plainReferences, refsIn, withLabels } from '../../shared/mentions.js'
 import { askedIn, isFollowed } from '../../shared/activity.js'
@@ -31,7 +35,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../compo
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
-import { useDraft } from '../lib/drafts.js'
+import { useDraft, useDrafts } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import type { Move } from '../lib/screen-motion.js'
 import { sendReply, type Body } from '../lib/send.js'
@@ -131,7 +135,7 @@ const noActions: readonly Action[] = []
 /** How far in a post stands: a main reply at the edge, and each level under it at the text of the post it answers. */
 const indents = ['pl-4 md:pl-5', 'pl-[3.75rem] md:pl-16', 'pl-[5.75rem] md:pl-24', 'pl-[7.75rem] md:pl-32', 'pl-[9.75rem] md:pl-40'] as const
 
-const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, taskItems = noActions, about, depth = 0, to, onReply }: { readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
+const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, taskItems = noActions, about, depth = 0, to, onReply, onQuote }: { readonly onQuote: (post: string, text: string) => void; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => editPost(message.id, text),
@@ -183,7 +187,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
             </div>
           </form>
         ) : (
-          <div className="text-[15px] leading-[1.46668] text-foreground">
+          <div data-quotable={message.id} className="quotable text-[15px] leading-[1.46668] text-foreground">
             <LinkOrigin value={{ session: message.author.handle }}>
               <Markdown text={withoutFrontMatter(message.text)} from={message} />
             </LinkOrigin>
@@ -194,6 +198,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
         <Reactions message={message} />
       </div>
       {editing === null && <MessageActions message={message} actions={actions} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={reply} replyName="Reply" onEdit={onEdit} />}
+      <QuoteBar post={message.id} onQuote={(text) => onQuote(message.id, text)} onMore={() => setSheetOpen(true)} />
     </div>
     </ContextMenu>
     </PressProvider>
@@ -409,6 +414,30 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   const answer = useCallback((post: string | undefined) => (stay(), setAnswering(post)), [stay])
   /** Opens the box of a refused reply again, unless another reply is being written. */
   const reopen = (post: string) => (stay(), setAnswering((open) => open ?? post))
+  useSelecting(scroller, isReady)
+  /** Puts a quote in the box being written in, or in a new one under its post. The box at the end answers the thread's first post. */
+  const quote = useCallback(
+    (post: string, text: string) => {
+      const { drafts, write } = useDrafts.getState()
+      const open = answering ?? (post === id || (drafts[`thread:${id}`]?.text ?? '').trim() !== '' ? undefined : post)
+      const key = open === undefined ? `thread:${id}` : `reply:${open}`
+      const box = () => document.querySelector<HTMLElement>(`[data-draft="${CSS.escape(key)}"] [contenteditable]`)
+      const next = withQuote(drafts[key]?.text ?? '', text, post === (open ?? id) ? undefined : post)
+      stay()
+      flushSync(() => {
+        write(key, next)
+        if (open !== answering) answer(open)
+      })
+      box()?.focus({ preventScroll: true })
+      requestAnimationFrame(() => {
+        const last = box()?.lastElementChild
+        if (last == null) return
+        window.getSelection()?.collapse(last, last.childNodes.length)
+        last.scrollIntoView({ block: 'nearest' })
+      })
+    },
+    [answering, id, answer, stay],
+  )
   const first = thread.data?.message
   const audience = useMemo(() => (first === undefined ? {} : audienceOf(first)), [first])
   if (thread.data === undefined)
@@ -441,7 +470,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
                 </button>
               </div>
             ) : (
-            <MessageView message={message} thread={id} audience={audience} isHighlighted={message.id === at} taskItems={taskItems} about={
+            <MessageView message={message} thread={id} audience={audience} isHighlighted={message.id === at} taskItems={taskItems} onQuote={quote} about={
               <>
                 <LabelEditor message={message} />
                 {task !== undefined && isBlocked(task) && <div className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
@@ -473,7 +502,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
                           New
                         </div>
                       )}
-                      <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={answer} />
+                      <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={answer} onQuote={quote} />
                     </Fragment>
                   )
                 case 'folded':
@@ -489,7 +518,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
                   )
                 case 'reply':
                   return (
-                    <div key={`reply ${line.under.id}`} className={cn('pr-4 pb-2 md:pr-5', indents[line.depth + 1])}>
+                    <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', indents[line.depth + 1])}>
                       <ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} />
                     </div>
                   )

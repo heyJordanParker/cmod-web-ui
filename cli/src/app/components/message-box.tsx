@@ -16,6 +16,7 @@ import { chipTitle, choicesFor, matchIn, nameOf, partsOf, plainReferences, refsI
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
+import { docOf, QuotedLine, writtenIn } from '../lib/quote.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
@@ -127,8 +128,6 @@ const WrittenText = Text.extend({
     return from === 0 && to === text.length ? String(tagOf(node)?.attrs['written'] ?? text) : text.slice(from, to)
   },
 })
-
-const textOf = (editor: Editor) => editor.getText({ blockSeparator: '\n' })
 
 export function Underlined({ label, query }: { readonly label: string; readonly query: string }) {
   const range = matchIn(label, query)
@@ -254,13 +253,9 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const parse = (text: string, pasted?: { readonly around: string }): JSONContent => {
     const named = skillsIn(pasted?.around ?? text)
     const agents = pasted === undefined ? [] : known.sessions
-    return {
-      type: 'doc',
-      content: text.split('\n').map((line) => ({
-        type: 'paragraph',
-        content: partsOf(line, agents, named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
-      })),
-    }
+    return docOf(text, (line, isQuoted) =>
+      partsOf(line, isQuoted ? [] : agents, isQuoted ? undefined : named).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+    )
   }
   live.current = {
     parse,
@@ -287,7 +282,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   change.current = onChange
 
   const editor = useEditor({
-    extensions: useMemo(() => [Document, Paragraph, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
+    extensions: useMemo(() => [Document, Paragraph, QuotedLine, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
@@ -321,7 +316,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       },
     },
     onUpdate: ({ editor: changed }) => {
-      written.current = textOf(changed)
+      written.current = writtenIn(changed.state.doc)
       change.current(written.current)
     },
     onFocus: () => setFocused(true),

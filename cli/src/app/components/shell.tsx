@@ -1,4 +1,5 @@
 import { Notices } from './notice.js'
+import { SettingsPanel } from '../prototype/settings.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
@@ -428,6 +429,7 @@ export function Shell() {
       </SidebarFrame>
       <SidebarInset className="h-dvh min-h-0 overflow-hidden">
         <Outlet />
+        <SettingsPanel />
         <Notices />
       </SidebarInset>
       <FilePreview />

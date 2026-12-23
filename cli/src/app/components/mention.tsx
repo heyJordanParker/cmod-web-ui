@@ -103,6 +103,7 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
               event.preventDefault()
               open(id)
             }}
+            data-written={`#${id}`}
             className={cn(chip, 'max-w-[min(20rem,100%)]')}
           />
         }
