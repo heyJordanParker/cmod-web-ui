@@ -9,7 +9,7 @@ import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
 import { Button } from '../components/ui/button.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { type Action } from '../components/ui/context-menu.js'
-import { bellOf, levelNames, threadLevelsItem } from '../components/notification-settings.js'
+import { bellOf, threadLevelNames, threadLevelsItem } from '../components/notification-settings.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { cn } from '../lib/utils.js'
@@ -216,7 +216,7 @@ function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onRep
           <div className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">Notifications</div>
           {threadLevels.map((each) => (
             <button key={each} type="button" aria-pressed={each === level} className={cn(sheetItem, 'justify-between')} onClick={then(() => void notifyAboutThread(message.id, each).catch(() => undefined))}>
-              {levelNames[each]} {each === level && <Check className="size-5 text-muted-foreground" />}
+              {threadLevelNames[each]} {each === level && <Check className="size-5 text-muted-foreground" />}
             </button>
           ))}
         </>

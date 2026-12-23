@@ -9,7 +9,7 @@ import { threadPath } from '../../shared/links.js'
 import { reminderTimes } from '../../shared/reminders.js'
 import { folderNameOf, groupTitles, projectNameOf, rowsOf } from '../../shared/rows.js'
 import { useMentionables } from '../components/mention.js'
-import { levelNames, pickedLevels } from '../components/notification-settings.js'
+import { levelNames, pickedLevels, threadLevelNames } from '../components/notification-settings.js'
 import { copyLinkTo } from './link.js'
 import { useShown } from './pending.js'
 import { queries } from './query.js'
@@ -45,7 +45,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
             ...(isBlocked(open.task) ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
           ]),
       ask('remind', 'Snooze', { prompt: 'When', options: times }, (time) => remindAt(id, time.id)),
-      ask('level', 'Notifications', { prompt: 'Notify me about', options: threadLevels.map((level) => ({ id: level, label: levelNames[level] })) }, (level) => notifyAboutThread(id, level.id as ThreadLevel)),
+      ask('level', 'Notifications', { prompt: 'Notify me about', options: threadLevels.map((level) => ({ id: level, label: threadLevelNames[level] })) }, (level) => notifyAboutThread(id, level.id as ThreadLevel)),
       act('Mark unread', 'unread'),
       typeof kept?.saved === 'string' ? act('Remove from saved', 'unsave') : act('Save for later', 'save'),
       act('Done', 'done'),

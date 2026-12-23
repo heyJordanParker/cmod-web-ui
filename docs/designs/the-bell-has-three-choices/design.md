@@ -49,9 +49,8 @@ The two sections on the bell, and "Pick Notifications in a thread's menu", are i
 
 - Each press shows a notice for two seconds, "Notifications: All messages", because a phone has no tooltip.
 - **The three bells are YouTube's,** for the same three choices on a channel: ringing, still, and crossed out. So no two choices look alike.
-- **No choice takes a row out of Unread.** It says what comes from now on.
+- **No choice takes a row out of Unread.** It says what comes from then on. Leaving "Nothing" brings in the tags and questions that came meanwhile.
 - The three dots of an open thread, and the menus of a thread in its channel, of its first post, and of a row in Activity, and cmd+K have the same three choices under Notifications.
-- A channel's "Tags" is called "Only @mentions", because it is the same choice and gets the same name.
 - A question in a thread on Nothing stays open for its agent and does not reach him.
 
 ## Architecture
@@ -76,3 +75,4 @@ The checks above pass, and it is in a release after cmod 33.17.0.
 ## Revisions
 1. First design.
 2. No press takes a row out of Unread, which needs one change in cmod. The three dots of an open thread have the choices. The channel's new word is named.
+3. A channel's menu keeps its words, because Jordan ordered only the threads. What leaving "Nothing" brings in is said.

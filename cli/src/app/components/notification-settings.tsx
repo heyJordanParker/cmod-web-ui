@@ -11,8 +11,11 @@ import { ContextMenu, type Action } from './ui/context-menu.js'
 import { noticeState } from './notice.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 
-/** Discord's names for what a thread or a channel notifies about. A muted channel still lets a tag through. */
-export const levelNames: Readonly<Record<Level | ThreadLevel, string>> = { all: 'All messages', mentions: 'Only @mentions', nothing: 'Nothing', mute: 'Mute' }
+/** What a channel's choices are called. */
+export const levelNames: Readonly<Record<Level, string>> = { all: 'All new posts', mentions: 'Tags', mute: 'Mute' }
+
+/** Discord's names for what a thread notifies about. */
+export const threadLevelNames: Readonly<Record<ThreadLevel, string>> = { all: 'All messages', mentions: 'Only @mentions', nothing: 'Nothing' }
 
 /** A channel's new posts reach nobody by themselves, so a person picks between its tags and nothing. */
 export const pickedLevels = ['mentions', 'mute'] as const satisfies readonly Level[]
@@ -20,14 +23,14 @@ export const pickedLevels = ['mentions', 'mute'] as const satisfies readonly Lev
 /** YouTube's three bells: it rings for everything, stands still for some, and is crossed out for nothing. */
 export const bellOf = (level: Level | ThreadLevel) => (level === 'mute' || level === 'nothing' ? <BellOff /> : level === 'all' ? <BellRing /> : <Bell />)
 
-const levelsItem = <Each extends Level | ThreadLevel>(level: Each, picked: readonly Each[], set: (level: Each) => void): Action => ({
+const levelsItem = <Each extends Level | ThreadLevel>(level: Each, picked: readonly Each[], names: Readonly<Record<Each, string>>, set: (level: Each) => void): Action => ({
   label: 'Notifications',
   icon: bellOf(level),
-  items: picked.map((each) => ({ label: levelNames[each], icon: each === level ? <Check /> : <span className="size-4" />, onSelect: () => set(each) })),
+  items: picked.map((each) => ({ label: names[each], icon: each === level ? <Check /> : <span className="size-4" />, onSelect: () => set(each) })),
 })
 
 /** A thread's choices, for every menu that acts on a thread. */
-export const threadLevelsItem = (thread: string, level: ThreadLevel): Action => levelsItem(level, threadLevels, (next) => void notifyAboutThread(thread, next).catch(() => undefined))
+export const threadLevelsItem = (thread: string, level: ThreadLevel): Action => levelsItem(level, threadLevels, threadLevelNames, (next) => void notifyAboutThread(thread, next).catch(() => undefined))
 
 export const isPaused = (paused: string | null | undefined) => paused !== null && paused !== undefined && Date.parse(paused) > Date.now()
 
@@ -39,7 +42,7 @@ export function useLevelItems(channel: string | undefined): { readonly level: Le
   const settings = useInboxSettings()
   const setLevel = useMutation({ mutationFn: (level: Level) => notifyAbout(channel ?? '', level) })
   const level = (channel === undefined ? undefined : settings?.levels[channel]) ?? 'mentions'
-  return { level, item: levelsItem<Level>(level, pickedLevels, setLevel.mutate) }
+  return { level, item: levelsItem(level, pickedLevels, levelNames, setLevel.mutate) }
 }
 
 export function usePauseItem(): { readonly paused: string | null; readonly item: Action } {
@@ -63,15 +66,15 @@ const nextLevel: Readonly<Record<ThreadLevel, ThreadLevel>> = { mentions: 'all',
 export function ThreadNotifications({ thread }: { readonly thread: string }) {
   const level = useThreadLevels()(thread)
   const set = (next: ThreadLevel) => {
-    noticeState('thread-level', `Notifications: ${levelNames[next]}`)
+    noticeState('thread-level', `Notifications: ${threadLevelNames[next]}`)
     void notifyAboutThread(thread, next).catch(() => undefined)
   }
   return (
-    <ContextMenu items={levelsItem(level, threadLevels, set)?.items ?? []}>
+    <ContextMenu items={levelsItem(level, threadLevels, threadLevelNames, set)?.items ?? []}>
       <span className="flex pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]">
         <Tooltip>
-          <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={`Notifications: ${levelNames[level]}`} onClick={() => set(nextLevel[level])} />}>{bellOf(level)}</TooltipTrigger>
-          <TooltipPopup>{levelNames[level]}</TooltipPopup>
+          <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={`Notifications: ${threadLevelNames[level]}`} onClick={() => set(nextLevel[level])} />}>{bellOf(level)}</TooltipTrigger>
+          <TooltipPopup>{threadLevelNames[level]}</TooltipPopup>
         </Tooltip>
       </span>
     </ContextMenu>
