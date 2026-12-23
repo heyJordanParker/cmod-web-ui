@@ -117,7 +117,7 @@ Undo: each part reverts alone. Without part 1 or 3, a tag shows "Mentioned you",
 
 ## Verification
 
-A build of part 2 ran on his real Board, reading only, at 393 px and 1440 px. All 170 rows draw, and nothing is wider than the screen. On the phone each of the 19 goals has 293 px, and reads "#Goal: every Account gets the same excell…". In revision 2 it read "#Goal: …".
+A build of part 2 ran on his real Board, reading only, at 393 px and 1440 px. All 170 rows draw, and nothing is wider than the screen. On the phone each of the 19 goals has a line of its own, the full 293 px of the text, and one of them reads "#Goal: every Account gets the same excell…". In revision 2 it read "#Goal: …".
 
 - `bun test` in `cli/`: a tag with `answer` or `result` is why `tag`, sorts under every question, and leaves on a reply or a reaction. A tag with `proposal` stays a question.
 - On a Board of its own, at both widths: a row for each of the five labels, a Proposal he answered beside one he did not, none, a late due date, a goal, a closed thread, and a thread with no labels.
