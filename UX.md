@@ -137,7 +137,7 @@ Sees: Unread, with what waits on you first, the longest wait on top, then posts 
 Goes to: Activity
 
 ## Look at the number on Activity
-Sees: how many threads wait on their answer, in red, and one less at the press of an answer. The browser tab and the app's icon show the same number. With none, how many rows Unread holds, in grey.
+Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. The browser tab and the app's icon show the same number. With an empty Unread, no number.
 Goes to: stays
 
 ## Point at a row

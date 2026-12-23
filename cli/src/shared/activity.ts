@@ -115,8 +115,8 @@ export function withOpen<Each extends { readonly thread: string }>(rows: readonl
 /** The row to open after this one is answered or done: the one under it, or the first one left. */
 export const rowAfter = <Each extends { readonly thread: string }>(rows: readonly Each[], current: string): Each | undefined => rows[rows.findIndex((row) => row.thread === current) + 1] ?? rows.find((row) => row.thread !== current)
 
-/** The questions that still wait on the person, which the red number counts, and every row Unread holds. */
-export const activityCounts = (rows: readonly Row[]) => ({ questions: rows.filter((row) => row.why === 'question' && row.isUnread).length, unread: rows.filter((row) => row.isUnread).length })
+/** How many rows Unread holds, which every number on the screen shows. */
+export const unreadCount = (rows: readonly Row[]): number => rows.filter((row) => row.isUnread).length
 
 export const unreadIn = (rows: readonly Row[]): ReadonlyMap<string, number> => {
   const counts = new Map<string, number>()

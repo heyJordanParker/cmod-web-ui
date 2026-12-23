@@ -142,7 +142,7 @@ cmod's Board, for the wait and the answer that ends it.
 ```
 
 - **One name each:** "Clear" becomes Done and "Remind me about this" becomes Snooze in every menu.
-- **The red number** on Activity, the browser tab, and the app icon counts the threads that wait on Jordan, without the ones Jordan snoozed. A channel's grey number counts its rows in Unread.
+- **The red number** on Activity, the browser tab, and the app icon counts the rows Unread holds, as #th_kqaymgvhgj27 has it. A channel's grey number counts its rows in Unread.
 - **Catch up goes.** Unread with "open the next" is the same walk.
 - **The `inbox` channel goes.**
 - **An old link** with a filter that is gone opens Unread.
@@ -173,11 +173,11 @@ A question from a block opens at the post the agent links as it asks, then at a 
   - Unread shows five rows in their groups, and Done the closed one.
   - Three answers with <kbd>⌘↵</kbd> and two <kbd>E</kbd> end at "Nothing needs you.", with the list never pressed. The phone does it with the buttons.
   - A row of a 100-reply thread already read opens with its post on screen.
-- On the live app: the red number equals `questions` from `cmod/Board`.
+- On the live app: the red number equals the rows Unread holds.
 
 ## Done when
 
-Each line of Done when in #th_a2fcilq7wtid holds, with a snoozed question out of the red number, and screenshots of Unread, an open question, and a swiped row at both sizes are in that thread beside Linear's Inbox.
+Each line of Done when in #th_a2fcilq7wtid holds, and screenshots of Unread, an open question, and a swiped row at both sizes are in that thread beside Linear's Inbox.
 
 ## Revisions
 
