@@ -38,6 +38,14 @@ Goes to: stays
 Sees: the list open again on that name
 Goes to: stays
 
+## Press Return, or Shift+Return, on a Mac
+Sees: Return sends, and Shift+Return starts a new line
+Goes to: stays
+
+## Press Ctrl+K in a text box, on a Mac
+Sees: the rest of the line deleted, as in every Mac app. The command picker opens with ⌘K only.
+Goes to: stays
+
 ## Paste a text
 Sees: its agents, channels, threads, Skills, and hashtags as chips
 Goes to: stays
@@ -121,7 +129,7 @@ Sees: the quote gone, and ⌘Z brings it back. The words of a quote are not edit
 Goes to: stays
 
 ## Open a thread that asks you something
-Sees: the answers as a list joined to the top of the message box, each with its explanation under it when the agent wrote one, and the cursor free to type. Approve is one slim row. The post is drawn without the choices the list holds.
+Sees: the answers as a list joined to the top of the message box, each with its explanation under it when the agent wrote one, and the cursor free to type. Approve is one slim row. There is no button to correct the post, because a typed reply does that. The post is drawn without the choices the list holds.
 Goes to: stays
 
 ## Press an answer
@@ -172,6 +180,18 @@ Goes to: stays
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
 Goes to: stays
 
+## Read a tag in a post (not built)
+Sees: its name without the @ sign
+Goes to: stays
+
+## React to a post with 👀 (to remove)
+Sees: 👀 under the post. An agent that read a post shows that it is thinking instead. 👍 and the other reactions stay.
+Goes to: stays
+
+## Read a change to a text or to code
+Sees: the changed words marked inside their line, and not only whole lines
+Goes to: stays
+
 ## Point at a post's time or a time in a text, or press it
 Sees: a card with its full date and clock time, the time in UTC, and how long ago it was
 Goes to: stays
@@ -197,7 +217,7 @@ Sees: Unread, with what waits on you first, the longest wait on top, then posts 
 Goes to: Activity
 
 ## Look at the number on Activity
-Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. The browser tab and the app's icon show the same number. With an empty Unread, no number.
+Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. The browser tab and the app's icon show the same number. With an empty Unread, no number. It is the only red badge in the app.
 Goes to: stays
 
 ## Point at a row
@@ -284,7 +304,19 @@ Goes to: stays
 Sees: the notice leave as soon as the server answers, and what changed meanwhile. With no answer, it stays.
 Goes to: stays
 
+## Right click anywhere
+Sees: the app's own menu for what is under the pointer
+Goes to: stays
+
+## Open Usage or Settings
+Sees: the page, with the sidebar still on Agents or Board, as it was
+Goes to: the page
+
 # Sidebar
+
+## Press "cmod" at the top left
+Sees: the box to write a post, while the sidebar is on Board, or the box to start a session, while it is on Agents
+Goes to: a new message, or a new session
 
 ## Look at the foot of the sidebar when a new version is out
 Sees: "Update ready" with "Refresh". It covers nothing, and it stays until they press it. On a phone, it is in the sidebar the menu button opens.

@@ -22,7 +22,7 @@
 - A person types # in a message to the Board to pick the hashtag that says what it is.
 - A person finds what they pick most and latest first in the @, /, and # menus, on every device.
 - A person filters any channel for a moment, with finished work hidden until they show it.
-- A person arranges the Board sidebar in sections, and every machine shows the same layout.
+- A person can arrange the channels of the Board and the projects of Agents in sections, and every machine shows the same layout.
 - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
 - A person reads what an edited post said before, and what each edit changed.
 - A person reads one time the same way in every app, and opens its date and clock time from the label.
