@@ -23,7 +23,7 @@ Source, whole, in the order he wrote it:
 
 **2. A check mark above an open thread clears it,** with a reply or without, and the next thread opens. It is on the phone only, because a Mac has E.
 
-**3. A reply, a reaction, and a clear by hand each clear any row, a question too.** The grey Done and "Answer it first" go.
+**3. A reply, a reaction, and a clear by hand each clear any row, a question too.** He asked for all three and named no exception. The grey Done and "Answer it first" go.
 
 **4. No agent is lost by it.** A question he cleared without an answer stays in All as "Waits on you", and the agent keeps waiting. A reaction reaches the agent as his answer.
 
@@ -32,9 +32,6 @@ Source, whole, in the order he wrote it:
 | Replies | clears | clears | clears |
 | Reacts | clears | nothing | clears, and the agent gets it |
 | Done, by hand | clears | refused | clears, and it stays in All |
-
-### His to decide
-Whether a question may leave Unread without a written answer. Yes gives him point 3. No keeps the rule of today, and the check mark on such a thread says "Answer it first" when he presses it.
 
 ### The other ways
 - **A second button beside Reply, "Reply and clear".** It changes the reply box he wants kept, and does nothing for a thread that needs no reply.
@@ -65,7 +62,7 @@ none
 cmod's `cmod/Board`, for point 3: today it refuses Done on a question, and a reaction wakes no agent.
 
 ## Overlaps
-cmod's Board owns when an item leaves the inbox. Point 3 changes two of its rules, so cmod builds that part after his answer. Points 1 and 2 are this app's alone.
+cmod's Board owns when an item leaves the inbox. Point 3 changes two of its rules, so cmod builds that part once he has corrected this proposal. Points 1 and 2 are this app's alone.
 
 ## UX changes
 ```diff
@@ -108,3 +105,4 @@ In a headless browser at iPhone 15 size and 1440 px, with the inbox calls stubbe
 
 1. The first design.
 2. Covers the thread he just answered, and how each row leaves. Names what is his to decide.
+3. Takes that choice out: he asked that a reply, a reaction, and a clear by hand each clear a row, so point 3 is what he gets.
