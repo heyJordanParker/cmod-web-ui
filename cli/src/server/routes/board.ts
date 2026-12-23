@@ -2,7 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
-import { inboxSettingsSchema, levels, boardMessageSchema, downloadSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema } from '../../shared/board.js'
+import { inboxSettingsSchema, levels, threadLevels, boardMessageSchema, downloadSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema } from '../../shared/board.js'
 import { activityOf, allActivity } from '../activity.js'
 import { channels } from '../channels.js'
 import { call, callHere } from '../cmod.js'
@@ -65,6 +65,7 @@ export const boardRoute = new Hono()
     const { channel, level } = c.req.valid('json')
     return c.json(await call(z.looseObject({}), board, 'inboxLevel', [null, channel, level]))
   })
+  .put('/inbox/:id/level', id, zValidator('json', z.object({ level: z.enum(threadLevels) })), async (c) => c.json(await call(z.looseObject({}), board, 'inboxLevel', [null, { thread: c.req.valid('param').id }, c.req.valid('json').level])))
   .put('/inbox/pause', zValidator('json', z.object({ until: z.iso.datetime().nullable() })), async (c) => c.json(await call(z.looseObject({}), board, 'inboxPause', [null, c.req.valid('json').until])))
   .post('/inbox/:id/save', id, async (c) => c.json(await call(z.looseObject({}), board, 'inboxSave', [null, c.req.valid('param').id])))
   .post('/inbox/:id/unsave', id, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxUnsave', [null, c.req.valid('param').id])))
@@ -73,8 +74,6 @@ export const boardRoute = new Hono()
     await readThread(c.req.valid('param').id)
     return c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxDone', [null, c.req.valid('param').id]))
   })
-  .post('/inbox/:id/unfollow', id, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxUnfollow', [null, c.req.valid('param').id])))
-  .post('/inbox/:id/follow', id, async (c) => c.json(await call(z.looseObject({}), board, 'inboxFollow', [null, { id: c.req.valid('param').id }])))
   .post('/inbox/:id/read', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id])))
   .post('/inbox/:id/unread', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [null, c.req.valid('param').id, { unread: true }])))
   .post('/inbox/:id/snooze', id, zValidator('json', z.object({ until: z.iso.datetime().nullable() })), async (c) => c.json(await call(readMark, board, 'inboxSnooze', [null, c.req.valid('param').id, c.req.valid('json').until])))

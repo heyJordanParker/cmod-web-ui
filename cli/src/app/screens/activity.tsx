@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { activityCounts, activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
+import { activityCounts, activityViews, newestFirst, nextRow, rowAfter, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { threadPath } from '../../shared/links.js'
@@ -27,7 +27,8 @@ import { useSwipe } from '../lib/useSwipe.js'
 import { cn } from '../lib/utils.js'
 import { boardRoute } from '../router.js'
 import { ThreadLabels } from '../components/label.js'
-import { Avatar, repliesItem, useAuthor } from '../components/post.js'
+import { threadLevelsItem, useThreadLevels } from '../components/notification-settings.js'
+import { Avatar, useAuthor } from '../components/post.js'
 import { OpenThread } from './thread.js'
 import { Loading } from '../components/loading.js'
 import { useRowMotion } from '../lib/row-motion.js'
@@ -50,6 +51,7 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
   const acts = useInboxActs()
   const navigate = useNavigate()
   const remind = useRemind(row.thread)
+  const level = useThreadLevels()(row.thread)
   const act = (does: InboxAct, id = row.thread) => acts.mutate({ ids: [id], act: does })
   return [
     ...(isDone(row)
@@ -59,7 +61,7 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
           { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => (remind.mutate(until), snoozed(row.thread)), row.thread) },
           ...(row.isUnread ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
         ]),
-    repliesItem(isFollowed(row), (does) => act(does)),
+    threadLevelsItem(row.thread, level),
     { label: 'Select', icon: <SquareCheck />, onSelect: () => select(row.thread) },
     row.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
     null,

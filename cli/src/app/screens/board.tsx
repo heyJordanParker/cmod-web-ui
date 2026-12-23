@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { type BoardMessage, type BoardThreads, type Rule } from '../../shared/board.js'
+import { type BoardMessage, type BoardThreads, type Rule, type ThreadLevel } from '../../shared/board.js'
 import { isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
@@ -22,7 +22,7 @@ import { NativeSelect, NativeSelectOption } from '../components/ui/native-select
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { useMarkChannelRead } from '../components/mark-all-read.js'
-import { useLevelItems } from '../components/notification-settings.js'
+import { useLevelItems, useThreadLevels } from '../components/notification-settings.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
@@ -33,7 +33,6 @@ import { writeIn } from '../lib/thread-box.js'
 import { startThread, type Body } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
-import { useFollowing } from '../lib/following.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
@@ -98,7 +97,7 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
   )
 }
 
-const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, isFollowing, isArriving, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly isFollowing: boolean; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
+const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, level, isArriving, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly level: ThreadLevel; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
   const onOpen = () => openThread(each.message.id)
   const { message, replies, last } = each
   const author = useAuthor(message)
@@ -110,7 +109,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
   const { names } = useSkillsOf(message.text, audienceOf(message))
   return (
     <SkillNames value={names}>
-    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, isFollowing)} isTouchSheet>
+    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, level)} isTouchSheet>
     <div
       role="button"
       onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
@@ -153,7 +152,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
           </button>
         )}
       </div>
-      <MessageActions message={message} actions={actions} isOwn={isOwn} isFollowing={isFollowing} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} />
+      <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} />
     </div>
     </ContextMenu>
     </SkillNames>
@@ -419,7 +418,7 @@ function BoardStream() {
   const isChanged = search.rules !== undefined && !sameRules(search.rules, base)
   const listing = useFilterThreads(rules, { showFinished: search.finished === true, hideReminded: isDynamic })
   const marks = useReadMarks()
-  const following = useFollowing()
+  const levelOf = useThreadLevels()
   const [isEditing, setEditing] = useState(false)
   const typed = search.q ?? ''
   const setTyped = (q: string) => void navigate({ search: (before) => ({ ...before, q: q === '' ? undefined : q }), replace: true })
@@ -590,7 +589,7 @@ function BoardStream() {
                     each={each}
                     isSelected={each.message.id === search.thread}
                     isUnread={(marks.get(each.message.id)?.unread ?? 0) > 0}
-                    isFollowing={following.has(each.message.id)}
+                    level={levelOf(each.message.id)}
                     openThread={open}
                     isArriving={isArriving(each.message)}
                   />

@@ -1,13 +1,13 @@
 import type { ActivityView } from '../../shared/activity.js'
-import type { ActivityItem, BoardThread, InboxSettings, Level, ReadMark } from '../../shared/board.js'
+import type { ActivityItem, BoardThread, InboxSettings, Level, ThreadLevel, ReadMark } from '../../shared/board.js'
 import { newIn } from '../../shared/tree.js'
-import { allMarksRead, answered, done, eachRow, edited, followed, followedRow, inItems, inPost, inThread, inThreads, inWork, labeled, marksRead, marksSnoozed, marksUnread, newFrom, reacted, saved, snoozed, unread, withFields, withTask, type OnMessage } from '../../shared/early.js'
+import { allMarksRead, answered, done, eachRow, edited, inItems, inPost, inThread, inThreads, inWork, labeled, marksRead, marksSnoozed, marksUnread, newFrom, reacted, saved, snoozed, unread, withFields, withTask, type OnMessage } from '../../shared/early.js'
 import { noticeUndo } from '../components/notice.js'
 import { api, read } from './api.js'
 import { change, type Draw } from './pending.js'
 import { listedOf, queries, queryClient } from './query.js'
 
-export type InboxAct = 'read' | 'unread' | 'done' | 'save' | 'unsave' | 'follow' | 'unfollow'
+export type InboxAct = 'read' | 'unread' | 'done' | 'save' | 'unsave'
 
 const threadOf = (id: string) => id.split('-')[0] ?? id
 
@@ -44,15 +44,10 @@ function drawsOf(id: string, act: InboxAct): Draw[] {
     case 'save':
     case 'unsave':
       return [inActivity(saved(thread, row, act === 'save' ? now : null))]
-    case 'follow':
-    case 'unfollow': {
-      const held = heldThread(thread)
-      return [inActivity(followed(thread, row ?? (held === undefined ? undefined : followedRow(held)), act === 'follow'))]
-    }
   }
 }
 
-const refusedActs: Readonly<Record<InboxAct, string>> = { read: 'Not marked read', unread: 'Not marked unread', done: 'Not done', save: 'Not saved', unsave: 'Not removed from saved', follow: 'Notifications for replies are still off', unfollow: 'Notifications for replies are still on' }
+const refusedActs: Readonly<Record<InboxAct, string>> = { read: 'Not marked read', unread: 'Not marked unread', done: 'Not done', save: 'Not saved', unsave: 'Not removed from saved' }
 
 export const inboxAct = (id: string, act: InboxAct) => change({ lane: threadOf(id), draws: drawsOf(id, act), refused: refusedActs[act], send: () => read(api.board.inbox[':id'][act].$post({ param: { id } })) })
 
@@ -81,6 +76,9 @@ const inSettings = (draw: (settings: InboxSettings) => InboxSettings): Draw => (
 
 export const notifyAbout = (channel: string, level: Level) =>
   change({ lane: 'settings', draws: [inSettings((settings) => withFields(settings, { levels: { ...settings.levels, [channel]: level } }))], refused: 'Notifications did not change', send: () => read(api.board.inbox.level.$put({ json: { channel, level } })) })
+
+export const notifyAboutThread = (thread: string, level: ThreadLevel) =>
+  change({ lane: 'settings', draws: [inSettings((settings) => withFields(settings, { threads: { ...settings.threads, [thread]: level } }))], refused: 'Notifications did not change', send: () => read(api.board.inbox[':id'].level.$put({ param: { id: thread }, json: { level } })) })
 
 export const pauseUntil = (until: string | null) => change({ lane: 'settings', draws: [inSettings((settings) => withFields(settings, { paused: until }))], refused: until === null ? 'Still paused' : 'Not paused', send: () => read(api.board.inbox.pause.$put({ json: { until } })) })
 

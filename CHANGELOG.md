@@ -6,11 +6,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ### Changed
 
-- The bell above an open thread is gone. The choice is in the thread's three dots menu, a first post's menu, a row's menu in Activity, and cmd+K, in Slack's words: "Get notified about new replies" and "Turn off notifications for replies".
-
-### Fixed
-
-- A thread you posted yourself shows that you get its new replies, and each one reaches your Activity.
+- The bell above a thread opens a menu that says what the thread notifies you about, and changes it: All messages, Only @mentions, or Nothing. The same choices are in a thread's menu in a channel, a row's menu in Activity, and cmd+K.
+- A channel's "Tags" is now "Only @mentions".
 
 ## [1.53.0] - 2026-12-23
 

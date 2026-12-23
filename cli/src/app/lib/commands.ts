@@ -4,8 +4,7 @@ import { agentsOf, chipTitle, mentionIdOf, plainReferences } from '../../shared/
 import type { Command, Option, Slot } from '../../shared/command-line.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { postableChannels } from '../../shared/home.js'
-import { isFollowed } from '../../shared/activity.js'
-import type { Level } from '../../shared/board.js'
+import { threadLevels, type Level, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
 import { reminderTimes } from '../../shared/reminders.js'
 import { folderNameOf, groupTitles, projectNameOf, rowsOf } from '../../shared/rows.js'
@@ -14,7 +13,7 @@ import { levelNames, pickedLevels } from '../components/notification-settings.js
 import { copyLinkTo } from './link.js'
 import { useShown } from './pending.js'
 import { queries } from './query.js'
-import { assignTo, changeLabels, inboxAct, notifyAbout, remindAt, unblockTask, type InboxAct } from './thread-acts.js'
+import { assignTo, changeLabels, inboxAct, notifyAbout, notifyAboutThread, remindAt, unblockTask, type InboxAct } from './thread-acts.js'
 import { titleOf } from './text.js'
 
 const stages = ['triage', 'backlog', 'todo', 'design', 'review', 'build', 'verify', 'release']
@@ -46,7 +45,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
             ...(isBlocked(open.task) ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
           ]),
       ask('remind', 'Snooze', { prompt: 'When', options: times }, (time) => remindAt(id, time.id)),
-      kept !== undefined && isFollowed(kept) ? act('Turn off notifications for replies', 'unfollow') : act('Get notified about new replies', 'follow'),
+      ask('level', 'Notifications', { prompt: 'Notify me about', options: threadLevels.map((level) => ({ id: level, label: levelNames[level] })) }, (level) => notifyAboutThread(id, level.id as ThreadLevel)),
       act('Mark unread', 'unread'),
       typeof kept?.saved === 'string' ? act('Remove from saved', 'unsave') : act('Save for later', 'save'),
       act('Done', 'done'),

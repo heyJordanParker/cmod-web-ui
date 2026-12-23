@@ -104,8 +104,12 @@ Goes to: stays
 Sees: the way down to it open, and the reply highlighted, on every level
 Goes to: the thread
 
-## Press "Get notified about new replies", in the three dots menu above a thread, a first post's menu, a row's menu in Activity, or cmd+K
-Sees: the menu say "Turn off notifications for replies" from then on. Every new reply in the thread puts a row in Activity.
+## Press the bell above a thread
+Sees: "All messages", "Only @mentions", and "Nothing", with a check on what is on. A press on one sets it. "All messages" puts every new reply in Activity, "Only @mentions" a post that tags them or asks them something, and "Nothing" none. The bell is crossed out on "Nothing".
+Goes to: stays
+
+## Pick Notifications in a thread's menu in a channel, its first post's menu, a row's menu in Activity, or cmd+K
+Sees: the same three choices
 Goes to: stays
 
 ## Read a thread while someone else types in it
