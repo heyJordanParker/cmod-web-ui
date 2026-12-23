@@ -51,8 +51,8 @@ none
 +Sees: it drawn, as on a new page
 +Goes to: stays
 +
-+## Keep a page open until it can not read what the server sends
-+Sees: a notice, "This page is too old to show new posts", with "Refresh", at the top right, or above the message box on a phone. It stays until they press it or dismiss it.
++## Keep a page open until it can not read what the server sends, or for more than 7 days
++Sees: a notice, "This page is too old to show everything", with "Refresh", at the top right, or above the message box on a phone. It stays until they press it or dismiss it.
 +Goes to: stays
 ```
 
@@ -63,11 +63,16 @@ none
 4. **Does today's Architecture support it?** Yes. The page asks for the server's version each time its stream opens. A new version always restarts the server, so the stream always opens anew.
 5. **One simple call?** `useIsBehind` in `cli/src/app/lib/version.ts`.
 
-**Late files.** A page loads the files of flowcharts and colored code only when a post needs one. Each version renamed 302 of its 772 files, because those files named the app's main file. What the page opens with and later files are built on will be one file of its own, `shared`, in `cli/vite.config.ts`. Icons and other libraries only the app uses stay in the main file, so a new icon renames nothing else.
+**Late files.** A page loads the files of flowcharts and colored code only when a post needs one. Their names come out of how the whole app is built, so no split of the files keeps them the same for good. That is why two earlier revisions failed: a page belongs to one version, and the server had only the newest. So the server keeps each version's late files, as Vercel's Skew Protection does for a page of an older deployment.
 
-I built the five releases from 1.50.0 to 1.54.0 with it. Each one renames 2 of 798 files, the app's main file and its styles, from 1.51.0 to 1.52.0 too. So the new server has every file an old page asks for, and nothing is stored.
+- `keepLateFiles` in `cli/src/server/assets.ts` copies them into the mod's data folder as the server starts, each under its own name, once. The main file and the styles are not kept, because an open page has them.
+- A file is dropped 7 days after the last start of a version that had it.
+- `cli/vite.config.ts` puts what late files are built on into one file, `shared`. It only keeps the copies few: of the five steps from 1.50.0 to 1.54.1, four add none, and 1.54.0 to 1.54.1 adds 183 files, 4.7 MB. Without it each release adds about 9 MB.
+- At 34 releases a day that is about 230 MB for 7 days, and at most 16 MB when nothing is released.
 
-A new version of a library can still rename its files. An old page then says "This page is too old to draw this. Refresh it." over the code of the flowchart, in place of the browser's error.
+I opened a page of 1.54.0, put a newer server in its place, and then opened the thread of his picture. Without the kept files it shows his error. With them both flowcharts are drawn.
+
+**After 7 days** a late file can be gone. The page then shows the one notice for a page too old, with "Refresh", and no sign of its own.
 
 **What he is writing.** The text of a message box in the Board is on the server already. The box of a new session and the box of an agent's session will use the same drafts. The text of a post he edits, an instruction file he changes, and the files he attached will be kept in the tab through a refresh, by `cli/src/app/lib/useKeptState.ts`. A file that is still uploading at that moment is lost.
 
@@ -81,8 +86,7 @@ In a headless browser, at Mac and iPhone size, with a server that turns newer un
 - an edit half written and a file attached are both there after "Refresh", in the same thread
 - an event the page can not read shows the notice
 - half a task typed in a new session is there after a refresh
-- five real releases, built with the new file: each shares all but 2 files with the one before
-- a flowchart first opened on the old page is drawn by the new server
+- a flowchart first opened on a page of an older release, after the server changed, with and without the kept files
 
 ## Done when
 - The checks above pass on the build, once Jordan has approved the picture.
@@ -91,3 +95,4 @@ In a headless browser, at Mac and iPhone size, with a server that turns newer un
 1. First design.
 2. The pill is T3 Code's own. An edit and attached files outlive a refresh. A page too old to read the server says so. No old files are stored, because they keep their names.
 3. A new icon renames no late file, and a library's update has its own words. The two boxes for sessions keep their text. The notice names its precedent.
+4. The server keeps the late files of older versions, because their names can not be kept the same. One notice serves every case of a page too old.
