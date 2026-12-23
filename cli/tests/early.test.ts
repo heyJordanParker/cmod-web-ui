@@ -4,7 +4,7 @@ import { answered, done, inThreads, labeled, marksRead, marksSnoozed, marksUnrea
 
 const message = (id: string, more: Partial<BoardMessage> = {}) => ({ id, thread: id, channel: 'cmod', text: id, re: null, labels: {}, reactions: {}, createdAt: '2026-12-21T10:00:00Z', ...more }) as BoardMessage
 
-const row = (thread: string, more: Partial<ActivityItem> = {}): ActivityItem => ({ thread, first: message(thread), post: message(thread), why: 'tag', label: null, since: null, isUnread: true, reasons: ['mention'], snoozed: null, saved: null, cleared: null, at: '2026-12-21T10:00:00Z', ...more })
+const row = (thread: string, more: Partial<ActivityItem> = {}): ActivityItem => ({ thread, first: message(thread), post: message(thread), why: 'tag', label: null, since: null, isUnread: true, isAnswered: false, snoozed: null, saved: null, cleared: null, at: '2026-12-21T10:00:00Z', ...more })
 
 const now = '2026-12-22T10:00:00Z'
 
@@ -28,9 +28,13 @@ describe('what a press sets in Activity', () => {
   ]
   for (const [name, after, threads] of looks) test(name, () => expect(threadsIn(after)).toEqual([...threads]))
 
-  test('an answer reads the row, and not a post that came after it', () => {
-    expect(answered('a', now)([row('a', { why: 'question', since: now }), row('b')], 'unread')[0]).toMatchObject({ isUnread: false, why: null, since: null })
+  test('an answer reads the row, which stays, and not a post that came after it', () => {
+    expect(answered('a', now)([row('a', { why: 'question', since: now }), row('b')], 'unread')[0]).toMatchObject({ isUnread: true, isAnswered: true, why: 'tag', since: null })
     expect(answered('a', '2026-12-20T10:00:00Z')(rows, 'unread')).toBe(rows)
+  })
+
+  test('marking it unread takes the answer back', () => {
+    expect(unread('a', row('a'))([row('a', { isAnswered: true })], 'unread')[0]).toMatchObject({ isUnread: true, isAnswered: false })
   })
 
   test('a list that shows it already stays the same object', () => {

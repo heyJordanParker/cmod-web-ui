@@ -9,7 +9,7 @@ import { AlarmClock, ArrowLeft, Ban, Bookmark, Check, Circle, CircleDashed, Circ
 import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type Task, type ThreadLevel } from '../../shared/board.js'
-import { blockersText, isBlocked, isWaitingOnYou, waitingSince } from '../../shared/blockers.js'
+import { blockersText, isBlocked, isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { EditedMenu } from '../components/post-versions.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
@@ -23,7 +23,7 @@ import { Reference, useMentionables, useOpenReference } from '../components/ment
 import { MessageBox } from '../components/message-box.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { encodeMentions, nameOf, refsIn } from '../../shared/mentions.js'
-import { askedIn } from '../../shared/activity.js'
+import { isUnanswered } from '../../shared/activity.js'
 import { answersOf, withoutAnswers, type Answer } from '../../shared/answers.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { thinkingIn } from '../../shared/statuses.js'
@@ -222,7 +222,8 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 
 function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: BoardThread }) {
   const names = useNames()
-  const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? askedIn(task, waitingSince(task), [thread.message, ...thread.replies])?.id
+  const all = useShown({ ...queries.activityList('all'), enabled: isWaitingOnYou(task) })
+  const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? all.data?.find((row) => row.thread === thread.message.id)?.post.id
   const here = [thread.message, ...thread.replies].find((each) => each.id === asked)
   const elsewhere = useShown({ ...queries.post(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
   const question = here ?? elsewhere.data?.post
@@ -376,7 +377,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   /** Opens the box of a refused reply again, unless another reply is being written. */
   const reopen = (post: string) => (stay(), setAnswering((open) => open ?? post))
   const first = thread.data?.message
-  const asked = useShown(queries.activity()).data?.find((row) => row.thread === id && row.isUnread)?.post.id
+  const asked = useShown(queries.activity()).data?.find((row) => row.thread === id && isUnanswered(row))?.post.id
   const asking = useMemo(() => (thread.data === undefined || asked === undefined ? undefined : [thread.data.message, ...thread.data.replies].find((each) => each.id === asked)), [thread.data, asked])
   const answeredPost = useRef<string>(undefined)
   useLayoutEffect(() => {

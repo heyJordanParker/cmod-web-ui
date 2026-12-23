@@ -2,8 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
-import { inboxSettingsSchema, levels, threadLevels, boardMessageSchema, downloadSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema } from '../../shared/board.js'
-import { activityOf, allActivity } from '../activity.js'
+import { activityPageSchema, inboxSettingsSchema, levels, threadLevels, boardMessageSchema, downloadSchema, ruleSchema, sidebarSchema, threadSchema, threadsSchema, versionsSchema, type ActivityItem } from '../../shared/board.js'
 import { channels } from '../channels.js'
 import { call, callHere } from '../cmod.js'
 import { answer } from '../held.js'
@@ -11,6 +10,7 @@ import { readMarks, readPosts, readThread } from '../marks.js'
 import { sizesIn } from '../picture-sizes.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadsList } from '../../shared/changes.js'
+import { labelOf } from '../../shared/labels.js'
 
 const board = 'cmod/Board'
 
@@ -47,6 +47,21 @@ const readMark = z.looseObject({ id: z.string() })
 const keyValue = 'anyhost/KeyValue'
 
 const store = 'cmod-web-ui'
+
+/** One of the person's lists. The Board says why each thread is in it, at which post, and whether they answered. */
+async function activityOf(list: Readonly<Record<string, true>> = {}): Promise<ActivityItem[]> {
+  const rows: ActivityItem[] = []
+  for (let before: string | undefined; ; ) {
+    const page = await call(activityPageSchema, board, 'inboxItems', [null, { limit: 500, ...list, ...(before === undefined ? {} : { before }) }])
+    for (const { thread, first, post, why, question, isUnread, isAnswered, snoozed, saved, cleared } of page.items)
+      if (first !== null) rows.push({ thread, first, post, why, label: labelOf(post), since: why === 'question' ? (question?.since ?? null) : null, isUnread, isAnswered, snoozed, saved, cleared, at: post.createdAt })
+    if (page.older === null) return rows
+    before = page.older
+  }
+}
+
+/** Every thread that reached the person: waiting, snoozed, or done. */
+const allActivity = async (): Promise<ActivityItem[]> => (await Promise.all([activityOf(), activityOf({ snoozed: true }), activityOf({ cleared: true })])).flat()
 
 export const boardRoute = new Hono()
   .get('/sidebar', async (c) => c.json(sidebarSchema.parse((await callHere(z.unknown(), keyValue, 'get', [store, 'sidebar'])) ?? { sections: [] })))

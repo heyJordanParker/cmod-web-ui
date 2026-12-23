@@ -8,6 +8,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 - The bell above a thread says what the thread notifies you about: All messages, Only @mentions, or Nothing. A press goes to the next one, and a right click, or a hold on a phone, shows all three. The same choices are in a thread's menu in a channel, a row's menu in Activity, and cmd+K.
 
+- A row stays in Activity until you mark it Done or snooze it. A reply, a reaction, or an agent closing the thread no longer takes it away. An answered row looks read, and stands under the ones you have not answered.
+- ⌘Return and Catch up go to the next row you have not answered.
+- "Mark as unread" is on a row in Done too.
+
+### Fixed
+
+- A reply without a tag, in a thread you started and set to "All messages", shows in Activity.
+
 ### Removed
 
 - A post draws no progress bar. The words beside it stay.

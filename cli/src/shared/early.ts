@@ -41,12 +41,12 @@ export const saved = (thread: string, row: ActivityItem | undefined, at: string 
 
 export const unread = (thread: string, row: ActivityItem | undefined): InActivity => (rows, view) => {
   if (view === 'done') return without(rows, thread)
-  const changed = inRow(rows, thread, () => ({ isUnread: true, cleared: null }))
-  return view === 'unread' && row?.snoozed === null ? withRow(changed, { ...row, isUnread: true, cleared: null }) : changed
+  const changed = inRow(rows, thread, () => ({ isUnread: true, isAnswered: false, cleared: null }))
+  return view === 'unread' && row?.snoozed === null ? withRow(changed, { ...row, isUnread: true, isAnswered: false, cleared: null }) : changed
 }
 
-/** The person answered this thread at this time, so what came before it is not unread and waits on nobody. */
-export const answered = (thread: string, at: string): InActivity => (rows) => inRow(rows, thread, (row) => (row.post.createdAt <= at ? { isUnread: false, why: null, since: null } : {}))
+/** The person answered this thread at this time, so what came before it waits on nobody. Its row stays until they clear it. */
+export const answered = (thread: string, at: string): InActivity => (rows) => inRow(rows, thread, (row) => (row.post.createdAt <= at ? { isAnswered: true, since: null, ...(row.why === 'question' && { why: 'tag' }) } : {}))
 
 export const marksRead = (thread: string) => (marks: readonly ReadMark[]) => eachRow(marks, (mark) => (mark.thread !== thread ? mark : mark.snoozed === null ? undefined : withFields(mark, { unread: 0, unreadFrom: null })))
 

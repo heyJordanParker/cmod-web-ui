@@ -1,6 +1,5 @@
 import { isThreadsList, filterOf } from '../shared/changes.js'
 import type { BoardThreads } from '../shared/board.js'
-import { forgetReach } from './activity.js'
 import { isDynamic } from './channels.js'
 import { readAfter } from './held.js'
 import { forgetMarks } from './marks.js'
@@ -28,7 +27,6 @@ export function accepted(path: string): number | undefined {
   else {
     const thread = /th_[^/-]+/.exec(path)?.[0]
     forgetMarks(thread)
-    if (thread !== undefined) forgetReach(thread)
     if (path.endsWith('/read') && path.startsWith('/api/board/threads/')) readAfter(number, (list) => list === 'marks')
     else if (path.startsWith('/api/board/inbox/')) readAfter(number, (list) => person.has(list))
     else if (path === '/api/board/sidebar') readAfter(number, () => false)

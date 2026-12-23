@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { activityViews, newestFirst, nextRow, rowAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
+import { activityViews, isUnanswered, newestFirst, nextRow, rowAfter, unansweredAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { threadPath } from '../../shared/links.js'
@@ -56,8 +56,8 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
       : [
           { label: 'Done', icon: <Check />, onSelect: () => done(row) },
           { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => (remind.mutate(until), snoozed(row.thread)), row.thread) },
-          ...(row.isUnread ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
         ]),
+    ...(isUnanswered(row) && !isDone(row) ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
     threadLevelsItem(row.thread, level),
     { label: 'Select', icon: <SquareCheck />, onSelect: () => select(row.thread) },
     row.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
@@ -89,7 +89,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   useEffect(() => {
     if (isFocused) element.current?.scrollIntoView({ block: 'nearest' })
   }, [isFocused])
-  const isUnread = row.isUnread && !isDone(row)
+  const isUnread = isUnanswered(row) && !isDone(row)
   const label = row.label === null ? undefined : labelDefinitions[row.label]
   const title = titleOf(row.first.text, sessions, row.first.references)
   const said = (row.post.id === row.thread ? saidAfterTitle : saidIn)(row.post.text, sessions, row.post.references)
@@ -190,9 +190,9 @@ export function ActivityScreen() {
   const isStill = useRef(false)
   const asked = view === 'unread' ? activity : listed
   const waiting = activity.data ?? []
-  const unread = useMemo(() => unreadRows(activity.data ?? []), [activity.data])
+  const unanswered = useMemo(() => unreadRows(activity.data ?? []).filter(isUnanswered), [activity.data])
   const before = useRef<{ readonly view: ActivityView; readonly rows: readonly ActivityItem[] }>({ view, rows: [] })
-  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread, asked.data ?? []), [view, asked.data, search.thread])
+  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread), [view, asked.data, search.thread])
   useEffect(() => {
     before.current = { view, rows }
   }, [view, rows])
@@ -210,9 +210,9 @@ export function ActivityScreen() {
   /** The thread the list's own keys opened. The cursor stays out of its box, so they go on. */
   const [walkedTo, setWalkedTo] = useState<string>()
   const openThread = useCallback((row: ActivityItem | undefined, isWriting = false) => (start(row?.thread), setWalkedTo(isWriting ? undefined : row?.thread), setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate, start])
-  /** Leaves a row that is answered, done, or snoozed: its thread gives way to the next one. */
+  /** Leaves a row that is done, snoozed, or answered with ⌘Return, which writes on in the next one not answered. */
   const leave = (thread: string, isWriting = false) => {
-    const next = rowAfter(rows, thread)
+    const next = isWriting ? unansweredAfter(rows, thread) : rowAfter(rows, thread)
     if (search.thread === thread) openThread(view === 'unread' ? next : rows[rows.findIndex((row) => row.thread === thread) + 1], isWriting)
     else setFocused(next?.thread)
   }
@@ -267,9 +267,9 @@ export function ActivityScreen() {
       if (row === undefined) return
       if (key === 'Enter') return does(() => acts.open(row))
       if (key === 'x') return does(() => acts.select(row.thread))
-      if (isDone(row) || (search.thread !== undefined && search.thread !== walkedTo && !hasBox(search.thread))) return // Typed before the box is there.
+      if (search.thread !== undefined && search.thread !== walkedTo && !hasBox(search.thread)) return // Typed before the box is there.
       if (key === 'e') return does(() => ((isStill.current = canBeDone(row)), markDone(row)))
-      if (key === 'h') return does(() => setSnoozing(row.thread))
+      if (key === 'h' && canBeDone(row)) return does(() => setSnoozing(row.thread))
       if (key === 'u') return does(() => inbox.mutate({ ids: [row.post.id], act: 'unread' }))
     }
     document.addEventListener('keydown', onKey)
@@ -284,9 +284,9 @@ export function ActivityScreen() {
           <Header
             actions={
               selected.size === 0 ? (
-                <Button size="sm" variant="ghost-muted" disabled={unread.length === 0} title="Open the first unread. J goes to the next one" onClick={() => openThread(unread[0])}>
+                <Button size="sm" variant="ghost-muted" disabled={unanswered.length === 0} title="Open the first one you have not answered. J goes to the next one" onClick={() => openThread(unanswered[0])}>
                   <ListChecks />
-                  <span className="max-sm:sr-only">Catch up ({unread.length})</span>
+                  <span className="max-sm:sr-only">Catch up ({unanswered.length})</span>
                 </Button>
               ) : (
                 <div className="flex items-center gap-1.5">
