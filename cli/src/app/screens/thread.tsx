@@ -5,7 +5,7 @@ import { readPosts } from '../lib/thread-acts.js'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { AlarmClock, ArrowLeft, Ban, Bell, BellRing, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, X } from 'lucide-react'
+import { AlarmClock, ArrowLeft, Ban, Bell, BellRing, Bookmark, Check, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, X } from 'lucide-react'
 import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type Task } from '../../shared/board.js'
@@ -248,7 +248,7 @@ function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: B
 }
 
 /** What Activity adds to an open thread: its row's buttons, and the way to the next row. */
-export type InActivity = { readonly buttons: ReactNode; readonly onNext: () => void }
+export type InActivity = { readonly buttons: ReactNode; readonly onNext: () => void; /** Marks the row Done and opens the next one. */ readonly onDone: (() => void) | undefined }
 
 const repliesText = (count: number) => `${count} ${count === 1 ? 'reply' : 'replies'}`
 
@@ -387,7 +387,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   if (thread.data === undefined)
     return (
       <>
-        <ThreadBar id={id} onClose={onClose} buttons={inbox?.buttons} />
+        <ThreadBar id={id} onClose={onClose} inbox={inbox} />
         <AwaitedPosts id={id} error={thread.error} />
       </>
     )
@@ -399,7 +399,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
       : [...(isBlocked(task) ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} buttons={inbox?.buttons} />
+      <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} inbox={inbox} />
       <div
         ref={scroller}
         className="relative min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
@@ -610,7 +610,7 @@ function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMes
             { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
             { label: 'Snooze', icon: <AlarmClock />, items: reminders },
             { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
-            { label: 'Done', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
+            { label: 'Done', icon: <Check />, onSelect: () => settle.mutate('done') },
             ...(taskItems.length > 0 ? [null, ...taskItems] : []),
           ]}
         />
@@ -619,7 +619,23 @@ function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMes
   )
 }
 
-function ThreadBar({ id, message, taskItems = [], onClose, buttons }: { readonly buttons?: ReactNode; readonly id: string; readonly message?: BoardMessage; readonly taskItems?: readonly Action[]; readonly onClose: () => void }) {
+/** T3 Code's Settle: a check, on a thread that has a row to clear. */
+function DoneButton({ thread, inbox }: { readonly thread: string; readonly inbox: InActivity | undefined }) {
+  const hasRow = useShown(queries.activity()).data?.some((row) => row.thread === thread && row.cleared === null) === true
+  const done = useMutation({ mutationFn: () => inboxAct(thread, 'done') })
+  const onDone = inbox === undefined ? (hasRow ? () => done.mutate() : undefined) : inbox.onDone
+  if (onDone === undefined) return null
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Done" onClick={onDone} />}>
+        <Check />
+      </TooltipTrigger>
+      <TooltipPopup>Done</TooltipPopup>
+    </Tooltip>
+  )
+}
+
+function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly inbox?: InActivity | undefined; readonly id: string; readonly message?: BoardMessage; readonly taskItems?: readonly Action[]; readonly onClose: () => void }) {
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5 lg:pr-3 lg:pl-5">
       <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Back to the threads" className="-ml-1 lg:hidden">
@@ -633,9 +649,10 @@ function ThreadBar({ id, message, taskItems = [], onClose, buttons }: { readonly
           </Link>
         )}
       </div>
-      {buttons}
+      {inbox?.buttons}
       {message !== undefined && (
         <>
+          <DoneButton thread={id} inbox={inbox} />
           <FollowButton thread={id} />
           <ThreadMenu message={message} thread={id} taskItems={taskItems} />
         </>
