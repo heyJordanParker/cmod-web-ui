@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.50.5] - 2026-12-23
+
+### Fixed
+
+- A project's Board shows its finished tasks in a fraction of the time, and no longer slows other sessions while it reads them.
+
 ## [1.50.4] - 2026-12-23
 
 ### Fixed
