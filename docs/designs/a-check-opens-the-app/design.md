@@ -83,7 +83,7 @@ With 17 scenarios I expect about 20 seconds at a load of 40, and 30 at 167, and 
 
 ### What the trial showed
 - **It goes red.** With four fixes taken out, the cursor, the refused reply, and the progress bar went red. The scenario for @ failed with the cursor's. The diagram stayed green, so its scenario does not prove its fault yet.
-- **It found a fault of 1.56.0.** On the phone, the row you go back to stood half below the screen after 10 new posts, in 7 of 8 runs. That is #th_eqf76be2q2tv, and its fix comes first, because a scenario that passes by chance is worth nothing.
+- **It found a fault of 1.56.0.** On the phone, the row you go back to stood half below the screen after 10 new posts, in 6 of 7 runs. That is #th_eqf76be2q2tv, and its fix comes first, because a scenario that passes by chance is worth nothing.
 
 ## Verification
 - `bun run scenarios` passes on `main`, and its time stands in the thread.
