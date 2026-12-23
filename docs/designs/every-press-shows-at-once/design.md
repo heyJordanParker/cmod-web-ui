@@ -35,20 +35,29 @@ No press of Done was timed in 1.49.1: the wait is read from the code of `markDon
 ```diff
 +- Deviation: Activity's Done works as T3 Code's Settle, where the rest of Activity copies Linear's Inbox <- Jordan named T3 Code's nightly for it.
 ```
-Read at T3 Code c1336dd8. Four parts are copied:
-- **`threadCommandQueue.ts`**: the list on screen is the server's list with the changes not yet confirmed put on top. A refused change is taken off. An accepted one stays until the server's list has reached it. Presses on one thread run in order.
+Read at T3 Code c1336dd8. Three parts are copied:
+- **`threadCommandQueue.ts`**: the list on screen is the server's list with the changes not yet confirmed put on top. A refused change is taken off. An accepted one stays until what the page holds has reached its number. The server has one number for everything it sends. Presses on one thread run in order.
 - **`Sidebar.motion.ts`**: a row that leaves fades out, and the rows under it slide into its place, in 150 ms with ease-out.
 - **`showThreadUndoNotice.ts`**: one notice, "Settled 3 threads", with Undo.
 
-- **`draftHeroTransition.ts`**: on a phone, one screen turns into the next through the browser's view transitions.
+T3 Code's web app moves no screens. Its phone app does, with React Navigation, so the phone's screens copy that:
+```diff
++- Deviation: on a phone a thread slides over its list as React Navigation's `forHorizontalIOS` does <- Jordan asked for screen motion copied from a good project, and T3 Code's phone app uses that library.
+```
+There the thread crosses the whole width, and the list moves 30% under a 10% shade. Both values are copied. Its spring is not: Jordan asked for about 30% faster than Apple.
 
-One part is not copied: T3 Code opens the next thread after the server accepts. Ours opens it at the press, as today.
+Three parts of T3 Code are not copied:
+- **It opens the next thread after the server accepts.** Ours opens it at the press, as today.
+- **It keeps a settle made offline on the device, and sends it later.** Ours goes back after the request fails, with "Not done" and the reason. Nothing is kept that he could believe was sent.
+- **One drag down its buttons settles a run of threads.** Select does that here.
 
 ### API changes
-none in `Module.md`. Inside the app, a write answers with the number its lists have reached.
+none in `Module.md`. Inside the app, every answer carries the server's number.
 
 ### Depends on
-No change. Undo of Done is `inboxMark` with `unread`, which the Board has.
+cmod's `cmod/Board`, for Undo of Done. Today nothing takes a Done back: `inboxMark` with `unread` changes only an item still in the inbox, on 33.12.2 and on `main`. It would need one call that takes back the person's last Done on a thread, with the item as it was before it.
+
+Until cmod has it, Done ships without Undo, and the notice does not show. Undo of a snooze needs nothing: `inboxUnsnooze` is there.
 
 ## Overlaps
 - #th_264feadsin7i: its motion is in this design, the screens and the items both.
@@ -60,7 +69,7 @@ No change. Undo of Done is `inboxMark` with `unread`, which the Board has.
  UX.md, Activity
  ## Point at a row
 -Sees: a checkbox, and its menu button in place of the unread dot
-+Sees: Done and its menu button in place of the row's age and unread dot
++Sees: Done and its menu button at the end of the title. The age and the unread dot stay, so the age still opens its card.
  Goes to: stays
 
  ## Mark a row Done, with E, its menu, or a swipe to the left on a phone
@@ -90,7 +99,7 @@ Outside select mode a row starts at its picture, with no space held for a checkb
 | A row or a card leaves or arrives by a pointer or the server | T3 Code's: 150 ms, ease-out, fade and slide |
 | The same by a key: E, H, ⌘Return | None. The row is gone in the next frame |
 | A post or a reply arrives | A 150 ms fade, no slide, so nothing being read moves |
-| A thread opens over the list on a phone, or the back arrow closes it | 240 ms on the app's drawer curve: it slides in from the right, and back out the same way |
+| A thread opens over the list on a phone, or the back arrow closes it | 240 ms on the app's drawer curve, from the first frame that has the posts: in from the right over the list, and back out the same way |
 | The phone's own back swipe | None of ours, because the phone moves the page itself |
 | A thread opens beside the list on a Mac, or one thread gives way to the next | None. T3 Code's desktop panels have none by default, and the next thread is read at once |
 | Swipe | Follows the finger, then the gap closes with the rows. The green strip goes with the row |
@@ -104,16 +113,23 @@ Outside select mode a row starts at its picture, with no space held for a checkb
 
 1. **One Precedent?** Yes for writes and row motion, T3 Code. The rest of Activity stays Linear's.
 2. **Do the Modules' Precedents hold?** Yes. T3 Code is already this app's Precedent.
-3. **First principles?** Two facts: the server's list, and the changes on their way. What is on screen is worked out from both, and stored nowhere.
-4. **Does today's Architecture support it?** Half. The lists are numbered already, but a write does not say which number holds it. That is added first.
+3. **First principles?** Two facts: what the server sent, and the changes on their way. What is on screen is worked out from both, and stored nowhere.
+4. **Does today's Architecture support it?** No. Each held list counts its own changes, and everything else has no number. One number for the whole server replaces that, and is built first.
 
-- `cli/src/server/held.ts`: a write's route waits until its lists are read again, and answers with their numbers.
+- `cli/src/server/number.ts`, new: one number that only goes up, for the whole server.
+  - A read takes it before it asks cmod, and its answer carries it. So an answer numbered N holds every write numbered N or lower.
+  - A write raises it once cmod has accepted, and answers with the new number.
+  - This covers every read alike: an open thread, the channels, the settings, and All, Saved, Snoozed, and Done.
+- `cli/src/server/held.ts`: a held list still counts its own changes, so a page sees a missing one. Each change also carries the server's number its read began at. A list whose rows did not change sends its number alone, so a page never waits for a change that is not coming.
 - `cli/src/app/lib/pending.ts`, new: `change({ thread, apply, send })`. It holds the changes on their way, one queue for each thread.
+  - Each query draws with the changes above its own number on top, and each change comes off query by query.
+  - After an accept, `pending.ts` asks again for each open query that no stream keeps current.
+  - A server that restarts begins above its last number, because the number starts at the clock's milliseconds.
 - `cli/src/app/lib/lists.ts`: gives each list with those changes on top. `waiting`, `isSending`, and the 100 ms timer are deleted.
 - `cli/src/app/lib/send.ts`: a pending post becomes one such change. `withReply`, `withoutReply`, `swappedReply`, and the three for threads are deleted.
 - `cli/src/app/lib/row-motion.ts`, new: T3 Code's `Sidebar.motion.ts` without its drag and its sections.
 - `cli/src/app/components/notice.tsx`, new: the one notice, on Base UI's toast, which the app has and T3 Code uses. It has the role `status`, because the app's keys stop while a dialog is open.
-- `cli/src/app/screens/activity.tsx`, `board.tsx`: a thread that opens over a list passes the view transition to the router.
+- `cli/src/app/screens/activity.tsx`, `board.tsx`: on a phone the list stays where it is under the thread, and both move as real elements. Nothing waits for a picture of the page, as the browser's view transitions do.
 
 Undo: publish 1.49.1 again.
 
@@ -127,7 +143,17 @@ The branch `prototype/th_qtxh2fmstfny` holds Done, its motion, Undo, the select 
 | E ten times, with real keys | 10 rows leave, with no motion. ⌘Z brings all 10 back |
 | A refused Done | The row is back, and a notice gives the reason |
 | A swipe on a phone | The row is gone 200 ms after letting go |
-| A thread opens on a phone, then back | It stands still 386 ms and 287 ms after the press |
+
+The phone's screens, nine presses each on this Mac under a load of 146, the middle value, from the press:
+
+| | 1.49.1 | Prototype |
+| --- | --- | --- |
+| A thread opens: its posts are drawn | 47 ms | 50 ms, moving in |
+| It stands still | 47 ms | 329 ms |
+| Back: the list is there | 22 ms | 27 ms, moving in |
+| It stands still | 22 ms | 298 ms |
+
+So the posts and the list show as soon as today, and the motion runs after that. The list takes a press while the thread still leaves. Revision 2 stood still after 386 ms, because the browser first took a picture of both screens.
 
 
 ### Every write
@@ -165,13 +191,17 @@ In a headless browser at 1440 px and iPhone 15 size, one at a time, with every w
 - Done on ten rows with E, as fast as keys go: ten rows leave, in order, and none returns
 - a list change that arrives between a press and its answer: the row does not come back
 - Done by a pointer and by E, recorded frame by frame: motion for the first, none for the second
+- a phone with no network: the row goes, then comes back with "Not done"
+- a thread's posts on a phone are drawn as soon as in 1.49.1, nine presses side by side
+- a reaction, a save seen in Saved, and a channel rename: an old answer that arrives late does not bring the old state back
+- on a Board of its own: Done, then Undo after the Board took it
 - `bun test`: `pending.ts` over accepted, refused, out of order, and a stream that was lost
 
 ## Done when
 
 - With the server's answers held for 5 seconds, Done removes its row at once, and so does each write above.
 - A refused press goes back and says why.
-- Undo brings the rows back.
+- Undo brings the rows back, once cmod takes a Done back.
 - No row holds space for a checkbox until one item is selected.
 - Rows, posts, cards, and the phone's screens move as in the table.
 
@@ -179,3 +209,4 @@ In a headless browser at 1440 px and iPhone 15 size, one at a time, with every w
 
 1. The first design.
 2. Adds the screens, from Jordan's own words, and what the prototype showed.
+3. Undo of Done needs cmod. One number for every answer. The phone's screens copy React Navigation, and show the posts as soon as today. The age stays on a row he points at.
