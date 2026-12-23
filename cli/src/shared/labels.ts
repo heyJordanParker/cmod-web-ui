@@ -1,11 +1,14 @@
 import { outsideCode } from './mentions.js'
 
-export type LabelDefinition = { readonly name: string; readonly description: string; readonly buttons: readonly string[] }
+/** What a post is. One that asks waits on the person's answer. */
+export type LabelDefinition = { readonly name: string; readonly description: string; readonly buttons: readonly string[]; readonly asks: boolean }
 
 export const labelDefinitions: Readonly<Record<string, LabelDefinition>> = {
-  proposal: { name: 'Proposal', description: 'A proposal for you to approve', buttons: ['Approve'] },
-  options: { name: 'Options', description: 'Options for you to pick from', buttons: [] },
-  question: { name: 'Question', description: 'A question for you to answer', buttons: [] },
+  proposal: { name: 'Proposal', description: 'A proposal for you to approve', buttons: ['Approve'], asks: true },
+  options: { name: 'Options', description: 'Options for you to pick from', buttons: [], asks: true },
+  question: { name: 'Question', description: 'A question for you to answer', buttons: [], asks: true },
+  answer: { name: 'Answer', description: 'An answer to what you wrote', buttons: [], asks: false },
+  result: { name: 'Result', description: 'The finished work you asked for', buttons: [], asks: false },
 }
 
 export const labelHref = '#label/'

@@ -63,6 +63,28 @@ describe('what reaches a person in Activity', () => {
   })
 })
 
+describe('an answer or a result', () => {
+  const answer = (id: string, minute: number, label = 'answer') => post(id, minute, { references: tagged, labels: { [label]: 'hashtag' } })
+  const proposal = post('a', 0, { labels: { proposal: 'hashtag' } })
+  const asks = post('b', 2, { by: jordan })
+
+  test('names a tag, asks nothing, and leaves once they reply', () => {
+    for (const label of ['answer', 'result']) {
+      expect(reachOf(item({ reasons: ['mention'] }), [post('a', 0), answer('b', 1, label)])).toMatchObject({ why: 'tag', post: 'b', label, isUnread: true })
+      expect(reachOf(item({ reasons: ['mention'] }), [post('a', 0), answer('b', 1, label), post('c', 2, { by: jordan })])).toMatchObject({ why: 'tag', label, isUnread: false })
+    }
+  })
+
+  test('never takes the place of the Proposal that still waits', () => {
+    for (const minute of [1, 9]) expect(reachOf(item({ reasons: ['mention'] }, { task: askedAt(minute) }), [proposal, asks, answer('c', 4)])).toMatchObject({ why: 'question', post: 'a', label: 'proposal' })
+    expect(reachOf(item({ reasons: ['mention'] }), [proposal, asks, answer('c', 4)])).toMatchObject({ why: 'tag', post: 'c', label: 'answer' })
+  })
+
+  test('is never the label of a row that waits, also when no post in it asks', () => {
+    expect(reachOf(item({ reasons: ['mention'] }, { task: askedAt(9) }), [post('a', 0, { by: jordan }), answer('b', 1)])).toMatchObject({ why: 'question', label: null })
+  })
+})
+
 describe('the post a question opens at', () => {
   const question = (posts: ReturnType<typeof post>[], task = askedAt(9)) => reachOf(item({ reasons: ['review'] }, { task }), posts)
 

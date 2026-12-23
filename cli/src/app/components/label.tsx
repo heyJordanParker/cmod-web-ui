@@ -22,8 +22,8 @@ export function Hashtag({ word }: { readonly word: string }) {
 const definedOf = (message: BoardMessage) => Object.keys(message.labels).flatMap((key) => (labelDefinitions[key] === undefined ? [] : [{ key, ...labelDefinitions[key] }]))
 
 export function LabelPills({ message }: { readonly message: BoardMessage }) {
-  return definedOf(message).map(({ key, name, description }) => (
-    <Link key={key} to="/board" search={filterBy(key)} title={description} className="shrink-0 self-center rounded-md bg-needs/15 px-1.5 py-px text-[11px] font-semibold text-needs no-underline hover:bg-needs/25">
+  return definedOf(message).map(({ key, name, description, asks }) => (
+    <Link key={key} to="/board" search={filterBy(key)} title={description} className={cn('shrink-0 self-center rounded-md px-1.5 py-px text-[11px] font-semibold no-underline', asks ? 'bg-needs/15 text-needs hover:bg-needs/25' : 'bg-foreground/8 text-foreground hover:bg-foreground/12')}>
       {name}
     </Link>
   ))
