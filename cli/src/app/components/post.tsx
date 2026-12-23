@@ -176,71 +176,82 @@ export function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetCh
         {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copyLink)}
         {isOwn && onEdit !== undefined && action('Edit message', <Pencil />, onEdit)}
       </div>
-      {isSheetOpen && <ActionSheet message={message} isOwn={isOwn} actions={{ react, mark, reminders: actions.reminders, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} replyName={replyName} onEdit={onEdit} />}
+      <ActionSheet isOpen={isSheetOpen} message={message} isOwn={isOwn} actions={{ react, mark, reminders: actions.reminders, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} replyName={replyName} onEdit={onEdit} />
     </>
   )
 }
 
 const sheetItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[15px] active:bg-accent'
 
-function ActionSheet({ message, isOwn, actions, onClose, onReply, replyName, onEdit }: { readonly replyName: string; readonly message: BoardMessage; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+type SheetProps = { readonly replyName: string; readonly message: BoardMessage; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }
+
+function ActionSheet({ isOpen, ...props }: SheetProps & { readonly isOpen: boolean }) {
+  return (
+    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && props.onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(event) => event.preventDefault()} className="sheet fixed inset-x-0 bottom-0 z-50 flex flex-col gap-1 rounded-t-2xl border-t border-border bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none">
+          <SheetRows {...props} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+/** The rows of the sheet, which start over each time it opens. */
+function SheetRows({ message, isOwn, actions, onClose, onReply, replyName, onEdit }: SheetProps) {
   const [isReminding, setReminding] = useState(false)
   const then = (does: () => void) => () => {
     does()
     onClose()
   }
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(event) => event.preventDefault()} className="sheet fixed inset-x-0 bottom-0 z-50 flex flex-col gap-1 rounded-t-2xl border-t border-border bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none">
-          <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
-          <Dialog.Title className="sr-only">{isReminding ? 'Snooze' : 'Message actions'}</Dialog.Title>
-          {isReminding ? (
-            <>
-              <div className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">Remind me about this</div>
-              {actions.reminders.map((each) => (
-                <button key={each.label} type="button" className={sheetItem} onClick={then(each.onSelect)}>
-                  {each.label}
-                </button>
-              ))}
-            </>
-          ) : (
-            <>
-              <div className="flex justify-around px-1 pb-1">
-                {Object.entries(glyphs).map(([emoji, glyph]) => (
-                  <button key={emoji} type="button" aria-label={`React ${emoji}`} onClick={then(() => actions.react.mutate({ emoji, remove: false }))} className="flex size-12 items-center justify-center rounded-full bg-accent text-2xl active:bg-foreground/15">
-                    {glyph}
-                  </button>
-                ))}
-              </div>
-              {onReply !== undefined && (
-                <button type="button" className={sheetItem} onClick={then(onReply)}>
-                  <MessageSquareText className="size-5 text-muted-foreground" /> {replyName}
-                </button>
-              )}
-              <button type="button" className={sheetItem} onClick={then(() => actions.mark.mutate('unread'))}>
-                <CircleDot className="size-5 text-muted-foreground" /> Mark unread
+    <>
+      <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
+      <Dialog.Title className="sr-only">{isReminding ? 'Snooze' : 'Message actions'}</Dialog.Title>
+      {isReminding ? (
+        <>
+          <div className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">Remind me about this</div>
+          {actions.reminders.map((each) => (
+            <button key={each.label} type="button" className={sheetItem} onClick={then(each.onSelect)}>
+              {each.label}
+            </button>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className="flex justify-around px-1 pb-1">
+            {Object.entries(glyphs).map(([emoji, glyph]) => (
+              <button key={emoji} type="button" aria-label={`React ${emoji}`} onClick={then(() => actions.react.mutate({ emoji, remove: false }))} className="flex size-12 items-center justify-center rounded-full bg-accent text-2xl active:bg-foreground/15">
+                {glyph}
               </button>
-              <button type="button" className={sheetItem} onClick={() => setReminding(true)}>
-                <AlarmClock className="size-5 text-muted-foreground" /> Remind me about this
-              </button>
-              <button type="button" className={sheetItem} onClick={then(actions.copyLink)}>
-                <Link2 className="size-5 text-muted-foreground" /> Copy link
-              </button>
-              <button type="button" className={sheetItem} onClick={then(() => void navigator.clipboard.writeText(withoutFrontMatter(message.text)))}>
-                <Copy className="size-5 text-muted-foreground" /> Copy text
-              </button>
-              {isOwn && onEdit !== undefined && (
-                <button type="button" className={sheetItem} onClick={then(onEdit)}>
-                  <Pencil className="size-5 text-muted-foreground" /> Edit message
-                </button>
-              )}
-            </>
+            ))}
+          </div>
+          {onReply !== undefined && (
+            <button type="button" className={sheetItem} onClick={then(onReply)}>
+              <MessageSquareText className="size-5 text-muted-foreground" /> {replyName}
+            </button>
           )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          <button type="button" className={sheetItem} onClick={then(() => actions.mark.mutate('unread'))}>
+            <CircleDot className="size-5 text-muted-foreground" /> Mark unread
+          </button>
+          <button type="button" className={sheetItem} onClick={() => setReminding(true)}>
+            <AlarmClock className="size-5 text-muted-foreground" /> Remind me about this
+          </button>
+          <button type="button" className={sheetItem} onClick={then(actions.copyLink)}>
+            <Link2 className="size-5 text-muted-foreground" /> Copy link
+          </button>
+          <button type="button" className={sheetItem} onClick={then(() => void navigator.clipboard.writeText(withoutFrontMatter(message.text)))}>
+            <Copy className="size-5 text-muted-foreground" /> Copy text
+          </button>
+          {isOwn && onEdit !== undefined && (
+            <button type="button" className={sheetItem} onClick={then(onEdit)}>
+              <Pencil className="size-5 text-muted-foreground" /> Edit message
+            </button>
+          )}
+        </>
+      )}
+    </>
   )
 }
 
