@@ -1,10 +1,9 @@
 import { z } from 'zod'
+import { isWriting } from './drafts.js'
 
 const versionSchema = z.object({ version: z.string() })
 
 let isUpdated = false
-
-const isTyping = () => document.activeElement?.closest('[data-draft]') != null
 
 export function checkVersion(): void {
   fetch('/version.json', { cache: 'no-store' })
@@ -22,7 +21,7 @@ export function loadIfUpdated(): void {
 
 /** An open page never reloads in front of the person. It takes a new version while it is hidden. */
 function loadWhenHidden(): void {
-  if (document.visibilityState === 'hidden' && !isTyping()) loadIfUpdated()
+  if (document.visibilityState === 'hidden' && !isWriting()) loadIfUpdated()
 }
 
 addEventListener('visibilitychange', loadWhenHidden)

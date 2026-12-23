@@ -44,6 +44,14 @@ Goes to: stays
 Sees: its main replies, oldest first, and open under them what is said to the person. A discussion between agents is one line: who wrote in it, how many replies, how many are new, and the age of the last. It opens at the first new reply that is open, or at the newest replies when there is none, at once and in place. A new reply in a folded discussion never moves where it opens.
 Goes to: the thread
 
+## Type as soon as a thread is open, on a Mac
+Sees: the words in its message box, because the cursor is there already. On a phone the box waits for a tap, so the keyboard covers nothing.
+Goes to: stays
+
+## Press Esc in the message box of a thread
+Sees: the cursor out of the box, with the text kept. J, K, and the other keys of the list work again, Return goes back to the box, and Esc closes the thread.
+Goes to: stays
+
 ## Open a thread on a slow connection
 Sees: the outline of its posts, then the posts, with nothing to press. A picture shows its outline until it is there.
 Goes to: the thread
@@ -136,8 +144,12 @@ Goes to: stays
 Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in its place and unread, however often it opens, until you reply, react to it, mark it Done, or snooze it.
 Goes to: the thread
 
+## Move with J, K, or an arrow key while a thread is open
+Sees: the next row's thread, with the cursor out of its message box, so the same keys go on. Return puts it in the box.
+Goes to: the next thread
+
 ## Press ⌘Return in the reply box
-Sees: the reply sent, and the next row's thread. After the last: "Nothing needs you."
+Sees: the reply sent, and the next row's thread with the cursor in its box. After the last: "Nothing needs you."
 Goes to: the next thread
 
 ## Mark a row Done, with E, its menu, or a swipe to the left on a phone

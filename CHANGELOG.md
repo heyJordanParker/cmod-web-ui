@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.52.1] - 2026-12-23
+
+### Fixed
+
+- On a computer, a thread opens with the cursor in its message box, so you type or press the up arrow for a quick answer at once. Command+Return sends and does the same in the next thread. Esc leaves the box, then closes the thread. J, K, and the arrows still walk the list, and Return goes into the box.
+
 ## [1.52.0] - 2026-12-23
 
 ### Added

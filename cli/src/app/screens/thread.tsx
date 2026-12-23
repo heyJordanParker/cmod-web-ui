@@ -37,6 +37,7 @@ import { useDraft } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import type { Move } from '../lib/screen-motion.js'
 import { sendReply, type Body } from '../lib/send.js'
+import { canTakeCursor } from '../lib/thread-box.js'
 import { cn } from '../lib/utils.js'
 import { holdsStatuses } from '../lib/events.js'
 import { useTyping } from '../lib/typing.js'
@@ -317,7 +318,7 @@ function AwaitedPosts({ id, error, className }: { readonly id: string; readonly 
   )
 }
 
-function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
+function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boolean; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
   const thread = useShown(queries.thread(id))
   const navigate = useNavigate()
   const { at, under } = useSearch({ strict: false })
@@ -478,7 +479,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
         </div>
         {!isReady && <AwaitedPosts id={id} error={thread.error} className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
       </div>
-      <ThreadComposer id={id} channel={message.channel} task={task} audience={audience} asking={asking} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} />
+      <ThreadComposer id={id} channel={message.channel} task={task} audience={audience} asking={asking} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} />
       <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
@@ -500,7 +501,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
 }
 
 /** The message box of a thread, at its end or under the post it answers. */
-function ThreadComposer({ id, channel, task, audience, asking, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
+function ThreadComposer({ id, channel, task, audience, asking, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const draftKey = to === undefined ? `thread:${id}` : `reply:${to.id}`
   const { text, setText, clear } = useDraft(draftKey)
   const form = useRef<HTMLFormElement>(null)
@@ -544,10 +545,14 @@ function ThreadComposer({ id, channel, task, audience, asking, onAnswer, onSend,
         isNextAsked.current = event.key === 'Enter' && (event.metaKey || event.ctrlKey)
         if (event.key === 'Escape' && event.currentTarget.querySelector('[aria-expanded=true]') === null) onCancel?.()
         quick.onKeys(event)
+        if (to === undefined && event.key === 'Escape' && !event.isPropagationStopped() && !event.nativeEvent.isComposing && event.currentTarget.querySelector('[aria-expanded=true]') === null) {
+          event.stopPropagation()
+          ;(document.activeElement as HTMLElement | null)?.blur()
+        }
       }}
       onFocus={quick.onFocus}
       onBlur={quick.onBlur}
-      className={cn(to === undefined && 'shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8')}
+      className={cn('group/box', to === undefined && 'shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8')}
       onSubmit={(event) => {
         event.preventDefault()
         if (!attached.canSend(text)) return
@@ -560,10 +565,10 @@ function ThreadComposer({ id, channel, task, audience, asking, onAnswer, onSend,
       <div {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         {quick.list}
         <div className="flex flex-col gap-2 p-2">
-          <MessageBox value={text} onChange={type} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined} />
+          <MessageBox value={text} onChange={type} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} />
           <AttachedFiles attached={attached} />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground/70"><span className="pointer-coarse:hidden">{quick.hint}</span></span>
+            <span className="text-xs text-muted-foreground/70"><span className="invisible group-focus-within/box:visible pointer-coarse:hidden">{quick.hint}</span></span>
             {onCancel !== undefined && (
               <Button type="button" variant="ghost-muted" size="sm" onClick={onCancel} className="ml-auto">
                 Cancel
@@ -646,10 +651,10 @@ function ThreadBar({ id, message, taskItems = [], onClose, buttons }: { readonly
   )
 }
 
-export function OpenThread({ id, onClose, inbox, move }: { readonly move?: Move; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
+export function OpenThread({ id, onClose, inbox, move, isWriting = true }: { /** False when the keys that walk a list opened it, so they go on walking. */ readonly isWriting?: boolean; readonly move?: Move; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
   return (
     <ThreadPanel move={move}>
-      <ThreadPane key={id} id={id} onClose={onClose} inbox={inbox} />
+      <ThreadPane key={id} id={id} onClose={onClose} inbox={inbox} isWriting={isWriting} />
     </ThreadPanel>
   )
 }

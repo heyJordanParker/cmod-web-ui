@@ -32,6 +32,7 @@ import { OpenThread } from './thread.js'
 import { Loading } from '../components/loading.js'
 import { useRowMotion } from '../lib/row-motion.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
+import { hasBox, writeIn } from '../lib/thread-box.js'
 
 const answerFirst = 'Answer it first'
 
@@ -204,11 +205,13 @@ export function ActivityScreen() {
   const inbox = useInboxActs()
   const screens = useScreenMotion(search.thread)
   const { start } = screens
-  const openThread = useCallback((row: ActivityItem | undefined) => (start(row?.thread), setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate, start])
+  /** The thread the list's own keys opened. The cursor stays out of its box, so they go on. */
+  const [walkedTo, setWalkedTo] = useState<string>()
+  const openThread = useCallback((row: ActivityItem | undefined, isWriting = false) => (start(row?.thread), setWalkedTo(isWriting ? undefined : row?.thread), setFocused(row?.thread), void navigate({ search: (was) => ({ ...was, thread: row?.thread, at: row?.post.id, under: undefined }) })), [navigate, start])
   /** Leaves a row that is answered, done, or snoozed: its thread gives way to the next one. */
-  const leave = (thread: string) => {
+  const leave = (thread: string, isWriting = false) => {
     const next = rowAfter(rows, thread)
-    if (search.thread === thread) openThread(view === 'unread' ? next : rows[rows.findIndex((row) => row.thread === thread) + 1])
+    if (search.thread === thread) openThread(view === 'unread' ? next : rows[rows.findIndex((row) => row.thread === thread) + 1], isWriting)
     else setFocused(next?.thread)
   }
   const markDone = (row: ActivityItem) => {
@@ -217,12 +220,12 @@ export function ActivityScreen() {
     leave(row.thread)
   }
   /** What a key did moves nothing: the row is gone in the next frame. */
-  const leaveByKey = (thread: string) => ((isStill.current = true), leave(thread))
+  const leaveByKey = (thread: string, isWriting = false) => ((isStill.current = true), leave(thread, isWriting))
   const latest = useRef({ leave, leaveByKey, markDone })
   latest.current = { leave, leaveByKey, markDone }
   const acts = useMemo<RowActs>(
     () => ({
-      open: openThread,
+      open: (row) => (openThread(row, true), writeIn(row.thread)),
       select: (thread) => setSelected((was) => (was.has(thread) ? new Set([...was].filter((each) => each !== thread)) : new Set([...was, thread]))),
       done: (row) => latest.current.markDone(row),
       snooze: setSnoozing,
@@ -260,9 +263,9 @@ export function ActivityScreen() {
       if (key === 'Escape' && search.thread !== undefined) return does(() => openThread(undefined))
       const row = rows.find((each) => each.thread === here)
       if (row === undefined) return
-      if (key === 'Enter') return does(() => openThread(row))
+      if (key === 'Enter') return does(() => acts.open(row))
       if (key === 'x') return does(() => acts.select(row.thread))
-      if (isDone(row)) return
+      if (isDone(row) || (search.thread !== undefined && search.thread !== walkedTo && !hasBox(search.thread))) return // Typed before the box is there.
       if (key === 'e') return does(() => ((isStill.current = canBeDone(row)), markDone(row)))
       if (key === 'h') return does(() => setSnoozing(row.thread))
       if (key === 'u') return does(() => inbox.mutate({ ids: [row.post.id], act: 'unread' }))
@@ -316,7 +319,7 @@ export function ActivityScreen() {
             {asked.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{emptyText[view]}</p>}
           </div>
         </div>
-        {screens.shown !== undefined && <OpenThread id={screens.shown} onClose={() => openThread(undefined)} move={screens.move} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leaveByKey(openRow.thread) }} />}
+        {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== walkedTo} onClose={() => openThread(undefined)} move={screens.move} inbox={openRow === undefined ? undefined : { buttons, onNext: () => leaveByKey(openRow.thread, true) }} />}
       </div>
     </div>
   )
