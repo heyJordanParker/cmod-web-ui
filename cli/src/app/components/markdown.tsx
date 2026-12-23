@@ -10,6 +10,7 @@ import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/te
 import { Reference } from './mention.js'
 import { PostButton } from './press.js'
 import { CodeBlock, DiffBlock, ImageAttachment, MermaidBlock } from './rich.js'
+import { Artifact } from './artifact.js'
 import { SkillChip, useSkillNames } from './skill.js'
 
 const calloutColors: Readonly<Record<string, string>> = { note: 'var(--info)', tip: 'var(--success)', important: 'var(--merged)', warning: 'var(--warning)', caution: 'var(--destructive)' }
@@ -92,7 +93,7 @@ const components = {
       {children}
     </PostButton>
   ),
-  img: ({ node: _, src, alt = '', ...rest }) => (typeof src === 'string' && isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />),
+  img: ({ node: _, src, alt = '', ...rest }) => (typeof src === 'string' && isAttachmentHref(src) && /\.(html|md|off|slow)$/.test(alt) ? <Artifact href={src} name={alt} /> : typeof src === 'string' && isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />),
   a: ({ href, children }) => {
     const ref = href === undefined ? undefined : refOf(href)
     if (ref !== undefined) return <Reference {...ref} />
