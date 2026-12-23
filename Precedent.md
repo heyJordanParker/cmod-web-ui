@@ -15,3 +15,4 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: / also opens the list after a space <- a Board post opens with the agent's @ tag.
 - Deviation: a tag in the message box is edited letter by letter, where T3 Code's composer deletes it whole <- Jordan asked for it.
 - Deviation: quick answers copy Claude Code's question tool, with the message box open in place of its "Type something" row <- Jordan picked it.
+- Deviation: a suggestion list above the cursor has its first suggestion at the bottom, where T3 Code keeps it on top <- Jordan asked for it, as popup menus at the bottom of a screen do.

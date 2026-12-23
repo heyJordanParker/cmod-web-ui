@@ -718,6 +718,16 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.caret-list[data-side='above'] :is(.caret-list-clip, .caret-list-rows, .caret-list-group) {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.caret-list :is(.caret-list-rows, .caret-list-group, .caret-list-heading, .caret-list-row) {
+  flex-shrink: 0;
+}
+.caret-list[data-side='above'] .caret-list-heading {
+  order: 1;
+}
 .caret-list-row {
   opacity: 0;
   translate: 0 4px;

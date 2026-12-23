@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Changed
+
+- The @ and / lists open with the first suggestion right above the message box, picked already, and the up arrow goes to the second. A list that opens under the cursor keeps the first suggestion on top.
+
 ## [1.52.1] - 2026-12-23
 
 ### Fixed
