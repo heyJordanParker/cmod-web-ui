@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.50.4] - 2026-12-23
+
+### Fixed
+
+- A new session runs as the agent its menu shows. With nothing picked, that is the folder's default agent, or `cto` when the folder has no default.
+
 ## [1.50.3] - 2026-12-23
 
 ### Fixed
