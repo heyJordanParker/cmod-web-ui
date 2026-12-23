@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.50.1] - 2026-12-23
+
+### Fixed
+
+- Dialogs and a message's action sheet close with their motion instead of vanishing.
+- On a phone, a mod, an agent, and a Skill in Settings slide over their list and back out.
+- On a phone, a notice stays in view while the keyboard is up, and never covers the text being typed.
+
 ## [1.50.0] - 2026-12-23
 
 ### Added
