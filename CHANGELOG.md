@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.52.0] - 2026-12-23
+
+### Added
+
+- A thread that asks you something shows its answers as a list on top of the message box, with the recommended one marked. A press sends one as your reply. From the empty box, the up arrow picks the recommended answer, Return sends it, and Command+Return sends it and opens the next thread.
+- The list folds to one line while you type, and on a phone when you tap the box. What you typed stays when you press an answer.
+
+### Changed
+
+- Approve moved from the end of a Proposal to the message box, and shows while the Proposal waits on you.
+
 ## [1.51.0] - 2026-12-23
 
 ### Added
