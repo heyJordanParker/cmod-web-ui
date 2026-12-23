@@ -58,6 +58,7 @@ import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { z } from 'zod'
 import { useKeptState } from '../lib/useKeptState.js'
+import { PriorityMenu } from '../components/priority.js'
 import { Loading } from '../components/loading.js'
 
 function StateIcon({ task }: { readonly task: Task | undefined }) {
@@ -197,7 +198,7 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
   const owner = ownerOf(message)
   const task = message.task
   const labels = Object.entries(message.labels)
-    .filter(([name]) => name !== 'board.task' && name !== 'owner' && labelDefinitions[name] === undefined)
+    .filter(([name]) => name !== 'board.task' && name !== 'owner' && name !== 'priority' && labelDefinitions[name] === undefined)
     .concat(owner === undefined ? (message.labels['owner'] === undefined ? [] : [['owner', message.labels['owner']]]) : [['owner', owner]])
     .toSorted(([a], [b]) => placeOf(a) - placeOf(b))
   const removerOf = (name: string) => {
@@ -207,6 +208,12 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
   return (
     <div className="flex flex-wrap items-center gap-x-7 gap-y-1.5 py-1 pointer-coarse:gap-x-5">
       {task !== undefined && <TaskState task={task} />}
+      {task !== undefined && !isDone(task) && (
+        <span className="inline-flex items-center gap-3 text-[13px]">
+          <span className="text-muted-foreground">Priority</span>
+          <PriorityMenu message={message} hasName />
+        </span>
+      )}
       {labels.map(([name, value]) => (
         <LabelChip key={name} name={name} value={value} isLate={name === 'due' && !(task !== undefined && isDone(task)) && Date.parse(value) < Date.now()} onRemove={removerOf(name)} />
       ))}
