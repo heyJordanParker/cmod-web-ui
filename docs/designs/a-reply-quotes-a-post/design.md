@@ -20,7 +20,7 @@ Each of the three sentences has its place: selecting under "Hold a word", quotin
 
 ### Capabilities
 ```diff
-+- A person selects any text of a post in a thread, and quotes it in their reply, as many parts as they answer.
++- A person selects any text of a post in a thread, and quotes it in their reply, as many parts as they answer. An agent they quote is told.
 ```
 
 ### Precedent
@@ -42,6 +42,11 @@ No change.
 
 ## UX changes
 ```diff
+ UX.md, Message box, so in a thread, a channel, a new message, a session, and a new session
++## Type > and a space at the start of a line, or paste lines that open with >
++Sees: the line as a quote, drawn as the sent message draws it. Today it stays the characters they typed until it is sent.
++Goes to: stays
++
  UX.md, Thread
 +## Select text in a post, with the mouse
 +Sees: a bar with Quote over the selection, once the button is up. A selection that reaches into another post shows none.
@@ -56,11 +61,23 @@ No change.
 +Goes to: stays
 +
 +## Press Quote again, on another part
-+Sees: that quote under what they wrote, with the cursor under it. A quote of a post other than the one the box answers ends with a link to it. The post stays where it was.
++Sees: that quote under what they wrote, with the cursor under it. A quote of a post other than the one the box answers ends with a link to it, and with its writer's tag when the reply would not reach that agent. Deleting the tag tells them nothing. The post stays where it was.
++Goes to: stays
++
++## Quote a table
++Sees: each row the selection reaches, whole, under the table's header. A selection inside one cell is its words alone.
 +Goes to: stays
 +
 +## Scroll while a box under a post is open
-+Sees: the box stay at the bottom of the thread while its own place is further down, so the post above it can be read and quoted
++Sees: the box stay at the bottom of the thread while its own place is further down, and at the top while it is further up, so any post can be read and quoted
++Goes to: stays
++
++## Open a box under a post, on a phone
++Sees: that box alone. The box at the end of the thread comes back, with its text, when the reply is sent or canceled.
++Goes to: stays
++
++## Quote into a box, on a phone
++Sees: four lines of the box, which scrolls to the line being written. A box with no quote grows as today.
 +Goes to: stays
 +
 +## Press Backspace at the start of a quoted line, or Return on an empty one
@@ -71,10 +88,9 @@ No change.
 ### Prototype
 The branch `prototype/th_a4es4b7asxuu`, served at https://macbook.tailac0786.ts.net:10444/board?thread=th_try_quote, on a made-up thread. It sends nothing to the Board.
 
-Jordan's words leave one thing open, and it is his to pick there: what a hold on a post's text does on the phone.
+A hold on a post's text selects it, because Jordan wrote that it should. It moves something his words do not name, so it goes to him as a Proposal:
 
-1. It selects the word, and the post's menu is one more press away. Recommended, because it is what he wrote and what T3 Code does.
-2. It opens the post's menu as today, with "Select text" added at its end. That selects the whole post, and he drags it down to a part.
+> The post's menu, which a hold anywhere on a post opens today, will open from "…" in the bar over a selection, or from a hold beside the text. It keeps every row it has.
 
 ## Architecture
 
@@ -91,13 +107,14 @@ cli/src/app/components/quote-bar.tsx  new   the bar
 cli/src/app/components/message-box.tsx    reads and writes its text through quote.ts
 cli/src/app/components/post.tsx           a hold on a post's text is the phone's own
 cli/src/app/screens/thread.tsx            picks the box a quote goes to
-cli/src/shared/mentions.ts                a name in a quote tags nobody
+cli/src/shared/mentions.ts                a name inside quoted text tags nobody
 ```
 
 - **Words under a quote are never part of it.** Markdown takes a line right under a quote into the quote. The box writes a blank line between them and hides it when it reads the draft again.
-- **A quoted name tags nobody.** `encodeMentions` turns a typed `@name` into a tag, which wakes that agent. It will skip quoted lines.
-- **The selection is read as Markdown,** so a quoted list stays a list and quoted code stays code. A link to a thread stays a link.
-- **The box under a post is `position: sticky`,** so nothing measures or follows the scroll.
+- **Who hears a reply that quotes several posts.** The Board tells the writer of the post a reply answers, and everyone the text tags, inside a quote too. So a quote of another agent's post closes with `@[person+<agent>] #<post>`. A quote of the same agent, or of Jordan, closes with the link alone.
+- **A name inside the quoted words tags nobody.** `encodeMentions` turns a typed `@name` into a tag. It will skip quoted lines, and a tag already written, such as a quote's own, stays.
+- **The selection is read as Markdown.** Headings, nested and numbered lists, bold, code, links, and tables are written as such. Markdown has no part of a table row, so a table is read from the page and not from the copied range.
+- **The box under a post is `position: sticky`,** so nothing measures or follows the scroll. The phone's one box and its four lines are CSS alone.
 
 Undo: revert the commit and publish the version before it. A draft with a quote is plain text there.
 
@@ -106,7 +123,9 @@ Undo: revert the commit and publish the version before it. A draft with a quote 
 On the running app at Mac and iPhone 15 size, with real mouse and touch input:
 
 - quote, write, quote, write, and send, on the first post, on a reply, and across both, then read the sent reply's text and look at it
-- a list, a table, code, a callout, and a thread's link quoted, each beside its post
+- at iPhone 15 width and 460 px high, what the keyboard leaves: four parts of two agents' posts quoted into one reply, with each next part in view and not covered by a box
+- a numbered list, a nested list, two table rows, a whole table, code, a heading, a callout, and a thread's link quoted, each beside its post
+- a reply that quotes a second agent, sent on the test Board, and that agent's inbox holding it
 - a post with an agent's name quoted and sent, with no tag in the sent text
 - a refused reply, and a refresh with a quote in the box: the same quote is back
 - on the phone, a hold on the text, beside the text, on a link, and on a picture
@@ -123,3 +142,6 @@ A headless browser does not draw a phone's own selection. In it the test selects
 ## Revisions
 
 1. The first design.
+2. After Jarvis's round 1: one box at a time on a phone, four lines high once it quotes. A quoted agent is tagged. A table keeps its rows. The hold selects, and only the menu's new place goes to Jordan. The prototype's two choices are gone. Typing `>` is in the list, with every box it reaches.
+
+Measured on the prototype at 393 by 460 px, with four parts of two agents' posts in one box: 245 px of the thread stay in view at the least, of 411. Two table rows are drawn as a table of three rows, its header included.
