@@ -3,19 +3,19 @@
 The box in a thread, a channel, a new message, a session, and a new session.
 
 ## Type @ at the start, or after a space, a bracket, or a quote
-Sees: a list at the cursor of agents, projects, and channels, and threads once they type a word, narrowed as they type. In each group, what they pick most and latest comes first. The first suggestion stands next to the cursor and is picked already: at the bottom of a list above the cursor, and on top of a list under it.
+Sees: a list right above the whole box, as wide as the box, of agents, projects, and channels, and threads once they type a word, narrowed as they type. In each group, what they pick most and latest comes first. The first suggestion is at the bottom, next to the box, and is picked already, in every box, on the Mac and on the phone. The list never covers the box. A box too near the top of the screen has the list under it, in the same order. On a phone, the box shows four lines while the list is open, and scrolls to the line being written.
 Goes to: stays
 
 ## Type / at the start, or after a space, ( or "
-Sees: a list at the cursor of the Skills whoever reads the message can run, each name with its description, narrowed as they type. What they pick most and latest comes first, then the rest A to Z, in the same direction as the @ list. With two readers, a Skill only one has names that agent.
+Sees: the same list, of the Skills whoever reads the message can run, each name with its description, narrowed as they type. What they pick most and latest comes first, then the rest A to Z, from the bottom up. With two readers, a Skill only one has names that agent.
 Goes to: stays
 
 ## Type # at the start, or after a space, ( or "
-Sees: a list at the cursor of the hashtags that say what a post is, each with what it means, narrowed as they type, in the same direction as the @ list. In a session's box, no list, because a hashtag labels only a post on the Board.
+Sees: the same list, of the hashtags that say what a post is, each with what it means, narrowed as they type, from the bottom up. In a session's box, no list, because a hashtag labels only a post on the Board.
 Goes to: stays
 
 ## Press the up or down arrow in the list
-Sees: the next row that way picked. In a list above the cursor, up goes from the first suggestion to the second.
+Sees: the next row that way picked. Up goes from the first suggestion to the second.
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click

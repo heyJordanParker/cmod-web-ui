@@ -10,7 +10,7 @@ import { Fragment, Slice, type Node } from '@tiptap/pm/model'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
 import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { choicesFor, matchIn, nameOf, partsOf, refsIn, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
 import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
@@ -146,53 +146,46 @@ export function Underlined({ label, query }: { readonly label: string; readonly 
 
 const edge = 8
 const gap = 6
+/** Three suggestions, the least a list above the box shows. */
+const least = 144
 
-/** The first choice stands next to the caret: on top of a list under it, and at the bottom of a list above it. */
-function CaretList({ id, editor, side, isOpen, query, choices, picked, onPick, onHover }: { readonly id: string; readonly editor: Editor; readonly side: RefObject<'above' | 'below'>; readonly isOpen: boolean; readonly query: string; readonly choices: readonly Choice[]; readonly picked: number; readonly onPick: (choice: Choice) => void; readonly onHover: (index: number) => void }) {
+/** The list stands above the whole box, so it covers none of the text, with the first choice at its bottom. A box too near the top has it underneath, in the same order. */
+function SuggestionList({ id, editor, isOpen, query, choices, picked, onPick, onHover }: { readonly id: string; readonly editor: Editor; readonly isOpen: boolean; readonly query: string; readonly choices: readonly Choice[]; readonly picked: number; readonly onPick: (choice: Choice) => void; readonly onHover: (index: number) => void }) {
   const shell = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const wasOpen = useRef(false)
   const [height, setHeight] = useState(0)
   useLayoutEffect(() => {
     const element = shell.current
-    if (element === null) return
-    if (!isOpen) {
-      wasOpen.current = false
-      return
-    }
-    const place = (keepsSide = false) => {
-      const caret = editor.view.coordsAtPos(editor.state.selection.head)
+    const box = editor.view.dom.closest('[data-message-card]')
+    if (!isOpen || element === null || box === null) return
+    const place = () => {
+      const card = box.getBoundingClientRect()
       const view = window.visualViewport
-      const [top, width, tall] = [view?.offsetTop ?? 0, view?.width ?? innerWidth, view?.height ?? innerHeight]
+      const [top, tall] = [view?.offsetTop ?? 0, view?.height ?? innerHeight]
       const frame = element.offsetHeight - (list.current?.parentElement?.offsetHeight ?? 0)
-      const above = caret.top - top - parseFloat(getComputedStyle(element).scrollMarginTop) - gap - edge - frame
-      const below = top + tall - caret.bottom - gap - edge - frame
+      const above = card.top - top - parseFloat(getComputedStyle(element).scrollMarginTop) - gap - edge - frame
+      const below = top + tall - card.bottom - gap - edge - frame
       const wanted = list.current?.scrollHeight ?? 0
-      const isAbove = (keepsSide && side.current === 'above') || (below < Math.min(wanted, 320) && above > below)
-      const left = Math.max(edge, Math.min(caret.left - 12, width - element.offsetWidth - edge))
-      side.current = isAbove ? 'above' : 'below'
-      element.dataset['side'] = side.current
-      element.style.setProperty('--from', `${Math.max(12, caret.left - left)}px`)
-      element.style.setProperty('--most', `${Math.min(384, Math.max(96, isAbove ? above : below))}px`)
-      element.style.translate = isAbove ? `${left}px calc(${caret.top - gap}px - 100%)` : `${left}px ${caret.bottom + gap}px`
+      const isUnder = above < Math.min(wanted, least) && below > above
+      element.style.width = `${card.width}px`
+      element.style.setProperty('--most', `${Math.min(384, isUnder ? below : above)}px`)
+      element.style.translate = isUnder ? `${card.left}px ${card.bottom + gap}px` : `${card.left}px calc(${card.top - gap}px - 100%)`
       setHeight(wanted)
     }
-    if (!wasOpen.current) {
-      element.style.transition = 'none'
+    place()
+    const resized = new ResizeObserver(() => {
+      editor.commands.scrollIntoView()
       place()
-      void element.offsetWidth
-      element.style.transition = ''
-    } else place(true)
-    wasOpen.current = true
-    const move = () => place()
-    const follow = () => place(true)
-    window.visualViewport?.addEventListener('resize', move)
-    window.visualViewport?.addEventListener('scroll', move)
-    window.addEventListener('scroll', follow, true)
+    })
+    resized.observe(box)
+    window.visualViewport?.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('scroll', place)
+    window.addEventListener('scroll', place, true)
     return () => {
-      window.visualViewport?.removeEventListener('resize', move)
-      window.visualViewport?.removeEventListener('scroll', move)
-      window.removeEventListener('scroll', follow, true)
+      resized.disconnect()
+      window.visualViewport?.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('scroll', place)
+      window.removeEventListener('scroll', place, true)
     }
   }, [editor, isOpen, query, choices])
   useEffect(() => {
@@ -200,17 +193,17 @@ function CaretList({ id, editor, side, isOpen, query, choices, picked, onPick, o
   }, [isOpen, picked, choices])
   const groups = [...new Set(choices.map((choice) => choice.group))].map((group) => ({ group, rows: choices.flatMap((choice, index) => (choice.group === group ? [{ choice, index }] : [])) }))
   return createPortal(
-    <div ref={shell} data-open={isOpen} className="caret-list" aria-hidden={!isOpen}>
-      <div className="caret-list-card">
-        <div className="caret-list-clip" style={{ height }}>
-          <div ref={list} id={id} role="listbox" aria-label="Suggestions" className="caret-list-rows">
+    <div ref={shell} data-open={isOpen} className="suggestion-list" aria-hidden={!isOpen}>
+      <div className="suggestion-list-card">
+        <div className="suggestion-list-clip" style={{ height }}>
+          <div ref={list} id={id} role="listbox" aria-label="Suggestions" className="suggestion-list-rows">
             {groups.map(({ group, rows }) => (
-              <div key={group} role="group" aria-label={group} className="caret-list-group">
-                <div aria-hidden className="caret-list-heading px-2.5 pt-2 pb-1 text-[11px] font-medium text-muted-foreground/80">
+              <div key={group} role="group" aria-label={group} className="suggestion-list-group">
+                <div aria-hidden className="suggestion-list-heading px-2.5 pt-2 pb-1 text-[11px] font-medium text-muted-foreground/80">
                   {group}
                 </div>
                 {rows.map(({ choice, index }) => (
-                  <div key={`${choice.kind}:${choice.id}`} role="presentation" className="caret-list-row" style={{ '--i': Math.min(index, 6) } as React.CSSProperties}>
+                  <div key={`${choice.kind}:${choice.id}`} role="presentation" className="suggestion-list-row" style={{ '--i': Math.min(index, 6) } as React.CSSProperties}>
                     <div
                       id={`${id}-${index}`}
                       role="option"
@@ -267,7 +260,6 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const isOpen = menu !== null && isFocused && choices.length > 0
   const picked = Math.min(chosen, Math.max(choices.length - 1, 0))
   const written = useRef(value)
-  const side = useRef<'above' | 'below'>('below')
   const labelOf = useLabels(value, known)
 
   const live = useRef<Live>(null as unknown as Live)
@@ -291,8 +283,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     },
     onMenuKey: (key) => {
       if (!isOpen) return false
-      const onward = side.current === 'above' ? 'ArrowUp' : 'ArrowDown'
-      if (key === 'ArrowDown' || key === 'ArrowUp') setChosen((picked + (key === onward ? 1 : choices.length - 1)) % choices.length)
+      if (key === 'ArrowDown' || key === 'ArrowUp') setChosen((picked + (key === 'ArrowUp' ? 1 : choices.length - 1)) % choices.length)
       else if (key === 'Enter' || key === 'Tab') menu.pick(choices[picked]!)
       else return false
       return true
@@ -376,7 +367,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         </span>
       )}
       <EditorContent editor={editor} />
-      <CaretList id={listId} editor={editor} side={side} isOpen={isOpen} query={shown?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
+      <SuggestionList id={listId} editor={editor} isOpen={isOpen} query={shown?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
       <span className="sr-only" aria-live="polite">
         {isOpen ? `${choices.length} found. Up and down move, Enter picks.` : ''}
       </span>

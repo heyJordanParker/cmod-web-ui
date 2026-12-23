@@ -509,7 +509,7 @@ body {
 :has(> * .reply-under .message-quote) > form[data-draft^='thread:'] {
   display: none;
 }
-/* The keyboard leaves a phone about 460 px. One box at a time, and four lines of one that quotes, leave the post in view above it. */
+/* The keyboard leaves a phone about 460 px. One box at a time, and four lines of one that quotes or suggests, leave the post or the list in view above it. */
 @media (pointer: coarse) {
   :has(> * .reply-under) > form[data-draft^='thread:'] {
     display: none;
@@ -517,7 +517,8 @@ body {
   .reply-under {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
-  form[data-draft]:has(.message-quote) .message-box {
+  form[data-draft]:has(.message-quote) .message-box,
+  .message-box[aria-expanded='true'] {
     max-height: 6rem;
   }
 }
@@ -739,24 +740,22 @@ body {
     min-height: 2.75rem;
   }
 }
-.caret-list {
+.suggestion-list {
   position: fixed;
   scroll-margin-top: env(safe-area-inset-top);
   inset: 0 auto auto 0;
   z-index: 60;
-  width: min(24rem, calc(100vw - 16px));
   pointer-events: none;
-  transition: translate 140ms var(--ease-out-smooth);
 }
-.caret-list[data-open='true'] {
+.suggestion-list[data-open='true'] {
   pointer-events: auto;
 }
-.caret-list-card {
+.suggestion-list-card {
   visibility: hidden;
   opacity: 0;
   scale: 0.96;
-  translate: 0 -4px;
-  transform-origin: var(--from, 1rem) top;
+  translate: 0 4px;
+  transform-origin: 1rem bottom;
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 4px;
@@ -768,11 +767,7 @@ body {
     translate 140ms var(--ease-out-smooth),
     visibility 0s linear 140ms;
 }
-.caret-list[data-side='above'] .caret-list-card {
-  translate: 0 4px;
-  transform-origin: var(--from, 1rem) bottom;
-}
-.caret-list[data-open='true'] .caret-list-card {
+.suggestion-list[data-open='true'] .suggestion-list-card {
   visibility: visible;
   opacity: 1;
   scale: 1;
@@ -783,45 +778,44 @@ body {
     translate 180ms var(--ease-out-smooth),
     visibility 0s;
 }
-.caret-list-clip {
+.suggestion-list-clip {
   max-height: var(--most, 24rem);
   overflow: hidden;
   transition: height 160ms var(--ease-out-smooth);
 }
-.caret-list-rows {
+.suggestion-list-rows {
   max-height: var(--most, 24rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.caret-list[data-side='above'] :is(.caret-list-clip, .caret-list-rows, .caret-list-group) {
+:is(.suggestion-list-clip, .suggestion-list-rows, .suggestion-list-group) {
   display: flex;
   flex-direction: column-reverse;
 }
-.caret-list :is(.caret-list-rows, .caret-list-group, .caret-list-heading, .caret-list-row) {
+.suggestion-list :is(.suggestion-list-rows, .suggestion-list-group, .suggestion-list-heading, .suggestion-list-row) {
   flex-shrink: 0;
 }
-.caret-list[data-side='above'] .caret-list-heading {
+.suggestion-list-heading {
   order: 1;
 }
-.caret-list-row {
+.suggestion-list-row {
   opacity: 0;
   translate: 0 4px;
   transition:
     opacity 200ms var(--ease-out-smooth),
     translate 200ms var(--ease-out-smooth);
 }
-.caret-list[data-open='true'] .caret-list-row {
+.suggestion-list[data-open='true'] .suggestion-list-row {
   opacity: 1;
   translate: 0 0;
   transition-delay: calc(var(--i, 0) * 25ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .caret-list,
-  .caret-list-clip {
+  .suggestion-list-clip {
     transition: none;
   }
-  .caret-list-card,
-  .caret-list-row {
+  .suggestion-list-card,
+  .suggestion-list-row {
     scale: 1;
     translate: 0 0 !important;
     transition-delay: 0s;

@@ -367,7 +367,7 @@ function Composer({ session }: { readonly session: Session }) {
         </div>
       ))}
       {send.isSuccess && refused.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {plainOf(session.title, [])} when its turn ends.</p>}
-      <div className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
+      <div data-message-card className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
         <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" />
         <div className="flex items-center gap-2">
           <RolePicker session={session} />

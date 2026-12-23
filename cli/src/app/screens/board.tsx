@@ -181,7 +181,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       }}
       data-draft={`channel:${channel}`}
     >
-      <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+      <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
@@ -232,7 +232,7 @@ function BoardHome() {
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
-          <div {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+          <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
             <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." audience={{ channel }} />
             <AttachedFiles attached={attached} />
             <div className="flex flex-wrap items-center gap-2">

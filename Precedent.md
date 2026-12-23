@@ -16,7 +16,8 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: typing # lists hashtags, where Slack's # lists channels <- Jordan asked for hashtags, and @ lists the channels already.
 - Deviation: a tag in the message box is edited letter by letter, where T3 Code's composer deletes it whole <- Jordan asked for it.
 - Deviation: quick answers copy Claude Code's question tool, with the message box open in place of its "Type something" row <- Jordan picked it.
-- Deviation: a suggestion list above the cursor has its first suggestion at the bottom, where T3 Code keeps it on top <- Jordan asked for it, as popup menus at the bottom of a screen do.
+- Deviation: the suggestion list above the message box has its first suggestion at the bottom, where T3 Code keeps it on top <- Jordan asked for it, as popup menus at the bottom of a screen do.
+- Deviation: with too little room above the box, the suggestion list stands under it, where T3 Code slides it over the box <- Jordan reported lists that hide what he writes.
 - Deviation: on a phone the row of the thread opened last stays marked, where an iPhone's own list clears its mark as you come back <- Jordan asked to find the thread again after going back.
 - Deviation: a quote stands in the message box as the sent post draws it, with the words about it under it, where T3 Code makes it a chip that holds a comment <- Jordan asked to quote, write, quote, and write in one reply.
 - Deviation: a swipe to the right on a post replies to it, as in WhatsApp and iMessage <- Jordan asked for it, and T3 Code has no replies.
