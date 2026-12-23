@@ -274,6 +274,16 @@ Goes to: stays
 Sees: its thread beside the columns. On a phone it covers them.
 Goes to: the thread
 
+# Every screen
+
+## Look at a page that lost its server for more than 10 seconds
+Sees: a notice, "cmod is reconnecting", with "This page is not updating", "Retry now", and a cross that dismisses it until the next cut. It stands at the top right on a Mac, and at the bottom on a phone, above the message box. What was on the page stays, and no line says the server failed. A list the page does not hold yet shows its outline. It leaves by itself once the page updates again.
+Goes to: stays
+
+## Press "Retry now"
+Sees: the notice leave as soon as the server answers, and what changed meanwhile. With no answer, it stays.
+Goes to: stays
+
 # Sidebar
 
 ## Look at the foot of the sidebar when a new version is out

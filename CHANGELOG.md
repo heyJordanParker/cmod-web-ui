@@ -2,6 +2,21 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.57.0] - 2026-12-23
+
+### Added
+
+- A page that has not reached its server for 10 seconds says so: "cmod is reconnecting. This page is not updating.", with "Retry now". It leaves by itself once the page is current again, and a release does not bring it up.
+
+### Changed
+
+- The dot beside "cmod" is gone.
+
+### Fixed
+
+- Coming back to the page while its server is away no longer shows "502 Bad Gateway" in red.
+- A page whose connection died without a word, as after sleep, connects again by itself.
+
 ## [1.56.0] - 2026-12-23
 
 ### Added

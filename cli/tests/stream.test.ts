@@ -46,7 +46,6 @@ async function pass(seconds: number): Promise<void> {
   }
 }
 
-
 const followed = () => {
   const states: string[] = []
   followStream('/api/events', { onOpen: () => states.push('live'), onLost: () => states.push('lost'), onMessage: () => undefined })
