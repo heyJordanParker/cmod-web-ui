@@ -42,7 +42,7 @@ import { cn } from '../lib/utils.js'
 import { holdsStatuses } from '../lib/events.js'
 import { useTyping } from '../lib/typing.js'
 import { useNames } from '../lib/names.js'
-import { ThreadNotifications, useThreadLevels } from '../components/notification-settings.js'
+import { threadLevelsItem, ThreadNotifications, useThreadLevels } from '../components/notification-settings.js'
 import { useShown } from '../lib/pending.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, cancelTask, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
@@ -587,6 +587,7 @@ const threadWidthKey = 'cmod-web-ui:thread-width'
 
 function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMessage; readonly thread: string; readonly taskItems: readonly Action[] }) {
   const { mark, settle, reminders, copyLink } = useMessageActions(message, thread)
+  const level = useThreadLevels()(thread)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Thread actions" />}>
@@ -598,6 +599,7 @@ function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMes
             { label: 'Copy link', icon: <Link2 />, onSelect: copyLink },
             { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
             { label: 'Snooze', icon: <AlarmClock />, items: reminders },
+            threadLevelsItem(thread, level),
             { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
             { label: 'Done', icon: <Check />, onSelect: () => settle.mutate('done') },
             ...(taskItems.length > 0 ? [null, ...taskItems] : []),

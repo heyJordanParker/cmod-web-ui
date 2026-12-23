@@ -113,14 +113,14 @@ Sees: the row marked Done. From Activity, the next thread, and after the last: "
 Goes to: the next thread, or stays
 
 ## Press the bell above a thread
-Sees: the next of three choices, on the bell and in a short notice, "Notifications: All messages". The bell rings on "All messages", stands still on "Only @mentions", and is crossed out on "Nothing". "All messages" puts every new reply in Activity, "Only @mentions" a post that tags them or asks them something, and "Nothing" none.
+Sees: the next of three choices, on the bell and in a short notice, "Notifications: All messages". The bell rings on "All messages", stands still on "Only @mentions", and is crossed out on "Nothing". "All messages" puts every new reply in Activity, "Only @mentions" a post that tags them or asks them something, and "Nothing" none. A row that is in Unread stays there.
 Goes to: stays
 
 ## Right click the bell, or hold it on a phone
 Sees: the three choices, with a check on the one that is on. A press on one sets it.
 Goes to: stays
 
-## Pick Notifications in a thread's menu in a channel, its first post's menu, a row's menu in Activity, or cmd+K
+## Pick Notifications in the three dots of an open thread, a thread's menu in a channel, its first post's menu, a row's menu in Activity, or cmd+K
 Sees: the same three choices
 Goes to: stays
 
