@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.50.3] - 2026-12-23
+
+### Fixed
+
+- Search, the @ menu, Assign to, and the line under a session's title name the project a session works in, as the Agents sidebar does.
+
 ## [1.50.2] - 2026-12-23
 
 ### Fixed
