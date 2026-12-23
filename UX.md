@@ -185,7 +185,7 @@ Sees: its name without the @ sign
 Goes to: stays
 
 ## React to a post with 👀 (to remove)
-Sees: 👀 under the post. An agent that read a post shows that it is thinking instead. 👍 and the other reactions stay.
+Sees: 👀 under the post
 Goes to: stays
 
 ## Read a change to a text or to code
