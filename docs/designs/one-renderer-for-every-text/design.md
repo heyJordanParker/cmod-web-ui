@@ -35,20 +35,33 @@ none. UX.md already says what a row shows. What each preview reads now:
 | a second line that starts with a hashtag | @jordan #answer The red number | @jordan The red number |
 | a post with "f*ck" twice, opened | both stars gone, italics between them | as typed |
 | the last words of an agent in the sidebar | with every mark | plain words |
-| a list, a table, a folded part, an icon | their marks, or their names | the words of the list and the table |
+| a list, a table, a folded part, an icon | their marks, or their names | their words |
+| "what the F*CK is a #result. I want REPORTS", the second line of #th_ahw2afwpu2qf-46p2pj | as typed | as typed |
+| the title of #th_im33sewesq5b, which names five hashtags | three of them gone | all five |
+| "The question for you", and the card over a link to a post | the post with its quotes and code, and some marks | the same words, with no marks |
+| a session's name in cmd+K, a project's tabs, a notification | as stored | plain words, as in the sidebar |
 
 ## Architecture
 1. **One Precedent?** Yes.
 2. **Do the Modules' Precedents hold?** Yes.
 3. **First principles?** One reading of a text: its Markdown, its references, its Skills, its hashtags, and its HTML, into one tree. A post draws the tree with its styling. A preview takes the words out of the same tree.
-4. **Does today's Architecture support it?** No, so it changes. `cli/src/app/lib/text.ts` holds the reading. `Markdown` draws it, and four calls take words from it: `plainOf` the whole text, `titleOf` the first line that says something, `saidIn` what its writer says, and `headingsOf` a file's headings.
+4. **Does today's Architecture support it?** No, so it changes. `cli/src/app/lib/text.ts` holds the reading. `Markdown` draws it, and five calls take words from it: `plainOf` the whole text, `wholeOf` a post without the agents it is sent to, `titleOf` the first line that says something, `saidIn` what its writer says, and `headingsOf` a file's headings.
 5. **One simple call?** Yes. Each takes the text, the names of the agents, and the references.
 
 Deleted: `inOneLine`, `plainReferences`, `withLabels`, `chipTitle`, `PlainText`, `firstLine`, and the removers of `saidIn` and `headingsOf`.
 
-What a preview leaves out is as today: the words its writer quotes and code blocks, unless there is nothing else. A folded part joins them, because it is closed in the post too.
+**What a preview leaves out** is as today: a row in Activity leaves out the words its writer quotes and code blocks, unless there is nothing else. `wholeOf` keeps them, for the question card and the card over a link, because the question can stand in a quote.
 
-**Time.** A title takes 0.3 to 0.6 ms of processor time, and is kept, so a second draw takes none. A text with no HTML skips the reading of HTML, which was most of the time.
+**A hashtag goes only where it labels the post,** which the row shows by itself: at the start of a line, and after the end of a sentence. Inside a sentence it is a word, and stays.
+
+**Time.** Reading a post is most of the work, so a row reads the start of its post up to the end of a paragraph after 500 characters, and goes on only while that gives less than 250 characters of words. A text of only letters and the marks of a sentence is not read at all.
+
+150 second lines still take about 230 ms of processor time the first time, on this Mac under load, where 1.54.0 takes 3. So a press on All, Saved, or Done draws the first 30 rows in its own frame, and the rest right after. Measured in a browser on Jordan's 186 rows, from the press to the drawn list:
+
+| | 1.54.0 | This build |
+| --- | --- | --- |
+| Mac size | 132 to 159 ms | 72 to 89 ms |
+| iPhone size | 181 to 241 ms | 113 to 192 ms |
 
 Undo: publish the version before it again.
 
@@ -63,3 +76,4 @@ Undo: publish the version before it again.
 
 ## Revisions
 1. First design.
+2. A hashtag inside a sentence stays, the question card keeps its quote, a folded part keeps its words, every session name is read the same way, and a long list draws faster than before.
