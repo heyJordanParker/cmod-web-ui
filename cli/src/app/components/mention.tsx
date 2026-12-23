@@ -120,7 +120,7 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
 export function Reference({ kind, id, label }: Ref) {
   const sessions = useNames()
   if (kind === 'time') return <TimeLabel at={id} icon={<Clock className="size-3 self-center" />} className={chip} />
-  if (kind === 'person') return <span className={chip}>@{label ?? id}</span>
+  if (kind === 'person') return <span className={chip}>{label ?? id}</span>
   if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')
     return (
@@ -138,10 +138,10 @@ export function Reference({ kind, id, label }: Ref) {
     )
   }
   const session = sessionOf(id, sessions)
-  if (session === undefined) return <span className={chip}>@{label ?? nameOf(id, sessions)}</span>
+  if (session === undefined) return <span className={chip}>{label ?? nameOf(id, sessions)}</span>
   return (
     <Link to="/sessions/$id" params={{ id: session.id }} className={chip}>
-      @{plainOf(session.title, [])}
+      {plainOf(session.title, [])}
     </Link>
   )
 }

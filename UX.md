@@ -180,12 +180,8 @@ Goes to: stays
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
 Goes to: stays
 
-## Read a tag in a post (not built)
+## Read a tag in a post
 Sees: its name without the @ sign
-Goes to: stays
-
-## React to a post with 👀 (to remove)
-Sees: 👀 under the post
 Goes to: stays
 
 ## Read a change to a text or to code

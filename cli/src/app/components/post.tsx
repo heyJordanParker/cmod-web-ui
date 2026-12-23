@@ -299,13 +299,13 @@ function useReact(message: BoardMessage) {
   return useMutation({ mutationFn: ({ emoji, remove }: { readonly emoji: string; readonly remove: boolean }) => react(message.id, emoji, !remove) })
 }
 
-export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', eyes: '👀', heart: '❤️', party: '🎉' }
+export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', heart: '❤️', party: '🎉' }
 
 const isMine = (value: unknown) => Array.isArray(value) && value.includes('person')
 
 export function Reactions({ message }: { readonly message: BoardMessage }) {
   const react = useReact(message)
-  const entries = Object.entries(message.reactions)
+  const entries = Object.entries(message.reactions).filter(([emoji]) => emoji !== 'eyes')
   if (entries.length === 0) return null
   return (
     <div className="mt-1 flex items-center gap-1">
