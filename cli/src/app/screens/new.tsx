@@ -2,6 +2,7 @@ import { readAgain } from '../lib/lists.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Bot, Check, ChevronDown, Folder, Monitor } from 'lucide-react'
+import { useDraft } from '../lib/drafts.js'
 import { useMemo, useState } from 'react'
 import { encodeMentions } from '../../shared/mentions.js'
 import { startingAs } from '../../shared/start-as.js'
@@ -31,7 +32,7 @@ export function NewSessionScreen() {
   }, [sessions.data])
   const [folder, setFolder] = useState('')
   const [machine, setMachine] = useState('')
-  const [prompt, setPrompt] = useState('')
+  const { text: prompt, setText: setPrompt, clear } = useDraft('new-session')
   const reached = (machines.data?.machines ?? []).filter((each) => each.isReached)
   const here = reached.find((each) => each.isHere)?.id ?? ''
   const chosenMachine = machine === '' ? here : machine
@@ -50,6 +51,7 @@ export function NewSessionScreen() {
     },
     onSuccess: (started) => {
       void readAgain(['sessions'])
+      clear()
       void navigate({ to: '/sessions/$id', params: { id: started.session } })
     },
   })

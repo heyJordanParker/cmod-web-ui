@@ -6,6 +6,8 @@ import { queries, queryClient } from './query.js'
 import { takePosted } from './send.js'
 import { followStream } from './stream.js'
 import { changeTyping } from './typing.js'
+import { noticeTooOld } from '../components/notice.js'
+import { checkVersion } from './version.js'
 
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
 
@@ -132,6 +134,7 @@ function changeStatus({ thread, actor, status, at }: Extract<ServerEvent, { type
 export const followEvents = (): void =>
   followStream('/api/events', {
     onOpen: () => {
+      void checkVersion()
       if (connection === 'lost') void readAgain([])
       liveSince = Date.now()
       setConnection('live')
@@ -142,6 +145,8 @@ export const followEvents = (): void =>
     },
     onMessage: (data) => {
       const parsed = serverEventSchema.safeParse(JSON.parse(data))
-      if (parsed.success) apply(parsed.data)
+      if (parsed.success) return apply(parsed.data)
+      console.error(`cmod-web-ui could not read an event of the server: ${parsed.error.message}`)
+      void checkVersion().then((isBehind) => isBehind && noticeTooOld())
     },
   })

@@ -80,6 +80,46 @@ Goes to: stays
 Sees: the message box under that post and its replies, with "Reply to" and its writer's name. Return sends, and the reply stands under the post, in view on every level. Esc or Cancel closes the box and keeps the text.
 Goes to: stays
 
+## Select text in a post, with the mouse
+Sees: a bar with Quote over the selection, once the button is up. A selection that reaches into another post shows none.
+Goes to: stays
+
+## Hold a word of a post, on a phone
+Sees: the word selected, with the phone's own handles and menu, and under it a bar with Quote and "…". "…" opens the post's menu. Holding the row with its title and writer, or beside its text, opens that menu at once.
+Goes to: stays
+
+## Swipe a post to the right, on a phone
+Sees: the post follow the finger with an arrow behind it, then come back, with the message box under it and the cursor in it. A swipe on the first post puts the cursor in the box at the end. Code or a table wider than the screen scrolls instead.
+Goes to: stays
+
+## Press Quote
+Sees: the text as a quote in the box they write in, with its bold, code, lists, and tables drawn as in the post, with the cursor on an empty line under it. With no box in use, a quote of the first post goes to the box at the end, and one of a reply opens the box under that reply.
+Goes to: stays
+
+## Press Quote again, on another part
+Sees: that quote under what they wrote, with the cursor under it. The post stays where it was.
+Goes to: stays
+
+## Quote a table
+Sees: each row the selection reaches, whole, under the table's header. A selection inside one cell is its words alone.
+Goes to: stays
+
+## Scroll while a box under a post holds a quote
+Sees: the box stay at the bottom of the thread while its own place is further down, and at the top while it is further up, so any post can be read and quoted. The box at the end of the thread is gone until the reply is sent or canceled, and comes back with its text. A box with no quote stays in its place under the post, as today.
+Goes to: stays
+
+## Open a box under a post, on a phone
+Sees: that box alone, with or without a quote. The box at the end of the thread comes back, with its text, when the reply is sent or canceled.
+Goes to: stays
+
+## Quote into a box, on a phone
+Sees: the post they quote from stay in view above the keyboard, because the box stops growing and scrolls to the line being written. A box with no quote grows as today.
+Goes to: stays
+
+## Press Backspace at the start of the line under a quote
+Sees: the quote gone, and ⌘Z brings it back. The words of a quote are not edited.
+Goes to: stays
+
 ## Open a thread that asks you something
 Sees: the answers as a list joined to the top of the message box, each with its explanation under it when the agent wrote one, and the cursor free to type. Approve is one slim row. The post is drawn without the choices the list holds.
 Goes to: stays
@@ -233,6 +273,24 @@ Goes to: stays
 ## Press a card
 Sees: its thread beside the columns. On a phone it covers them.
 Goes to: the thread
+
+# Sidebar
+
+## Look at the foot of the sidebar when a new version is out
+Sees: "Update ready" with "Refresh". It covers nothing, and it stays until they press it. On a phone, it is in the sidebar the menu button opens.
+Goes to: stays
+
+## Press "Refresh"
+Sees: the page on the new version, at the same place, with what they were writing still in its box
+Goes to: stays
+
+## Open a flowchart or colored code on a page of an older version
+Sees: it drawn, as on a new page
+Goes to: stays
+
+## Keep a page open until it can not read what the server sends, or for more than 7 days
+Sees: a notice, "This page is too old to show everything", with "Refresh", at the top right, or above the message box on a phone. It stays until they press it or dismiss it.
+Goes to: stays
 
 # File preview
 

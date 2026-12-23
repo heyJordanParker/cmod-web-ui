@@ -2,6 +2,7 @@ import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQueries } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
+import { useDraft } from '../lib/drafts.js'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
@@ -298,7 +299,7 @@ function RolePicker({ session }: { readonly session: Session }) {
 
 function Composer({ session }: { readonly session: Session }) {
   const mentionables = useMentionables()
-  const [text, setText] = useState('')
+  const { text, setText } = useDraft(`session:${session.id}`)
   const [sent, setSent] = useState<readonly Sent[]>([])
   const [refused, setRefused] = useState<readonly Refused[]>([])
   const box = useRef(text)

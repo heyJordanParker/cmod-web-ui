@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, GitCommitHorizontal, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useKeptState } from '../lib/useKeptState.js'
 import { MarkdownEditor } from '../components/markdown-editor.js'
 import { OverList } from '../components/over-list.js'
 import { api, read } from '../lib/api.js'
@@ -50,12 +51,9 @@ type Saved = { readonly before: string; readonly text: string; readonly commit: 
 
 function InstructionEditor({ kind, name, onClose }: { readonly kind: Kind; readonly name: string; readonly onClose: () => void }) {
   const file = useQuery(queries.instruction(kind, name))
-  const [draft, setDraft] = useState<string | undefined>(undefined)
+  const [draft, setDraft] = useKeptState<string>(`${kind} ${name}`)
   const [saved, setSaved] = useState<Saved | undefined>(undefined)
-  useEffect(() => {
-    setDraft(undefined)
-    setSaved(undefined)
-  }, [kind, name])
+  useEffect(() => setSaved(undefined), [kind, name])
   const base = file.data?.text
   const text = draft ?? base ?? ''
   const isChanged = base !== undefined && text !== base
@@ -63,7 +61,7 @@ function InstructionEditor({ kind, name, onClose }: { readonly kind: Kind; reado
     mutationFn: () => read(api.instructions[':kind'][':name'].$put({ param: { kind, name }, json: { text, base: base ?? '' } })),
     onSuccess: (answer) => {
       setSaved(answer)
-      setDraft(undefined)
+      setDraft(null)
       queryClient.setQueryData(queries.instruction(kind, name).queryKey, (before) => (before === undefined ? before : { ...before, text: answer.text }))
       void queryClient.invalidateQueries({ queryKey: ['instructions', kind] })
     },

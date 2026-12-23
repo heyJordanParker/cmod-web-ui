@@ -2,6 +2,7 @@ import { Loader2, Paperclip, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
 import { canSend, nameFor, sendable, triage, type Pending } from '../../shared/attachments.js'
 import { api, read } from '../lib/api.js'
+import { keepIn, keptIn } from '../lib/useKeptState.js'
 import { cn } from '../lib/utils.js'
 
 type Attached = Pending & { readonly key: string; readonly type: string; readonly preview?: string | undefined; readonly error?: string | undefined }
@@ -15,13 +16,17 @@ const base64Of = (file: Blob) =>
   })
 
 /** Files pasted or dropped into a composer, each uploaded to the Board as it arrives, so the message sends once they are stored. */
-export function useAttachments() {
-  const [files, setFiles] = useState<readonly Attached[]>([])
+export function useAttachments(box: string) {
+  const [files, setFiles] = useState<readonly Attached[]>(() => keptIn(`files ${box}`) ?? [])
   const [refused, setRefused] = useState<readonly string[]>([])
   const [isOver, setOver] = useState(false)
   const shown = useRef(files)
   shown.current = files
   useEffect(() => () => shown.current.forEach((file) => file.preview !== undefined && URL.revokeObjectURL(file.preview)), [])
+  useEffect(() => {
+    const stored = files.filter((file) => file.status === 'ready')
+    keepIn(`files ${box}`, stored.length === 0 ? null : stored.map((file) => ({ ...file, preview: file.preview === undefined ? undefined : `/api/board/attachments/${file.id}` })))
+  }, [box, files])
   const change = (key: string, to: Partial<Attached>) => setFiles((now) => now.map((file) => (file.key === key ? { ...file, ...to } : file)))
   const add = useCallback((given: readonly File[]) => {
     const at = new Date()
