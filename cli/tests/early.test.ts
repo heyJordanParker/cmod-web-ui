@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ActivityItem, BoardMessage, ReadMark } from '../src/shared/board.js'
-import { answered, done, followed, inThreads, labeled, marksRead, marksSnoozed, marksUnread, reacted, saved, snoozed, unread } from '../src/shared/early.js'
+import { answered, done, inThreads, labeled, marksRead, marksSnoozed, marksUnread, reacted, saved, snoozed, unread } from '../src/shared/early.js'
 
 const message = (id: string, more: Partial<BoardMessage> = {}) => ({ id, thread: id, channel: 'cmod', text: id, re: null, labels: {}, reactions: {}, createdAt: '2026-12-21T10:00:00Z', ...more }) as BoardMessage
 
@@ -25,8 +25,6 @@ describe('what a press sets in Activity', () => {
     ['a save joins Saved', saved('a', a, now)(lone, 'saved'), ['a', 'b']],
     ['an unsave leaves Saved', saved('a', a, null)(rows, 'saved'), ['b']],
     ['unread brings a Done row back', unread('a', { ...a, cleared: now })(lone, 'unread'), ['a', 'b']],
-    ['a follow joins', followed('a', a, true)(lone, 'unread'), ['a', 'b']],
-    ['an unfollow leaves a row that only followed', followed('c', undefined, false)([row('c', { why: 'follow' })], 'unread'), []],
   ]
   for (const [name, after, threads] of looks) test(name, () => expect(threadsIn(after)).toEqual([...threads]))
 

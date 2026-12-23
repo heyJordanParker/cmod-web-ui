@@ -84,7 +84,11 @@ export const levels = ['all', 'mentions', 'mute'] as const
 
 export type Level = (typeof levels)[number]
 
-export const inboxSettingsSchema = z.object({ paused: z.string().nullable(), levels: z.record(z.string(), z.enum(levels)) })
+export const threadLevels = ['all', 'mentions', 'nothing'] as const
+
+export type ThreadLevel = (typeof threadLevels)[number]
+
+export const inboxSettingsSchema = z.object({ paused: z.string().nullable(), levels: z.record(z.string(), z.enum(levels)), threads: z.record(z.string(), z.enum(threadLevels)).optional() })
 
 export type InboxSettings = z.infer<typeof inboxSettingsSchema>
 

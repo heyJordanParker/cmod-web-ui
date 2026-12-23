@@ -31,8 +31,8 @@ const isAnswered = ({ by, reactions }: Post) => by.actor === person || Object.va
 
 export const isTag = (post: Post) => post.by.actor !== person && (post.references ?? []).some(({ kind }) => kind === 'person')
 
-/** The Board follows a thread for whoever posted it or is assigned to it. Only the rest were followed by hand. */
-export const isFollowed = ({ reasons, first }: Pick<Item, 'reasons' | 'first'>): boolean => reasons.includes('thread') && first?.by.actor !== person && first?.task?.for !== person
+/** The Board gives this reason only to a thread the person asked to hear every reply of. */
+export const isFollowed = ({ reasons }: Pick<Item, 'reasons'>): boolean => reasons.includes('thread')
 
 /** Whether a thread can reach the person at all, so its posts are worth reading. */
 export const mayReach = (item: Item): boolean => item.first !== null && (isWaitingOnYou(item.first.task) || item.reasons.includes('mention') || isFollowed(item))
