@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.53.2] - 2026-12-23
+
+### Fixed
+
+- The number beside Activity is red whenever Unread holds anything, and it is the number of rows in Unread. It was grey as soon as nothing waited on your answer.
+
 ## [1.53.1] - 2026-12-23
 
 ### Fixed
