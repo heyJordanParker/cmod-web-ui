@@ -24,6 +24,8 @@ No change. T3 Code, whose web app ours copies, has a wide pill at the foot of it
 
 One part differs. T3 Code shows an update that waits as a round icon, whose words come up under the mouse. A phone has no mouse, so ours shows the pill with its words from the start.
 
+The notice of a page too old copies T3 Code's sign for a server of another version, a banner that says so and carries the action (`useSystemComposerBanners.tsx`). T3 Code puts it at the message box. Activity and the project pages have no message box, so ours is in the app's own notice, which stands right above that box on a phone.
+
 ### API changes
 none. `/version.json` is there already.
 ### Depends on
@@ -61,9 +63,13 @@ none
 4. **Does today's Architecture support it?** Yes. The page asks for the server's version each time its stream opens. A new version always restarts the server, so the stream always opens anew.
 5. **One simple call?** `useIsBehind` in `cli/src/app/lib/version.ts`.
 
-**Late files.** A page loads the files of flowcharts and colored code only when a post needs one. Each version renamed 302 of its 772 files, 11.6 MB, because those files named the app's main file. The libraries the page opens with will be one file of their own, in `cli/vite.config.ts`. After a change of one line, one file has a new name, measured. So the new server still has every file an old page asks for, and nothing is stored. Only a new version of a library renames its files.
+**Late files.** A page loads the files of flowcharts and colored code only when a post needs one. Each version renamed 302 of its 772 files, because those files named the app's main file. What the page opens with and later files are built on will be one file of its own, `shared`, in `cli/vite.config.ts`. Icons and other libraries only the app uses stay in the main file, so a new icon renames nothing else.
 
-**What he is writing.** The text of a message box is on the server already. The text of a post he edits, an instruction file he changes, and the files he attached will be kept in the tab through a refresh, by `cli/src/app/lib/useKeptState.ts`. A file that is still uploading at that moment is lost.
+I built the five releases from 1.50.0 to 1.54.0 with it. Each one renames 2 of 798 files, the app's main file and its styles, from 1.51.0 to 1.52.0 too. So the new server has every file an old page asks for, and nothing is stored.
+
+A new version of a library can still rename its files. An old page then says "This page is too old to draw this. Refresh it." over the code of the flowchart, in place of the browser's error.
+
+**What he is writing.** The text of a message box in the Board is on the server already. The box of a new session and the box of an agent's session will use the same drafts. The text of a post he edits, an instruction file he changes, and the files he attached will be kept in the tab through a refresh, by `cli/src/app/lib/useKeptState.ts`. A file that is still uploading at that moment is lost.
 
 **An old page and the new server.** The page dropped an event it could not read without a word. Now it asks for the server's version, and shows the notice when it is behind.
 
@@ -74,7 +80,8 @@ In a headless browser, at Mac and iPhone size, with a server that turns newer un
 - the pill is there, and the page stays as it was
 - an edit half written and a file attached are both there after "Refresh", in the same thread
 - an event the page can not read shows the notice
-- two builds that differ in one line of the app share every file but one
+- half a task typed in a new session is there after a refresh
+- five real releases, built with the new file: each shares all but 2 files with the one before
 - a flowchart first opened on the old page is drawn by the new server
 
 ## Done when
@@ -83,3 +90,4 @@ In a headless browser, at Mac and iPhone size, with a server that turns newer un
 ## Revisions
 1. First design.
 2. The pill is T3 Code's own. An edit and attached files outlive a refresh. A page too old to read the server says so. No old files are stored, because they keep their names.
+3. A new icon renames no late file, and a library's update has its own words. The two boxes for sessions keep their text. The notice names its precedent.
