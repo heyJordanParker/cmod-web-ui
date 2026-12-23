@@ -8,8 +8,7 @@ export const labelDefinitions: Readonly<Record<string, LabelDefinition>> = {
   options: { name: 'Options', description: 'Options for you to pick from', asks: true },
   question: { name: 'Question', description: 'A question for you to answer', asks: true },
   answer: { name: 'Answer', description: 'An answer to what you wrote', asks: false },
-  report: { name: 'Report', description: 'The finished work you asked for', asks: false },
-  result: { name: 'Report', description: 'The finished work you asked for', asks: false },
+  result: { name: 'Result', description: 'The finished work you asked for', asks: false },
 }
 
 export const labelHref = '#label/'
