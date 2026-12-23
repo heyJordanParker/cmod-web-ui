@@ -55,7 +55,7 @@ Three parts of T3 Code are not copied:
 none in `Module.md`. Inside the app, every answer carries the server's number.
 
 ### Depends on
-cmod's `cmod/Board`, for Undo of Done. Today nothing takes a Done back: `inboxMark` with `unread` changes only an item still in the inbox, on 33.12.2 and on `main`. It would need one call that takes back the person's last Done on a thread, with the item as it was before it.
+cmod's `cmod/Board`, for Undo of Done. Today nothing takes a Done back: `inboxMark` with `unread` changes only an item still in the inbox, on 33.12.2 and on `main`. cmod takes it, as one call that takes back the person's last Done on a thread, with the item as it was before it.
 
 Until cmod has it, Done ships without Undo, and the notice does not show. Undo of a snooze needs nothing: `inboxSnooze` with `null` is there, and the app calls it.
 
@@ -118,11 +118,17 @@ Outside select mode a row starts at its picture, with no space held for a checkb
 
 - `cli/src/server/number.ts`, new: one number that only goes up, for the whole server.
   - A read takes it before it asks cmod, and its answer carries it. So an answer numbered N holds every write numbered N or lower.
-  - A write raises it once cmod has accepted, and answers with the new number.
+  - A write raises it once cmod has accepted, and answers with the new number. The program then reads every held list of the Board again. Such a read starts after the raise, so it holds the write and carries its number, whatever arrived before it. A list of threads takes cmod 6 to 17 ms to answer, read on this Mac under a load of 190.
   - This covers every read alike: an open thread, the channels, the settings, and All, Saved, Snoozed, and Done.
-- `cli/src/server/held.ts`: a held list still counts its own changes, so a page sees a missing one. Each change also carries the server's number its read began at. A list whose rows did not change sends its number alone, so a page never waits for a change that is not coming.
+- `cli/src/server/held.ts`: a held list still counts its own changes, so a page sees a missing one. Each change also carries the server's number its last read began at. A list whose rows did not change sends its number alone.
+  - A list of threads also changes in place when a post, a reply, or a reaction arrives, with no read. Such a change carries the number the list already had, so it takes no early change off. The read after the write does.
+- `cli/src/server/routes/board.ts`, `live.ts`: a post is known by a key the page makes, as a message is in T3 Code (`optimisticUserMessages.ts`).
+  - The page sends the key with a new thread or a reply. cmod takes it as the post's `id` and gives it back as `key` on the post's event.
+  - The program tells the page which post has that key before it sends the list's change. The answer to the post tells it too, for a page whose stream was lost.
 - `cli/src/app/lib/pending.ts`, new: `change({ thread, apply, send })`. It holds the changes on their way, one queue for each thread.
   - Each query draws with the changes above its own number on top, and each change comes off query by query.
+  - An early post draws nothing in a list that already holds the post with its key. So a new thread shows once, and with the replies the server counts, also when an agent answers before the write does.
+  - Every other early change sets a state, as "Jordan's thumbs up is on" does. Drawn over a list that already has it, it changes nothing.
   - After an accept, `pending.ts` asks again for each open query that no stream keeps current.
   - A server that restarts begins above its last number, because the number starts at the clock's milliseconds.
 - `cli/src/app/lib/lists.ts`: gives each list with those changes on top. `waiting`, `isSending`, and the 100 ms timer are deleted.
@@ -193,15 +199,18 @@ In a headless browser at 1440 px and iPhone 15 size, one at a time, with every w
 - Done by a pointer and by E, recorded frame by frame: motion for the first, none for the second
 - a phone with no network: the row goes, then comes back with "Not done"
 - a thread's posts on a phone are drawn as soon as in 1.49.1, nine presses side by side
+- a new thread whose list change, and an agent's reply, both arrive before the answer to the post: one row, with "1 reply", before the answer and after it
+- the same for a reply in an open thread, and for a reaction in a channel's list
+- after each of those is accepted, `pending.ts` holds no change, with no other event on the Board
 - a reaction, a save seen in Saved, and a channel rename: an old answer that arrives late does not bring the old state back
-- on a Board of its own: Done, then Undo after the Board took it
+- on a Board of its own: a snooze, then Undo after the Board took it
 - `bun test`: `pending.ts` over accepted, refused, out of order, and a stream that was lost
 
 ## Done when
 
 - With the server's answers held for 5 seconds, Done removes its row at once, and so does each write above.
 - A refused press goes back and says why.
-- Undo brings the rows back, once cmod takes a Done back.
+- Undo of a snooze brings the rows back. Undo of Done is a task of its own, so nothing here waits for cmod.
 - No row holds space for a checkbox until one item is selected.
 - Rows, posts, cards, and the phone's screens move as in the table.
 
@@ -211,3 +220,4 @@ In a headless browser at 1440 px and iPhone 15 size, one at a time, with every w
 2. Adds the screens, from Jordan's own words, and what the prototype showed.
 3. Undo of Done needs cmod. One number for every answer. The phone's screens copy React Navigation, and show the posts as soon as today. The age stays on a row he points at.
 4. Corrects the name of the call that ends a snooze.
+5. An accepted write reads the Board's lists again, so each early change comes off. A post is known by its key, so it shows once.
