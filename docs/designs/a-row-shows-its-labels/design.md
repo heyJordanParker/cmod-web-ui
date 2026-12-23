@@ -20,7 +20,7 @@ I read his 35 open rows on 12-23, reading only:
 
 - The row draws a post's label beside the reason, so a Proposal says "Waits on you" and "Proposal".
 - The 21 have no label because none exists for what they are. /board lets an agent tag him for two things only: an answer, or the result he asked for.
-- 34 of the 35 threads carry a stage, 19 a verdict, 2 a goal, and some a due date. The row shows none of it.
+- 34 of the 35 threads carry a stage, 20 a verdict, 2 a goal, and some a due date. The row shows none of it.
 
 ## cmod-web-ui
 
@@ -93,7 +93,7 @@ The cmod release with the two labels.
 - A thread with no labels has no such line.
 - The order of the rows, the red number, and what leaves the list do not change.
 
-A row with labels is 127 px high, where every row is 107 px today. A phone then shows 6 rows whole, where it shows 7.
+A row with labels is 127 px high, where every row is 107 px today. A phone then shows just under 6 rows, where it shows 7.
 
 ## Architecture
 
@@ -131,3 +131,4 @@ A build of part 2 ran on his real Board, reading only, at 393 px and 1440 px: ev
 ## Revisions
 
 1. The first design.
+2. Two counts corrected.
