@@ -13,6 +13,6 @@
     "program": "cmod-web-ui"
   },
   "dependencies": {
-    "@cmodjs/core": "^33.12.0"
+    "@cmodjs/core": "^33.13.0"
   }
 }
