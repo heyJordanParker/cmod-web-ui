@@ -407,6 +407,8 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
   }
   const continueAt = (post: string | undefined) => void navigate({ to: '.', search: (before) => ({ ...before, under: post }) })
   const answer = useCallback((post: string | undefined) => (stay(), setAnswering(post)), [stay])
+  /** Opens the box of a refused reply again, unless another reply is being written. */
+  const reopen = (post: string) => (stay(), setAnswering((open) => open ?? post))
   const first = thread.data?.message
   const audience = useMemo(() => (first === undefined ? {} : audienceOf(first)), [first])
   if (thread.data === undefined)
@@ -488,7 +490,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
                 case 'reply':
                   return (
                     <div key={`reply ${line.under.id}`} className={cn('pr-4 pb-2 md:pr-5', indents[line.depth + 1])}>
-                      <ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} />
+                      <ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} />
                     </div>
                   )
               }
@@ -522,7 +524,7 @@ function ThreadPane({ id, onClose, inbox }: { readonly id: string; readonly onCl
 }
 
 /** The message box of a thread, at its end or under the post it answers. */
-function ThreadComposer({ id, channel, task, audience, onSend, onNext, to, onCancel }: { readonly to?: BoardMessage; readonly onCancel?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
+function ThreadComposer({ id, channel, task, audience, onSend, onRefused, onNext, to, onCancel }: { readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const draftKey = to === undefined ? `thread:${id}` : `reply:${to.id}`
   const { text, setText, clear } = useDraft(draftKey)
   const form = useRef<HTMLFormElement>(null)
@@ -544,7 +546,10 @@ function ThreadComposer({ id, channel, task, audience, onSend, onNext, to, onCan
   const reply = useMutation({
     mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => sendReply({ thread: id, channel, to: to?.id ?? null, body }),
     onMutate: () => clear(),
-    onError: (_error, { draft }) => setText(draft),
+    onError: (_error, { draft }) => {
+      setText(draft)
+      onRefused?.()
+    },
     onSuccess: () => attached.clear(),
   })
   return (
