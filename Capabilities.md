@@ -33,7 +33,8 @@
 - A person sees in an Activity row what its post is, a Proposal, a Question, Options, an Answer, or a Report, and its thread's stage, due date, verdict, and goal.
 - A person sees the result of every press at once, and a press the server refuses goes back and says why.
 - A person undoes a snooze.
-- A person saves a thread for later, follows it, snoozes it, or marks it Done until it needs them again.
+- A person sets what a thread notifies them about: all messages, only @mentions, or nothing.
+- A person saves a thread for later, snoozes it, or marks it Done until it needs them again.
 - A person opens a project's Overview: agents running, tokens per minute and per hour, open tasks, goals, and the newest commits across its checkouts, the same numbers Herdr's Overview shows.
 - A person opens a project's Board: its tasks in one column per stage, each with who holds it, what it waits on, and its age, and the past day's finished tasks in Done.
 - A person sees each project's roles and the role each session works in.
