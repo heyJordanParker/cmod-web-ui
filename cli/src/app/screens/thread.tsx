@@ -16,7 +16,7 @@ import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf, type Audience } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
-import { LabelButtons, LabelPills, useBoardPress } from '../components/label.js'
+import { isDone, LabelButtons, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } from '../components/label.js'
 import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
@@ -50,9 +50,7 @@ import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStora
 import { z } from 'zod'
 import { Loading } from '../components/loading.js'
 
-const isDone = (task: Task | undefined) => task !== undefined && ['completed', 'canceled', 'failed'].includes(task.state)
 
-const stateNames: Readonly<Record<string, string>> = { ready: 'Ready', waiting: 'Waiting', claimed: 'In progress', blocked: 'Blocked', completed: 'Done', canceled: 'Canceled', failed: 'Failed' }
 
 function StateIcon({ task }: { readonly task: Task | undefined }) {
   if (task === undefined) return <Circle className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Post" />
@@ -67,36 +65,6 @@ function StateIcon({ task }: { readonly task: Task | undefined }) {
     failed: <X className="size-3.5 shrink-0 text-destructive" aria-label="Failed" />,
   }
   return icon[task.state] ?? <Circle className="size-3.5 shrink-0 text-muted-foreground/70" />
-}
-
-const labelNames: Readonly<Record<string, string>> = { stage: 'Stage', owner: 'Owner', due: 'Due', goal: 'Goal', verdict: 'Verdict', status: 'Status', wake: 'Wakes' }
-
-const labelOrder = ['stage', 'owner', 'due', 'goal', 'verdict', 'status']
-
-const placeOf = (name: string) => (labelOrder.includes(name) ? labelOrder.indexOf(name) : labelOrder.length)
-
-function LabelValue({ name, value }: { readonly name: string; readonly value: string }) {
-  if (value === 'person') return <>Jordan</>
-  if ((name === 'owner' || name === 'wake') && /^(?:ag_|[0-9a-f]{8})/.test(value)) return <Reference kind="agent" id={value} />
-  if (name === 'goal') return <Reference kind="thread" id={value} />
-  if (/^\d{4}-\d\d-\d\dT/.test(value) && !Number.isNaN(Date.parse(value))) return <TimeLabel at={value} />
-  return <>{['stage', 'verdict', 'status'].includes(name) ? value.charAt(0).toUpperCase() + value.slice(1) : value}</>
-}
-
-function LabelChip({ name, value, isLate = false, onRemove }: { readonly name: string; readonly value: string; readonly isLate?: boolean; readonly onRemove?: (() => void) | undefined }) {
-  return (
-    <span className="group/chip relative inline-flex max-w-full items-center gap-1.5 text-[13px]">
-      <span className="shrink-0 text-muted-foreground">{labelNames[name] ?? name}</span>
-      <span className={cn('min-w-0 truncate font-medium text-foreground', isLate && 'text-destructive')}>
-        <LabelValue name={name} value={value} />
-      </span>
-      {onRemove !== undefined && (
-        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="absolute top-1/2 -right-4.5 -translate-y-1/2 text-muted-foreground/70 opacity-0 group-hover/chip:opacity-100 hover:text-destructive focus-visible:opacity-100 pointer-coarse:hidden">
-          <X className="size-3" />
-        </button>
-      )}
-    </span>
-  )
 }
 
 function TaskState({ task }: { readonly task: Task }) {
