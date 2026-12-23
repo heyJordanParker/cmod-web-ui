@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { hashtagChoices, hashtagsOf, labelChanges, labelDefinitions, labelOf, labelsByWord, linkHashtags } from '../src/shared/labels.js'
+import { hashtagChoices, hashtagsOf, labelDefinitions, labelOf, labelsByWord, linkHashtags } from '../src/shared/labels.js'
 import { partsOf } from '../src/shared/mentions.js'
 
 describe('a #proposal hashtag labels its message', () => {
@@ -9,13 +9,6 @@ describe('a #proposal hashtag labels its message', () => {
     expect(hashtagsOf('`#proposal` and\n```\n#proposal\n```')).toEqual([])
     expect(hashtagsOf('#th_proposal, #channel:proposal, page#proposal, #proposals, #123')).toEqual([])
     expect(hashtagsOf('#cmod-web-ui is a channel, not a label')).toEqual([])
-  })
-
-  test('sets the label a new hashtag brings, and unsets one whose hashtag left the text', () => {
-    expect(labelChanges('a #proposal', { stage: 'review' })).toEqual({ set: { proposal: 'hashtag' }, unset: [] })
-    expect(labelChanges('a #proposal', { proposal: 'hashtag' })).toEqual({ set: {}, unset: [] })
-    expect(labelChanges('no longer one', { proposal: 'hashtag', stage: 'review' })).toEqual({ set: {}, unset: ['proposal'] })
-    expect(labelChanges('no longer one', { proposal: 'set by hand' })).toEqual({ set: {}, unset: [] })
   })
 
   test('draws the hashtag as a link the app opens as a filter, leaving reference links alone', () => {

@@ -40,15 +40,5 @@ export const hashtagsOf = (text: string): readonly string[] => {
   return [...new Set(found)]
 }
 
-export const hashtagValue = 'hashtag'
-
-export const labelChanges = (text: string, labels: Readonly<Record<string, string>>): { readonly set: Record<string, string>; readonly unset: string[] } => {
-  const words = hashtagsOf(text)
-  return {
-    set: Object.fromEntries(words.filter((word) => labels[word] === undefined).map((word) => [word, hashtagValue])),
-    unset: Object.entries(labels).filter(([key, value]) => value === hashtagValue && !words.includes(key)).map(([key]) => key),
-  }
-}
-
 export const linkHashtags = (text: string): string =>
   outsideCode(text, (part) => part.replace(hashtag, (whole, word: string) => (labelDefinitions[word.toLowerCase()] === undefined ? whole : `[${whole}](${labelHref}${word.toLowerCase()})`)))

@@ -2,11 +2,9 @@ import { followSkills, noticeFolders } from './skills.js'
 import { z } from 'zod'
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
-import { labelChanges } from '../shared/labels.js'
-import { call, connection, providerHere } from './cmod.js'
+import { connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
-import { forgetReach } from './activity.js'
 import { followAgents } from './agents.js'
 import { forgetMarks, readThread } from './marks.js'
 import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
@@ -140,7 +138,7 @@ export async function follow(): Promise<void> {
     tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })
   })
   cmod.listen('cmod/Board', 'Event', (payload) => {
-    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string; readonly text?: string; readonly labels?: Readonly<Record<string, string>> }; readonly payload?: { readonly thread?: string; readonly reader?: string; readonly key?: unknown } }
+    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string }; readonly payload?: { readonly thread?: string; readonly reader?: string; readonly key?: unknown } }
     if (type === 'thread.status') {
       const status = statusChangeSchema.safeParse(payload)
       if (status.success) tell({ type: 'status', ...status.data.payload, at: status.data.createdAt })
@@ -154,7 +152,6 @@ export async function follow(): Promise<void> {
       return
     }
     const thread = message?.thread ?? woke?.thread
-    if ((type === 'message.posted' || type === 'message.edited') && message?.id !== undefined) void labelHashtags(message.id, message.text ?? '', message.labels ?? {})
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
     if (changedMessage !== undefined) {
       changePost(changedMessage)
@@ -162,10 +159,7 @@ export async function follow(): Promise<void> {
       if (type === 'message.posted' && changedMessage.by.actor === reader && typeof woke?.key === 'string' && typeof version === 'number') tell({ type: 'posted', key: woke.key, id: changedMessage.id, version })
       if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })
     }
-    if (thread !== undefined) {
-      forgetReach(thread)
-      forgetMarks(thread)
-    }
+    if (thread !== undefined) forgetMarks(thread)
     if (closing.has(type) && thread !== undefined) void readThread(thread).catch((error: unknown) => console.error(`cmod-web-ui left the closed thread ${thread} unread: ${error instanceof Error ? error.message : String(error)}`))
     changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })
@@ -209,11 +203,3 @@ async function followHere(name: string, event: ServerEvent): Promise<void> {
 }
 
 const followedHere: Readonly<Record<string, ServerEvent>> = { 'anyhost/Machines': { type: 'machines' }, 'oneclaude/Pool': { type: 'usage' }, 'roles/Roles': { type: 'roles' }, 'anyhost/KeyValue': { type: 'keyValue' } }
-
-const labeled = z.looseObject({})
-
-async function labelHashtags(id: string, text: string, labels: Readonly<Record<string, string>>): Promise<void> {
-  const { set, unset } = labelChanges(text, labels)
-  if (Object.keys(set).length === 0 && unset.length === 0) return
-  await call(labeled, 'cmod/Board', 'label', [null, id, { set, unset }]).catch((error: unknown) => console.error(`cmod-web-ui could not label ${id} from its hashtags: ${error instanceof Error ? error.message : String(error)}`))
-}

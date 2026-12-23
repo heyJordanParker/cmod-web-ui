@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import type { ActivityItem, BoardMessage, ReadMark } from '../src/shared/board.js'
-import { answered, done, followed, inThreads, labeled, marksRead, marksSnoozed, marksUnread, reacted, saved, snoozed, unread } from '../src/shared/early.js'
+import { answered, done, inThreads, labeled, marksRead, marksSnoozed, marksUnread, reacted, saved, snoozed, unread } from '../src/shared/early.js'
 
 const message = (id: string, more: Partial<BoardMessage> = {}) => ({ id, thread: id, channel: 'cmod', text: id, re: null, labels: {}, reactions: {}, createdAt: '2026-12-21T10:00:00Z', ...more }) as BoardMessage
 
-const row = (thread: string, more: Partial<ActivityItem> = {}): ActivityItem => ({ thread, first: message(thread), post: message(thread), why: 'tag', label: null, since: null, isUnread: true, reasons: ['mention'], snoozed: null, saved: null, cleared: null, at: '2026-12-21T10:00:00Z', ...more })
+const row = (thread: string, more: Partial<ActivityItem> = {}): ActivityItem => ({ thread, first: message(thread), post: message(thread), why: 'tag', label: null, since: null, isUnread: true, isAnswered: false, snoozed: null, saved: null, cleared: null, at: '2026-12-21T10:00:00Z', ...more })
 
 const now = '2026-12-22T10:00:00Z'
 
@@ -25,14 +25,16 @@ describe('what a press sets in Activity', () => {
     ['a save joins Saved', saved('a', a, now)(lone, 'saved'), ['a', 'b']],
     ['an unsave leaves Saved', saved('a', a, null)(rows, 'saved'), ['b']],
     ['unread brings a Done row back', unread('a', { ...a, cleared: now })(lone, 'unread'), ['a', 'b']],
-    ['a follow joins', followed('a', a, true)(lone, 'unread'), ['a', 'b']],
-    ['an unfollow leaves a row that only followed', followed('c', undefined, false)([row('c', { why: 'follow' })], 'unread'), []],
   ]
   for (const [name, after, threads] of looks) test(name, () => expect(threadsIn(after)).toEqual([...threads]))
 
-  test('an answer reads the row, and not a post that came after it', () => {
-    expect(answered('a', now)([row('a', { why: 'question', since: now }), row('b')], 'unread')[0]).toMatchObject({ isUnread: false, why: null, since: null })
+  test('an answer reads the row, which stays, and not a post that came after it', () => {
+    expect(answered('a', now)([row('a', { why: 'question', since: now }), row('b')], 'unread')[0]).toMatchObject({ isUnread: true, isAnswered: true, why: 'tag', since: null })
     expect(answered('a', '2026-12-20T10:00:00Z')(rows, 'unread')).toBe(rows)
+  })
+
+  test('marking it unread takes the answer back', () => {
+    expect(unread('a', row('a'))([row('a', { isAnswered: true })], 'unread')[0]).toMatchObject({ isUnread: true, isAnswered: false })
   })
 
   test('a list that shows it already stays the same object', () => {

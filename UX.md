@@ -112,6 +112,18 @@ Goes to: the thread
 Sees: the row marked Done. From Activity, the next thread, and after the last: "Nothing needs you." From a channel, the thread stays and the check leaves.
 Goes to: the next thread, or stays
 
+## Press the bell above a thread
+Sees: the next of three choices, on the bell and in a short notice, "Notifications: All messages". The bell rings on "All messages", stands still on "Only @mentions", and is crossed out on "Nothing". "All messages" puts every new reply in Activity, "Only @mentions" a post that tags them or asks them something, and "Nothing" none. A row that is in Unread stays there.
+Goes to: stays
+
+## Right click the bell, or hold it on a phone
+Sees: the three choices, with a check on the one that is on. A press on one sets it.
+Goes to: stays
+
+## Pick Notifications in the three dots of an open thread, a thread's menu in a channel, its first post's menu, a row's menu in Activity, or cmd+K
+Sees: the same three choices
+Goes to: stays
+
 ## Read a thread while someone else types in it
 Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 10 seconds
 Goes to: stays
@@ -157,19 +169,27 @@ Sees: those threads in one list, the newest first. A snoozed row says when it co
 Goes to: stays
 
 ## Press a row, or move with J, K, or an arrow key and press Return
-Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays in its place and unread, however often it opens, until you reply, react to it, mark it Done, or snooze it.
+Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays, however often it opens, until you mark it Done or snooze it.
 Goes to: the thread
+
+## Reply in a row's thread, or react to its post
+Sees: the row still there, as a row you have read: no dot, its title not bold, and its label grey. It keeps its place while its thread is open, and then stands under the rows you have not answered. A question waits until you reply, so a reaction changes nothing on it.
+Goes to: stays
+
+## Have an agent close a row's thread
+Sees: the row as it was, with its dot when you have not answered it. The label of a question turns grey, because nothing waits on you.
+Goes to: stays
 
 ## Move with J, K, or an arrow key while a thread is open
 Sees: the next row's thread, with the cursor out of its message box, so the same keys go on. Return puts it in the box.
 Goes to: the next thread
 
 ## Press ⌘Return in the reply box
-Sees: the reply sent, and the next row's thread with the cursor in its box. After the last: "Nothing needs you."
+Sees: the reply sent, and the thread of the next row you have not answered, with the cursor in its box. After the last: the list, with "Nothing needs you." once no row is left in it.
 Goes to: the next thread
 
 ## Mark a row Done, with E, its menu, or a swipe to the left on a phone
-Sees: the row leave at the press, and the rows under it close the gap. With its thread open, the next one. A thread that asks them something leaves too, and stays open for its agent.
+Sees: the row leave at the press, and the rows under it close the gap. With its thread open, the row under it opens, or the first one left. After the last row: "Nothing needs you." A thread that asks them something leaves too, and stays open for its agent.
 Goes to: the next thread
 
 ## Snooze a row, with H or its menu
@@ -177,11 +197,11 @@ Sees: the times to pick, then the row leave at the press, and "1 snoozed" with U
 Goes to: the next thread
 
 ## Mark a row unread, with U or its menu
-Sees: the row back in Unread, after you replied
+Sees: the row back in Unread with its dot, after you answered it or marked it Done
 Goes to: stays
 
 ## Press "Catch up"
-Sees: the first unread thread. J and K open the next and the previous one.
+Sees: the first thread you have not answered. J and K open the next and the previous row. Its number counts the rows you have not answered.
 Goes to: the thread
 
 ## Press Undo, or ⌘Z outside a text box

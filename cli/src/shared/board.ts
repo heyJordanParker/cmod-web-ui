@@ -78,13 +78,17 @@ export const inboxItemSchema = z.looseObject({ thread: z.string(), snoozed: z.st
 
 export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), older: z.string().nullable() })
 
-export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), last: boardMessageSchema.nullable(), unread: z.number(), mentions: z.number(), unreadFrom: z.string().nullable(), reasons: z.array(z.string()), snoozed: z.string().nullable(), saved: z.string().nullable(), cleared: z.string().nullable(), at: z.string() })
+export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), post: boardMessageSchema, why: z.enum(['question', 'tag', 'follow']).nullable(), question: z.object({ since: z.string() }).nullable(), isUnread: z.boolean(), isAnswered: z.boolean(), snoozed: z.string().nullable(), saved: z.string().nullable(), cleared: z.string().nullable() })
 
 export const levels = ['all', 'mentions', 'mute'] as const
 
 export type Level = (typeof levels)[number]
 
-export const inboxSettingsSchema = z.object({ paused: z.string().nullable(), levels: z.record(z.string(), z.enum(levels)) })
+export const threadLevels = ['all', 'mentions', 'nothing'] as const
+
+export type ThreadLevel = (typeof threadLevels)[number]
+
+export const inboxSettingsSchema = z.object({ paused: z.string().nullable(), levels: z.record(z.string(), z.enum(levels)), threads: z.record(z.string(), z.enum(threadLevels)).optional() })
 
 export type InboxSettings = z.infer<typeof inboxSettingsSchema>
 
@@ -96,8 +100,10 @@ export type ActivityItem = {
   readonly why: Why | null
   readonly label: string | null
   readonly since: string | null
+  /** Whether it stands in Unread. Only Done and a snooze take it out. */
   readonly isUnread: boolean
-  readonly reasons: readonly string[]
+  /** Whether the person replied or reacted since it last reached them. What a phone kept before 1.55 does not say it. */
+  readonly isAnswered?: boolean
   readonly snoozed: string | null
   readonly saved: string | null
   readonly cleared: string | null

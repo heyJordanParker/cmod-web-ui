@@ -31,7 +31,7 @@ const runRow = 'run'
 
 const itemClass = 'flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11'
 
-const icons: Readonly<Record<string, LucideIcon>> = { stage: ArrowRightLeft, assign: AtSign, unblock: Unlock, remind: Clock, follow: Bell, unfollow: BellOff, unread: CircleDot, save: Bookmark, unsave: Bookmark, done: Check, copy: Link, notify: BellOff, channel: Hash, session: Layers, thread: MessageSquare, new: SquarePen, activity: Inbox, usage: Gauge, mods: Settings2, mod: Settings2, machines: Cpu, log: ScrollText }
+const icons: Readonly<Record<string, LucideIcon>> = { stage: ArrowRightLeft, assign: AtSign, unblock: Unlock, remind: Clock, level: Bell, unread: CircleDot, save: Bookmark, unsave: Bookmark, done: Check, copy: Link, notify: BellOff, channel: Hash, session: Layers, thread: MessageSquare, new: SquarePen, activity: Inbox, usage: Gauge, mods: Settings2, mod: Settings2, machines: Cpu, log: ScrollText }
 
 function RowIcon({ id }: { readonly id: string }) {
   const Icon = icons[id.split(':')[0] ?? '']
