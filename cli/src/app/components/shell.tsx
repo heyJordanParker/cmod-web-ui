@@ -4,7 +4,7 @@ import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
-import { unreadCount, unreadIn } from '../../shared/activity.js'
+import { activityCounts, unreadIn } from '../../shared/activity.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { connectionState, onConnection } from '../lib/events.js'
@@ -212,12 +212,12 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
 
 function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readonly onNavigate: () => void }) {
   const activity = useShown(queries.activity())
-  const unread = unreadCount(activity.data ?? [])
+  const counts = activityCounts(activity.data ?? [])
   const [isAsking, setAsking] = useState(false)
   const navigate = useNavigate()
   const pause = usePauseItem()
   const items: Action[] = [
-    { label: 'Mark all as read', icon: <CheckCheck />, isDisabled: unread === 0, onSelect: () => setAsking(true) },
+    { label: 'Mark all as read', icon: <CheckCheck />, isDisabled: counts.unread === 0, onSelect: () => setAsking(true) },
     pause.item,
     null,
     { label: 'Open Activity', icon: <Bell />, onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { view: 'activity' } })) },
@@ -227,9 +227,9 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
       <ContextMenu items={items}>
         <Link to="/board" search={{ view: 'activity' }} onClick={onNavigate} className={cn('mb-3 flex items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
           {pause.paused === null ? <Bell className="size-3.5 shrink-0" /> : <BellOff className="size-3.5 shrink-0" aria-label="Notifications paused" />}
-          <span className={cn('flex-1', unread > 0 && 'font-semibold text-foreground')}>Activity</span>
+          <span className={cn('flex-1', counts.unread > 0 && 'font-semibold text-foreground')}>Activity</span>
           {pause.paused !== null && <span className="text-[11px] text-muted-foreground">Paused</span>}
-          {unread > 0 && <span aria-label={`${unread} unread`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{unread}</span>}
+          {counts.questions > 0 ? <span aria-label={`${counts.questions} waiting on your answer`} className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">{counts.questions}</span> : counts.unread > 0 && <span className="text-xs text-muted-foreground tabular-nums">{counts.unread}</span>}
         </Link>
       </ContextMenu>
       <Asking>{isAsking && <MarkAllRead onDone={() => setAsking(false)} />}</Asking>
@@ -239,11 +239,11 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
 
 function useMentionsBadge(): void {
   const activity = useShown(queries.activity())
-  const unread = unreadCount(activity.data ?? [])
+  const { questions } = activityCounts(activity.data ?? [])
   useEffect(() => {
-    document.title = unread > 0 ? `(${unread}) cmod` : 'cmod'
-    void (unread > 0 ? navigator.setAppBadge?.(unread) : navigator.clearAppBadge?.())?.catch(() => undefined)
-  }, [unread])
+    document.title = questions > 0 ? `(${questions}) cmod` : 'cmod'
+    void (questions > 0 ? navigator.setAppBadge?.(questions) : navigator.clearAppBadge?.())?.catch(() => undefined)
+  }, [questions])
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {

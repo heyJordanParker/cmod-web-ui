@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { nextRow, reachOf, rowAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { activityCounts, nextRow, reachOf, rowAfter, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
 import type { Task } from '../src/shared/board.js'
 
 const jordan = { actor: 'person' }
@@ -133,9 +133,9 @@ describe('the Unread list', () => {
     expect(ids).toEqual(['old question', 'new question', 'newer tag', 'tag', 'follow'])
   })
 
-  test('counts its own rows in the one number, and each channel its own', () => {
-    expect(unreadCount(rows)).toBe(ids.length)
-    expect(unreadCount([row('just answered', 'question', '5', { since: '5', isUnread: false })])).toBe(0)
+  test('counts what waits on them in red, and each channel its own rows', () => {
+    expect(activityCounts(rows)).toEqual({ questions: 2, unread: 5 })
+    expect(activityCounts([row('just answered', 'question', '5', { since: '5', isUnread: false })]).questions).toBe(0)
     expect([...unreadIn(rows)]).toEqual([['dent', 4], ['cmod', 1]])
   })
 
