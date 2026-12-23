@@ -39,12 +39,20 @@ export const isFollowed = ({ reasons, first }: Pick<Item, 'reasons' | 'first'>):
 /** Whether a thread can reach the person at all, so its posts are worth reading. */
 export const mayReach = (item: Item): boolean => item.first !== null && (isWaitingOnYou(item.first.task) || item.reasons.includes('mention') || isFollowed(item))
 
+/** Whether a post of the person asked something an agent then answered, so it settled nothing and what waited before it still waits. */
+const gotAnswer = (thread: readonly Post[], at: number): boolean => {
+  const after = thread.slice(at + 1)
+  const reply = after.findIndex((each) => each.by.actor !== person)
+  const next = after.findIndex((each, index) => index > reply && each.by.actor === person)
+  return reply !== -1 && after.slice(reply, next === -1 ? undefined : next).some((each) => labelOf(each) === 'answer')
+}
+
 /**
  * The post that holds the question: the one the agent links as it asks, then a Proposal, Question, or Options post
- * written or edited since the person last replied, then the one `questionIn` picks. An Answer or a Result holds none.
+ * written or edited since the person last replied, then the one `questionIn` picks. An Answer or a Result holds none, and a post of the person that got an Answer is no reply to the question.
  */
 export function askedIn(task: Task, since: string | null, thread: readonly Post[]): Post | undefined {
-  const posts = thread.filter((each) => labelOf(each) === null || askOf(each) !== null)
+  const posts = thread.filter((each, at) => at === 0 || (each.by.actor === person ? !gotAnswer(thread, at) : labelOf(each) === null || askOf(each) !== null))
   const inThread = (id: string | undefined) => posts.find((each) => each.id === id)
   const linked = since === null ? undefined : posts.findLast((each) => isTag(each) && each.createdAt >= since)?.references?.findLast(({ kind, id }) => kind === 'thread' && inThread(id) !== undefined)?.id
   const before = posts.filter((each) => since === null || each.createdAt <= since)

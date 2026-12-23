@@ -80,6 +80,20 @@ describe('an answer or a result', () => {
     expect(reachOf(item({ reasons: ['mention'] }), [proposal, asks, answer('c', 4)])).toMatchObject({ why: 'tag', post: 'c', label: 'answer' })
   })
 
+  test('never puts an older note in the place of what waits, when the thread is blocked on them again', () => {
+    const asked = (id: string, minute: number) => post(id, minute, { by: jordan })
+    const waits = (posts: ReturnType<typeof post>[]) => reachOf(item({ reasons: ['mention'] }, { task: askedAt(20) }), posts)
+    for (const labels of [{ proposal: 'hashtag' }, {}]) {
+      const label = 'proposal' in labels ? 'proposal' : null
+      const start = [post('a', 0, { labels, editedAt: '2026-12-22T10:03:00Z' }), post('note', 2)]
+      expect(waits([...start, asked('b', 5), answer('c', 6)])).toMatchObject({ why: 'question', post: 'a', label })
+      expect(waits([...start, asked('b', 5), asked('b2', 6), post('note2', 7), answer('c', 8), asked('d', 9), answer('e', 10)])).toMatchObject({ why: 'question', post: 'a', label })
+    }
+    const start = [post('a', 0, { labels: { proposal: 'hashtag' } }), post('note', 2)]
+    expect(waits([...start, asked('b', 5), answer('c', 6), post('d', 7, { labels: { question: 'hashtag' } })])).toMatchObject({ post: 'd', label: 'question' })
+    expect(waits([...start, asked('b', 5), answer('c', 6), asked('yes', 7), post('d', 8)])).toMatchObject({ post: 'd', label: null })
+  })
+
   test('is never the label of a row that waits, also when no post in it asks', () => {
     expect(reachOf(item({ reasons: ['mention'] }, { task: askedAt(9) }), [post('a', 0, { by: jordan }), answer('b', 1)])).toMatchObject({ why: 'question', label: null })
   })
