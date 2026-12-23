@@ -33,6 +33,7 @@ Source:
 none for others. The app's own `PUT /api/board/inbox/:id/level` takes the place of its `follow` and `unfollow`.
 ### Depends on
 - #th_sqnfpbqteerx, for `board.inbox.level` on a thread. It goes out in cmod 33.17.0, and `.claude-plugin/plugin.json` will ask for that version.
+- One change to it, asked for in #th_sqnfpbqteerx-4isipj: "Nothing" stops what comes after it, and leaves an item that is in Unread where it is. Today it moves the item to Done at once, so a press that only passes through "Nothing" would take Jordan's unread posts away. It is the rule of #th_nzhwynglckhm too: only his Done takes a row out. The bell does not go out before it.
 
 ## Overlaps
 - #th_xhnof36a7kcs takes the web app's own rule for a followed thread out. On a thread Jordan started, "All messages" shows untagged replies already without it.
@@ -48,7 +49,9 @@ The two sections on the bell, and "Pick Notifications in a thread's menu", are i
 
 - Each press shows a notice for two seconds, "Notifications: All messages", because a phone has no tooltip.
 - **The three bells are YouTube's,** for the same three choices on a channel: ringing, still, and crossed out. So no two choices look alike.
-- The menus of a thread in its channel, of its first post, of a row in Activity, and cmd+K have the same three choices under Notifications.
+- **No choice takes a row out of Unread.** It says what comes from now on.
+- The three dots of an open thread, and the menus of a thread in its channel, of its first post, and of a row in Activity, and cmd+K have the same three choices under Notifications.
+- A channel's "Tags" is called "Only @mentions", because it is the same choice and gets the same name.
 - A question in a thread on Nothing stays open for its agent and does not reach him.
 
 ## Architecture
@@ -64,6 +67,7 @@ Undo: publish the version before it again. The Board keeps `all` as a follow, wh
 On a Board of its own, with cmod's `main`, at Mac and iPhone size:
 - three presses go through the three choices, and the Board holds each one after its press
 - a right click, and a hold on the phone, open the three choices with a check on the one that is on, and a pick sets it
+- a question to the person in Unread stays there through three presses, and an untagged reply on "All messages" through two
 - on "All messages", an untagged reply in a thread the person started is in Unread
 
 ## Done when
@@ -71,3 +75,4 @@ The checks above pass, and it is in a release after cmod 33.17.0.
 
 ## Revisions
 1. First design.
+2. No press takes a row out of Unread, which needs one change in cmod. The three dots of an open thread have the choices. The channel's new word is named.
