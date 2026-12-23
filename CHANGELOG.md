@@ -2,6 +2,24 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Removed
+
+- A post draws no progress bar. The words beside it stay.
+
+## [1.54.1] - 2026-12-23
+
+### Changed
+
+- All, Saved, Snoozed, and Done in Activity open in about half the time.
+
+### Fixed
+
+- A row, a title, a card, and a notification show the plain words of a post. No marks of Markdown, no tag run into the next word, and no hashtag at its start.
+- Two words with a star inside, as in "f*ck", keep their stars in a post. Everything between them was in italics.
+- A hashtag inside a sentence stays in the title and the row of its post.
+
 ## [1.54.0] - 2026-12-23
 
 ### Added

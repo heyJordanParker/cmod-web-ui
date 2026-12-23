@@ -343,10 +343,6 @@ body {
   cursor: pointer;
   color: var(--muted-foreground);
 }
-.prose-cmod progress {
-  accent-color: var(--primary);
-  vertical-align: middle;
-}
 .callout {
   border: 1px solid color-mix(in srgb, var(--callout, var(--info)) 40%, transparent);
   border-radius: 8px;

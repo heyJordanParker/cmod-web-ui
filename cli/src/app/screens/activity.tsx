@@ -1,12 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, BellOff, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { threadPath } from '../../shared/links.js'
-import { chipTitle, plainReferences, withLabels } from '../../shared/mentions.js'
 import { comesBackAt } from '../../shared/reminders.js'
 import { remindChoices, useRemind } from '../components/remind.js'
 import { Header } from '../components/shell.js'
@@ -19,7 +18,7 @@ import { useNames } from '../lib/names.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
-import { inOneLine, saidIn, titleOf, withoutFrontMatter } from '../lib/text.js'
+import { saidAfterTitle, saidIn, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
 import { Age } from '../components/time.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
@@ -90,10 +89,8 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isFocused, isSelect
   }, [isFocused])
   const isUnread = row.isUnread && !isDone(row)
   const label = row.label === null ? undefined : labelDefinitions[row.label]
-  const title = inOneLine(chipTitle(plainReferences(titleOf(withLabels(row.first.text, row.first.references)), sessions)))
-  const body = withoutFrontMatter(withLabels(row.post.text, row.post.references))
-  const lines = body.split('\n').filter((line) => line.trim() !== '')
-  const said = plainReferences(saidIn((row.post.id === row.thread && lines.length > 1 ? lines.slice(1) : lines).join('\n')), sessions)
+  const title = titleOf(row.first.text, sessions, row.first.references)
+  const said = (row.post.id === row.thread ? saidAfterTitle : saidIn)(row.post.text, sessions, row.post.references)
   const time = row.snoozed !== null ? `Back ${comesBackAt(row.snoozed, new Date())}` : <Age at={row.cleared ?? row.since ?? row.at} />
   return (
     <ContextMenu items={items}>
@@ -179,6 +176,9 @@ function useThreadsReadAhead(threads: readonly string[]): void {
 
 const emptyText: Readonly<Record<ActivityView, string>> = { unread: 'Nothing needs you.', all: 'Nothing here.', saved: 'Save a thread from its menu to keep it here.', snoozed: 'A thread you snooze waits here until it comes back.', done: 'Threads you mark Done, and closed ones, are here.' }
 
+/** More rows than the tallest screen shows. */
+const firstDrawn = 30
+
 export function ActivityScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
@@ -194,9 +194,11 @@ export function ActivityScreen() {
   useEffect(() => {
     before.current = { view, rows }
   }, [view, rows])
+  /** A press draws the rows of the first screens in its own frame, and the rest right after. */
+  const isWhole = useDeferredValue(view, null) === view
   const rowsRef = useRef<HTMLDivElement>(null)
   useRowMotion(rowsRef, rows.map((row) => row.thread).join(' '), isStill)
-  useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess, endsAtBottom: false })
+  useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess && isWhole, endsAtBottom: false })
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [snoozing, setSnoozing] = useState<string | null>(null)
@@ -313,7 +315,7 @@ export function ActivityScreen() {
           <div ref={rowsRef} className="relative min-h-0 flex-1 overflow-y-auto">
             {asked.isPending && <Loading shape="posts" />}
             {asked.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{asked.error.message}</p>}
-            {rows.map(drawn)}
+            {(isWhole ? rows : rows.slice(0, firstDrawn)).map(drawn)}
             {asked.isSuccess && rows.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{emptyText[view]}</p>}
           </div>
         </div>

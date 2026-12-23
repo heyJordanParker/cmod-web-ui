@@ -10,7 +10,8 @@ import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
 import { ProjectTabs } from './project-board.js'
 import { isBlocked } from '../../shared/blockers.js'
-import { plainReferences } from '../../shared/mentions.js'
+import type { FoundRef } from '../../shared/mentions.js'
+import { plainOf, titleOf } from '../lib/text.js'
 import { Loading } from '../components/loading.js'
 
 const minutesShown = 60
@@ -18,8 +19,6 @@ const minutesShown = 60
 const tasksShown = 12
 
 const short = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n))
-
-const firstLine = (text: string) => text.split('\n')[0] ?? ''
 
 const reading = <Loading rows={3} className="py-2" />
 
@@ -64,11 +63,11 @@ function Chart({ title, rows, first, last }: { readonly title: string; readonly 
   )
 }
 
-function Line({ title, detail, at, to }: { readonly title: string; readonly detail: string; readonly at: string; readonly to?: { readonly thread: string; readonly channel: string } }) {
+function Line({ title, references, detail, at, to }: { readonly title: string; readonly references?: readonly FoundRef[] | undefined; readonly detail: string; readonly at: string; readonly to?: { readonly thread: string; readonly channel: string } }) {
   const sessions = useMentionables()
   const body = (
     <>
-      <span className="truncate">{plainReferences(title, sessions)}</span>
+      <span className="truncate">{titleOf(title, sessions, references)}</span>
       <span className="flex gap-2 text-xs text-muted-foreground/70">
         <span className="min-w-0 flex-1 truncate">{detail}</span>
         <span className="shrink-0">
@@ -124,7 +123,7 @@ export function ProjectScreen() {
         <ProjectTabs owner={owner} name={name} on="overview" />
         {agents.data?.running.map((session) => (
           <Link key={session.id} to="/sessions/$id" params={{ id: session.id }} className="max-w-48 truncate border-b-2 border-transparent px-2 py-2 text-[13px] text-muted-foreground hover:text-foreground">
-            {session.title}
+            {plainOf(session.title, [])}
           </Link>
         ))}
       </nav>
@@ -132,7 +131,7 @@ export function ProjectScreen() {
         <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5 md:px-8">
           {failure !== null && <p className="text-xs text-destructive">{failure.message}</p>}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Agents running" value={agents.data === undefined ? undefined : String(agents.data.running.length)} detail={agents.data?.running.map((session) => session.title).slice(0, 2).join(', ') ?? ''} footer={<Unreached machines={agents.data?.unreached ?? []} />} />
+            <Tile label="Agents running" value={agents.data === undefined ? undefined : String(agents.data.running.length)} detail={agents.data?.running.slice(0, 2).map((session) => plainOf(session.title, [])).join(', ') ?? ''} footer={<Unreached machines={agents.data?.unreached ?? []} />} />
             <Tile label="Last hour" value={hourTokens === undefined ? undefined : short(hourTokens)} detail={`${short(Math.round((hourTokens ?? 0) / minutesShown))} tokens a minute`} />
             <Tile label="Today" value={todayTokens === undefined ? undefined : short(todayTokens)} detail={`tokens over ${tokens.data?.hours.length ?? 0} hours`} />
             <Tile label="Open tasks" value={work.data === undefined ? undefined : String(work.data.tasks.length)} detail={`${blocked} blocked`} footer={<Unreached machines={work.data?.unreached ?? []} />} />
@@ -148,14 +147,14 @@ export function ProjectScreen() {
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="min-w-0">
               <Heading title="Goals" {...(work.data === undefined ? {} : { count: work.data.goals.length })} />
-              {work.data === undefined ? reading : <ul>{work.data.goals.map(({ message }) => <Line key={message.id} title={firstLine(message.text)} detail={message.labels['status'] ?? ''} at={message.createdAt} to={{ channel: message.channel, thread: message.id }} />)}</ul>}
+              {work.data === undefined ? reading : <ul>{work.data.goals.map(({ message }) => <Line key={message.id} title={message.text} references={message.references} detail={message.labels['status'] ?? ''} at={message.createdAt} to={{ channel: message.channel, thread: message.id }} />)}</ul>}
               <Heading title="Current work" {...(work.data === undefined ? {} : { count: work.data.tasks.length })} />
               {work.data === undefined ? (
                 reading
               ) : (
                 <ul>
                   {work.data.tasks.slice(0, tasksShown).map((task) => (
-                    <Line key={task.id} title={firstLine(task.text)} detail={[task.labels['stage'], isBlocked(task.task) ? 'blocked' : task.task?.state].filter(Boolean).join(' · ')} at={task.createdAt} to={{ channel: task.channel, thread: task.id }} />
+                    <Line key={task.id} title={task.text} references={task.references} detail={[task.labels['stage'], isBlocked(task.task) ? 'blocked' : task.task?.state].filter(Boolean).join(' · ')} at={task.createdAt} to={{ channel: task.channel, thread: task.id }} />
                   ))}
                 </ul>
               )}
