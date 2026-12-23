@@ -1,12 +1,13 @@
 import { Notices } from './notice.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Pencil, RotateCw, Trash2, Gauge, Hash, ListFilter, MessagesSquare, Plus, Search, Settings2, SquarePen } from 'lucide-react'
+import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, CircleArrowUp, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
+import { useIsBehind } from '../lib/version.js'
 import { connectionState, onConnection } from '../lib/events.js'
 import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
@@ -336,6 +337,20 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
 
 export const reload: Action = { label: 'Reload', icon: <RotateCw />, onSelect: () => location.reload() }
 
+/** T3 Code's update sign at the foot of its sidebar. */
+function UpdateSign() {
+  if (!useIsBehind()) return null
+  return (
+    <div className="mb-1 flex h-8 items-center rounded-full bg-accent pr-1 pl-3 text-xs">
+      <span className="flex-1 truncate">Update ready</span>
+      <button type="button" onClick={() => location.reload()} className="rounded-full px-2 py-1 underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current">
+        Refresh
+      </button>
+      <CircleArrowUp aria-hidden className="mr-1 size-4 text-primary" />
+    </div>
+  )
+}
+
 function Sidebar() {
   const { setOpenMobile } = useSidebar()
   const onNavigate = () => setOpenMobile(false)
@@ -369,6 +384,7 @@ function Sidebar() {
         {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <AgentsNav onNavigate={onNavigate} />}
       </div>
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
+        <UpdateSign />
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
         {permission === 'default' && (
           <button type="button" onClick={() => void allowNotifications()} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-muted-foreground hover:bg-accent hover:text-foreground">

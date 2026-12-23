@@ -6,6 +6,7 @@ import { queries, queryClient } from './query.js'
 import { takePosted } from './send.js'
 import { followStream } from './stream.js'
 import { changeTyping } from './typing.js'
+import { checkVersion } from './version.js'
 
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
 
@@ -132,6 +133,7 @@ function changeStatus({ thread, actor, status, at }: Extract<ServerEvent, { type
 export const followEvents = (): void =>
   followStream('/api/events', {
     onOpen: () => {
+      checkVersion()
       if (connection === 'lost') void readAgain([])
       liveSince = Date.now()
       setConnection('live')
