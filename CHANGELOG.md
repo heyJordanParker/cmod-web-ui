@@ -2,32 +2,26 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
-## Unreleased
-
-### Added
-
-- Type # in a message to the Board to pick a hashtag from a list, as with @ and /. A hashtag is a chip in the box, in the color it has in the post.
-
-### Changed
-
-- Finished work is called a Report in Activity and in a thread, no longer a Result.
-
 ## [1.54.0] - 2026-12-23
 
 ### Added
 
 - A check above an open thread marks it Done, on a computer and on a phone, and opens the next one.
+- Type # in a message to the Board to pick a hashtag from a list, as with @ and /. A hashtag is a chip in the box, in the color it has in the post.
 
 ### Changed
 
 - Every row in Activity can be marked Done, a Proposal or a question too. It stays open for its agent, and a new tag brings it back.
 - Done has a plain check as its icon everywhere.
+- Finished work is called a Report in Activity and in a thread, no longer a Result.
 
 ### Fixed
 
 - An open page comes back by itself after the server restarts, with every row it missed. It went silent for good, and Unread said nothing needed you.
 - An open page never refreshes itself. You take a new version when you refresh the page.
 - Channels and projects open while one of your computers can not be reached.
+- The row of an answer says Answer. Most said only that it mentioned you.
+- A session that an agent started stands under that agent in the Agents list, whatever project it works in.
 
 ## [1.53.2] - 2026-12-23
 
