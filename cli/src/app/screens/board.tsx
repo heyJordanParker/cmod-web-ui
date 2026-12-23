@@ -162,7 +162,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
   const { text, setText, clear } = useDraft(`channel:${channel}`)
   const sessions = useMentionables()
-  const attached = useAttachments()
+  const attached = useAttachments(`channel:${channel}`)
   const post = useMutation({
     mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
     onMutate: () => clear(),
@@ -205,7 +205,7 @@ function BoardHome() {
   const channel = homeChannel(postable, picked)
   const { text, setText, clear } = useDraft('home')
   const sessions = useMentionables()
-  const attached = useAttachments()
+  const attached = useAttachments('home')
   const post = useMutation({
     mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
     onMutate: () => clear(),

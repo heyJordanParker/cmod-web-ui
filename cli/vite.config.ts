@@ -21,6 +21,19 @@ const versionFile: Plugin = {
   },
 }
 
+type Modules = { readonly getModuleInfo: (id: string) => { readonly isEntry: boolean; readonly importers: readonly string[] } | null }
+
+/** Whether the page loads this module as it opens, and not first when a post needs it. */
+const loadsAtOnce = (id: string, modules: Modules, seen = new Set<string>()): boolean => {
+  if (seen.has(id)) return false
+  seen.add(id)
+  const module = modules.getModuleInfo(id)
+  return module !== null && (module.isEntry || module.importers.some((importer) => loadsAtOnce(importer, modules, seen)))
+}
+
+/** The libraries the page opens with are a file of their own, so our own changes rename no file that an open page loads later. */
+const libraries = { name: (id: string, modules: Modules) => (/node_modules|\0/.test(id) && loadsAtOnce(id, modules) ? 'libraries' : null) }
+
 export default defineConfig({
   root: 'src/app',
   plugins: [react(), tailwindcss(), versionFile],
@@ -31,6 +44,7 @@ export default defineConfig({
     emptyOutDir: true,
     assetsDir: 'assets',
     chunkSizeWarningLimit: 1200,
+    rolldownOptions: { output: { codeSplitting: { groups: [libraries] } } },
   },
   server: { port: 47301, proxy: { '/api': { target: 'http://127.0.0.1:47300', changeOrigin: false } } },
 })

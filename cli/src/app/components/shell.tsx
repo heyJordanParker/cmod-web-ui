@@ -1,7 +1,7 @@
 import { Notices } from './notice.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, CircleArrowUp, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
+import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
@@ -341,12 +341,11 @@ export const reload: Action = { label: 'Reload', icon: <RotateCw />, onSelect: (
 function UpdateSign() {
   if (!useIsBehind()) return null
   return (
-    <div className="mb-1 flex h-8 items-center rounded-full bg-accent pr-1 pl-3 text-xs">
-      <span className="flex-1 truncate">Update ready</span>
-      <button type="button" onClick={() => location.reload()} className="rounded-full px-2 py-1 underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current">
+    <div className="mb-1 flex h-8 items-center rounded-full bg-accent text-xs">
+      <span className="flex-1 truncate pl-3">Update ready</span>
+      <button type="button" onClick={() => location.reload()} className="self-stretch pr-3 pl-1.5 underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current">
         Refresh
       </button>
-      <CircleArrowUp aria-hidden className="mr-1 size-4 text-primary" />
     </div>
   )
 }

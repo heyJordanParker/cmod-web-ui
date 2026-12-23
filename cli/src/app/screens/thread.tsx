@@ -51,6 +51,7 @@ import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { z } from 'zod'
+import { useKeptState } from '../lib/useKeptState.js'
 import { Loading } from '../components/loading.js'
 
 function StateIcon({ task }: { readonly task: Task | undefined }) {
@@ -101,7 +102,7 @@ const noActions: readonly Action[] = []
 const indents = ['pl-4 md:pl-5', 'pl-[3.75rem] md:pl-16', 'pl-[5.75rem] md:pl-24', 'pl-[7.75rem] md:pl-32', 'pl-[9.75rem] md:pl-40'] as const
 
 const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, taskItems = noActions, about, depth = 0, to, onReply }: { /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useKeptState<string>(`edit ${message.id}`)
   const edit = useMutation({
     mutationFn: (text: string) => editPost(message.id, text),
     onMutate: () => setEditing(null),
@@ -509,7 +510,7 @@ function ThreadComposer({ id, channel, task, audience, asking, isWriting = false
     if (to !== undefined) form.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   const sessions = useMentionables()
-  const attached = useAttachments()
+  const attached = useAttachments(draftKey)
   const names = useNames()
   const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : (names.find((each) => each.id === to.author.name)?.title ?? to.author.name)
   const typedAt = useRef(0)
