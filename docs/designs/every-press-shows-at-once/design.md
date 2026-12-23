@@ -57,7 +57,7 @@ none in `Module.md`. Inside the app, every answer carries the server's number.
 ### Depends on
 cmod's `cmod/Board`, for Undo of Done. Today nothing takes a Done back: `inboxMark` with `unread` changes only an item still in the inbox, on 33.12.2 and on `main`. It would need one call that takes back the person's last Done on a thread, with the item as it was before it.
 
-Until cmod has it, Done ships without Undo, and the notice does not show. Undo of a snooze needs nothing: `inboxUnsnooze` is there.
+Until cmod has it, Done ships without Undo, and the notice does not show. Undo of a snooze needs nothing: `inboxSnooze` with `null` is there, and the app calls it.
 
 ## Overlaps
 - #th_264feadsin7i: its motion is in this design, the screens and the items both.
@@ -210,3 +210,4 @@ In a headless browser at 1440 px and iPhone 15 size, one at a time, with every w
 1. The first design.
 2. Adds the screens, from Jordan's own words, and what the prototype showed.
 3. Undo of Done needs cmod. One number for every answer. The phone's screens copy React Navigation, and show the posts as soon as today. The age stays on a row he points at.
+4. Corrects the name of the call that ends a snooze.
