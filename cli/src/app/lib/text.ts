@@ -89,18 +89,26 @@ function refName({ kind, id, label }: Ref, names: Names): string {
 
 const isCallout = (quote: Element) => calloutMark.test(wordsOf(quote, [], true).trimStart())
 
-/** `isWhole` keeps what a preview leaves out: the words the writer quotes, code blocks, and folded details. */
-function wordsOf(node: Nodes, names: Names, isWhole: boolean): string {
+/** What stands before a hashtag that is a word of a sentence. A hashtag after anything else only labels the post, and a preview shows the label itself. */
+const inSentence = /[\p{L}\p{N},;:(["'“‘-][^\S\n]*$/u
+
+const isWord = (hashtag: Element, siblings: readonly Nodes[]): boolean => {
+  const before = siblings[siblings.indexOf(hashtag) - 1]
+  return before?.type === 'text' && inSentence.test(before.value)
+}
+
+/** `isWhole` keeps what a preview leaves out: the words the writer quotes and code blocks. */
+function wordsOf(node: Nodes, names: Names, isWhole: boolean, siblings: readonly Nodes[] = []): string {
   if (node.type === 'text') return node.value
   if (node.type !== 'element' && node.type !== 'root') return ''
-  const inside = () => node.children.map((child) => wordsOf(child, names, isWhole)).join('')
+  const inside = () => node.children.map((child) => wordsOf(child, names, isWhole, node.children)).join('')
   if (node.type === 'root') return inside()
   if (node.tagName === 'a') {
     const href = String(node.properties['href'] ?? '')
     const ref = refOf(href)
-    return ref !== undefined ? refName(ref, names) + nameEnd : href.startsWith(labelHref) ? ' ' : inside()
+    return ref !== undefined ? refName(ref, names) + nameEnd : href.startsWith(labelHref) && !isWord(node, siblings) ? ' ' : inside()
   }
-  if (!isWhole && (node.tagName === 'pre' || node.tagName === 'details' || (node.tagName === 'blockquote' && !isCallout(node)))) return ' '
+  if (!isWhole && (node.tagName === 'pre' || (node.tagName === 'blockquote' && !isCallout(node)))) return ' '
   return inLine.has(node.tagName) ? inside() : ` ${inside()} `
 }
 
@@ -110,8 +118,12 @@ const linesOf = (text: string) => withoutFrontMatter(text).split('\n').filter((l
 
 const within = (text: string, references: readonly FoundRef[] | undefined, part: string) => (references === undefined ? undefined : referencesIn(text, references, part))
 
+/** Only letters and the marks of a sentence, so there is nothing to read out of it. */
+const isPlain = (text: string) => /^(?!\s*(?:-|\d+[.)])\s)[\p{L}\p{N} .,;:'’()?!/-]*$/u.test(text)
+
 /** A text as plain words in one line, with none of the marks that style it. */
 export const plainOf = (text: string, names: Names, references?: readonly FoundRef[]): string => {
+  if (isPlain(text)) return oneLine(text)
   const shown = withoutFrontMatter(text)
   return oneLine(wordsOf(treeOf(markdownOf(shown, within(text, references, shown))), names, true))
 }
@@ -128,11 +140,28 @@ export function titleOf(text: string, names: Names, references?: readonly FoundR
   return ''
 }
 
+/** A whole post as plain words, its quotes and code too, without the agents it is sent to. */
+export function wholeOf(text: string, names: Names, references?: readonly FoundRef[]): string {
+  const shown = text.replace(receivers, '')
+  return plainOf(shown, names, within(text, references, shown))
+}
+
+/** Longer than the two lines of a row on any screen. */
+const enough = 250
+
+/** Reads this much of a post first, up to the end of a paragraph, because a row shows only its start. */
+const firstPart = 500
+
 /** What the writer of a post says in it, as plain words: without the words they quote and without code, unless it holds nothing else. */
 export function saidIn(text: string, names: Names, references?: readonly FoundRef[]): string {
   const shown = withoutFrontMatter(text)
-  const own = oneLine(wordsOf(treeOf(markdownOf(shown, within(text, references, shown))), names, false))
-  return own === '' ? plainOf(text, names, references) : own
+  for (let upTo = firstPart; ; upTo *= 4) {
+    const end = shown.indexOf('\n\n', upTo)
+    const part = end === -1 ? shown : shown.slice(0, end)
+    const own = oneLine(wordsOf(treeOf(markdownOf(part, within(text, references, part))), names, false))
+    if (own.length >= enough || (end === -1 && own !== '')) return own
+    if (end === -1) return plainOf(text, names, references)
+  }
 }
 
 /** What a post says after its title. A post of one line says that line. */

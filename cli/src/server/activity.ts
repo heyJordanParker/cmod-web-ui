@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { mayReach, reachOf } from '../shared/activity.js'
 import { activityPageSchema, threadSchema, type ActivityItem, type BoardMessage } from '../shared/board.js'
 import { call } from './cmod.js'
-import { readThread } from './marks.js'
 
 const board = 'cmod/Board'
 
@@ -59,14 +58,4 @@ export async function activityOf(list: Readonly<Record<string, true>> = {}): Pro
 export async function allActivity(): Promise<ActivityItem[]> {
   const lists = await Promise.all([activityOf(), activityOf({ snoozed: true }), activityOf({ cleared: true })])
   return [...new Map(lists.flat().toReversed().map((row) => [row.thread, row])).values()]
-}
-
-/** A closed thread's row moves to Done. A new tag brings it back, as it does any row marked Done. */
-export async function settleClosed(thread: string): Promise<void> {
-  await readThread(thread)
-    .then(() => call(z.looseObject({}), board, 'inboxDone', [null, thread]))
-    .catch((error: unknown) => {
-      const reason = error instanceof Error ? error.message : String(error)
-      if (!reason.includes("isn't in your inbox")) console.error(`cmod-web-ui left the closed thread ${thread} in Activity: ${reason}`)
-    })
 }

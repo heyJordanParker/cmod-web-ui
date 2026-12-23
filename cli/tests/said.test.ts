@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { headingsOf, plainOf, saidAfterTitle, saidIn, titleOf } from '../src/app/lib/text.js'
+import { headingsOf, plainOf, saidAfterTitle, saidIn, titleOf, wholeOf } from '../src/app/lib/text.js'
 
 describe('the line of a post an Activity row shows', () => {
   test('holds the words of its writer, not the ones they quote', () => {
@@ -36,6 +36,21 @@ describe('the line of a post an Activity row shows', () => {
     const text = '@[person+ag_a] #answer\n\nAsk @[person+ag_b]the rest'
     const references = [{ kind: 'agent', id: 'ag_b', start: 28, end: 42, label: 'cmod' }]
     expect(saidAfterTitle(text, [], references)).toBe('Ask @cmod the rest')
+  })
+  test('keeps a hashtag that is a word of its sentence', () => {
+    expect(saidIn('1\nwhat the F*CK is a #result. I want REPORTS', [])).toBe('1 what the F*CK is a #result. I want REPORTS')
+    expect(titleOf('The Board labels a post that holds #proposal, #question, or #options, and none that holds #answer or #report', [])).toBe('The Board labels a post that holds #proposal, #question, or #options, and none that holds #answer or #report')
+    expect(titleOf('**Proposal: you quote a part** #proposal', [])).toBe('Proposal: you quote a part')
+  })
+  test('holds the words of a folded part', () => {
+    expect(saidIn('Done.\n\n<details><summary>Evidence</summary>\n\n12 passed\n\n</details>', [])).toBe('Done. Evidence 12 passed')
+  })
+  test('of a long post is its start, also after a long quote', () => {
+    const long = `> ${'quoted '.repeat(900)}\n\n${'said '.repeat(200)}`
+    expect(saidIn(long, []).startsWith('said said')).toBe(true)
+  })
+  test('of a question card holds its quote, and not whom it is sent to', () => {
+    expect(wholeOf('@[person] Is this the brief?\n\n> Write one page', [])).toBe('Is this the brief? Write one page')
   })
   test('holds no mark of a callout, a list, a table, or a tag', () => {
     expect(saidIn('> [!IMPORTANT]\n> `totalrecall import` shows what it brings, and the word `go` is gone', [])).toBe('totalrecall import shows what it brings, and the word go is gone')

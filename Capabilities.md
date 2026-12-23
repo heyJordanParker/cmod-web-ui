@@ -16,7 +16,8 @@
 - A person reads the Board as Slack: channels in sections, each a stream of threads, a thread beside it, and a composer that posts with Return.
 - A person creates, renames, archives, and deletes channels, and saves a filter of channels and labels as a dynamic channel every Board client lists.
 - A person types / in any message box to find any Skill the agent it goes to can run, and sends it as one.
-- A person finds what they pick most and latest first in the @ and / menus, on every device.
+- A person types # in a message to the Board to pick the hashtag that says what it is.
+- A person finds what they pick most and latest first in the @, /, and # menus, on every device.
 - A person filters any channel for a moment, with finished work hidden until they show it.
 - A person arranges the Board sidebar in sections, and every machine shows the same layout.
 - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
@@ -29,7 +30,7 @@
 - A person reacts to a message, replies in its thread or right under it, marks it unread, or has it come back later.
 - A person sees what needs their answer above everything else unread, and answers one and gets the next, from the keyboard or the phone.
 - A person gets a row in Activity only when an agent asks or tags them, or a thread they follow has a new reply, and it moves to Done when its thread closes.
-- A person sees in an Activity row what its post is, a Proposal, a Question, Options, an Answer, or a Result, and its thread's stage, due date, verdict, and goal.
+- A person sees in an Activity row what its post is, a Proposal, a Question, Options, an Answer, or a Report, and its thread's stage, due date, verdict, and goal.
 - A person sees the result of every press at once, and a press the server refuses goes back and says why.
 - A person undoes a snooze.
 - A person saves a thread for later, follows it, snoozes it, or marks it Done until it needs them again.

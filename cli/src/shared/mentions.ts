@@ -152,7 +152,7 @@ export const encodeMentions = (text: string, sessions: readonly Mentionable[]): 
   return outsideCode(text, (part) => part.replace(typed, (_, title: string) => `@[person+${byTitle.get(title)}]`))
 }
 
-export type TagKind = RefKind | 'skill'
+export type TagKind = RefKind | 'skill' | 'label'
 
 export type Tag = { readonly kind: TagKind; readonly id: string }
 
@@ -160,9 +160,12 @@ export type Part = { readonly text: string; readonly tag?: Tag }
 
 const slashed = /(?<=^|[\s("])\/([\w-]+(?::[\w-]+)*)(?![\w/:-]|\.\w)/g
 
-const noSkills: ReadonlyMap<string, unknown> = new Map()
+/** A # and a word, which labels its post when the word is a defined one. */
+export const hashtag = /(?<![\w#/&[])#([a-z][a-z0-9-]*)(?![\w:/-])/gi
 
-export const partsOf = (text: string, sessions: readonly Mentionable[], skills = noSkills): Part[] => {
+const none: ReadonlyMap<string, unknown> = new Map()
+
+export const partsOf = (text: string, sessions: readonly Mentionable[], skills = none, labels = none): Part[] => {
   const { byTitle, typed } = typedMentions(sessions)
   const finders: readonly (readonly [RegExp | undefined, (match: RegExpExecArray) => Tag | undefined])[] = [
     [typed, ([, title]) => ({ kind: 'agent', id: byTitle.get(title ?? '') ?? '' })],
@@ -171,6 +174,7 @@ export const partsOf = (text: string, sessions: readonly Mentionable[], skills =
     [named, ([, kind, id]) => ({ kind: kind === 'channel' ? 'channel' : 'project', id: id ?? '' })],
     [thread, ([, id]) => ({ kind: 'thread', id: id ?? '' })],
     [slashed, ([, name]) => (skills.has(name ?? '') ? { kind: 'skill', id: name ?? '' } : undefined)],
+    [hashtag, ([, word]) => (labels.has((word ?? '').toLowerCase()) ? { kind: 'label', id: (word ?? '').toLowerCase() } : undefined)],
   ]
   const found: { readonly start: number; readonly end: number; readonly tag: Tag }[] = []
   let at = 0

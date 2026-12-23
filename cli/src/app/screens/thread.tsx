@@ -46,7 +46,7 @@ import { useShown } from '../lib/pending.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, cancelTask, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { Age, TimeLabel } from '../components/time.js'
-import { saidIn, withoutFrontMatter } from '../lib/text.js'
+import { plainOf, wholeOf, withoutFrontMatter } from '../lib/text.js'
 import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
@@ -234,7 +234,7 @@ function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: B
       {isYours && question !== undefined && asked !== undefined ? (
         <button type="button" onClick={() => open(asked)} className="flex w-full flex-col gap-1 text-left">
           <span className="line-clamp-4 text-[14px] leading-normal text-foreground">
-            {saidIn(question.text, names, question.references)}
+            {wholeOf(question.text, names, question.references)}
           </span>
           <span className="text-[13px] font-medium text-primary">Go to the question</span>
         </button>
@@ -420,7 +420,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                 {task !== undefined && isBlocked(task) && <div className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
                 {(task?.result != null || task?.reason != null) && (
                   <div className="mb-1 rounded-lg border border-border bg-card px-3 py-2 text-[14px]">
-                    <div className="mb-0.5 text-xs font-semibold text-muted-foreground">{task.state === 'completed' ? 'Result' : 'Reason'}</div>
+                    <div className="mb-0.5 text-xs font-semibold text-muted-foreground">{task.state === 'completed' ? 'Report' : 'Reason'}</div>
                     <Markdown text={task.result ?? task.reason ?? ''} />
                   </div>
                 )}
@@ -507,7 +507,7 @@ function ThreadComposer({ id, channel, task, audience, asking, isWriting = false
   const sessions = useMentionables()
   const attached = useAttachments()
   const names = useNames()
-  const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : (names.find((each) => each.id === to.author.name)?.title ?? to.author.name)
+  const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : plainOf(names.find((each) => each.id === to.author.name)?.title ?? to.author.name, [])
   const typedAt = useRef(0)
   const isNextAsked = useRef(false)
   const type = (next: string) => {

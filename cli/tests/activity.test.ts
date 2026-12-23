@@ -6,7 +6,7 @@ const jordan = { actor: 'person' }
 const agent = { actor: 'person+ag_a' }
 const tagged = [{ kind: 'person', id: 'person', start: 0, end: 9 }]
 
-const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, reactions: {}, ...more })
+const post = (id: string, minute: number, more: Record<string, unknown> = {}) => ({ id, createdAt: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z`, editedAt: null, by: agent, labels: {}, text: '', reactions: {}, ...more })
 
 const askedAt = (minute: number): Task => ({ state: 'waiting', for: 'person+ag_a', blockedBy: [{ kind: 'person', by: agent.actor, since: `2026-12-22T10:${String(minute).padStart(2, '0')}:00Z` }] })
 

@@ -15,7 +15,7 @@ import { copyLinkTo } from './link.js'
 import { useShown } from './pending.js'
 import { queries } from './query.js'
 import { assignTo, changeLabels, inboxAct, notifyAbout, remindAt, unblockTask, type InboxAct } from './thread-acts.js'
-import { titleOf } from './text.js'
+import { plainOf, titleOf } from './text.js'
 
 const stages = ['triage', 'backlog', 'todo', 'design', 'review', 'build', 'verify', 'release']
 
@@ -42,7 +42,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
         ? []
         : [
             ask('stage', 'Set stage', { prompt: 'Which stage', options: stages.map((stage) => ({ id: stage, label: capital(stage) })) }, (stage) => changeLabels(id, { set: { stage: stage.id } })),
-            ask('assign', 'Assign to', { prompt: 'Which agent', options: agents.map((agent) => ({ id: mentionIdOf(agent), label: agent.title, hint: projectNameOf(agent) })) }, (agent) => assignTo(id, agent.id)),
+            ask('assign', 'Assign to', { prompt: 'Which agent', options: agents.map((agent) => ({ id: mentionIdOf(agent), label: plainOf(agent.title, []), hint: projectNameOf(agent) })) }, (agent) => assignTo(id, agent.id)),
             ...(isBlocked(open.task) ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
           ]),
       ask('remind', 'Snooze', { prompt: 'When', options: times }, (time) => remindAt(id, time.id)),
@@ -57,7 +57,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
     ...(thread === undefined ? [] : onThread(thread)),
     { id: 'notify', label: 'Notify me about', group: 'Commands', slots: [{ prompt: 'Which channel', options: channelOptions }, { prompt: 'How much', options: pickedLevels.map((level) => ({ id: level, label: levelNames[level] })) }], run: ([channel, level]) => channel !== undefined && level !== undefined && notifyAbout(channel.id, level.id as Level) },
     ...channels.map((each) => place(`channel:${each.channel}`, each.channel, 'Channels', 'Channel', () => navigate({ to: '/board', search: { channel: each.channel } }))),
-    ...rowsOf(sessions).map((row) => place(`session:${row.session.id}`, row.session.title, 'Sessions', `${row.project} · ${groupTitles[row.group]}`, () => navigate({ to: '/sessions/$id', params: { id: row.session.id } }), `${row.project} ${folderNameOf(row.session.cwd)} ${row.session.id}`)),
+    ...rowsOf(sessions).map((row) => place(`session:${row.session.id}`, plainOf(row.session.title, []), 'Sessions', `${row.project} · ${groupTitles[row.group]}`, () => navigate({ to: '/sessions/$id', params: { id: row.session.id } }), `${row.project} ${folderNameOf(row.session.cwd)} ${row.session.id}`)),
     ...(query === '' ? [] : threads.map(({ message, last }) => place(`thread:${message.id}`, titleOf(message.text, sessions, message.references), 'Threads', `#${message.channel} · ${timeLabel((last ?? message).createdAt)}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } })))),
     place('new', 'New session', 'Pages', 'Page', () => navigate({ to: '/' })),
     place('activity', 'Activity', 'Pages', 'Page', () => navigate({ to: '/board', search: { view: 'activity' } })),

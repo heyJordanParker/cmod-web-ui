@@ -460,6 +460,10 @@ body {
   background: color-mix(in oklab, var(--primary) 12%, transparent);
   animation: tag-in 200ms var(--ease-out-smooth);
 }
+.message-tag[data-tag='label'] {
+  color: var(--needs);
+  background: color-mix(in oklab, var(--needs) 12%, transparent);
+}
 .message-tag:is([data-tag='channel'], [data-tag='project'], [data-tag='thread']) {
   -webkit-box-decoration-break: slice;
   box-decoration-break: slice;

@@ -47,9 +47,6 @@ const focusedDraft = (drafts: Drafts) => {
   return key !== null && (drafts[key]?.text ?? '') !== '' ? key : null
 }
 
-/** Whether a reload would take something the person is writing. */
-export const isWriting = () => focusedDraft(useDrafts.getState().drafts) !== null || document.querySelector('[data-draft] [aria-label="Attached files"]') !== null
-
 export const useDrafts = create<DraftStore>()(
   persist(
     (set) => ({

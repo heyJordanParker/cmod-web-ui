@@ -35,7 +35,7 @@ export function ProjectTabs({ owner, name, on }: { readonly owner: string; reado
 
 function useNameOf() {
   const sessions = useNames()
-  return (actor: string) => (actor === 'person' ? 'Jordan' : (sessionOf(actor.replace(/^person\+/, ''), sessions)?.title ?? 'an agent'))
+  return (actor: string) => (actor === 'person' ? 'Jordan' : plainOf(sessionOf(actor.replace(/^person\+/, ''), sessions)?.title ?? 'an agent', []))
 }
 
 function ThreadTitle({ id }: { readonly id: string }) {

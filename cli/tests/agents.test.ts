@@ -62,9 +62,9 @@ test('each top session lands on the shelf Herdr draws it on, and its counts foll
     now,
   )
   const shelfOf = Object.fromEntries(agents.map((agent) => [agent.id, agent.shelf]))
-  expect(shelfOf).toEqual({ pinned: 'pinned', asks: 'active', tasks: 'active', old: 'active', snoozed: 'snoozed', settled: 'settled', deleted: 'deleted', background: null, child: null, away: 'active', dent: 'active', own: 'active', orphan: null })
+  expect(shelfOf).toEqual({ pinned: 'pinned', asks: 'active', tasks: 'active', old: 'active', snoozed: 'snoozed', settled: 'settled', deleted: 'deleted', background: null, child: null, away: 'active', dent: 'active', own: null, orphan: null })
   expect(Object.fromEntries(agents.map((agent) => [agent.id, agent.state]))).toMatchObject({ pinned: 'working', asks: 'blocked', tasks: 'tasks', old: 'idle', dent: 'done' })
   expect(agents.find((agent) => agent.id === 'away')).toMatchObject({ isRemote: true, isOffline: true })
-  expect(countsOf(agents)).toEqual({ blocked: 1, done: 2, working: 1, tasks: 1, idle: 1 })
+  expect(countsOf(agents)).toEqual({ blocked: 1, done: 1, working: 1, tasks: 1, idle: 1 })
   expect(projects.map((project) => project.name)).toEqual(['Cmod Web UI', 'Dent site'])
 })

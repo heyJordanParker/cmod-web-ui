@@ -9,7 +9,7 @@ import type { Session } from '../../shared/schemas.js'
 import { boardPlaceKey } from '../lib/board-place.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
-import { saidIn, titleOf } from '../lib/text.js'
+import { plainOf, titleOf, wholeOf } from '../lib/text.js'
 import { TimeLabel } from './time.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 import { cn } from '../lib/utils.js'
@@ -63,7 +63,7 @@ function ThreadCard({ id }: { readonly id: string }) {
         <span className="text-muted-foreground">
           <span className="font-medium text-foreground">{post.author.name}</span> · {timeLabel(post.createdAt)} · #{message.channel}
         </span>
-        <span className="line-clamp-3">{saidIn(post.text, sessions, post.references)}</span>
+        <span className="line-clamp-3">{wholeOf(post.text, sessions, post.references)}</span>
       </span>
     )
   return (
@@ -140,7 +140,7 @@ export function Reference({ kind, id, label }: Ref) {
   if (session === undefined) return <span className={chip}>@{label ?? nameOf(id, sessions)}</span>
   return (
     <Link to="/sessions/$id" params={{ id: session.id }} className={chip}>
-      @{session.title}
+      @{plainOf(session.title, [])}
     </Link>
   )
 }

@@ -1,3 +1,4 @@
+import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQueries } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
@@ -240,7 +241,7 @@ function WaitingCard({ session }: { readonly session: Session }) {
       <div className="flex items-start gap-2.5">
         <ShieldQuestion className="mt-0.5 size-4 shrink-0 text-needs" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium">{waiting.data?.question || (wanted === undefined ? `${session.title} asks you` : `${session.title} wants to run ${wanted}`)}</span>
+          <span className="font-medium">{waiting.data?.question || (wanted === undefined ? `${plainOf(session.title, [])} asks you` : `${plainOf(session.title, [])} wants to run ${wanted}`)}</span>
           {wanted !== undefined && summaryOf({ input: session.waitingFor?.input } as Message) !== '' && <span className="truncate text-[13px] text-muted-foreground">{summaryOf({ input: session.waitingFor?.input } as Message)}</span>}
         </div>
       </div>
@@ -364,9 +365,9 @@ function Composer({ session }: { readonly session: Session }) {
           </button>
         </div>
       ))}
-      {send.isSuccess && refused.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {session.title} when its turn ends.</p>}
+      {send.isSuccess && refused.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {plainOf(session.title, [])} when its turn ends.</p>}
       <div className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${session.title || 'this session'}`} audience={{ session: session.id }} className="min-h-6" />
+        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" />
         <div className="flex items-center gap-2">
           <RolePicker session={session} />
           <span className="ml-auto" />

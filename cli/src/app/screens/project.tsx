@@ -11,7 +11,7 @@ import { projectRoute } from '../router.js'
 import { ProjectTabs } from './project-board.js'
 import { isBlocked } from '../../shared/blockers.js'
 import type { FoundRef } from '../../shared/mentions.js'
-import { titleOf } from '../lib/text.js'
+import { plainOf, titleOf } from '../lib/text.js'
 import { Loading } from '../components/loading.js'
 
 const minutesShown = 60
@@ -123,7 +123,7 @@ export function ProjectScreen() {
         <ProjectTabs owner={owner} name={name} on="overview" />
         {agents.data?.running.map((session) => (
           <Link key={session.id} to="/sessions/$id" params={{ id: session.id }} className="max-w-48 truncate border-b-2 border-transparent px-2 py-2 text-[13px] text-muted-foreground hover:text-foreground">
-            {session.title}
+            {plainOf(session.title, [])}
           </Link>
         ))}
       </nav>
@@ -131,7 +131,7 @@ export function ProjectScreen() {
         <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5 md:px-8">
           {failure !== null && <p className="text-xs text-destructive">{failure.message}</p>}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Agents running" value={agents.data === undefined ? undefined : String(agents.data.running.length)} detail={agents.data?.running.map((session) => session.title).slice(0, 2).join(', ') ?? ''} footer={<Unreached machines={agents.data?.unreached ?? []} />} />
+            <Tile label="Agents running" value={agents.data === undefined ? undefined : String(agents.data.running.length)} detail={agents.data?.running.slice(0, 2).map((session) => plainOf(session.title, [])).join(', ') ?? ''} footer={<Unreached machines={agents.data?.unreached ?? []} />} />
             <Tile label="Last hour" value={hourTokens === undefined ? undefined : short(hourTokens)} detail={`${short(Math.round((hourTokens ?? 0) / minutesShown))} tokens a minute`} />
             <Tile label="Today" value={todayTokens === undefined ? undefined : short(todayTokens)} detail={`tokens over ${tokens.data?.hours.length ?? 0} hours`} />
             <Tile label="Open tasks" value={work.data === undefined ? undefined : String(work.data.tasks.length)} detail={`${blocked} blocked`} footer={<Unreached machines={work.data?.unreached ?? []} />} />
