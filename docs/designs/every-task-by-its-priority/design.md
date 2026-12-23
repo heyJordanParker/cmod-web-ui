@@ -14,8 +14,9 @@ What a priority is, who sets it, and what agents do with it is #th_femejrha2pkj.
 ## cmod-web-ui
 ### Capabilities
 ```diff title="Capabilities.md"
-+- A person sees every project's open tasks in one list, the most important first, each with why it is that important and whether they asked for it.
-+- A person changes how important a task is in that list, on a project's Board, in the task's thread, and with cmd+K.
++- A person sees every project's open tasks in one list, the most important first, each with why it is that important and whether they approved it.
++- A person sees which tasks are new since they last looked, on top of their priority and in a tab of their own.
++- A person changes how important a task is in that list, on a project's Board, in the task's thread, and with cmd+K, and the agent that has a task hears at once that they made it urgent.
 ```
 ### Precedent
 Linear, which Activity and the project's Board copy already.
@@ -25,49 +26,62 @@ Linear, which Activity and the project's Board copy already.
 
 ```diff title="Precedent.md"
 +- Deviation: a row of Tasks holds the reason for its priority, where Linear's holds only the icon <- Jordan corrects the priority from that line, without opening the thread.
-+- Deviation: Tasks has a tab for who asked, where Linear's tabs are by status <- Jordan asked to see where work came from.
++- Deviation: Tasks has a tab for what the person approved and one for what agents found, where Linear's tabs are by status <- Jordan asked to see where work came from.
++- Deviation: a new task stands in New until the person opens it, changes it, or marks all as seen, where Linear's Triage has each one accepted <- agents triage here, and about 200 tasks come in a day.
 ```
 ### API changes
 ```diff
 + GET  /api/board/tasks              every open task, as a row: its title, labels, task, and the reason for its priority
-  POST /api/board/threads/:id/labels sets a priority, as it sets any label today
++ POST /api/board/tasks/:id/priority sets a priority, and tells the agent that has the task when it became urgent
++ GET  /api/board/tasks/seen         what the person has looked at
++ PUT  /api/board/tasks/seen         marks all as seen, and takes it back
++ POST /api/board/tasks/:id/seen     marks one as seen
 ```
 ### Depends on
-- `cmod/Board`: `tasksList` for every channel, and `label`, as today. New: the ask under cmod below.
+- `cmod/Board`: `tasksList` for every channel, `thread`, and `label`, as today.
+- `cmod/Sessions`: `send`, the call a prompt typed in the app uses today.
+- `anyhost/KeyValue`: what the person has looked at, beside their picks and drafts, so the Mac and the phone agree.
 - The labels `priority` and `source` of #th_femejrha2pkj.
 
-## cmod
-### Capabilities
-```diff
-+ An agent hears at once that a person made a task of its own urgent.
-```
-### Precedent
-Linear, which cmod's inbox copies already. Its notifications hold "urgent-priority changes" for an issue's subscribers, its assignee among them, and no other change of priority.
-### API changes
-No new call. When a person sets `priority=urgent` on a task, the Board sends its assignee the event, as it does for a person's post in the thread. Today a label change reaches nobody.
-### Depends on
-No change.
+### How an agent hears that its task is urgent
+The app sends the session that has the task a prompt from the person: "#<the task> is urgent now." It goes to who holds the claim, or else to who the task is assigned to. A working agent gets it at its next tool call. Any other change of priority sends nothing, and counts when that agent takes its next task.
 
-**Why the Board, and not a reply the web app posts in his name:** the first post of his after a question answers that question. So a press on Urgent would answer an open question for him. It would also work in one client only.
+What `urgent` means stays with us, in this app and in /triage. cmod changes nothing.
+
+Refused:
+- **The Board tells the assignee.** cmod would give one of our labels a meaning, for everyone who runs it.
+- **A reply in the thread in his name.** The first post of his after a question answers it, so a press on Urgent would answer an open question for him.
 
 ## Overlaps
-- **Who asked for a task.** Today only the `Source:` text says it, in 381 different wordings. Read by a program, it took a request Jordan made for one an agent made. So it is a second label beside `priority`, set by the same call at triage: `source=jordan` or `source=agent`. Four open tasks carry `source=jordan` already. The label belongs to #th_femejrha2pkj, and this design only reads it.
+- **Who asked for a task** is the label `source`, which #th_femejrha2pkj owns and sets beside `priority`: `jordan` when his words ask for the work or approve it, `agent` when an agent found it. This design only reads it. Its first post alone does not tell it: a program that read all 381 took a request of his for one an agent made.
 - **Why a task has its priority** stays in the first post's `Priority:` line, which #th_femejrha2pkj writes. The web app reads it and stores nothing.
-- **Who set a priority** is in the Board already: `thread` answers each label change with who made it. An agent, or a rulebook rule, can read there that Jordan set it.
+- **Who set a priority** is in the Board already: `thread` answers each label change with who made it. The rule of #th_femejrha2pkj that keeps his level reads it there.
 
 ## UX changes
 ```diff title="UX.md, a new place"
 +# Tasks
 +
 +## Press Tasks, under Activity
-+Sees: every project's open tasks in one list, under Urgent, High, Medium, Low, and No priority, each with its count. A row shows the icon of its priority, its title, the reason for its priority, whether you asked for it, its project, its stage, who holds it, and its age. In each group, what has not started comes first: Todo, then Backlog, then Triage, and in each of them what you asked for, the oldest first.
++Sees: every project's open tasks in one list, under Urgent, High, Medium, Low, and No priority, each with its count. A row shows the icon of its priority, its title, the reason for its priority, whether you approved it, its project, its stage, who holds it, and its age. In each group the new tasks come first, the newest on top, bold and with a blue dot. Then comes what has not started: Todo, then Backlog, then Triage, and in each of them what you approved, the oldest first.
 +Goes to: Tasks
 +
-+## Look at who asked for a task
-+Sees: "You asked" in white, "Agent found" in grey, and "No source" in a frame
++## Look at where a task came from
++Sees: "You approved" in white, for what you asked for or approved, "Agent found" in grey, and "No source" in a frame
 +Goes to: stays
 +
-+## Press You asked, Agents found, or No source
++## Look at Tasks in the sidebar
++Sees: its name in white while a task is new, as a channel's is. It has no number.
++Goes to: stays
++
++## Press New
++Sees: the tasks agents filed since you last looked, in the same groups, the newest on top. Opening one or changing its priority takes its dot, and its row stays until you leave the tab.
++Goes to: stays
++
++## Press "Mark all as seen"
++Sees: every dot gone, New at 0, and "50 marked as seen" with Undo
++Goes to: stays
++
++## Press You approved, Agents found, or No source
 +Sees: those tasks alone, in the same groups. Each tab holds its count.
 +Goes to: stays
 +
@@ -113,30 +127,35 @@ No change.
 ## Architecture
 1. **One Precedent?** Yes, Linear.
 2. **Do the Modules' Precedents hold?** Yes, both copy Linear for the Board already.
-3. **First principles?** Two facts on each task, its priority and who asked, each stored once as a label. Its reason is a line of its first post. The groups, order, counts, and "Was High" are worked out from them.
+3. **First principles?** Two facts on each task, its priority and who asked, each stored once as a label, and one on the person, what they have looked at. The reason is a line of the first post. The groups, order, counts, and "Was High" are worked out from them.
 4. **Does today's Architecture support it?** Yes. The Board stores and lists any label, and the server already keeps lists current for every page.
-5. **One simple call?** Yes. One call reads the list, and the call that sets a label sets a priority.
+5. **One simple call?** Yes. One call reads the list, one sets a priority, and whether an agent has to hear it is decided inside.
 
 - `cli/src/shared/priorities.ts`: the levels, their names, and the priority of a task.
 - `cli/src/shared/tasks.ts`: a row, its reason, who asked, and the groups in order.
-- `cli/src/server/tasks.ts`: every open task of one channel or of all. The project's Board reads through it too.
+- `cli/src/server/tasks.ts`: every open task of one channel or of all, the call that sets a priority, and what the person has looked at: one time, and the tasks they looked at after it. The project's Board reads through it too.
 - `cli/src/server/held.ts` keeps the list and sends the rows that change. A reply reads nothing again.
 - `cli/src/app/components/priority.tsx`: the icon and its menu, one for every place.
 - `cli/src/app/screens/tasks.tsx`: the screen.
 
 **The wait:** the first open reads 381 tasks in 0.6 seconds, as 62 KB. The whole texts would be 294 KB, so a row carries its title and reason alone. The page keeps its last answer, so later opens draw at once.
 
-**Order of the build:** the server part first. The screen goes out once #th_femejrha2pkj has the labels on the tasks, because until then every row says "No priority" and "No source". cmod's part can go out at any time.
+**Order of the build:** the server part first. The screen goes out once #th_femejrha2pkj has the labels on the tasks, as it says there. No other project changes.
 
 ## Verification
-- `bun test`: the groups and their order, a task with no priority last, the reason read from a first post, "Was High" once the label differs, and a closed task gone.
-- On a copy of the live Board that refuses each write, at 1440 by 900 and at iPhone 15 size in headless Chrome:
+- `bun test`: the groups and their order, a task with no priority last, new tasks on top until they are looked at, the reason read from a first post, "Was High" once the label differs, and a closed task gone.
+- `cli/tests/tasks.test.ts` holds seven of them.
+- On the live Board through a server that refuses each write, at 1440 by 900 and at iPhone 15 size in headless Chrome:
 
 | Check | Result |
 | --- | --- |
 | The count, against `cmod board tasks` | 381 and 381 |
 | A press on Urgent until the icon shows it | 32 ms at Mac size, 76 ms at phone size |
 | The same task in its thread and on dent's Board after | Urgent in both, and first in its column |
+| 51 tasks filed in the past 3 hours | 51 dots on top of their groups, and New 51 |
+| Opening one | New 50, and its row still there |
+| Mark all as seen, then Undo | New 0 and "50 marked as seen", then New 50 |
+| dent's task made urgent | one prompt to dent's session, "#th_w2vwi3zqbob7 is urgent now.", caught before it was sent |
 | J, J, P, Esc, Return, Esc | picks, opens the levels, closes them, opens the thread, closes it |
 
 The priorities and reasons in the pictures are examples I wrote for the trial. No finger on a real iPhone has tried it.
@@ -144,7 +163,9 @@ The priorities and reasons in the pictures are examples I wrote for the trial. N
 ## Done when
 - The released app's Tasks holds as many rows as `cmod board tasks` lists.
 - Jordan changes a priority in Tasks, on a project's Board, and in a thread, on his Mac and his phone, and each place shows it.
-- He makes a task urgent, and its agent's session holds the event.
+- A task an agent files shows as new on both, until he looks at it on one.
+- He makes a task urgent, and its agent's session holds the prompt.
 
 ## Revisions
 1. The first design.
+2. New tasks stand on top and in a tab of their own. The app tells the agent of an urgent task, and cmod changes nothing. `source` is owned by #th_femejrha2pkj, and its words here fit what he approved too.
