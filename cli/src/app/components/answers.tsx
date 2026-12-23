@@ -1,12 +1,10 @@
 import { Check, ChevronUp, CornerDownLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Answer } from '../../shared/answers.js'
+import { plainOf } from '../lib/text.js'
 
 /** A press leaves the cursor in the message box. */
 const keepCursor = (event: MouseEvent) => event.preventDefault()
-
-/** The words of an answer, without the marks of its Markdown. */
-const shown = (text: string) => text.replace(/\*\*|`/g, '')
 
 function AnswerList({ answers, at, isFolded, onUnfold, onPick }: { readonly answers: readonly Answer[]; readonly at: number | null; readonly isFolded: boolean; readonly onUnfold: () => void; readonly onPick: (answer: Answer) => void }) {
   const list = useRef<HTMLDivElement>(null)
@@ -26,10 +24,10 @@ function AnswerList({ answers, at, isFolded, onUnfold, onPick }: { readonly answ
           {answers.length === 1 && <Check className="answer__icon" />}
           <span className="answer__words">
             <span className="answer__name">
-              {shown(answer.text)}
+              {plainOf(answer.text, [])}
               {answer.isRecommended && <span className="answer__mark"> Recommended</span>}
             </span>
-            {answer.line !== '' && <span className="answer__line">{shown(answer.line)}</span>}
+            {answer.line !== '' && <span className="answer__line">{plainOf(answer.line, [])}</span>}
           </span>
           <CornerDownLeft className="answer__enter" aria-hidden />
         </button>

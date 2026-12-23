@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { chipTitle, choicesFor, encodeMentions, linkReferences, partsOf, plainReferences, referencesIn, refOf, refsIn, withLabels, withParents } from '../src/shared/mentions.js'
+import { choicesFor, encodeMentions, linkReferences, partsOf, referencesIn, refOf, refsIn, withParents } from '../src/shared/mentions.js'
+import { plainOf, titleOf } from '../src/app/lib/text.js'
 
 const sessions = [
   { id: '0ab74aa1-6e4f-497f-bb21-98e89a26d0ce', title: 'project-manager', lastAt: '2026-12-18T09:00:00Z', cwd: '/dev/parkerlabs', repository: 'github.com/acme/parkerlabs' },
@@ -96,7 +97,7 @@ describe('references to agents, threads, channels, and projects in board message
   })
 
   test('a title line names each reference in words', () => {
-    expect(plainReferences('@[person+0ab74aa1-6e4f-497f-bb21-98e89a26d0ce] asks @665d8413 about #channel:cmod and #project:acme/php-sharp, cut @[person+0ab74aa1-...] and @[person+99999999-0000]', sessions)).toBe(
+    expect(plainOf('@[person+0ab74aa1-6e4f-497f-bb21-98e89a26d0ce] asks @665d8413 about #channel:cmod and #project:acme/php-sharp, cut @[person+0ab74aa1-...] and @[person+99999999-0000]', sessions)).toBe(
       '@project-manager asks @665d8413 about #cmod and php-sharp, cut @project-manager and @99999999',
     )
   })
@@ -112,7 +113,7 @@ describe('references to agents, threads, channels, and projects in board message
   })
 
   test('a mention by agent id names the agent', () => {
-    expect(plainReferences('@[person+ag_bf5ng32m3ghm] and @[person+ag_cg4otpowt7am]', sessions)).toBe('@cmod-web-ui and @cmod')
+    expect(plainOf('@[person+ag_bf5ng32m3ghm] and @[person+ag_cg4otpowt7am]', sessions)).toBe('@cmod-web-ui and @cmod')
   })
 
   test('a new thread id is a reference', () => {
@@ -208,7 +209,7 @@ describe('an agent and its forks', () => {
 
   test("a fork's title never stands in for its agent", () => {
     expect(agentRows('').map(([, label]) => label)).not.toContain('@[person+d784a290-3900-4af1-9c53-adf42b208f67] Jarvis tick: give every verdict o')
-    expect(plainReferences('@[person+ag_aqvskuv4gw6s] and @[person+ag_b6jsagi5gben]', live)).toBe('@jarvis and @project-manager')
+    expect(plainOf('@[person+ag_aqvskuv4gw6s] and @[person+ag_b6jsagi5gben]', live)).toBe('@jarvis and @project-manager')
     expect(encodeMentions('ask @jarvis and @project-manager', live)).toBe('ask @[person+ag_aqvskuv4gw6s] and @[person+ag_b6jsagi5gben]')
   })
 
@@ -221,18 +222,18 @@ describe('an agent and its forks', () => {
 
 describe('reference labels inside text that is shown as plain text', () => {
   test('each reference cmod found reads by its label, threads and channels with #, agents with @', () => {
-    const text = 'Jordan answered th_3rtpyseylgb7 (-cvi), ask @[person+ag_x] in #channel:cmod'
+    const text = 'Jordan answered #th_3rtpyseylgb7 (-cvi), ask @[person+ag_x] in #channel:cmod'
     const references = [
-      { kind: 'thread', id: 'th_3rtpyseylgb7', start: 16, end: 31, label: 'Holder-off click in Herdr' },
-      { kind: 'agent', id: 'ag_x', start: 44, end: 58, label: 'jarvis' },
-      { kind: 'channel', id: 'cmod', start: 62, end: 75, label: 'cmod' },
+      { kind: 'thread', id: 'th_3rtpyseylgb7', start: 16, end: 32, label: 'Holder-off click in Herdr' },
+      { kind: 'agent', id: 'ag_x', start: 45, end: 59, label: 'jarvis' },
+      { kind: 'channel', id: 'cmod', start: 63, end: 76, label: 'cmod' },
     ]
-    expect(withLabels(text, references)).toBe('Jordan answered #Holder-off click in Herdr (-cvi), ask @jarvis in #cmod')
+    expect(plainOf(text, [], references)).toBe('Jordan answered #Holder-off click in Herdr (-cvi), ask @jarvis in #cmod')
   })
 
   test('a chip title drops the mentions it starts with', () => {
-    expect(chipTitle("@[person+ag_cg4otpowt7am] @[person+ag_y] cmod API gap 2 of 7")).toBe('cmod API gap 2 of 7')
-    expect(chipTitle('@jarvis @cmod Jordan asks jarvis')).toBe('Jordan asks jarvis')
+    expect(titleOf('@[person+ag_cg4otpowt7am] @[person+ag_y] cmod API gap 2 of 7', [])).toBe('cmod API gap 2 of 7')
+    expect(titleOf('@jarvis @cmod Jordan asks jarvis', [])).toBe('Jordan asks jarvis')
   })
 })
 

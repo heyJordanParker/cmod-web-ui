@@ -1,6 +1,6 @@
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { plainReferences } from '../../shared/mentions.js'
+import { plainOf } from '../lib/text.js'
 import { projectNameOf, rowOf } from '../../shared/rows.js'
 import type { Session } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
@@ -66,7 +66,7 @@ export function SessionScreen() {
       <Header actions={<SessionMenu session={session} canMove={meta.data?.sections.includes('machines') === true} />}>
         <ContextMenu items={items}>
         <div className="flex min-w-0 flex-col md:flex-row md:items-baseline md:gap-3">
-          <h1 className="truncate font-medium">{plainReferences(session.title, sessions.data ?? []) || 'Untitled session'}</h1>
+          <h1 className="truncate font-medium">{plainOf(session.title, sessions.data ?? []) || 'Untitled session'}</h1>
           <span className="truncate text-xs text-muted-foreground/70">{facts.join(' · ')}</span>
         </div>
         </ContextMenu>

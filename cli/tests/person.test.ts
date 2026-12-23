@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { linkReferences, refOf, withLabels } from '../src/shared/mentions.js'
+import { plainOf } from '../src/app/lib/text.js'
+import { linkReferences, refOf } from '../src/shared/mentions.js'
 
 const text = '@[person] Your question is in the thread'
 const references = [{ kind: 'person', id: 'person', start: 0, end: 9, label: 'Ada' }]
@@ -12,11 +13,11 @@ describe('a mention of a person', () => {
   })
 
   test('reads as their name in plain text', () => {
-    expect(withLabels(text, references)).toBe('@Ada Your question is in the thread')
+    expect(plainOf(text, [], references)).toBe('@Ada Your question is in the thread')
   })
 
   test('stays as typed when the Board returns no reference for it', () => {
     expect(linkReferences(text, [])).toBe(text)
-    expect(withLabels(text, [])).toBe(text)
+    expect(plainOf(text, [], [])).toBe(text)
   })
 })

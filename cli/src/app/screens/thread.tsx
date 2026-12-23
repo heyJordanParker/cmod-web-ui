@@ -21,7 +21,7 @@ import { useQuickAnswers } from '../components/answers.js'
 import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
-import { encodeMentions, nameOf, plainReferences, refsIn, withLabels } from '../../shared/mentions.js'
+import { encodeMentions, nameOf, refsIn } from '../../shared/mentions.js'
 import { askedIn, isFollowed } from '../../shared/activity.js'
 import { answersOf, withoutAnswers, type Answer } from '../../shared/answers.js'
 import { labelDefinitions } from '../../shared/labels.js'
@@ -46,7 +46,7 @@ import { useShown } from '../lib/pending.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, cancelTask, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { Age, TimeLabel } from '../components/time.js'
-import { withoutFrontMatter } from '../lib/text.js'
+import { plainOf, wholeOf, withoutFrontMatter } from '../lib/text.js'
 import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
@@ -221,6 +221,7 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 }
 
 function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: BoardThread }) {
+  const names = useNames()
   const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? askedIn(task, waitingSince(task), [thread.message, ...thread.replies])?.id
   const here = [thread.message, ...thread.replies].find((each) => each.id === asked)
   const elsewhere = useShown({ ...queries.post(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
@@ -234,7 +235,7 @@ function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: B
       {isYours && question !== undefined && asked !== undefined ? (
         <button type="button" onClick={() => open(asked)} className="flex w-full flex-col gap-1 text-left">
           <span className="line-clamp-4 text-[14px] leading-normal text-foreground">
-            <PlainText message={question} />
+            {wholeOf(question.text, names, question.references)}
           </span>
           <span className="text-[13px] font-medium text-primary">Go to the question</span>
         </button>
@@ -245,11 +246,6 @@ function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: B
       )}
     </div>
   )
-}
-
-function PlainText({ message }: { readonly message: BoardMessage }) {
-  const sessions = useNames()
-  return <>{plainReferences(withLabels(withoutFrontMatter(message.text), message.references), sessions).replace(/^#+\s+/gm, '').replace(/\[!\w+\]/g, '').replace(/[*`>]/g, '').replace(/^@\S+\s+/, '').replace(/\s+/g, ' ').trim()}</>
 }
 
 /** What Activity adds to an open thread: its row's buttons, and the way to the next row. */
@@ -512,7 +508,7 @@ function ThreadComposer({ id, channel, task, audience, asking, isWriting = false
   const sessions = useMentionables()
   const attached = useAttachments(draftKey)
   const names = useNames()
-  const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : (names.find((each) => each.id === to.author.name)?.title ?? to.author.name)
+  const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : plainOf(names.find((each) => each.id === to.author.name)?.title ?? to.author.name, [])
   const typedAt = useRef(0)
   const isNextAsked = useRef(false)
   const type = (next: string) => {

@@ -1,3 +1,4 @@
+import { plainOf } from '../lib/text.js'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { queries } from '../lib/query.js'
@@ -32,7 +33,7 @@ export function RolesScreen() {
                     <div className="flex flex-wrap gap-1.5">
                       {members.map((member) => (
                         <Link key={member.id} to="/sessions/$id" params={{ id: member.id }} className="max-w-56 truncate rounded-md border border-border bg-card px-2 py-0.5 text-xs text-foreground hover:bg-accent">
-                          {member.title || member.id.slice(0, 8)}
+                          {plainOf(member.title, []) || member.id.slice(0, 8)}
                         </Link>
                       ))}
                     </div>

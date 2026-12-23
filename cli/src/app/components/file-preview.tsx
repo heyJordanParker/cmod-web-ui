@@ -4,7 +4,7 @@ import { FileText, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { isMarkdown, linkedFile } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
-import { withoutFrontMatter } from '../lib/text.js'
+import { headingsOf, withoutFrontMatter } from '../lib/text.js'
 import { Age } from './time.js'
 import { Markdown } from './markdown.js'
 import { OpenVersion } from './post-versions.js'
@@ -34,8 +34,6 @@ export function TextLink({ href, children }: { readonly href: string | undefined
     </button>
   )
 }
-
-const headingsOf = (text: string) => [...text.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').matchAll(/^(#{1,3})\s+(.+)$/gm)].map((match) => ({ level: match[1]?.length ?? 1, title: (match[2] ?? '').replace(/[`*_]/g, '') }))
 
 function MarkdownFile({ text }: { readonly text: string }) {
   const body = useRef<HTMLDivElement>(null)

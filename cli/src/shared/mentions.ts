@@ -64,7 +64,7 @@ const eachRef = (part: string, draw: (ref: Ref, whole: string) => string, isName
     .replace(exact, (whole, id: string) => draw({ kind: 'agent', id }, whole))
     .replace(thread, (whole, id: string) => draw({ kind: 'thread', id }, whole))
 
-const linked = (ref: Ref, whole: string) => `[${whole.replace(/[[\]]/g, '')}](${hrefOf(ref)})`
+const linked = (ref: Ref, whole: string) => `[${whole.replace(/[[\]`<\\]/g, '')}](${hrefOf(ref)})`
 
 export const refsIn = (text: string): Ref[] => {
   const found: Ref[] = []
@@ -100,11 +100,15 @@ export const linkReferences = (text: string, references?: readonly FoundRef[]): 
 
 const link = /(!?\[[^\]]*\]\([^)]*\)|<[^>]*>)/
 
+/** Changes a text outside its code, its links, and its tags. */
+export const outsideLinks = (text: string, change: (part: string) => string): string =>
+  outsideCode(text, (part) => part.split(link).map((each, index) => (index % 2 === 1 ? each : change(each))).join(''))
+
 export const skillHref = '#skill/'
 
 /** Links each `/name` that is a known Skill, outside code, links, and tags. */
 export const linkSkills = (text: string, skills: ReadonlyMap<string, unknown>): string =>
-  skills.size === 0 ? text : outsideCode(text, (part) => part.split(link).map((each, index) => (index % 2 === 1 ? each : each.replace(slashed, (whole, name: string) => (skills.has(name) ? `[${whole}](${skillHref}${name})` : whole)))).join(''))
+  skills.size === 0 ? text : outsideLinks(text, (part) => part.replace(slashed, (whole, name: string) => (skills.has(name) ? `[${whole}](${skillHref}${name})` : whole)))
 
 const linkPlain = (text: string, isNamedToo: boolean): string => outsideCode(text, (part) => eachRef(part, linked, isNamedToo))
 
@@ -114,14 +118,6 @@ export const sessionOf = <Each extends Mentionable>(id: string, sessions: readon
   newest(id.startsWith('ag_') ? sessions.filter((session) => session.agent === id) : sessions.filter((session) => session.id.slice(0, 8) === id.slice(0, 8)))
 
 export const nameOf = (id: string, sessions: readonly Mentionable[]): string => sessionOf(id, sessions)?.title ?? id.slice(0, 8)
-
-export const plainReferences = (text: string, sessions: readonly Mentionable[]): string =>
-  eachRef(text, (ref, whole) => {
-    if (ref.kind === 'agent') return whole.startsWith('@[') || sessionOf(ref.id, sessions) !== undefined ? `@${nameOf(ref.id, sessions)}` : whole
-    if (ref.kind === 'channel') return `#${ref.id}`
-    if (ref.kind === 'project') return ref.id.split('/').at(-1) ?? ref.id
-    return whole
-  })
 
 const isNamable = (title: string) => title.trim() !== '' && !title.startsWith('@[') && !title.includes('\n')
 
@@ -264,16 +260,3 @@ export const matchIn = (label: string, query: string): readonly [number, number]
   const at = query === '' ? -1 : label.toLowerCase().indexOf(query.toLowerCase())
   return at === -1 ? undefined : [at, at + query.length]
 }
-
-const sigils: Readonly<Record<string, string>> = { agent: '@', person: '@', thread: '#', channel: '#', project: '' }
-
-/** A thread's label is its title as typed, so a time in it is still a code. */
-const withTimes = (label: string): string => label.replace(/#time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeLabel(instant))
-
-export const withLabels = (text: string, references: readonly FoundRef[] | undefined): string =>
-  (references ?? [])
-    .filter((found) => found.label !== undefined && !isFallback(found))
-    .toSorted((a, b) => b.start - a.start)
-    .reduce((shown, found) => shown.slice(0, found.start) + (found.kind === 'time' ? timeLabel(found.id) : (sigils[found.kind] ?? '') + withTimes(found.label ?? '')) + shown.slice(found.end), text)
-
-export const chipTitle = (title: string): string => title.replace(/^(?:@(?:\[person\+[^\]\s]+\]|[\w.-]+)\s+)+/, '')

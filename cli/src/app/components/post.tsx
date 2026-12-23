@@ -15,14 +15,14 @@ import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { useNames } from '../lib/names.js'
 import { inboxAct, react } from '../lib/thread-acts.js'
-import { withoutFrontMatter } from '../lib/text.js'
+import { plainOf, withoutFrontMatter } from '../lib/text.js'
 
 export const sessionId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/
 
 function useSessionTitle(id: string): string {
   const sessions = useNames()
   if (!sessionId.test(id)) return id
-  return sessions.find((session) => session.id === id)?.title || id.slice(0, 8)
+  return plainOf(sessions.find((session) => session.id === id)?.title ?? '', []) || id.slice(0, 8)
 }
 
 export function useAuthor(message: BoardMessage): string {
