@@ -102,20 +102,21 @@ export const unreadRows = <Each extends Row>(rows: readonly Each[]): Each[] =>
 
 export const newestFirst = <Each extends Row>(rows: readonly Each[]): Each[] => rows.toSorted((a, b) => b.at.localeCompare(a.at))
 
-/** Keeps the open thread's row where it was after it is read or answered, until another one opens. */
-export function withOpen<Each extends { readonly thread: string }>(rows: readonly Each[], before: readonly Each[], open: string | undefined): readonly Each[] {
+/** Keeps the open thread's row in its place after it is read or answered, until another one opens. It says what `all` says of it now. */
+export function withOpen<Each extends { readonly thread: string }>(rows: readonly Each[], before: readonly Each[], open: string | undefined, all: readonly Each[]): readonly Each[] {
   if (open === undefined || rows.some((row) => row.thread === open)) return rows
   const at = before.findIndex((row) => row.thread === open)
   if (at === -1) return rows
   const above = before.slice(0, at).findLast((row) => rows.some((each) => each.thread === row.thread))
   const index = above === undefined ? 0 : rows.findIndex((row) => row.thread === above.thread) + 1
-  return [...rows.slice(0, index), before[at]!, ...rows.slice(index)]
+  return [...rows.slice(0, index), all.find((row) => row.thread === open) ?? before[at]!, ...rows.slice(index)]
 }
 
 /** The row to open after this one is answered or done: the one under it, or the first one left. */
 export const rowAfter = <Each extends { readonly thread: string }>(rows: readonly Each[], current: string): Each | undefined => rows[rows.findIndex((row) => row.thread === current) + 1] ?? rows.find((row) => row.thread !== current)
 
-export const activityCounts = (rows: readonly Row[]) => ({ questions: rows.filter((row) => row.why === 'question').length, unread: rows.filter((row) => row.isUnread).length })
+/** The one number of Activity: how many rows Unread holds. */
+export const unreadCount = (rows: readonly Row[]): number => rows.filter((row) => row.isUnread).length
 
 export const unreadIn = (rows: readonly Row[]): ReadonlyMap<string, number> => {
   const counts = new Map<string, number>()

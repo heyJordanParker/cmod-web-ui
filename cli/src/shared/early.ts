@@ -51,8 +51,8 @@ export const unread = (thread: string, row: ActivityItem | undefined): InActivit
   return view === 'unread' && row?.snoozed === null ? withRow(changed, { ...row, isUnread: true, cleared: null }) : changed
 }
 
-/** The person answered this thread at this time, so what came before it is not unread. */
-export const answered = (thread: string, at: string): InActivity => (rows) => inRow(rows, thread, (row) => (row.post.createdAt <= at ? { isUnread: false } : {}))
+/** The person answered this thread at this time, so what came before it is not unread and waits on nobody. */
+export const answered = (thread: string, at: string): InActivity => (rows) => inRow(rows, thread, (row) => (row.post.createdAt <= at ? { isUnread: false, why: null, since: null } : {}))
 
 /** The row of a thread the person starts to follow, before it was ever in their Activity. */
 export function followedRow({ message, replies }: BoardThread): ActivityItem {

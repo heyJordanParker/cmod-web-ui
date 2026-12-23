@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { activityCounts, nextRow, reachOf, rowAfter, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { nextRow, reachOf, rowAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
 import type { Task } from '../src/shared/board.js'
 
 const jordan = { actor: 'person' }
@@ -133,16 +133,22 @@ describe('the Unread list', () => {
     expect(ids).toEqual(['old question', 'new question', 'newer tag', 'tag', 'follow'])
   })
 
-  test('counts questions in red, and each channel its own rows', () => {
-    expect(activityCounts(rows)).toEqual({ questions: 2, unread: 5 })
+  test('counts its own rows in the one number, and each channel its own', () => {
+    expect(unreadCount(rows)).toBe(ids.length)
+    expect(unreadCount([row('just answered', 'question', '5', { since: '5', isUnread: false })])).toBe(0)
     expect([...unreadIn(rows)]).toEqual([['dent', 4], ['cmod', 1]])
   })
 
   test('keeps the open row in its place until another opens', () => {
     const before = unreadRows(rows)
     const after = before.filter((each) => each.thread !== 'newer tag')
-    expect(withOpen(after, before, 'newer tag')).toEqual(before)
-    expect(withOpen(after, before, 'tag')).toEqual(after)
+    expect(withOpen(after, before, 'newer tag', after)).toEqual(before)
+    expect(withOpen(after, before, 'tag', after)).toEqual(after)
+  })
+
+  test('an answered row stops waiting while its thread is still open', () => {
+    const [asked, answered] = [row('a', 'question', '5', { since: '5' }), row('a', 'tag', '5', { isUnread: false })]
+    expect(withOpen([], [asked], 'a', [answered])).toEqual([answered])
   })
 
   test('opens the row below next, then the first one left, then none', () => {

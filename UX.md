@@ -136,6 +136,10 @@ Goes to: stays
 Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, its post's label, the channel, its age, the thread's title, two lines of the post, its thread's labels, and a dot while it is unread. A post's label is orange while it waits on you, and grey once it does not. A post with no label shows why the row is there instead: "Waits on you", "Mentioned you", or "Thread reply". With nothing unread: "Nothing needs you."
 Goes to: Activity
 
+## Look at the number on Activity
+Sees: how many rows Unread holds, in red. The browser tab and the app's icon show the same number.
+Goes to: stays
+
 ## Point at a row
 Sees: Done and its menu button at the end of the title. The age and the unread dot stay, so the age still opens its card.
 Goes to: stays

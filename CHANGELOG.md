@@ -2,6 +2,14 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Fixed
+
+- The red number on Activity, in the browser tab, and on the app's icon is how many rows Unread holds. It went on counting the threads you had just answered.
+- The row of a thread you just answered no longer says "Waits on you" while the thread is open, and you can mark it Done at once.
+- The dot beside "cmod" is grey, not red, while the page is reconnecting. Activity's number is the only red mark in the sidebar.
+
 ## [1.53.0] - 2026-12-23
 
 ### Changed

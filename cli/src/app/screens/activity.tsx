@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, BellOff, Bookmark, BookmarkMinus, CircleCheck, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { activityCounts, activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
+import { activityViews, isFollowed, newestFirst, nextRow, rowAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { threadPath } from '../../shared/links.js'
@@ -192,7 +192,7 @@ export function ActivityScreen() {
   const waiting = activity.data ?? []
   const unread = useMemo(() => unreadRows(activity.data ?? []), [activity.data])
   const before = useRef<{ readonly view: ActivityView; readonly rows: readonly ActivityItem[] }>({ view, rows: [] })
-  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread), [view, asked.data, search.thread])
+  const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], search.thread, asked.data ?? []), [view, asked.data, search.thread])
   useEffect(() => {
     before.current = { view, rows }
   }, [view, rows])
@@ -303,7 +303,7 @@ export function ActivityScreen() {
           </Header>
           <div role="tablist" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-2 md:px-3">
             {activityViews.map((to) => {
-              const count = to === 'unread' ? activityCounts(waiting).unread : 0
+              const count = to === 'unread' ? unreadCount(waiting) : 0
               return (
                 <button key={to} type="button" role="tab" aria-selected={view === to} onClick={() => ((isStill.current = true), setFocused(undefined), void navigate({ search: { view: 'activity', show: to === 'unread' ? undefined : to } }))} className={tabLook(view === to)}>
                   {viewNames[to]}
