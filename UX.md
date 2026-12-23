@@ -181,7 +181,7 @@ Sees: the row as it was, with its dot when you have not answered it. The label o
 Goes to: stays
 
 ## Go back from a thread on the phone, with a swipe or the arrow
-Sees: the list where they left it, and the thread's row marked, with a blue line at its left and a blue tint. After an answer it is still in its place. The mark stays until they open another row or leave Activity.
+Sees: the row they opened, marked with a blue line at its left and a blue tint. The list is where they left it, and moves only when news took that row off the screen. After an answer the row is still in its place. After a link to a thread with no row, the row they came from is marked. The mark stays until they open another row or leave Activity.
 Goes to: Activity
 
 ## Move with J, K, or an arrow key while a thread is open

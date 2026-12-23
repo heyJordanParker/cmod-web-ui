@@ -17,4 +17,4 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: a tag in the message box is edited letter by letter, where T3 Code's composer deletes it whole <- Jordan asked for it.
 - Deviation: quick answers copy Claude Code's question tool, with the message box open in place of its "Type something" row <- Jordan picked it.
 - Deviation: a suggestion list above the cursor has its first suggestion at the bottom, where T3 Code keeps it on top <- Jordan asked for it, as popup menus at the bottom of a screen do.
-- Deviation: on a phone the row of the thread left last stays marked, as Apple's Human Interface Guidelines ask of a list that opens pages <- Jordan asked to find the thread again after going back.
+- Deviation: on a phone the row of the thread opened last stays marked, where an iPhone's own list clears its mark as you come back <- Jordan asked to find the thread again after going back.

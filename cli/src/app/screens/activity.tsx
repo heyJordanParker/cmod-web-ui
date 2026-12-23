@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { activityViews, isUnanswered, newestFirst, nextRow, rowAfter, unansweredAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
@@ -191,9 +191,9 @@ export function ActivityScreen() {
   const asked = view === 'unread' ? activity : listed
   const waiting = activity.data ?? []
   const unanswered = useMemo(() => unreadRows(activity.data ?? []).filter(isUnanswered), [activity.data])
-  /** The row of the thread opened last. It keeps its place, and on a phone its mark, so going back finds it. */
-  const lastOpen = useRef(search.thread)
-  lastOpen.current = search.thread ?? lastOpen.current
+  /** The row opened last, also while a link in it shows a thread with no row. It keeps its place, and on a phone its mark, so going back finds it. */
+  const lastOpen = useRef<string | undefined>(undefined)
+  if (asked.data?.some((row) => row.thread === search.thread)) lastOpen.current = search.thread
   const before = useRef<{ readonly view: ActivityView; readonly rows: readonly ActivityItem[] }>({ view, rows: [] })
   const rows = useMemo(() => withOpen(view === 'unread' ? unreadRows(asked.data ?? []) : newestFirst(asked.data ?? []), before.current.view === view ? before.current.rows : [], lastOpen.current), [view, asked.data, search.thread])
   useEffect(() => {
@@ -204,6 +204,9 @@ export function ActivityScreen() {
   const rowsRef = useRef<HTMLDivElement>(null)
   useRowMotion(rowsRef, rows.map((row) => row.thread).join(' '), isStill)
   useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess && isWhole, endsAtBottom: false })
+  useLayoutEffect(() => {
+    if (search.thread === undefined && matchMedia('(max-width: 1023px)').matches) rowsRef.current?.querySelector(`[data-activity="${lastOpen.current}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [search.thread])
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [snoozing, setSnoozing] = useState<string | null>(null)
