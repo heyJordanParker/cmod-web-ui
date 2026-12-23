@@ -46,7 +46,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
             ...(isBlocked(open.task) ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
           ]),
       ask('remind', 'Snooze', { prompt: 'When', options: times }, (time) => remindAt(id, time.id)),
-      kept !== undefined && isFollowed(kept) ? act('Stop following', 'unfollow') : act('Follow', 'follow'),
+      kept !== undefined && isFollowed(kept) ? act('Turn off notifications for replies', 'unfollow') : act('Get notified about new replies', 'follow'),
       act('Mark unread', 'unread'),
       typeof kept?.saved === 'string' ? act('Remove from saved', 'unsave') : act('Save for later', 'save'),
       act('Done', 'done'),

@@ -2,6 +2,16 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Changed
+
+- The bell above an open thread is gone. The choice is in the thread's three dots menu, a first post's menu, a row's menu in Activity, and cmd+K, in Slack's words: "Get notified about new replies" and "Turn off notifications for replies".
+
+### Fixed
+
+- A thread you posted yourself shows that you get its new replies, and each one reaches your Activity.
+
 ## [1.53.0] - 2026-12-23
 
 ### Changed

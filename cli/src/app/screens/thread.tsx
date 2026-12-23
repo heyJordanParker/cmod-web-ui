@@ -1,11 +1,11 @@
-import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
+import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems, repliesItem } from '../components/post.js'
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
 import { linesOf, newIn, type Line } from '../../shared/tree.js'
 import { readPosts } from '../lib/thread-acts.js'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { AlarmClock, ArrowLeft, Ban, Bell, BellRing, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, X } from 'lucide-react'
+import { AlarmClock, ArrowLeft, Ban, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, X } from 'lucide-react'
 import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type Task } from '../../shared/board.js'
@@ -22,7 +22,7 @@ import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { encodeMentions, nameOf, plainReferences, refsIn, withLabels } from '../../shared/mentions.js'
-import { askedIn, isFollowed } from '../../shared/activity.js'
+import { askedIn } from '../../shared/activity.js'
 import { answersOf, withoutAnswers, type Answer } from '../../shared/answers.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { thinkingIn } from '../../shared/statuses.js'
@@ -31,7 +31,6 @@ import { Input } from '../components/ui/input.js'
 import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
-import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { api, read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
@@ -42,6 +41,7 @@ import { cn } from '../lib/utils.js'
 import { holdsStatuses } from '../lib/events.js'
 import { useTyping } from '../lib/typing.js'
 import { useNames } from '../lib/names.js'
+import { useFollowing } from '../lib/following.js'
 import { useShown } from '../lib/pending.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, cancelTask, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
@@ -100,7 +100,7 @@ const noActions: readonly Action[] = []
 /** How far in a post stands: a main reply at the edge, and each level under it at the text of the post it answers. */
 const indents = ['pl-4 md:pl-5', 'pl-[3.75rem] md:pl-16', 'pl-[5.75rem] md:pl-24', 'pl-[7.75rem] md:pl-32', 'pl-[9.75rem] md:pl-40'] as const
 
-const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, taskItems = noActions, about, depth = 0, to, onReply }: { /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
+const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, isFollowing = false, taskItems = noActions, about, depth = 0, to, onReply }: { /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly isFollowing?: boolean; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edit = useMutation({
     mutationFn: (text: string) => editPost(message.id, text),
@@ -119,7 +119,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
   return (
     <SkillNames value={names}>
     <PressProvider value={boardPress}>
-    <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, reply, onEdit, 'Reply'), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
+    <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, reply, onEdit, isFollowing, 'Reply'), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div {...press.handlers} data-message-id={message.id} className={cn('group relative flex gap-2 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
       <span className={cn('shrink-0 self-start', depth === 0 ? 'mt-1 size-9' : 'size-6')}>
         <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
@@ -161,7 +161,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
         <Attachments message={message} />
         <Reactions message={message} />
       </div>
-      {editing === null && <MessageActions message={message} actions={actions} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={reply} replyName="Reply" onEdit={onEdit} />}
+      {editing === null && <MessageActions message={message} actions={actions} isOwn={isOwn} isFollowing={isFollowing} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={reply} replyName="Reply" onEdit={onEdit} />}
     </div>
     </ContextMenu>
     </PressProvider>
@@ -320,6 +320,7 @@ function AwaitedPosts({ id, error, className }: { readonly id: string; readonly 
 
 function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boolean; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
   const thread = useShown(queries.thread(id))
+  const isFollowing = useFollowing().has(id)
   const navigate = useNavigate()
   const { at, under } = useSearch({ strict: false })
   const isRead = thread.data !== undefined && !(thread.isPlaceholderData && listedOf(id)?.replies !== 0)
@@ -418,7 +419,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                 </button>
               </div>
             ) : (
-            <MessageView message={message} thread={id} audience={audience} isHighlighted={message.id === at} isAsking={message.id === asking?.id} taskItems={taskItems} about={
+            <MessageView message={message} thread={id} audience={audience} isHighlighted={message.id === at} isAsking={message.id === asking?.id} isFollowing={isFollowing} taskItems={taskItems} about={
               <>
                 <LabelEditor message={message} />
                 {task !== undefined && isBlocked(task) && <div className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
@@ -587,21 +588,9 @@ function ThreadComposer({ id, channel, task, audience, asking, isWriting = false
 
 const threadWidthKey = 'cmod-web-ui:thread-width'
 
-function FollowButton({ thread }: { readonly thread: string }) {
-  const activity = useShown(queries.activity())
-  const isFollowing = activity.data?.some((item) => item.thread === thread && isFollowed(item)) === true
-  const follow = useMutation({ mutationFn: () => inboxAct(thread, isFollowing ? 'unfollow' : 'follow') })
-  const label = isFollowing ? 'Following: every reply reaches your Activity' : 'Follow: get every reply in your Activity'
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label={isFollowing ? 'Following' : 'Follow'} aria-pressed={isFollowing} disabled={follow.isPending} onClick={() => follow.mutate()} />}>{isFollowing ? <BellRing className="text-primary" /> : <Bell />}</TooltipTrigger>
-      <TooltipPopup>{label}</TooltipPopup>
-    </Tooltip>
-  )
-}
-
 function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMessage; readonly thread: string; readonly taskItems: readonly Action[] }) {
   const { mark, settle, reminders, copyLink } = useMessageActions(message, thread)
+  const isFollowing = useFollowing().has(thread)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Thread actions" />}>
@@ -613,6 +602,7 @@ function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMes
             { label: 'Copy link', icon: <Link2 />, onSelect: copyLink },
             { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
             { label: 'Snooze', icon: <AlarmClock />, items: reminders },
+            repliesItem(isFollowing, settle.mutate),
             { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
             { label: 'Done', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
             ...(taskItems.length > 0 ? [null, ...taskItems] : []),
@@ -640,7 +630,6 @@ function ThreadBar({ id, message, taskItems = [], onClose, buttons }: { readonly
       {buttons}
       {message !== undefined && (
         <>
-          <FollowButton thread={id} />
           <ThreadMenu message={message} thread={id} taskItems={taskItems} />
         </>
       )}

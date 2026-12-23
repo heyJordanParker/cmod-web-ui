@@ -52,7 +52,7 @@ function drawsOf(id: string, act: InboxAct): Draw[] {
   }
 }
 
-const refusedActs: Readonly<Record<InboxAct, string>> = { read: 'Not marked read', unread: 'Not marked unread', done: 'Not done', save: 'Not saved', unsave: 'Not removed from saved', follow: 'Not followed', unfollow: 'Still followed' }
+const refusedActs: Readonly<Record<InboxAct, string>> = { read: 'Not marked read', unread: 'Not marked unread', done: 'Not done', save: 'Not saved', unsave: 'Not removed from saved', follow: 'Notifications for replies are still off', unfollow: 'Notifications for replies are still on' }
 
 export const inboxAct = (id: string, act: InboxAct) => change({ lane: threadOf(id), draws: drawsOf(id, act), refused: refusedActs[act], send: () => read(api.board.inbox[':id'][act].$post({ param: { id } })) })
 

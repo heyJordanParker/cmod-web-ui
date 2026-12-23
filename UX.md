@@ -104,6 +104,10 @@ Goes to: stays
 Sees: the way down to it open, and the reply highlighted, on every level
 Goes to: the thread
 
+## Press "Get notified about new replies", in the three dots menu above a thread, a first post's menu, a row's menu in Activity, or cmd+K
+Sees: the menu say "Turn off notifications for replies" from then on. Every new reply in the thread puts a row in Activity.
+Goes to: stays
+
 ## Read a thread while someone else types in it
 Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 10 seconds
 Goes to: stays

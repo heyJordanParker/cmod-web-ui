@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
-import { AlarmClock, Bookmark, Check, CircleCheck, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
+import { AlarmClock, Bell, BellOff, Bookmark, Check, CircleCheck, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { type BoardMessage } from '../../shared/board.js'
@@ -61,11 +61,15 @@ export function useMessageActions(message: BoardMessage, thread: string) {
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1200)
   }
-  const settle = useMutation({ mutationFn: (does: 'done' | 'save' | 'unsave') => inboxAct(thread, does) })
+  const settle = useMutation({ mutationFn: (does: 'done' | 'save' | 'unsave' | 'follow' | 'unfollow') => inboxAct(thread, does) })
   return { react, mark, settle, reminders: remindChoices(remind.mutate, thread), copied, copyLink }
 }
 
-export function messageItems({ react, mark, settle, reminders, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'settle' | 'reminders' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined, replyName = 'Reply in thread'): Action[] {
+/** Slack's item for a thread's replies, in Slack's words. */
+export const repliesItem = (isFollowing: boolean, act: (does: 'follow' | 'unfollow') => void) =>
+  isFollowing ? { label: 'Turn off notifications for replies', icon: <BellOff />, onSelect: () => act('unfollow') } : { label: 'Get notified about new replies', icon: <Bell />, onSelect: () => act('follow') }
+
+export function messageItems({ react, mark, settle, reminders, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'settle' | 'reminders' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined, isFollowing: boolean, replyName = 'Reply in thread'): Action[] {
   return [
     { label: 'React', icon: <SmilePlus />, items: Object.entries(glyphs).map(([emoji, glyph]) => ({ label: glyph, onSelect: () => react.mutate({ emoji, remove: false }) })) },
     ...(onReply === undefined ? [] : [{ label: replyName, icon: <MessageSquareText />, onSelect: onReply }]),
@@ -73,6 +77,7 @@ export function messageItems({ react, mark, settle, reminders, copyLink }: Pick<
     { label: 'Snooze', icon: <AlarmClock />, items: reminders },
     ...(message.re === null
       ? [
+          repliesItem(isFollowing, settle.mutate),
           { label: 'Save for later', icon: <Bookmark />, onSelect: () => settle.mutate('save') },
           { label: 'Done', icon: <CircleCheck />, onSelect: () => settle.mutate('done') },
         ]
@@ -125,7 +130,7 @@ export function useLongPress(onPress: () => void) {
 
 export const pressable = 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'
 
-export function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetChange, onReply, replyName = 'Reply in thread', onEdit }: { readonly replyName?: string; readonly message: BoardMessage; readonly actions: ReturnType<typeof useMessageActions>; readonly isOwn: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+export function MessageActions({ message, actions, isOwn, isFollowing, isSheetOpen, onSheetChange, onReply, replyName = 'Reply in thread', onEdit }: { readonly replyName?: string; readonly message: BoardMessage; readonly actions: ReturnType<typeof useMessageActions>; readonly isOwn: boolean; readonly isFollowing: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
   const { react, mark, copied, copyLink } = actions
   const action = (label: string, icon: ReactNode, onClick?: () => void) => (
     <Tooltip>
@@ -176,14 +181,14 @@ export function MessageActions({ message, actions, isOwn, isSheetOpen, onSheetCh
         {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copyLink)}
         {isOwn && onEdit !== undefined && action('Edit message', <Pencil />, onEdit)}
       </div>
-      <ActionSheet isOpen={isSheetOpen} message={message} isOwn={isOwn} actions={{ react, mark, reminders: actions.reminders, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} replyName={replyName} onEdit={onEdit} />
+      <ActionSheet isOpen={isSheetOpen} message={message} isOwn={isOwn} isFollowing={isFollowing} actions={{ react, mark, settle: actions.settle, reminders: actions.reminders, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} replyName={replyName} onEdit={onEdit} />
     </>
   )
 }
 
 const sheetItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[15px] active:bg-accent'
 
-type SheetProps = { readonly replyName: string; readonly message: BoardMessage; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }
+type SheetProps = { readonly replyName: string; readonly message: BoardMessage; readonly isOwn: boolean; readonly isFollowing: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'settle' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }
 
 function ActionSheet({ isOpen, ...props }: SheetProps & { readonly isOpen: boolean }) {
   return (
@@ -199,12 +204,13 @@ function ActionSheet({ isOpen, ...props }: SheetProps & { readonly isOpen: boole
 }
 
 /** The rows of the sheet, which start over each time it opens. */
-function SheetRows({ message, isOwn, actions, onClose, onReply, replyName, onEdit }: SheetProps) {
+function SheetRows({ message, isOwn, isFollowing, actions, onClose, onReply, replyName, onEdit }: SheetProps) {
   const [isReminding, setReminding] = useState(false)
   const then = (does: () => void) => () => {
     does()
     onClose()
   }
+  const replies = repliesItem(isFollowing, actions.settle.mutate)
   return (
     <>
       <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
@@ -238,6 +244,11 @@ function SheetRows({ message, isOwn, actions, onClose, onReply, replyName, onEdi
           <button type="button" className={sheetItem} onClick={() => setReminding(true)}>
             <AlarmClock className="size-5 text-muted-foreground" /> Remind me about this
           </button>
+          {message.re === null && (
+            <button type="button" className={cn(sheetItem, '[&>svg]:size-5 [&>svg]:text-muted-foreground')} onClick={then(replies.onSelect)}>
+              {replies.icon} {replies.label}
+            </button>
+          )}
           <button type="button" className={sheetItem} onClick={then(actions.copyLink)}>
             <Link2 className="size-5 text-muted-foreground" /> Copy link
           </button>
