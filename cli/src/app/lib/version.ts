@@ -21,6 +21,12 @@ export const checkVersion = (): Promise<boolean> =>
       return isBehind
     })
 
+/** What to say when a file this page loads later did not come. An old page asks for files the server may not have any more. */
+export const reasonOf = async (error: unknown): Promise<string> => {
+  const reason = error instanceof Error ? error.message : String(error)
+  return /module script failed|dynamically imported module/i.test(reason) && (await checkVersion()) ? 'This page is too old to draw this. Refresh it.' : reason
+}
+
 const follow = (listener: () => void) => {
   listeners.add(listener)
   return () => void listeners.delete(listener)
