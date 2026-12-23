@@ -54,7 +54,7 @@ None is written for its Board. It keeps the hashtag labels it has.
 ### Depends on
 none new
 
-## packages/agents and packages/rulebook
+## packages/agents
 
 ### Capabilities
 ```diff
@@ -68,15 +68,14 @@ Linear, as today.
 ### API changes
 /board, "Tag Jordan as `@[person]`": the reply also holds `#answer` when it answers what he wrote, or `#result` when it gives the finished work he asked for. A reply that does both is a result.
 
-`block-jordan-mentions-on-board-posts` will refuse a reply that tags him with none of the five labels, and its fix line will name the two.
-
 ### Depends on
 The cmod release with the two labels.
 
 ## Overlaps
 
 - **Which hashtags are labels** is written in cmod's `asks.ts` and the web app's `labels.ts`. cmod owns it. The web app's own labeling goes with #th_xhnof36a7kcs. Its list then holds only names, descriptions, and buttons.
-- **#th_ocqx5rh5di6l** changes the same rulebook check, so that a tag may ask. The two lines are apart: its three labels ask, these two do not.
+- **#th_7pkkw6clfizj** adds "Still waits on you", "You replied", and "You reacted" to a row. They say what changed since the post was written, which its label cannot, so they stay, beside the label. Whichever of the two is built second keeps both.
+- **#th_ocqx5rh5di6l** edits the same part of /board, so that a tag may ask. Its three labels ask, and these two do not.
 - **#th_a2fcilq7wtid** says the post's label is the one thing added to a row, and that the reason stays. Jordan's words above are newer, and replace both.
 
 ## UX changes
@@ -84,16 +83,19 @@ The cmod release with the two labels.
 ```diff
   ## Open Activity
 - Sees: ... A row shows its writer's picture, why it is there, its post's label, the channel, its age, the thread's title, two lines of the post, and a dot while it is unread.
-+ Sees: ... A row shows its writer's picture, its post's label, the channel, its age, the thread's title, two lines of the post, its thread's labels, and a dot while it is unread. A post with no label shows why the row is there instead: "Waits on you", "Mentioned you", or "Thread reply".
++ Sees: ... A row shows its writer's picture, its post's label, the channel, its age, the thread's title, two lines of the post, its thread's labels, and a dot while it is unread. A post's label is orange while it waits on you, and grey once it does not. A post with no label shows why the row is there instead: "Waits on you", "Mentioned you", or "Thread reply".
 ```
 
-- **The post's label takes the place of the reason.** Proposal, Question, and Options keep their orange, because they need an answer. Answer and Result are grey, because they need none.
-- **The thread's labels are one line under the message,** drawn as the thread itself draws them: Stage, Due, Verdict, Goal. A late due date is red. A long goal is cut at the edge.
+- **The post's label takes the place of "Waits on you", "Mentioned you", and "Thread reply",** which only say why the row came.
+- **The label's color says whether it still waits on him.** A Proposal, a Question, or Options is orange until he answers, then grey. An Answer and a Result are always grey. So in All, an answered Proposal does not look like an open one.
+- **The words of #th_7pkkw6clfizj stand beside the label:** an orange "Proposal" and "Still waits on you", or a grey "Proposal" and "You replied".
+- **The thread's labels are under the message,** drawn as the thread itself draws them: Stage, Due, Verdict, Goal. A late due date is red.
+- **A goal that does not fit beside the others gets a line of its own,** the full width of the text.
 - **A closed thread says Done or Canceled** in place of its last stage and its due date, as the project's Board does.
 - A thread with no labels has no such line.
 - The order of the rows, the red number, and what leaves the list do not change.
 
-A row with labels is 127 px high, where every row is 107 px today. A phone then shows just under 6 rows, where it shows 7.
+Every row is 107 px high today. On his 170 rows, at the phone's width: 4 have no labels and stay 107 px, 147 become 127 px, and the 19 with a goal become 145 px. A phone then shows just under 6 rows, where it shows 7.
 
 ## Architecture
 
@@ -103,32 +105,34 @@ A row with labels is 127 px high, where every row is 107 px today. A phone then 
 4. **Does today's Architecture support it?** Yes. Both facts are labels in the row's data.
 
 - `LabelChip`, the label names, and `isDone` move from `cli/src/app/screens/thread.tsx` to `cli/src/app/components/label.tsx`, so the thread and the row draw one component.
-- `labelDefinitions` in `cli/src/shared/labels.ts` gets the two labels, each definition saying whether it asks. `reachOf` counts only one that asks as a question, so an Answer never goes on top. `LabelPills` draws the two grey in a thread as well.
+- `labelDefinitions` in `cli/src/shared/labels.ts` gets the two labels, each definition saying whether it asks. `reachOf` counts only one that asks as a question, so an Answer never goes on top. `LabelPills` draws the two grey in a thread as well. In a row, a label is orange when `why` is `question`, which stays so in All until he answers.
 
 Parts, each its own release:
 
 1. cmod sets the two labels.
 2. The web app: the thread's labels, and the post's label in place of the reason. It needs no other part, and ships first if it is ready first.
-3. /board and the rulebook, once part 1 runs.
+3. /board, once part 1 runs.
 
 Undo: each part reverts alone. Without part 1 or 3, a tag shows "Mentioned you", as today.
 
 ## Verification
 
-A build of part 2 ran on his real Board, reading only, at 393 px and 1440 px: every row draws, nothing is wider than the screen, and only a goal is cut.
+A build of part 2 ran on his real Board, reading only, at 393 px and 1440 px. All 170 rows draw, and nothing is wider than the screen. On the phone each of the 19 goals has 293 px, and reads "#Goal: every Account gets the same excell…". In revision 2 it read "#Goal: …".
 
 - `bun test` in `cli/`: a tag with `answer` or `result` is why `tag`, sorts under every question, and leaves on a reply or a reaction. A tag with `proposal` stays a question.
-- On a Board of its own, at both widths: a row for each of the five labels, none, a late due date, a goal, a closed thread, and a thread with no labels.
+- On a Board of its own, at both widths: a row for each of the five labels, a Proposal he answered beside one he did not, none, a late due date, a goal, a closed thread, and a thread with no labels.
 - cmod: a reply with `@[person] #answer` leaves its task ready and opens no question, and an edit without the word removes the label.
-- Rulebook: a reply that tags him with no label is refused, and passes with each of the two.
+- **One post, the whole way, before part 3 ships.** On a private cmod with parts 1 and 2 and the new /board: a person posts a question, a real agent session answers it, and its row says Answer. The same with asked work, and Result. Neither prompt names a label.
 
 ## Done when
 
 - No open row holds both "Waits on you" and a label.
 - Each row shows the stage, due date, verdict, and goal its thread has.
-- The next answer an agent gives him says Answer in his Activity, and the next finished work says Result.
+- An answered Proposal is grey in All, and one that waits is orange.
+- In the run on the private cmod, the agent's answer says Answer in Activity, and its finished work says Result.
 
 ## Revisions
 
 1. The first design.
 2. Two counts corrected.
+3. The words of #th_7pkkw6clfizj stay beside the label, and the label's color says whether it still waits. A goal can be read on the phone. The refusal of a tag with no label is gone. One post is followed from an agent to the row before the last part ships.

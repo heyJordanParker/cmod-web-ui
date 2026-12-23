@@ -88,10 +88,10 @@ export function ThreadLabels({ message }: { readonly message: BoardMessage }) {
   const shown = ['stage', 'due', 'verdict', 'goal'].filter((name) => labels[name] !== undefined && !(isClosed && (name === 'stage' || name === 'due')))
   if (shown.length === 0 && !isClosed) return null
   return (
-    <span className="mt-0.5 flex min-w-0 items-center gap-x-4 overflow-hidden">
+    <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-0.5">
       {isClosed && <span className="shrink-0 text-xs font-medium text-foreground">{stateNames[task.state] ?? task.state}</span>}
       {shown.map((name) => (
-        <span key={name} className={cn('flex [&_*]:text-xs', name === 'goal' ? 'min-w-0' : 'shrink-0')}>
+        <span key={name} className={cn('flex [&_*]:text-xs', name === 'goal' ? 'min-w-0 max-w-full' : 'shrink-0')}>
           <LabelChip name={name} value={labels[name] ?? ''} isLate={name === 'due' && Date.parse(labels[name] ?? '') < Date.now()} />
         </span>
       ))}
