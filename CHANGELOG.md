@@ -2,6 +2,25 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.58.0] - 2026-12-23
+
+### Added
+
+- PHP# code is drawn in its colors, in a post, a reply, and the file preview.
+
+### Changed
+
+- The @, / and # lists stand right above the whole message box and never cover what you write. The first suggestion is at the bottom, next to the box, on every device and in every box.
+- A tag in a post shows the name alone, with no @.
+
+### Removed
+
+- 👀 is no longer one of the reactions to pick.
+
+### Fixed
+
+- On a phone, the row you go back to from a thread stands whole on the screen, and news no longer moves it.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added
