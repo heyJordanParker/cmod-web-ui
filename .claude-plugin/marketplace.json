@@ -10,8 +10,8 @@
       "description": "One browser app for cmod and our mods: every session, the Board, usage, Settings, roles, the Log, and machines, at one address on every device.",
       "source": {
         "source": "archive",
-        "url": "https://github.com/heyJordanParker/cmod-web-ui/releases/download/v1.53.2/cmod-web-ui-1.53.2.zip",
-        "sha256": "036dda03f2ffaecede6528d3b554e615cb4841669e4ede48e4dcc80a06381e87"
+        "url": "https://github.com/heyJordanParker/cmod-web-ui/releases/download/v1.54.0/cmod-web-ui-1.54.0.zip",
+        "sha256": "e4cb7fe5f9a987a2d5c3c06b68f29d2407c71976947ae6134690cd52fc389929"
       }
     },
     {
