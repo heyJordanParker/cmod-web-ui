@@ -202,15 +202,21 @@ export function ActivityScreen() {
   /** A press draws the rows of the first screens in its own frame, and the rest right after. */
   const isWhole = useDeferredValue(view, null) === view
   const rowsRef = useRef<HTMLDivElement>(null)
-  useRowMotion(rowsRef, rows.map((row) => row.thread).join(' '), isStill)
+  const order = rows.map((row) => row.thread).join(' ')
+  useRowMotion(rowsRef, order, isStill)
   useKeptScroll(rowsRef, `activity ${view}`, { isReady: asked.isSuccess && isWhole, endsAtBottom: false })
+  /** From going back to the list until they touch it, news moves the list and not the row they left. */
+  const isFinding = useRef(false)
+  useLayoutEffect(() => {
+    isFinding.current = search.thread === undefined && matchMedia('(max-width: 1023px)').matches
+  }, [search.thread])
   useLayoutEffect(() => {
     const list = rowsRef.current
     const row = list?.querySelector<HTMLElement>(`[data-activity="${lastOpen.current}"]`)
-    if (search.thread !== undefined || !list || !row || !matchMedia('(max-width: 1023px)').matches) return
+    if (!isFinding.current || !list || !row) return
     // The row's own place, because scrollIntoView goes by where a row still sliding for news is drawn.
     list.scrollTop = Math.min(row.offsetTop, Math.max(list.scrollTop, row.offsetTop + row.offsetHeight - list.clientHeight))
-  }, [search.thread])
+  }, [search.thread, order])
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | undefined>(undefined)
   const [snoozing, setSnoozing] = useState<string | null>(null)
@@ -324,7 +330,7 @@ export function ActivityScreen() {
               )
             })}
           </div>
-          <div ref={rowsRef} className="relative min-h-0 flex-1 overflow-y-auto">
+          <div ref={rowsRef} onPointerDown={() => (isFinding.current = false)} className="relative min-h-0 flex-1 overflow-y-auto">
             {asked.isPending && <Loading shape="posts" />}
             {asked.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{asked.error.message}</p>}
             {(isWhole ? rows : rows.slice(0, firstDrawn)).map(drawn)}
