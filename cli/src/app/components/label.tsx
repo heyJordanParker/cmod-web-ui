@@ -6,7 +6,7 @@ import { labelDefinitions } from '../../shared/labels.js'
 import { sendReply } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { Reference } from './mention.js'
-import { PostButton, type Press } from './press.js'
+import type { Press } from './press.js'
 import { TimeLabel } from './time.js'
 
 const filterBy = (word: string) => ({ rules: [{ channels: [], labels: [word] }] })
@@ -27,18 +27,6 @@ export function LabelPills({ message }: { readonly message: BoardMessage }) {
       {name}
     </Link>
   ))
-}
-
-export function LabelButtons({ message }: { readonly message: BoardMessage }) {
-  const buttons = message.by.actor === 'person' ? [] : definedOf(message).flatMap((each) => each.buttons)
-  if (buttons.length === 0) return null
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-      {buttons.map((label) => (
-        <PostButton key={label}>{label}</PostButton>
-      ))}
-    </div>
-  )
 }
 
 export function useBoardPress(message: BoardMessage, thread: string): Press {

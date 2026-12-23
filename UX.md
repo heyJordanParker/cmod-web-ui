@@ -64,6 +64,22 @@ Goes to: stays
 Sees: the message box under that post and its replies, with "Reply to" and its writer's name. Return sends, and the reply stands under the post, in view on every level. Esc or Cancel closes the box and keeps the text.
 Goes to: stays
 
+## Open a thread that asks you something
+Sees: the answers as a list joined to the top of the message box, each with its explanation under it when the agent wrote one, and the cursor free to type. Approve is one slim row. The post is drawn without the choices the list holds.
+Goes to: stays
+
+## Press an answer
+Sees: it as your reply under the post that asked, and the list gone. What you had typed stays in the box, unsent. The post shows its choices again, as what was offered.
+Goes to: stays
+
+## Press up in the empty box
+Sees: the recommended answer picked. Up and down move, Return sends it, ⌘Return sends it and opens the next thread, and Esc goes back to typing.
+Goes to: stays
+
+## Type, or tap into the box on a phone
+Sees: the list as one line, "3 quick answers". A press on it opens the list again. Approve stays, because it is one row.
+Goes to: stays
+
 ## Press "Continue this thread", the folded line of a post on the third level
 Sees: that post on top, with everything under it. "Back to the whole thread" and the browser's Back return to the same place, with the same discussions open.
 Goes to: stays
