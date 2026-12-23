@@ -4,6 +4,19 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.50.0] - 2026-12-23
+
+### Added
+
+- A snooze can be undone, from its notice or with Cmd+Z.
+- Select in Activity shows a checkbox on every row, and Esc or X leaves it.
+
+### Changed
+
+- Every press shows its result at once, without waiting for the server: Done, snooze, save, follow, reactions, labels, replies, new threads, channels, tasks, and settings.
+- A press the server refuses goes back, and a notice gives the reason. A refused reply is back in its box.
+- A thread slides in over Activity on a phone, and slides out on the way back.
+
 ## [1.49.1] - 2026-12-23
 
 ### Fixed
