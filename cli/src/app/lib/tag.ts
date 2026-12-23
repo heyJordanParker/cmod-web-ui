@@ -39,7 +39,7 @@ export const typedIn = (doc: Node, partsOf: (text: string) => readonly Part[]): 
   doc.forEach((line, offset) => {
     if (lines.length > 0) text += '\n'
     lines.push({ at: text.length, from: offset + 1 })
-    line.forEach((node) => (text += tagOf(node) === undefined && line.type.name === 'paragraph' ? (node.text ?? '') : '\0'.repeat(node.nodeSize)))
+    line.forEach((node) => (text += tagOf(node) === undefined ? (node.text ?? '') : '\0'.repeat(node.nodeSize)))
   })
   if (!/[@/#]/.test(text)) return []
   const found: { from: number; to: number; tag: Tag }[] = []

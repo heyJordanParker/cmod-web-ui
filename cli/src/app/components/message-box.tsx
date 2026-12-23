@@ -17,13 +17,14 @@ import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
-import { docOf, QuotedLine, writtenIn } from '../lib/quote.js'
+import { docOf, writtenIn } from '../lib/quote.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
 import { useMentionables } from './mention.js'
+import { Quote } from './quote.js'
 import { useSkillsIn, useSkillsOf } from './skill.js'
 
 const icons: Readonly<Record<TagKind, ReactNode>> = {
@@ -273,8 +274,8 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const parse = (text: string, pasted?: { readonly around: string }): JSONContent => {
     const named = skillsIn(pasted?.around ?? text)
     const agents = pasted === undefined ? [] : known.sessions
-    return docOf(text, (line, isQuoted) =>
-      partsOf(line, isQuoted ? [] : agents, isQuoted ? undefined : named, isQuoted ? undefined : hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+    return docOf(text, (line) =>
+      partsOf(line, agents, named, hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
     )
   }
   live.current = {
@@ -303,7 +304,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   change.current = onChange
 
   const editor = useEditor({
-    extensions: useMemo(() => [Document, Paragraph, QuotedLine, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
+    extensions: useMemo(() => [Document, Paragraph, Quote, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
@@ -332,7 +333,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         const text = event.clipboardData?.getData('text/plain') ?? ''
         if (text === '') return false
         const pasted = view.state.schema.nodeFromJSON(live.current.parse(text.replace(/\r\n?/g, '\n'), { around: `${written.current} ${text}` }))
-        view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(pasted.content), 1, 1)).scrollIntoView())
+        view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(pasted.content), Number(pasted.firstChild?.isTextblock), Number(pasted.lastChild?.isTextblock))).scrollIntoView())
         return true
       },
     },

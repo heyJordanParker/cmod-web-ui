@@ -447,12 +447,9 @@ body {
   }
 }
 .message-quote {
-  border-left: 3px solid var(--border);
-  padding-left: 0.75em;
-  color: var(--muted-foreground);
-}
-.message-quote:empty::after {
-  content: '\200b';
+  margin-block: 4px;
+  pointer-events: none;
+  user-select: none;
 }
 .quote-bar {
   position: fixed;
@@ -501,13 +498,16 @@ body {
     user-select: text;
   }
 }
-/* The box under a post stays in view while the person reads the posts around it, so they write under a quote and pick the next one. */
-.reply-under {
+/* A box that quotes stays in view while the person reads the posts around it, so they write under a quote and pick the next one. */
+.reply-under:has(.message-quote) {
   position: sticky;
   top: 0;
   bottom: 0;
   z-index: 20;
   background: var(--background);
+}
+:has(> * .reply-under .message-quote) > form[data-draft^='thread:'] {
+  display: none;
 }
 /* The keyboard leaves a phone about 460 px. One box at a time, and four lines of one that quotes, leave the post in view above it. */
 @media (pointer: coarse) {
