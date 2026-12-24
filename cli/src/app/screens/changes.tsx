@@ -99,8 +99,8 @@ function Comparison({ change }: { readonly change: Change }) {
         {first !== undefined && (
           <p className="pt-2 text-[15px]">
             {first.name} cost {moreOrLess(first.after.cost - first.before.cost)}.
+            {cause !== undefined && ` ${dollars(cause[2] - cause[1])} of that came from turns started by ${cause[0].charAt(0).toLowerCase() + cause[0].slice(1)}.`}
             {change.tasks !== null && ` A finished task cost ${dollars(Math.abs(change.tasks.after.cost - change.tasks.before.cost))} ${change.tasks.after.cost < change.tasks.before.cost ? 'less' : 'more'}.`}
-            {cause !== undefined && ` ${dollars(cause[2] - cause[1])} of the rise came from turns started by ${cause[0].charAt(0).toLowerCase() + cause[0].slice(1)}.`}
           </p>
         )}
       </div>
