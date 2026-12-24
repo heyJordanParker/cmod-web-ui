@@ -26,6 +26,15 @@ That Proposal holds the tag by name, the names with no sign, and `@` for threads
 
 ## Related requests
 
+> after inspection, our tagging is broken - I can't tag AGENTS which should be the most common & highest weight tag
+> <cite>Jordan, 12-19</cite>
+
+> ALL tagging should work EVERYWHERE
+> <cite>Jordan, 12-20</cite>
+
+> typing a f*cking skill or FULL agent handle should f*cking highlight it & tag it.
+> <cite>Jordan, 12-22</cite>
+
 > https://lab.moumen.dev/components/caret-mention-popover - this for tagging stuff & rich adding data ( @jarvis I also want this as the precedent in our web UI)
 > <cite>Jordan, 12-22</cite>
 
