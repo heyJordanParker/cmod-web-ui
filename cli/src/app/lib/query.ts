@@ -28,6 +28,11 @@ const readThread = async (id: string) => {
 
 export const pictureSize = (href: string): PictureSize | undefined => queryClient.getQueryData(['picture', href])
 
+/** How tall an artifact's page was last, so it holds its place before it loads again. */
+export const pageHeight = (id: string): number | undefined => queryClient.getQueryData(['page height', id])
+
+export const keepPageHeight = (id: string, height: number): void => void queryClient.setQueryData(['page height', id], height)
+
 type Thread = Awaited<ReturnType<typeof readThread>>
 
 /** A thread as a list already on this machine shows it. */
@@ -60,6 +65,7 @@ export const queries = {
     queryOptions({ queryKey: ['usage', 'table', query], queryFn: () => read(api.usage.table.$get({ query })) }),
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
   names: () => queryOptions({ queryKey: ['names'], queryFn: () => read(api.board.names.$get()), staleTime: 60_000 }),
+  artifact: (id: string) => queryOptions({ queryKey: ['artifact', id], queryFn: () => read(api.board.artifacts[':id'].$get({ param: { id } })), retry: untilAnswered }),
   channels: () => queryOptions({ queryKey: ['board', 'channels'], queryFn: () => read(api.board.channels.$get()) }),
   threads: (channels: readonly string[], labels: readonly string[]) =>
     queryOptions({

@@ -140,6 +140,11 @@ export async function follow(): Promise<void> {
   })
   cmod.listen('cmod/Board', 'Event', (payload) => {
     const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string }; readonly payload?: { readonly thread?: string; readonly reader?: string; readonly key?: unknown; readonly kind?: string } }
+    if (type.startsWith('artifact.')) {
+      const id = (payload as { readonly payload?: { readonly id?: unknown } }).payload?.id
+      if (typeof id === 'string') tell({ type: 'artifact', id })
+      return
+    }
     if (type === 'label.changed' && woke?.kind === 'name') return forgetNames(() => tell({ type: 'names' }))
     if (type === 'thread.status') {
       const status = statusChangeSchema.safeParse(payload)

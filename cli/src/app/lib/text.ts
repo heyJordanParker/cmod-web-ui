@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified, type PluggableList } from 'unified'
+import { artifactIn } from '../../shared/artifacts.js'
 import { labelHref, linkHashtags } from '../../shared/labels.js'
 import { linkReferences, linkSkills, nameOf, outsideLinks, referencesIn, refOf, type FoundRef, type Mentionable, type Ref } from '../../shared/mentions.js'
 
@@ -24,7 +25,7 @@ const schema = {
     input: ['type', 'checked', 'disabled'],
     code: [...(defaultSchema.attributes?.['code'] ?? []), 'dataMeta'],
   },
-  protocols: { ...defaultSchema.protocols, src: [...(defaultSchema.protocols?.['src'] ?? []), 'attachment'] },
+  protocols: { ...defaultSchema.protocols, src: [...(defaultSchema.protocols?.['src'] ?? []), 'attachment', 'artifact'] },
 }
 
 type Hast = { readonly type: string; readonly tagName?: string; readonly data?: { readonly meta?: string }; readonly properties?: Record<string, unknown>; readonly children?: readonly Hast[] }
@@ -107,6 +108,7 @@ function wordsOf(node: Nodes, names: Names, isWhole: boolean, siblings: readonly
     const ref = refOf(href)
     return ref !== undefined ? refName(ref, names) + nameEnd : href.startsWith(labelHref) && !isWord(node, siblings) ? ' ' : inside()
   }
+  if (node.tagName === 'img') return isWhole && artifactIn(String(node.properties['src'] ?? '')) !== undefined ? ` ${String(node.properties['alt'] ?? '')} ` : ''
   if (!isWhole && (node.tagName === 'pre' || (node.tagName === 'blockquote' && !isCallout(node)))) return ' '
   return inLine.has(node.tagName) ? inside() : ` ${inside()} `
 }

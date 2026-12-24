@@ -111,6 +111,9 @@ function apply(event: ServerEvent) {
     case 'names':
       void queryClient.invalidateQueries({ queryKey: ['names'] })
       return
+    case 'artifact':
+      void queryClient.invalidateQueries({ queryKey: ['artifact', event.id] })
+      return
     case 'mods':
       void queryClient.invalidateQueries({ queryKey: ['meta'] })
       void queryClient.invalidateQueries({ queryKey: ['computer'] })

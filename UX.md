@@ -184,6 +184,38 @@ Goes to: stays
 Sees: its name alone, with no @ or # before it
 Goes to: stays
 
+## Read a post or a reply with an artifact in it
+Sees: the page itself between the lines of the text, whole, with no scroll bar of its own, in the app's colors. A line above it holds its title and the full screen icon. A Markdown artifact is a thin box headed by the same line, drawn as the app draws text. An attached file keeps its file box under the post.
+Goes to: stays
+
+## Press, type, or drag in an artifact
+Sees: the page answer at once. When it gets taller, what they read stays in place. A link in it opens a new tab.
+Goes to: stays
+
+## Have an agent publish a new version of an artifact they look at
+Sees: the page change in its place, with no blank between the two and no notification
+Goes to: stays
+
+## Wait for an artifact
+Sees: a loading indicator with no words, in its place
+Goes to: stays
+
+## Reach an artifact that can't be read
+Sees: one short line in its place, such as "Mac Studio is off", with Retry
+Goes to: stays
+
+## Press the full screen icon of an artifact
+Sees: the same page over the whole app, with what they set in it kept. The cross or Esc brings it back to its place, still as they set it.
+Goes to: stays
+
+## Press a button of an artifact that answers
+Sees: its words in the box a quote from that post goes to, under what they had written, and nothing sent. In full screen, the page goes back to its place first. In a channel, the thread opens with the words in its box. In a session's conversation, they go to the session's box.
+Goes to: stays, or the thread
+
+## Press the full screen icon of an artifact in a terminal
+Sees: the web app with the artifact full screen, from its start. The cross closes it, and the Board is under it.
+Goes to: the Board
+
 ## Copy a text that holds a chip
 Sees: the chip again where they paste it, in any message box. Part of a chip's name pastes as plain words.
 Goes to: stays

@@ -12,6 +12,7 @@ import { namesNow } from '../names.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadsList } from '../../shared/changes.js'
 import { labelOf } from '../../shared/labels.js'
+import { artifactSchema } from '../../shared/artifacts.js'
 
 const board = 'cmod/Board'
 
@@ -139,6 +140,7 @@ export const boardRoute = new Hono()
     const { emoji, remove } = c.req.valid('json')
     return c.json(await call(ok, board, 'react', [null, c.req.valid('param').id, emoji, { remove: remove === true }]))
   })
+  .get('/artifacts/:id', id, async (c) => c.json(await call(artifactSchema, board, 'artifactRead', [null, c.req.valid('param').id])))
   .get('/attachments/:id', id, async (c) => {
     const file = await call(downloadSchema, board, 'download', [null, c.req.valid('param').id])
     return c.body(Buffer.from(file.data, 'base64'), 200, { 'content-type': file.type || 'application/octet-stream', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`, ...(file.type === 'application/pdf' ? {} : { 'content-security-policy': file.type === 'text/html' ? 'sandbox allow-scripts' : 'sandbox' }), 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=31536000, immutable' })

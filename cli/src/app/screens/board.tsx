@@ -9,6 +9,7 @@ import { isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf } from '../../shared/skills.js'
+import { FillProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { useDirectory } from '../components/mention.js'
@@ -24,7 +25,8 @@ import { ContextMenu, MenuActions, type Action } from '../components/ui/context-
 import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { useLevelItems, useThreadLevels } from '../components/notification-settings.js'
 import { read } from '../lib/api.js'
-import { useDraft } from '../lib/drafts.js'
+import { useDraft, useDrafts } from '../lib/drafts.js'
+import { withWords } from '../../shared/quotes.js'
 import { useArrived } from '../lib/arrived.js'
 import { Asking } from '../components/asked.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
@@ -99,6 +101,12 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
 
 const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, level, isArriving, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly level: ThreadLevel; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
   const onOpen = () => openThread(each.message.id)
+  const fill = (words: string) => {
+    const { drafts, write } = useDrafts.getState()
+    const key = `thread:${each.message.id}`
+    write(key, withWords(drafts[key]?.text ?? '', words))
+    onOpen()
+  }
   const { message, replies, last } = each
   const author = useAuthor(message)
   const waiting = isWaitingOnYou(message.task) ? (message.task?.blocked?.reason ?? '') : undefined
@@ -132,7 +140,9 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
           <TimeLabel at={message.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums" />
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>
-        <Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} />
+        <FillProvider value={fill}>
+          <Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} />
+        </FillProvider>
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
             <Hand className="mt-0.5 size-3.5 shrink-0" />

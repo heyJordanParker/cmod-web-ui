@@ -21,7 +21,7 @@ pullDrafts()
 
 const kept = 24 * 3_600_000
 
-const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages', 'project', 'post', 'picture', 'skills', 'names', 'instructions'])
+const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages', 'project', 'post', 'picture', 'page height', 'skills', 'names', 'instructions'])
 
 const persister = createAsyncStoragePersister({ storage: { getItem: get, setItem: set, removeItem: del }, key: 'cmod-web-ui:cache', throttleTime: 10_000 })
 

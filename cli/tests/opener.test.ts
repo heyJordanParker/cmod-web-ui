@@ -2,14 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import { baseOf, hrefOf, openedKinds } from '../src/server/opener.js'
 
 describe('the browser app as the opener of references', () => {
-  test('opens threads, channels, and projects, and leaves agents to their terminal', () => {
-    expect(openedKinds).toEqual(['thread', 'channel', 'project'])
+  test('opens threads, channels, projects, and artifacts, and leaves agents to their terminal', () => {
+    expect(openedKinds).toEqual(['thread', 'channel', 'project', 'artifact'])
   })
 
   test('a channel and a project open their pages', async () => {
     expect(await hrefOf('http://127.0.0.1:5', 'channel', 'cmod-web-ui')).toBe('http://127.0.0.1:5/board?channel=cmod-web-ui')
     expect(await hrefOf('http://127.0.0.1:5', 'project', 'acme/shop')).toBe('http://127.0.0.1:5/projects/acme/shop')
     expect(await hrefOf('http://127.0.0.1:5', 'project', 'shop')).toBeNull()
+    expect(await hrefOf('http://127.0.0.1:5', 'artifact', 'ar_abcdefghijkl')).toBe('http://127.0.0.1:5/board?artifact=ar_abcdefghijkl')
   })
 
   test('a tag opens on the tailnet address while Tailscale serves the app, and on 127.0.0.1 without it', () => {

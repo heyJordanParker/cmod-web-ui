@@ -19,6 +19,7 @@ import { queries, queryClient } from '../lib/query.js'
 import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
+import { OpenArtifact } from './artifact.js'
 import { FilePreview } from './file-preview.js'
 import { useVisit } from './session-items.js'
 import { CustomTimeHost } from './remind.js'
@@ -443,6 +444,7 @@ export function Shell() {
         <Notices />
       </SidebarInset>
       <FilePreview />
+      <OpenArtifact />
       <CommandMenu />
       <CustomTimeHost />
       <AppContextMenu />

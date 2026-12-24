@@ -7,6 +7,13 @@ const PressContext = createContext<Press | null>(null)
 
 export const PressProvider = PressContext.Provider
 
+const FillContext = createContext<((words: string) => void) | null>(null)
+
+/** Where a button of an artifact puts its words: the message box beside the text that shows it. Nothing is sent. */
+export const FillProvider = FillContext.Provider
+
+export const useFill = () => useContext(FillContext)
+
 export function PostButton({ value, className, children }: { readonly value?: string | undefined; readonly className?: string | undefined; readonly children?: ReactNode }) {
   const press = useContext(PressContext)
   const classes = (className ?? '').split(/\s+/)

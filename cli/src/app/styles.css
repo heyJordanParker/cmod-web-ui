@@ -90,6 +90,11 @@
   --input: rgb(255 255 255 / 11%);
   --ring: var(--primary);
   --info: #3b82f6;
+  --chart-1: var(--primary);
+  --chart-2: #2dd4bf;
+  --chart-3: #fbbf24;
+  --chart-4: #c084fc;
+  --chart-5: #fb7185;
   --info-foreground: #60a5fa;
   --success: #10b981;
   --success-foreground: #34d399;
@@ -140,6 +145,10 @@
     --destructive-foreground: #b91c1c;
     --border: #e4e4e7;
     --input: #d4d4d8;
+    --chart-2: #0d9488;
+    --chart-3: #d97706;
+    --chart-4: #9333ea;
+    --chart-5: #e11d48;
     --info-foreground: #1d4ed8;
     --success-foreground: #047857;
     --warning-foreground: #b45309;
@@ -246,6 +255,99 @@ body {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.05em 0.35em;
+}
+/* An artifact in a text. Full screen is the same element in the browser's top layer, so its page never loads again. */
+.artifact {
+  margin-block: 0.75em;
+}
+.artifact-dialog {
+  position: static;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.artifact-dialog.is-text {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.artifact-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.artifact-dialog.is-text .artifact-title {
+  padding-inline: 0.75rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.artifact-body {
+  position: relative;
+}
+.artifact-page {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+}
+.artifact-unread {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 0.75rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.artifact-dialog:modal {
+  position: fixed;
+  inset: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  outline: none;
+}
+.artifact-dialog:modal::backdrop {
+  background: rgb(0 0 0 / 85%);
+}
+.artifact-dialog:modal .artifact-title {
+  min-height: 3rem;
+  padding-inline: 1rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
+  color: var(--foreground);
+}
+.artifact-dialog:modal .artifact-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+}
+.artifact-dialog:modal .artifact-body {
+  min-height: 100%;
+  display: grid;
+}
+.artifact-dialog:modal .artifact-page {
+  min-height: 100%;
+}
+@media (min-width: 768px) {
+  .artifact-dialog:modal {
+    inset: 2rem;
+  }
 }
 .prose-cmod pre {
   background: var(--card);

@@ -3,12 +3,14 @@ import { TextLink } from './file-preview.js'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { referencesIn, refOf, skillHref, type FoundRef } from '../../shared/mentions.js'
 import { labelHref } from '../../shared/labels.js'
+import { artifactIn } from '../../shared/artifacts.js'
 import { isAttachmentHref, pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
 import { iconOf, toneOf } from '../lib/constructs.js'
 import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/text.js'
 import { Reference } from './mention.js'
 import { PostButton } from './press.js'
+import { ArtifactView } from './artifact.js'
 import { CodeBlock, DiffBlock, ImageAttachment, MermaidBlock } from './rich.js'
 import { SkillChip, useSkillNames } from './skill.js'
 
@@ -78,7 +80,13 @@ function IconOf({ name: given, children }: { readonly name?: string | undefined;
   )
 }
 
+const isArtifact = (child: { readonly type: string; readonly tagName?: string; readonly properties?: Readonly<Record<string, unknown>> }) => child.type === 'element' && child.tagName === 'img' && artifactIn(String(child.properties?.['src'] ?? '')) !== undefined
+
+/** An artifact is a block, which no paragraph can hold. */
+const Paragraph: Components['p'] = ({ node, children }) => (node?.children.some(isArtifact) === true ? <div className="paragraph">{children}</div> : <p>{children}</p>)
+
 const components = {
+  p: Paragraph,
   blockquote: Blockquote,
   pre: Pre,
   mark: ({ className, children }) => (
@@ -92,7 +100,11 @@ const components = {
       {children}
     </PostButton>
   ),
-  img: ({ node: _, src, alt = '', ...rest }) => (typeof src === 'string' && isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />),
+  img: ({ node: _, src, alt = '', ...rest }) => {
+    const artifact = typeof src === 'string' ? artifactIn(src) : undefined
+    if (artifact !== undefined) return <ArtifactView id={artifact} title={alt} />
+    return typeof src === 'string' && isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />
+  },
   a: ({ href, children }) => {
     const ref = href === undefined ? undefined : refOf(href)
     if (ref !== undefined) return <Reference {...ref} />
@@ -110,7 +122,7 @@ function drawnOf(text: string, references: readonly FoundRef[] | undefined, skil
   const key = markdownOf(text, references, skills)
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => defaultUrlTransform(name === 'src' ? pictureSrc(url) : url), children: key })
+  const element = ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => (name === 'src' && artifactIn(url) !== undefined ? url : defaultUrlTransform(name === 'src' ? pictureSrc(url) : url)), children: key })
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
   drawn.set(key, element)
   return element

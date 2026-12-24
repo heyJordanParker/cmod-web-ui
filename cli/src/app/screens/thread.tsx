@@ -19,12 +19,12 @@ import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { isDone, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } from '../components/label.js'
 import { CloseButton } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
-import { PressProvider } from '../components/press.js'
+import { FillProvider, PressProvider } from '../components/press.js'
 import { Reference, useDirectory, useOpenReference } from '../components/mention.js'
 import { QuoteBar } from '../components/quote-bar.js'
 import { useSelecting } from '../lib/selected.js'
 import { bothHandlers, useSwipe } from '../lib/useSwipe.js'
-import { withQuote } from '../../shared/quotes.js'
+import { withQuote, withWords } from '../../shared/quotes.js'
 import { MessageBox } from '../components/message-box.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { encodeMentions, nameOf, refsIn } from '../../shared/mentions.js'
@@ -107,7 +107,7 @@ const noActions: readonly Action[] = []
 /** How far in a post stands: a main reply at the edge, and each level under it at the text of the post it answers. */
 const indents = ['pl-4 md:pl-5', 'pl-[3.75rem] md:pl-16', 'pl-[5.75rem] md:pl-24', 'pl-[7.75rem] md:pl-32', 'pl-[9.75rem] md:pl-40'] as const
 
-const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, level, taskItems = noActions, about, depth = 0, to, onReply, onQuote }: { readonly onQuote: (post: string, text: string) => void; /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly level?: ThreadLevel; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
+const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, level, taskItems = noActions, about, depth = 0, to, onReply, onQuote, onFill }: { readonly onFill: (post: string, words: string) => void; readonly onQuote: (post: string, text: string) => void; /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly level?: ThreadLevel; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const [editing, setEditing] = useKeptState<string>(`edit ${message.id}`)
   const edit = useMutation({
     mutationFn: (text: string) => editPost(message.id, text),
@@ -124,10 +124,12 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
   const isOwn = message.by.actor === 'person'
   const onEdit = () => setEditing(message.text)
   const boardPress = useBoardPress(message, thread)
+  const fill = useCallback((words: string) => onFill(message.id, words), [onFill, message.id])
   const { names } = useSkillsOf(message.text, audience)
   return (
     <SkillNames value={names}>
     <PressProvider value={boardPress}>
+    <FillProvider value={fill}>
     <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, reply, onEdit, level, 'Reply'), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div className="relative overflow-x-clip">
     <Reply aria-hidden data-swipe-reply className="absolute top-3 left-4 size-5 text-primary opacity-0" />
@@ -177,6 +179,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
     </div>
     </div>
     </ContextMenu>
+    </FillProvider>
     </PressProvider>
     </SkillNames>
   )
@@ -389,14 +392,14 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   /** A reply to the first post is written in the box at the end. */
   const writeAtEnd = useCallback(() => (flushSync(() => answer(undefined)), replyIn(id)), [answer, id])
   useSelecting(scroller, isReady)
-  /** Puts a quote in the box being written in, or in a new one under its post. The box at the end answers the thread's first post. */
-  const quote = useCallback(
-    (post: string, text: string) => {
+  /** Writes in the box being written in, or in a new one under the post. The box at the end answers the thread's first post. */
+  const writeUnder = useCallback(
+    (post: string, change: (draft: string) => string) => {
       const { drafts, write } = useDrafts.getState()
       const open = answering ?? (post === id || (drafts[`thread:${id}`]?.text ?? '').trim() !== '' ? undefined : post)
       const key = open === undefined ? `thread:${id}` : `reply:${open}`
       const box = () => document.querySelector<HTMLElement>(`[data-draft="${CSS.escape(key)}"] [contenteditable]`)
-      const next = withQuote(drafts[key]?.text ?? '', text)
+      const next = change(drafts[key]?.text ?? '')
       stay()
       flushSync(() => {
         write(key, next)
@@ -412,6 +415,8 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
     },
     [answering, id, answer, stay],
   )
+  const quote = useCallback((post: string, text: string) => writeUnder(post, (draft) => withQuote(draft, text)), [writeUnder])
+  const fill = useCallback((post: string, words: string) => writeUnder(post, (draft) => withWords(draft, words)), [writeUnder])
   const first = thread.data?.message
   const asked = useShown(queries.activity()).data?.find((row) => row.thread === id && isUnanswered(row))?.post.id
   const asking = useMemo(() => (thread.data === undefined || asked === undefined ? undefined : [thread.data.message, ...thread.data.replies].find((each) => each.id === asked)), [thread.data, asked])
@@ -453,7 +458,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                 </button>
               </div>
             ) : (
-            <MessageView message={message} thread={id} audience={audience} isHighlighted={message.id === at} isAsking={message.id === asking?.id} level={level} taskItems={taskItems} onReply={writeAtEnd} onQuote={quote} about={
+            <MessageView message={message} thread={id} audience={audience} isHighlighted={message.id === at} isAsking={message.id === asking?.id} level={level} taskItems={taskItems} onReply={writeAtEnd} onQuote={quote} onFill={fill} about={
               <>
                 <LabelEditor message={message} />
                 {task !== undefined && isBlocked(task) && <div className="pb-1"><WaitingCard task={task} thread={thread.data} /></div>}
@@ -485,7 +490,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                           New
                         </div>
                       )}
-                      <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isAsking={line.post.id === asking?.id} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={answer} onQuote={quote} />
+                      <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isAsking={line.post.id === asking?.id} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={answer} onQuote={quote} onFill={fill} />
                     </Fragment>
                   )
                 case 'folded':
