@@ -1,3 +1,4 @@
+import { NamedTile } from '../components/agent-look.js'
 import { plainOf } from '../lib/text.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -446,7 +447,12 @@ function UsageTable() {
             <tbody>
               {data.rows.map((row) => (
                 <tr key={row.key || row.label} className="border-b border-border last:border-0">
-                  <td className="max-w-56 truncate px-4 py-2">{row.label || 'Not recorded'}</td>
+                  <td className="max-w-56 truncate px-4 py-2">
+                    <span className="flex items-center gap-2">
+                      {by === 'agent' && <NamedTile name={row.key} />}
+                      <span className="truncate">{row.label || 'Not recorded'}</span>
+                    </span>
+                  </td>
                   {kinds.map(([key]) => (
                     <td key={key} className="hidden px-3 py-2 text-right text-muted-foreground sm:table-cell">
                       {shown(pick(row), key)}

@@ -1,3 +1,4 @@
+import { AgentTile } from '../components/agent-look.js'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CircleCheck, CircleDashed, CircleDot, CircleSlash, Hand } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -79,6 +80,7 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
       {done === undefined && isBlocked(task) && <Blocks task={task} />}
       <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
         {done !== undefined ? <CircleCheck className="size-3.5 shrink-0 text-success" aria-label="Done" /> : claim == null && !hasStarted ? null : claim != null ? <CircleDot className="size-3.5 shrink-0 text-warning" aria-label="In progress" /> : <CircleDashed className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Not started" />}
+        {(done?.by ?? claim) != null && <AgentTile id={(done?.by ?? claim)!.replace(/^person\+/, '')} size="chip" />}
         <span className={cn('min-w-0 flex-1 truncate', (claim != null || done !== undefined) && 'text-foreground')}>{done !== undefined ? nameOf(done.by) : claim != null ? nameOf(claim) : hasStarted ? 'Nobody on it' : ''}</span>
         <span className="shrink-0 tabular-nums"><Age at={done?.at ?? message.createdAt} /></span>
       </span>

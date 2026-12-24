@@ -2,13 +2,13 @@ import { useMutation } from '@tanstack/react-query'
 import { Bot, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { AgentLook } from '../../shared/looks.js'
-import { colorOf, colors, iconNames, lookIcon, pickLook, useLook, type Look } from '../lib/looks.js'
+import { colorOf, colors, iconNames, lookIcon, pickLook, useAgentLooks, useLook, type Look } from '../lib/looks.js'
 import { cn } from '../lib/utils.js'
 import { Button } from './ui/button.js'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Toggle, ToggleGroup } from './ui/toggle-group.js'
 
-const sizes = { large: 'size-8 rounded-lg [&>svg]:size-[18px]', small: 'size-6 rounded-full [&>svg]:size-3.5', chip: 'size-3.5 rounded-[4px] [&>svg]:size-2.5', preview: 'size-14 rounded-xl [&>svg]:size-7' } as const
+const sizes = { large: 'size-8 rounded-lg [&>svg]:size-[18px]', small: 'size-6 rounded-full [&>svg]:size-3.5', row: 'size-5 rounded-md [&>svg]:size-3', chip: 'size-3.5 rounded-[4px] [&>svg]:size-2.5', preview: 'size-14 rounded-xl [&>svg]:size-7' } as const
 
 /** An agent's picture, or its icon on its color. An agent with a color alone shows the robot on it. */
 export function LookTile({ look, size, className }: { readonly look: Look; readonly size: keyof typeof sizes; readonly className?: string }) {
@@ -24,6 +24,11 @@ export function LookTile({ look, size, className }: { readonly look: Look; reado
 export function AgentTile({ id, size, className }: { readonly id: string; readonly size: keyof typeof sizes; readonly className?: string }) {
   const look = useLook(id)
   return look === undefined ? null : <LookTile look={look} size={size} {...(className === undefined ? {} : { className })} />
+}
+
+export function NamedTile({ name }: { readonly name: string }) {
+  const look = useAgentLooks().find((each) => each.name === name)
+  return look === undefined ? null : <LookTile look={look} size="row" />
 }
 
 /** A square of 256 pixels cut from the middle, so a picture of any size weighs a few kilobytes. */
