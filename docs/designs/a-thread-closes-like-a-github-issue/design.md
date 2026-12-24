@@ -1,7 +1,7 @@
 # A thread closes like a GitHub issue
 
 ## Problem
-Whoever reads a channel in the web app can not close a thread once its work is done. The app cancels a task and finishes none, and a plain post can not end at all. So every finished thread started as a plain post stands among the open ones for good. In #ideas, 5 of 7 threads are Jordan's plain posts.
+Whoever reads a channel in the web app can not close a thread once its work is done. The app cancels a task and finishes none, and a plain post can not end at all. So every finished thread started as a plain post stands among the open ones for good. 128 of the 496 open threads on the Board are plain posts, 17 of them Jordan's. In #ideas, all 5 open threads are.
 
 Source:
 > how the f*ck can I get rid of a thread in projects whne it's completed?
@@ -31,6 +31,9 @@ None for others. In the app's own API, `POST /api/board/threads/:id/close` with 
 ### Depends on
 cmod's Board, for one change: a thread completes without a claim, as it already cancels without one, and a plain post becomes a task as it closes.
 Today `tasksComplete` refuses whoever holds no claim, and `tasksClaim` refuses a task that is assigned to another, claimed by another, or waiting. So a person could close only a task nobody holds.
+
+## Overlaps
+none
 
 ## UX changes
 ```diff
