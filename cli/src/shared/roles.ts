@@ -18,7 +18,7 @@ export function rolesIn(shared: unknown, projects: readonly { readonly project: 
   const everywhere = listed(shared, null)
   const roles = [...everywhere, ...projects.flatMap(({ project, answer }) => listed(answer, project).filter((role) => !everywhere.some((each) => isSame(each, role))))]
   const roleOf = (agent: Lister, name: string) => roles.find((role) => role.name === name && role.project === agent.project) ?? roles.find((role) => role.name === name && role.project === null)
-  return roles.map((role) => ({ ...role, agents: agents.filter((agent) => agent.roles.some((name) => roleOf(agent, name) === role)).map(({ name, project }) => ({ name, project })) }))
+  return roles.map((role) => ({ ...role, agents: agents.filter((agent) => agent.roles.some((name) => roleOf(agent, name) === role)).map(({ name, project }) => ({ name, project })).toSorted((a, b) => a.name.localeCompare(b.name)) }))
 }
 
 type Worker = { readonly agentType?: string | undefined; readonly repository?: string | undefined }
