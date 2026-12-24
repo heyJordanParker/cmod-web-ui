@@ -2,6 +2,26 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.59.0] - 2026-12-24
+
+### Added
+
+- You close any thread with "Close thread" beside Reply, as completed or as not planned, and open it again with "Reopen thread". Your own posts close too.
+- A channel shows its open threads and its closed threads apart, each with its count.
+
+### Changed
+
+- A finished thread says "Closed" or "Not planned", in place of "Done" and "Canceled".
+
+### Removed
+
+- The Finished button over a channel. Closed takes its place.
+- "Cancel the task" in a thread's menu. "Close as not planned" takes its place.
+
+### Fixed
+
+- "Set stage" offers the seven stages a thread can hold, and no longer Release.
+
 ## [1.58.0] - 2026-12-23
 
 ### Added
