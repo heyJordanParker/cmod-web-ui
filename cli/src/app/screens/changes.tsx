@@ -7,13 +7,15 @@ import { cn } from '../lib/utils.js'
 import { changesRoute } from '../router.js'
 import recorded from './changes.json'
 
-/** One number for each finished task, and how many of the moves before were as big. */
-type Moved = { readonly before: number; readonly after: number; readonly movesBefore: number; readonly asBig: number }
-type Spent = Readonly<Record<'cost' | 'tokens' | 'minutes', Moved>>
+/** One number for each finished task. */
+type Moved = { readonly before: number; readonly after: number }
+/** A cost also says how many of the moves before were as big, or `null` when there are too few to compare with. */
+type Cost = Moved & { readonly movesBefore: number; readonly asBig: number | null }
+type Spent = Readonly<Record<'turns' | 'tokens' | 'minutes', Moved>> & { readonly cost: Cost }
 type Start = Moved & { readonly name: string }
-type Agent = Spent & { readonly name: string; readonly turns: Moved; readonly starts: readonly Start[] }
+type Agent = Spent & { readonly name: string; readonly starts: readonly Start[] }
 type Marked = { readonly sha: string; readonly title: string; readonly at: number }
-type Compared = Marked & { readonly files: readonly string[]; readonly hours: number; readonly finished: { readonly before: number; readonly after: number }; readonly task: Spent; readonly agents: readonly Agent[]; readonly others: readonly Marked[]; readonly split: { readonly ranTheFile: number; readonly byTime: number; readonly neverRanIt: number } }
+type Compared = Marked & { readonly files: readonly string[]; readonly hours: number; readonly finished: { readonly before: number; readonly after: number }; readonly task: Spent; readonly agents: readonly Agent[]; readonly others: readonly Marked[]; readonly chance: { readonly of: number; readonly atZero: number }; readonly split: { readonly ranTheFile: number; readonly byTime: number; readonly neverRanIt: number } | null }
 type Hour = { readonly at: number; readonly cost: number; readonly tasks: number }
 
 const { changes, hours } = recorded as unknown as { readonly changes: readonly (Marked & Partial<Compared>)[]; readonly hours: readonly Hour[] }
@@ -27,9 +29,10 @@ const tokens = (value: number) => compact.format(value)
 const longFor = (hours: number) => (hours < 1 ? `${Math.max(1, Math.round(hours * 60))} minutes` : `${plain(hours)} hours`)
 
 const rise = ({ before, after }: Moved) => after - before
-const largest = <Each extends Moved>(numbers: readonly Each[]) => numbers.filter((each) => each.asBig === 0 && rise(each) > 0).sort((one, other) => rise(other) - rise(one))[0]
+const size = (moved: Moved) => Math.abs(rise(moved))
+const countOf = ({ asBig, movesBefore }: Cost) => (asBig === null ? 'Too few hours before it to compare' : `${asBig} of ${movesBefore} moves before were as big`)
 
-function Pair({ label, moved, show, scale }: { readonly label: string; readonly moved: Moved; readonly show: (value: number) => string; readonly scale?: number }) {
+function Pair({ label, note, moved, show, scale }: { readonly label: string; readonly note?: string; readonly moved: Moved; readonly show: (value: number) => string; readonly scale?: number }) {
   const peak = scale ?? Math.max(moved.before, moved.after, 0.0001)
   const line = (name: string, value: number, color: string) => (
     <div className="flex items-center gap-3">
@@ -44,7 +47,7 @@ function Pair({ label, moved, show, scale }: { readonly label: string; readonly 
     <div className="flex flex-col gap-1 py-2">
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium">{label}</span>
-        <span className={cn('text-xs tabular-nums', moved.asBig === 0 ? 'font-medium text-warning' : 'text-muted-foreground')}>{moved.asBig} of {moved.movesBefore} moves before were as big</span>
+        {note !== undefined && <span className="text-xs text-muted-foreground tabular-nums">{note}</span>}
       </div>
       {line('Before', moved.before, 'bg-foreground/30')}
       {line('After', moved.after, 'bg-primary')}
@@ -64,39 +67,53 @@ function Card({ title, note, children }: { readonly title: ReactNode; readonly n
   )
 }
 
-function AgentCard({ agent, isOpen }: { readonly agent: Agent; readonly isOpen: boolean }) {
-  const [isAll, setAll] = useState(isOpen)
-  const { starts } = agent
+function AgentNumbers({ agent }: { readonly agent: Agent }) {
+  const scale = Math.max(...agent.starts.flatMap(({ before, after }) => [before, after]))
   return (
-    <Card title={agent.name} note={<span className="text-muted-foreground">For each finished task</span>}>
-      <Pair label="Cost" moved={agent.cost} show={dollars} />
-      {isAll && (
-        <>
-          <Pair label="Turns" moved={agent.turns} show={plain} />
-          <Pair label="Tokens" moved={agent.tokens} show={tokens} />
-          <Pair label="Time the model worked" moved={agent.minutes} show={minutes} />
-          <div className="mt-2 flex flex-col border-t border-border pt-3">
-            <h3 className="text-xs font-medium text-muted-foreground/70 uppercase">Cost, by what started its turns</h3>
-            {starts.map((start) => <Pair key={start.name} label={start.name} moved={start} show={dollars} scale={Math.max(...starts.flatMap(({ before, after }) => [before, after]))} />)}
-          </div>
-        </>
-      )}
-      <button type="button" onClick={() => setAll(!isAll)} className="self-start py-1 text-[13px] text-primary hover:underline">
-        {isAll ? 'Show less' : 'Show turns, tokens, and time'}
-      </button>
-    </Card>
+    <>
+      <Pair label="Cost" note={countOf(agent.cost)} moved={agent.cost} show={dollars} />
+      <Pair label="Turns" moved={agent.turns} show={plain} />
+      <Pair label="Tokens" moved={agent.tokens} show={tokens} />
+      <Pair label="Time the model worked" moved={agent.minutes} show={minutes} />
+      <div className="mt-2 flex flex-col border-t border-border pt-3">
+        <h3 className="text-xs font-medium text-muted-foreground/70 uppercase">Cost, by what started its turns</h3>
+        {agent.starts.map((start) => <Pair key={start.name} label={start.name} moved={start} show={dollars} scale={scale} />)}
+      </div>
+    </>
   )
 }
 
-function summaryOf({ task, agents }: Compared): string {
-  const first = largest([{ ...task.cost, name: 'A finished task', starts: [] as readonly Start[] }, ...agents.map((agent) => ({ ...agent.cost, name: agent.name, starts: agent.starts }))])
-  if (first === undefined) return 'Nothing moved more than it does by itself.'
-  const start = largest(first.starts)
-  const cause = start === undefined ? '' : ` ${dollars(rise(start))} of that came from turns started by ${start.name.charAt(0).toLowerCase()}${start.name.slice(1)}.`
-  return `${first.name} cost ${dollars(rise(first))} more${first.starts.length > 0 ? ' for each finished task' : ''}, from ${dollars(first.before)} to ${dollars(first.after)}. None of the ${first.movesBefore} moves before was as big.${cause}`
+function AgentRow({ agent }: { readonly agent: Agent }) {
+  const [isOpen, setOpen] = useState(false)
+  return (
+    <li>
+      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="flex w-full items-baseline gap-3 py-2 text-left hover:text-foreground">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{agent.name}</span>
+          {!isOpen && <span className="text-xs text-muted-foreground tabular-nums">{countOf(agent.cost)}</span>}
+        </span>
+        <span className="shrink-0 tabular-nums">{dollars(agent.cost.before)} to {dollars(agent.cost.after)}</span>
+      </button>
+      {isOpen && <div className="pb-3"><AgentNumbers agent={agent} /></div>}
+    </li>
+  )
+}
+
+/** The agent whose cost moved most, what started those turns, and whether that is more than chance. */
+function summaryOf({ agents: [first], chance }: Compared): readonly string[] {
+  if (first === undefined) return []
+  const { cost } = first
+  const isMore = rise(cost) > 0
+  const start = first.starts.filter((each) => rise(each) > 0 === isMore).sort((one, other) => size(other) - size(one))[0]
+  const cause = start === undefined ? '' : ` ${dollars(size(start))} of that came from turns started by ${start.name.charAt(0).toLowerCase()}${start.name.slice(1)}.`
+  const moved = `${first.name} cost ${dollars(size(cost))} ${isMore ? 'more' : 'less'} for each finished task, from ${dollars(cost.before)} to ${dollars(cost.after)}, the most of any agent.${cause}`
+  if (cost.asBig === null) return [moved, 'It has too few hours before it to compare.']
+  if (cost.asBig > 0) return [moved, `${cost.asBig} of its ${cost.movesBefore} moves before were as big, so it can be an ordinary move.`]
+  return [moved, `None of its ${cost.movesBefore} moves before was as big. About ${chance.atZero} agent${chance.atZero === 1 ? '' : 's'} of ${chance.of} ${chance.atZero === 1 ? 'does' : 'do'} that by chance, so look here first.`]
 }
 
 function Comparison({ change }: { readonly change: Compared }) {
+  const [first, ...rest] = change.agents
   return (
     <>
       <div className="flex flex-col gap-1.5">
@@ -104,7 +121,7 @@ function Comparison({ change }: { readonly change: Compared }) {
         <p className="text-[13px] text-muted-foreground">
           <span className="font-mono">{change.sha}</span> · <Age at={new Date(change.at).toISOString()} /> · {longFor(change.hours)} before it, and as long after
         </p>
-        <p className="pt-2 text-[15px]">{summaryOf(change)}</p>
+        {summaryOf(change).map((line) => <p key={line} className="pt-2 text-[15px]">{line}</p>)}
       </div>
       {change.others.length > 0 && (
         <Card title="Other changes in these hours" note={<span className="text-muted-foreground">Any of them can be the cause too</span>}>
@@ -120,20 +137,25 @@ function Comparison({ change }: { readonly change: Compared }) {
       )}
       <p className="text-[13px] text-muted-foreground">Every number is for each task finished in those hours. A move before is the same step, from one {longFor(change.hours)} to the next, in the week before the change.</p>
       <Card title="A finished task" note={<span className="text-muted-foreground">All agents, {change.finished.before} finished before, {change.finished.after} after</span>}>
-        <Pair label="Cost" moved={change.task.cost} show={dollars} />
+        <Pair label="Cost" note={countOf(change.task.cost)} moved={change.task.cost} show={dollars} />
         <Pair label="Tokens" moved={change.task.tokens} show={tokens} />
         <Pair label="Time the model worked" moved={change.task.minutes} show={minutes} />
       </Card>
-      {change.agents.map((agent, index) => <AgentCard key={agent.name} agent={agent} isOpen={index === 0} />)}
+      {first !== undefined && <Card title={first.name} note={<span className="text-muted-foreground">For each finished task</span>}><AgentNumbers agent={first} /></Card>}
+      {rest.length > 0 && (
+        <Card title="The other agents" note={<span className="text-muted-foreground">Cost for each finished task, the largest move first</span>}>
+          <ul className="divide-y divide-border">{rest.map((agent, index) => <AgentRow key={index} agent={agent} />)}</ul>
+        </Card>
+      )}
       <Card title="How turns were split">
-        <dl className="flex flex-col">
+        {change.split === null ? <p className="py-1.5">All by time, because what the agents ran is not recorded</p> : <dl className="flex flex-col">
           {([['By what the agent ran', change.split.ranTheFile], ['By time, because what it ran is not recorded', change.split.byTime], ['Left out, because the agent never ran the change', change.split.neverRanIt]] as const).map(([label, count]) => (
             <div key={label} className="flex gap-3 py-1.5">
               <dt className="min-w-0 flex-1">{label}</dt>
               <dd className="shrink-0 tabular-nums">{count.toLocaleString('en-US')}</dd>
             </div>
           ))}
-        </dl>
+        </dl>}
       </Card>
       <Card title="Files it changed">
         <ul className="font-mono text-xs text-muted-foreground">{change.files.map((file) => <li key={file} className="py-0.5 break-all">{file}</li>)}</ul>
@@ -230,7 +252,7 @@ export function ChangesScreen() {
           {change !== undefined && (
             <>
               <Link to="/usage/changes" search={{ period, hour, span }} className="self-start text-[13px] text-muted-foreground hover:text-foreground">← All changes</Link>
-              {change.agents === undefined ? <p className="text-muted-foreground">This prototype holds the numbers of one change, e3af4b2.</p> : <Comparison change={change as Compared} />}
+              {change.agents === undefined ? <p className="text-muted-foreground">This prototype holds the numbers of two changes, e3af4b2 and 3e2b4a6.</p> : <Comparison change={change as Compared} />}
             </>
           )}
           {change === undefined && (
