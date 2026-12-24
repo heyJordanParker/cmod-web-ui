@@ -719,7 +719,7 @@ body {
 .attachment-pill.is-selected {
   box-shadow: 0 0 0 2px var(--primary);
 }
-.attachment-pill[data-status='failed'] {
+.attachment-pill[data-missing] {
   color: var(--destructive);
 }
 .attached-file {

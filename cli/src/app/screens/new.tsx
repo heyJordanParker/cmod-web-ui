@@ -8,6 +8,8 @@ import { encodeMentions } from '../../shared/mentions.js'
 import { NamedTile } from '../components/agent-look.js'
 import { startingAs } from '../../shared/start-as.js'
 import { useDirectory } from '../components/mention.js'
+import { AttachedFiles, useAttachments } from '../components/attach.js'
+import { storedIn } from '../lib/files.js'
 import { MessageBox } from '../components/message-box.js'
 import { Header } from '../components/shell.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
@@ -34,6 +36,7 @@ export function NewSessionScreen() {
   const [folder, setFolder] = useState('')
   const [machine, setMachine] = useState('')
   const { text: prompt, setText: setPrompt, clear } = useDraft('new-session')
+  const attached = useAttachments(prompt)
   const reached = (machines.data?.machines ?? []).filter((each) => each.isReached)
   const here = reached.find((each) => each.isHere)?.id ?? ''
   const chosenMachine = machine === '' ? here : machine
@@ -47,7 +50,7 @@ export function NewSessionScreen() {
   const start = useMutation({
     mutationFn: async () => {
       const agent = startingAs(await queryClient.ensureQueryData(agentsThere).catch(() => []), picked)
-      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), directory), ...(agent === undefined ? {} : { agent }) }
+      const json = { folder: chosenFolder, prompt: await storedIn(encodeMentions(prompt.trim(), directory)), ...(agent === undefined ? {} : { agent }) }
       return hasMachines && chosenMachine !== '' ? read(api.machines[':machine'].sessions.$post({ param: { machine: chosenMachine }, json })) : read(api.sessions.$post({ json }))
     },
     onSuccess: (started) => {
@@ -74,8 +77,9 @@ export function NewSessionScreen() {
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">What should Claude work on?</h2>
-          <div data-message-card className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-            <MessageBox isFocusedFirst value={prompt} onChange={setPrompt} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" />
+          <div data-message-card {...attached.zone} className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
+            <MessageBox isFocusedFirst value={prompt} onChange={setPrompt} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" attached={attached} />
+            <AttachedFiles attached={attached} />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-0.5 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <Folder className="size-3.5 shrink-0" />

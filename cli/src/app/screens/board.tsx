@@ -12,7 +12,7 @@ import { audienceOf } from '../../shared/skills.js'
 import { FillProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
 import { PostFiles } from '../lib/files.js'
-import { AttachedFiles, sendable, useAttachments } from '../components/attach.js'
+import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { useDirectory } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { encodeMentions } from '../../shared/mentions.js'
@@ -200,7 +200,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (attached.canSend) post.mutate({ body: sendable(encodeMentions(text, directory)), draft: text })
+        if (text.trim() !== '') post.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
       }}
       data-draft={`channel:${channel}`}
     >
@@ -209,7 +209,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-          <button type="submit" disabled={!attached.canSend || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+          <button type="submit" disabled={text.trim() === '' || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             Post
           </button>
         </div>
@@ -238,7 +238,7 @@ function BoardHome() {
       void navigate({ search: { channel, thread: message.id } })
     },
   })
-  const canPost = attached.canSend && channel !== '' && !post.isPending
+  const canPost = text.trim() !== '' && channel !== '' && !post.isPending
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
@@ -250,7 +250,7 @@ function BoardHome() {
           className="flex w-full max-w-2xl flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (canPost) post.mutate({ body: sendable(encodeMentions(text, directory)), draft: text })
+            if (canPost) post.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>

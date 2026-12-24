@@ -1,9 +1,9 @@
 import { mergeAttributes, Node } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
-import { Loader2, Paperclip } from 'lucide-react'
+import { Paperclip } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 import { placeOf } from '../../shared/attachments.js'
-import { idOf, sizeOf, useFile, type AttachedFile } from '../lib/files.js'
+import { sizeOf, useFile, type AttachedFile } from '../lib/files.js'
 import { cn } from '../lib/utils.js'
 import { Lightbox } from './rich.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
@@ -40,8 +40,8 @@ export function Pill({ id, name, isSelected = false }: { readonly id: string; re
         <Tooltip>
           <TooltipTrigger
             render={
-              <button type="button" tabIndex={-1} onClick={open} aria-label={`Open ${file.name}`} data-status={file.status} className={cn('attachment-pill', isSelected && 'is-selected')}>
-                {file.status === 'uploading' ? <Loader2 aria-label="Uploading" className="animate-spin" /> : isPicture(file) ? <img src={file.href} alt="" draggable={false} /> : <Paperclip />}
+              <button type="button" tabIndex={-1} onClick={open} aria-label={`Open ${file.name}`} data-missing={file.error === undefined ? undefined : ''} className={cn('attachment-pill', isSelected && 'is-selected')}>
+                {isPicture(file) ? <img src={file.href} alt="" draggable={false} /> : <Paperclip />}
                 <span>{shortOf(file.name)}</span>
               </button>
             }
@@ -67,7 +67,7 @@ function PillView({ node, selected }: ReactNodeViewProps) {
   )
 }
 
-export const writtenPlace = (attrs: Readonly<Record<string, unknown>>): string => placeOf({ id: idOf(String(attrs['id'])), name: String(attrs['name']) })
+export const writtenPlace = (attrs: Readonly<Record<string, unknown>>): string => placeOf({ id: String(attrs['id']), name: String(attrs['name']) })
 
 /** An attachment in a message box: one object, which one Backspace takes out whole. */
 export const AttachmentNode = Node.create({
