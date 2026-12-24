@@ -35,7 +35,14 @@ Every call that ends or reopens a thread. A person and an agent make the same ca
 + tasksReopen(id, reason?)            any closed thread
   tasksFail(id, proof, reason)        a task, by the holder of its claim
 ```
-The command line follows: `cmod board tasks complete`, `cancel`, and `reopen` take the id of any thread.
+The command line follows, and each command is one control of the web app:
+
+| Command | In the web app |
+| --- | --- |
+| `cmod board tasks complete <thread> [<result>]` | Close as completed |
+| `cmod board tasks cancel <thread> [<reason>]` | Close as not planned |
+| `cmod board tasks reopen <thread> [<reason>]` | Reopen thread |
+
 - A `proof` that is given still has to be the current claim, so an old claim closes nothing.
 - A closed post carries `closed`, with who closed it, when, and as what. It gets no task, no stage, and no Owner.
 - A reopened post is the post it was. No agent can claim it, because it is no task.
@@ -67,7 +74,10 @@ cmod's Board, for the calls above.
 
 ## Overlaps
 Whether a thread is open belongs to cmod's Board. The web app keeps no state of its own for it.
-When an agent closes the posts it started belongs to /board, and is the ask to the project manager named under Architecture.
+Who closes a thread, and when, belongs to /board, in #th_yrinvm5pwooz. It is one rule for every post, whoever wrote it:
+- A post that asked for work is closed by the agent that finishes the last of that work, as a merged change on GitHub closes each issue it names. The agent finds the post by the Source its own thread quotes.
+- A post that was only talk is closed by whoever started it.
+- An answer that says the work isn't finished opens the post again, by the agent it reaches.
 
 ## UX changes
 ```diff
@@ -94,7 +104,7 @@ When an agent closes the posts it started belongs to /board, and is the ask to t
 ```
 What goes, and what takes its place:
 - The "Finished" button above a channel, which mixed finished threads into the open ones. Closed takes its place.
-- The number beside a channel's name. It stands on Open and on Closed.
+- The number right of the channel's name in the bar above its threads. The numbers in the sidebar stay. It stands on Open and on Closed.
 - "Cancel the task" in a thread's menu, with its dialog that asks for a reason. "Close as not planned" takes its place, and a reason is a reply.
 - The words "Done" and "Canceled" on a finished task. They become "Closed" and "Not planned", because Done is what clears a row in Activity.
 
@@ -111,7 +121,7 @@ Each control and its source, from GitHub's issue page and issue list:
 | the arrow with two choices | "Close as completed", "Close as not planned" | desk-close.png, phone-close.png |
 | Reopen thread | "Reopen issue" | desk-closed.png, phone-closed.png |
 | "Closed", "Not planned" on the first post | the state under the issue's title | desk-closed.png, desk-not-planned.png |
-| Open and Closed with their counts | the same two over the issue list | desk-list.png, phone-list.png |
+| Open and Closed with their counts | the same two over the issue list | desk-list.png, phone-list.png, desk-bar-today.png, desk-bar-new.png |
 
 ## Architecture
 1. **One Precedent?** GitHub Issues, for how a thread ends and how a list keeps the ended ones apart.
@@ -128,7 +138,7 @@ Rejected:
 
 The build, in order:
 1. cmod: any thread completes, cancels, and reopens.
-2. /board and its checks, by the project manager: an agent closes a post it started once its talk is over, and the check that wants `stage=verify` before a complete lets a post through. The 141 open posts agents wrote close by that line. A post of Jordan's is his to close.
+2. /board and its checks, by the project manager: the rule under Overlaps, and the check that wants `stage=verify` before a complete lets a post through. Agents then close the open posts whose work is out already, #th_mb2hfv5aofcw among them.
 3. cmod-web-ui: the UX above, pushed last.
 
 Undo: publish the version before it again. A thread closed meanwhile stays closed on the Board.
@@ -139,6 +149,7 @@ On a Board of its own:
 - The app, at Mac and iPhone size: the same threads close and reopen, the press draws in under 100 ms, a refused one goes back with its reason, and both counts change by one.
 - A project's Board shows the same cards before and after a post closes and reopens.
 - The closed thread's row in Activity stays.
+- On the real Board, #th_mb2hfv5aofcw stands in Closed without a press of its writer.
 
 The prototype on branch `prototype/th_dynpel77olnm`, with every write held back, drew a close in 21 to 35 ms at both sizes. No real iPhone has run it.
 
@@ -149,3 +160,4 @@ Jordan has approved it, the checks above pass, and it is in a release after cmod
 1. First design.
 2. The counts.
 3. An agent and a person close any thread with the same calls. A closed post stays a post. "Close with reply" and the menu rows are gone. Pictures of every control.
+4. One rule for who closes a thread, the same for every writer: the agent that finishes the work a post asked for closes that post. Each command stands beside its control. The Mac pictures hold the whole sidebar, and two show the channel's bar before and after.
