@@ -2,6 +2,16 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.63.0] - 2026-12-24
+
+### Added
+
+- Each task shows how important it is, as Linear's icon: on its card on a project's Board, and in its thread. Press the icon to pick Urgent, High, Medium, or Low.
+
+### Fixed
+
+- A page that is too old to draw something in a post says "This page is too old to show everything", with Refresh, in place of a broken image.
+
 ## [1.62.0] - 2026-12-24
 
 ### Added
