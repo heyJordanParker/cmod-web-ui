@@ -2,6 +2,21 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.65.0] - 2026-12-24
+
+### Added
+
+- On a Mac, each key of Activity stands beside what it does. A row's menu shows E for Done, H for Snooze, U for Mark as unread, and X for Select, and the check says "Done (E)". The menus that mark a channel or all of Activity as read show Esc and ⇧Esc, and the Reply button names ⌘Return. A letter also works while the menu is open.
+
+### Changed
+
+- A key in Activity acts on the row you point at, or the one the arrow keys marked last. Before, it could act on another row than the one under the pointer.
+
+### Removed
+
+- J and K. The arrow keys do the same.
+- E and U on a session. Opening a session marks it read, and its menu marks it unread.
+
 ## [1.64.0] - 2026-12-24
 
 ### Added
