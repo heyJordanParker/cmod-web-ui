@@ -2,6 +2,19 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.68.0] - 2026-12-25
+
+### Added
+
+- You format a message while you write it, as in Notion. Select words for Turn into, Bold, Italic, Link, Strikethrough, and Code. On a phone the same buttons are in a row under the text.
+- Turn into makes a line a heading, a list, a quote, or code. Typing `# `, `- `, `1. `, or `> ` does too.
+- A list, a link, or bold words you paste from any app stay as they were.
+- The words of a quote in the message box can be edited.
+
+### Changed
+
+- With words selected in a message box, ⌘K adds a link. Everywhere else it opens the command picker.
+
 ## [1.67.0] - 2026-12-25
 
 ### Added
