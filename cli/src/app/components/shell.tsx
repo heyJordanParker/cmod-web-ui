@@ -21,7 +21,6 @@ import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { OpenArtifact } from './artifact.js'
 import { FilePreview } from './file-preview.js'
-import { useVisit } from './session-items.js'
 import { CustomTimeHost } from './remind.js'
 import { useLevelItems, usePauseItem } from './notification-settings.js'
 import { MarkAllRead, useMarkAllReadKey, useMarkChannelRead } from './mark-all-read.js'
@@ -402,7 +401,6 @@ function useSessionKeys() {
   const sessions = useShown(queries.sessions())
   const params = useParams({ strict: false }) as { readonly id?: string }
   const navigate = useNavigate()
-  const visit = useVisit()
   const isBoard = useRouterState({ select: (state) => state.location.pathname === '/board' })
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -420,14 +418,12 @@ function useSessionKeys() {
       if (event.key === 'ArrowDown') move(1)
       else if (event.key === 'ArrowUp') move(-1)
       else if (event.key === 'Enter' && current !== undefined) document.querySelector<HTMLElement>('#prompt')?.focus()
-      else if (event.key === 'e' && current !== undefined) visit.mutate({ id: current.session.id })
-      else if (event.key === 'u' && current !== undefined) visit.mutate({ id: current.session.id, at: new Date(Date.parse(current.at) - 1000).toISOString() })
       else return
       event.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sessions.data, params.id, navigate, visit, isBoard])
+  }, [sessions.data, params.id, navigate, isBoard])
 }
 
 export function Shell() {

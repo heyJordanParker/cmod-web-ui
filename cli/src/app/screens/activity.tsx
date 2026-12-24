@@ -42,7 +42,7 @@ function useInboxActs() {
   return useMutation({ mutationFn: ({ ids, act }: { readonly ids: readonly string[]; readonly act: InboxAct }) => Promise.all(ids.map((id) => inboxAct(id, act))) })
 }
 
-type RowActs = { readonly open: (row: ActivityItem) => void; readonly select: (thread: string) => void; readonly done: (row: ActivityItem) => void; readonly snooze: (thread: string | null) => void; readonly snoozed: (thread: string) => void; readonly snoozedByKey: (thread: string) => void }
+type RowActs = { readonly point: (thread: string) => void; readonly open: (row: ActivityItem) => void; readonly select: (thread: string) => void; readonly done: (row: ActivityItem) => void; readonly snooze: (thread: string | null) => void; readonly snoozed: (thread: string) => void; readonly snoozedByKey: (thread: string) => void }
 
 function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Action[] {
   const acts = useInboxActs()
@@ -87,7 +87,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
   const element = useRef<HTMLDivElement>(null)
   const { wasSwiped, handlers } = useSwipe(element, canBeDone(row), () => acts.done(row))
   useEffect(() => {
-    if (isFocused) element.current?.scrollIntoView({ block: 'nearest' })
+    if (isFocused && element.current?.matches(':hover') === false) element.current.scrollIntoView({ block: 'nearest' })
   }, [isFocused])
   const isUnread = isUnanswered(row) && !isDone(row)
   const label = row.label === null ? undefined : labelDefinitions[row.label]
@@ -103,11 +103,12 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
           role="button"
           tabIndex={-1}
           {...handlers}
+          onPointerMove={(event) => event.pointerType === 'mouse' && (event.movementX !== 0 || event.movementY !== 0) && acts.point(row.thread)}
           onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(row.thread))}
           onClick={(event) => !wasSwiped() && (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && acts.open(row)}
           className="group relative cursor-pointer touch-pan-y bg-background"
         >
-          <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : 'group-hover:bg-foreground/4', isLastOpen && 'max-lg:bg-primary/15 max-lg:shadow-[inset_3px_0_0_var(--color-primary)]', isFocused && 'lg:shadow-[inset_2px_0_0_var(--color-primary)]')}>
+          <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : isFocused && 'pointer-fine:bg-foreground/4', isLastOpen && 'max-lg:bg-primary/15 max-lg:shadow-[inset_3px_0_0_var(--color-primary)]', isFocused && 'lg:shadow-[inset_2px_0_0_var(--color-primary)]')}>
             {isSelecting && <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className="mt-3" />}
             <span className="mt-0.5 size-9 shrink-0">
               <Avatar message={row.post} name={author} size="large" />
@@ -120,7 +121,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
                 {row.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
                 <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto')}>{time}</span>
               </div>
-              <span className={cn('truncate text-[15px]', !isSelecting && 'pointer-fine:group-hover:mr-10', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{title}</span>
+              <span className={cn('truncate text-[15px]', !isSelecting && isFocused && 'pointer-fine:mr-10', isUnread ? 'font-bold text-foreground' : 'text-foreground/80')}>{title}</span>
               <span className="line-clamp-2 text-[13px] text-muted-foreground">
                 <span className="font-medium text-foreground/80">{author}: </span>
                 {said}
@@ -129,9 +130,9 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
             </div>
             <span className={cn('mt-2 size-2 shrink-0 rounded-full', isUnread && 'bg-primary')} {...(isUnread && { 'aria-label': 'Unread' })} />
           </div>
-          <div className={cn('absolute top-7 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && 'pointer-fine:group-hover:flex')}>
+          <div className={cn('absolute top-7 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && isFocused && 'pointer-fine:flex')}>
             {canBeDone(row) && (
-              <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title={isFocused ? 'Done (E)' : 'Done'} onClick={() => acts.done(row)}>
+              <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title={isTyping(document.activeElement) ? 'Done' : 'Done (E)'} onClick={() => acts.done(row)}>
                 <Check />
               </Button>
             )}
@@ -241,8 +242,11 @@ export function ActivityScreen() {
   const leaveByKey = (thread: string, isWriting = false) => ((isStill.current = true), leave(thread, isWriting))
   const latest = useRef({ leave, leaveByKey, markDone })
   latest.current = { leave, leaveByKey, markDone }
+  /** The pointer and the arrow keys mark one row between them, as in Linear, and every key acts on it. An open menu keeps the mark on its row. */
+  const point = useCallback((thread: string | undefined) => document.querySelector('[role=menu]') === null && setFocused(thread), [])
   const acts = useMemo<RowActs>(
     () => ({
+      point,
       open: (row) => (openThread(row, true), writeIn(row.thread)),
       select: (thread) => setSelected((was) => (was.has(thread) ? new Set([...was].filter((each) => each !== thread)) : new Set([...was, thread]))),
       done: (row) => latest.current.markDone(row),
@@ -250,7 +254,7 @@ export function ActivityScreen() {
       snoozed: (thread) => latest.current.leave(thread),
       snoozedByKey: (thread) => latest.current.leaveByKey(thread),
     }),
-    [openThread],
+    [openThread, point],
   )
   const markSelectedDone = () => {
     inbox.mutate({ ids: rows.filter((row) => selected.has(row.thread) && canBeDone(row)).map((row) => row.thread), act: 'done' })
@@ -330,7 +334,7 @@ export function ActivityScreen() {
               )
             })}
           </div>
-          <div ref={rowsRef} onPointerDown={() => (isFinding.current = false)} className="relative min-h-0 flex-1 overflow-y-auto">
+          <div ref={rowsRef} onPointerDown={() => (isFinding.current = false)} onPointerLeave={(event) => event.pointerType === 'mouse' && point(search.thread)} className="relative min-h-0 flex-1 overflow-y-auto">
             {asked.isPending && <Loading shape="posts" />}
             {asked.isError && <p className="px-6 py-16 text-center text-[13px] text-destructive">{asked.error.message}</p>}
             {(isWhole ? rows : rows.slice(0, firstDrawn)).map(drawn)}

@@ -607,7 +607,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
               </Button>
             )}
             {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
-            <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
             </button>

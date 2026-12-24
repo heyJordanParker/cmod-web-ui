@@ -39,7 +39,7 @@ export function useSessionItems(id: string, canMove: boolean): { readonly items:
   return {
     move,
     items: [
-      row.isUnread ? { label: 'Mark as read', shortcut: 'E', icon: <Circle />, onSelect: () => visit.mutate({ id }) } : { label: 'Mark as unread', shortcut: 'U', icon: <CircleDot />, onSelect: () => visit.mutate({ id, at: new Date(Date.parse(row.at) - 1000).toISOString() }) },
+      row.isUnread ? { label: 'Mark as read', icon: <Circle />, onSelect: () => visit.mutate({ id }) } : { label: 'Mark as unread', icon: <CircleDot />, onSelect: () => visit.mutate({ id, at: new Date(Date.parse(row.at) - 1000).toISOString() }) },
       ...(others.length > 0 ? [{ label: 'Move to', icon: <ArrowRightLeft />, items: others.map((machine) => ({ label: machine.name, onSelect: () => move.mutate(machine.id) })) }] : []),
     ],
   }
