@@ -1,4 +1,4 @@
-import { Children, isValidElement, memo, type ReactElement, type ReactNode } from 'react'
+import { Children, isValidElement, memo, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { TextLink } from './file-preview.js'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { referencesIn, refOf, skillHref, type FoundRef } from '../../shared/mentions.js'
@@ -7,8 +7,10 @@ import { artifactIn } from '../../shared/artifacts.js'
 import { isAttachmentHref, pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
 import { iconOf, toneOf } from '../lib/constructs.js'
+import { checkVersion } from '../lib/version.js'
 import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/text.js'
 import { Reference } from './mention.js'
+import { noticeTooOld } from './notice.js'
 import { PostButton } from './press.js'
 import { ArtifactView } from './artifact.js'
 import { CodeBlock, DiffBlock, ImageAttachment, MermaidBlock } from './rich.js'
@@ -85,6 +87,18 @@ const isArtifact = (child: { readonly type: string; readonly tagName?: string; r
 /** An artifact is a block, which no paragraph can hold. */
 const Paragraph: Components['p'] = ({ node, children }) => (node?.children.some(isArtifact) === true ? <div className="paragraph">{children}</div> : <p>{children}</p>)
 
+/** A picture whose address this page does not know. When a newer version is out, that one draws it, so the page says it is too old. */
+function UnknownPicture({ name }: { readonly name: string }) {
+  const [isOld, setOld] = useState<boolean>()
+  useEffect(() => {
+    void checkVersion().then((isBehind) => {
+      setOld(isBehind)
+      if (isBehind) noticeTooOld()
+    })
+  }, [])
+  return isOld === false ? <img alt={name} /> : <span role="img" aria-label={name} className="block h-40 w-full max-w-md rounded-lg bg-muted-foreground/15" />
+}
+
 const components = {
   p: Paragraph,
   blockquote: Blockquote,
@@ -103,7 +117,8 @@ const components = {
   img: ({ node: _, src, alt = '', ...rest }) => {
     const artifact = typeof src === 'string' ? artifactIn(src) : undefined
     if (artifact !== undefined) return <ArtifactView id={artifact} title={alt} />
-    return typeof src === 'string' && isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />
+    if (typeof src !== 'string' || src === '') return <UnknownPicture name={alt} />
+    return isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />
   },
   a: ({ href, children }) => {
     const ref = href === undefined ? undefined : refOf(href)

@@ -394,6 +394,10 @@ Goes to: stays
 Sees: it drawn, as on a new page
 Goes to: stays
 
+## Open a post on a page of an older version, which can't draw what an agent put in it
+Sees: the outline of a picture in its place, and the notice "This page is too old to show everything", with "Refresh"
+Goes to: stays
+
 ## Keep a page open until it can not read what the server sends, or for more than 7 days
 Sees: a notice, "This page is too old to show everything", with "Refresh", at the top right, or above the message box on a phone. It stays until they press it or dismiss it.
 Goes to: stays
