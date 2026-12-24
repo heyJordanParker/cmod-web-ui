@@ -16,6 +16,7 @@ import { RolesScreen } from './screens/roles.js'
 import { SessionScreen } from './screens/session.js'
 import { ModsScreen, SettingsLayout } from './screens/settings.js'
 import { InstructionsScreen } from './screens/instructions.js'
+import { ChangesScreen } from './screens/changes.js'
 import { UsageScreen } from './screens/usage.js'
 
 const rootRoute = createRootRoute({ component: Shell, validateSearch: z.object({ file: z.string().optional(), from: z.string().optional(), version: z.string().optional() }) })
@@ -80,6 +81,8 @@ export const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '
     void queryClient.prefetchQuery(queries.usageTable(deps))
   }, component: UsageScreen })
 
+export const changesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage/changes', validateSearch: z.object({ change: z.string().optional(), order: z.enum(['newest', 'effect']).default('newest') }), component: ChangesScreen })
+
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsLayout })
 
 const settingsIndexRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/', beforeLoad: () => redirect({ to: '/settings/mods' }) })
@@ -102,7 +105,7 @@ const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '
 
 export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), loader: () => void queryClient.prefetchQuery(queries.log()), component: LogScreen })
 
-const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute.addChildren([modSettingsRoute]), agentsRoute.addChildren([agentRoute]), skillsRoute.addChildren([skillRoute]), machinesRoute, rolesRoute, logRoute])])
+const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, changesRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute.addChildren([modSettingsRoute]), agentsRoute.addChildren([agentRoute]), skillsRoute.addChildren([skillRoute]), machinesRoute, rolesRoute, logRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 

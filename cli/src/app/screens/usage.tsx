@@ -1,6 +1,8 @@
 import { plainOf } from '../lib/text.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { tabLook } from '../lib/tabs.js'
 import { useState, type ReactNode } from 'react'
 import type { Account, Codex, Tokens } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
@@ -484,7 +486,8 @@ export function UsageScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
-        <h1 className="font-semibold">Usage</h1>
+        <Link to="/usage" search={{}} className={tabLook(true)}>Usage</Link>
+        <Link to="/usage/changes" search={{ order: 'newest' }} className={tabLook(false)}>Changes</Link>
         {pool !== undefined && <span className="hidden whitespace-nowrap text-muted-foreground/70 sm:inline">{pool.accounts} accounts</span>}
         <div className="ml-auto flex items-center gap-2">
           <PanelButton page="dashboard" label="Open dashboard" />
