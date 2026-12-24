@@ -12,7 +12,7 @@ export const blockerSchema = z.discriminatedUnion('kind', [
 
 export type Blocker = z.infer<typeof blockerSchema>
 
-const ended: ReadonlySet<string> = new Set(['completed', 'canceled', 'failed'])
+export const ended: ReadonlySet<string> = new Set(['completed', 'canceled', 'failed'])
 
 /** A closed task waits on nobody, and holds its blocks again once it opens. */
 type Blocked = { readonly state?: string; readonly blocked?: { readonly reason: string; readonly kind?: string | null | undefined } | null | undefined; readonly blockedBy: readonly Blocker[] }
