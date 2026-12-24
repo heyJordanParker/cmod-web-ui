@@ -21,3 +21,4 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: on a phone the row of the thread opened last stays marked, where an iPhone's own list clears its mark as you come back <- Jordan asked to find the thread again after going back.
 - Deviation: a quote stands in the message box as the sent post draws it, with the words about it under it, where T3 Code makes it a chip that holds a comment <- Jordan asked to quote, write, quote, and write in one reply.
 - Deviation: a swipe to the right on a post replies to it, as in WhatsApp and iMessage <- Jordan asked for it, and T3 Code has no replies.
+- Deviation: a thread closes and opens again as a GitHub issue does, and a channel lists Open and Closed <- Jordan asked why a thread is not like a GitHub issue, and Slack's threads never end.
