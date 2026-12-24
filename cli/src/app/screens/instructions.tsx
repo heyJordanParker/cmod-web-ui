@@ -88,7 +88,7 @@ function AgentsList({ onOpen }: { readonly onOpen: (row: string) => void }) {
   )
 }
 
-const projectName = (project: string | null) => (project === null ? 'Every project' : (project.split('/')[1] ?? project))
+export const projectName = (project: string | null) => (project === null ? 'Every project' : (project.split('/')[1] ?? project))
 
 function LookButton({ name, project }: { readonly name: string; readonly project: string | undefined }) {
   const agent = useShown(queries.looks()).data?.agents.find((each) => each.name === name && (each.project ?? undefined) === project)

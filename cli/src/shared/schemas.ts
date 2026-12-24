@@ -92,7 +92,6 @@ export const serverEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('mods') }),
   z.object({ type: z.literal('machines') }),
   z.object({ type: z.literal('usage') }),
-  z.object({ type: z.literal('roles') }),
   z.object({ type: z.literal('skills') }),
   z.object({ type: z.literal('board'), event: z.string(), channel: z.string().optional(), thread: z.string().optional(), reader: z.string().optional() }),
   z.object({ type: z.literal('status'), thread: z.string(), actor: z.string(), status: z.literal('thinking').nullable(), at: z.string() }),

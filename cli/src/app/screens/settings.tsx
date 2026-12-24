@@ -25,7 +25,7 @@ const sections = [
   { to: '/settings/agents', label: 'Agents', icon: Bot, needs: undefined },
   { to: '/settings/skills', label: 'Skills', icon: BookOpen, needs: undefined },
   { to: '/settings/machines', label: 'Machines', icon: Cpu, needs: 'machines' },
-  { to: '/settings/roles', label: 'Roles', icon: Drama, needs: 'roles' },
+  { to: '/settings/roles', label: 'Roles', icon: Drama, needs: undefined },
   { to: '/settings/log', label: 'Log', icon: ScrollText, needs: undefined },
 ] as const
 

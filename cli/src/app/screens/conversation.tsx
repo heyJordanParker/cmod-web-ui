@@ -1,7 +1,7 @@
 import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQueries } from '@tanstack/react-query'
-import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
+import { ArrowUp, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
 import { useDraft } from '../lib/drafts.js'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isWorking } from '../../shared/rows.js'
@@ -19,10 +19,8 @@ import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { useDirectory } from '../components/mention.js'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { MessageBox } from '../components/message-box.js'
-import { withFields } from '../../shared/early.js'
-import { change, useShown } from '../lib/pending.js'
+import { useShown } from '../lib/pending.js'
 import { queries, queryClient, untilAnswered } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
@@ -279,36 +277,6 @@ function WaitingCard({ session }: { readonly session: Session }) {
   )
 }
 
-function RolePicker({ session }: { readonly session: Session }) {
-  const role = useShown({ ...queries.role(session.id), retry: untilAnswered })
-  const enter = useMutation({
-    mutationFn: (name: string) => change({ lane: session.id, draws: [{ key: queries.role(session.id).queryKey, isExact: true, draw: (held: { readonly role: string | null }) => withFields(held, { role: name }) }], refused: 'Role not changed', send: () => read(api.sessions[':id'].role.$post({ param: { id: session.id }, json: { role: name } })) }),
-  })
-  if (role.data === undefined || role.data.roles.length === 0) return null
-  const current = role.data.role ?? role.data.defaultRole
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<button type="button" className="flex items-center gap-1.5 rounded-control px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground" title="The role this session works in" />}>
-        <span className="size-2 rounded-full" style={{ background: role.data.roles.find((each) => each.name === current)?.color ?? 'var(--muted-foreground)' }} />
-        {current}
-        <ChevronDown className="size-3.5" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-72">
-        {role.data.roles.map((each) => (
-          <DropdownMenuItem key={each.name} onClick={() => enter.mutate(each.name)} className="flex-col items-stretch gap-0.5 py-2">
-            <span className="flex items-center gap-2">
-              <span className="size-2 rounded-full" style={{ background: each.color ?? 'var(--muted-foreground)' }} />
-              {each.name}
-              {each.name === current && <Check className="ml-auto size-3.5 text-primary" />}
-            </span>
-            {each.description !== '' && <span className="line-clamp-2 pl-4 text-xs text-muted-foreground">{each.description}</span>}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 function Composer({ session }: { readonly session: Session }) {
   const directory = useDirectory()
   const { text, setText } = useDraft(`session:${session.id}`)
@@ -382,7 +350,6 @@ function Composer({ session }: { readonly session: Session }) {
       <div data-message-card className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
         <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" />
         <div className="flex items-center gap-2">
-          <RolePicker session={session} />
           <span className="ml-auto" />
           {isWorking(session) && (
             <button type="button" onClick={() => stop.mutate()} title="Stop" className="flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
