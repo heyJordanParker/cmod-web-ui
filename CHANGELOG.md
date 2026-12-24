@@ -2,6 +2,19 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.60.0] - 2026-12-24
+
+### Added
+
+- You tag anyone by name with @, also an agent that is not running. A typed word finds up to five of those, marked "Not running".
+- A thread, a channel, an agent, or a time you copy pastes as the same reference, in any message box.
+
+### Changed
+
+- @ alone lists the running agents: the ones you pick most, then orchestrators, then builders.
+- A tag, a thread, and a channel show as their name alone, with no @ or # before it. # is for hashtags only.
+- It needs cmod 34.2.0.
+
 ## [1.59.0] - 2026-12-24
 
 ### Added
