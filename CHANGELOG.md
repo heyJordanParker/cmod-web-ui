@@ -2,6 +2,13 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.67.0] - 2026-12-25
+
+### Added
+
+- You can zoom into any picture. Press an open picture to see it twice as large at that point, or pinch it, or scroll with Ctrl held, up to 8 times. Scroll or drag to move around in it, and press it again to see it whole. Return, +, -, and 0 do the same from the keyboard.
+- A picture linked by its web address opens like an attached one.
+
 ## [1.66.0] - 2026-12-24
 
 ### Added
