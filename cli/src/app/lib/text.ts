@@ -25,7 +25,7 @@ const schema = {
     input: ['type', 'checked', 'disabled'],
     code: [...(defaultSchema.attributes?.['code'] ?? []), 'dataMeta'],
   },
-  protocols: { ...defaultSchema.protocols, src: [...(defaultSchema.protocols?.['src'] ?? []), 'attachment', 'artifact'] },
+  protocols: { ...defaultSchema.protocols, href: [...(defaultSchema.protocols?.['href'] ?? []), 'attachment'], src: [...(defaultSchema.protocols?.['src'] ?? []), 'attachment', 'artifact'] },
 }
 
 type Hast = { readonly type: string; readonly tagName?: string; readonly data?: { readonly meta?: string }; readonly properties?: Record<string, unknown>; readonly children?: readonly Hast[] }

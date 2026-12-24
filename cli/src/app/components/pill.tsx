@@ -1,0 +1,83 @@
+import { mergeAttributes, Node } from '@tiptap/core'
+import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
+import { Loader2, Paperclip } from 'lucide-react'
+import { useState, type ReactElement } from 'react'
+import { placeOf } from '../../shared/attachments.js'
+import { idOf, sizeOf, useFile, type AttachedFile } from '../lib/files.js'
+import { cn } from '../lib/utils.js'
+import { Lightbox } from './rich.js'
+import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
+
+const isPicture = (file: AttachedFile) => file.type.startsWith('image/')
+const isPage = (file: AttachedFile) => file.type === 'text/html' || file.type === 'application/pdf'
+
+/** The start and the end of a long name, because the end tells two screenshots apart. */
+const shortOf = (name: string): string => {
+  const said = name.replace(/\.(png|jpe?g|gif|webp|heic)$/i, '')
+  return said.length <= 26 ? said : `${said.slice(0, 13).trimEnd()}…${said.slice(-11).trimStart()}`
+}
+
+/** Opens a file whole, as its picture below the post does. */
+export function FileOpener({ file, children }: { readonly file: AttachedFile; readonly children: (open: () => void) => ReactElement }) {
+  const [isOpen, setOpen] = useState(false)
+  return (
+    <>
+      {children(() => (isPicture(file) || isPage(file) ? setOpen(true) : window.open(file.href, '_blank', 'noreferrer')))}
+      <Lightbox open={isOpen} onOpenChange={setOpen} title={file.name} href={file.href}>
+        {isPicture(file) ? <img src={file.href} alt={file.name} className="mx-auto size-full object-contain" /> : <iframe src={file.href} title={file.name} sandbox={file.type === 'application/pdf' ? undefined : 'allow-scripts'} className="size-full rounded-lg [color-scheme:dark]" />}
+      </Lightbox>
+    </>
+  )
+}
+
+/** An attachment where it stands in a text. */
+export function Pill({ id, name, isSelected = false }: { readonly id: string; readonly name: string; readonly isSelected?: boolean }) {
+  const file = useFile(id, name)
+  const [size, setSize] = useState<string>()
+  return (
+    <FileOpener file={file}>
+      {(open) => (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button type="button" tabIndex={-1} onClick={open} aria-label={`Open ${file.name}`} data-status={file.status} className={cn('attachment-pill', isSelected && 'is-selected')}>
+                {file.status === 'uploading' ? <Loader2 aria-label="Uploading" className="animate-spin" /> : isPicture(file) ? <img src={file.href} alt="" draggable={false} /> : <Paperclip />}
+                <span>{shortOf(file.name)}</span>
+              </button>
+            }
+          />
+          <TooltipPopup side="top" className="max-w-80 text-[13px]">
+            <span className="flex flex-col gap-1.5 py-1">
+              {isPicture(file) && <img src={file.href} alt="" onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => setSize(`${naturalWidth} × ${naturalHeight}`)} className="max-h-56 max-w-full self-start rounded-md object-contain" />}
+              <span className="font-medium wrap-anywhere">{file.name}</span>
+              <span className={cn('text-xs', file.error === undefined ? 'text-muted-foreground' : 'text-destructive')}>{file.error ?? [file.size > 0 && sizeOf(file.size), size].filter(Boolean).join(' · ')}</span>
+            </span>
+          </TooltipPopup>
+        </Tooltip>
+      )}
+    </FileOpener>
+  )
+}
+
+function PillView({ node, selected }: ReactNodeViewProps) {
+  return (
+    <NodeViewWrapper as="span">
+      <Pill id={String(node.attrs['id'])} name={String(node.attrs['name'])} isSelected={selected} />
+    </NodeViewWrapper>
+  )
+}
+
+export const writtenPlace = (attrs: Readonly<Record<string, unknown>>): string => placeOf({ id: idOf(String(attrs['id'])), name: String(attrs['name']) })
+
+/** An attachment in a message box: one object, which one Backspace takes out whole. */
+export const AttachmentNode = Node.create({
+  name: 'attachment',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  addAttributes: () => ({ id: { default: '' }, name: { default: '' } }),
+  parseHTML: () => [],
+  renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes)],
+  renderText: ({ node }) => writtenPlace(node.attrs),
+  addNodeView: () => ReactNodeViewRenderer(PillView, { as: 'span' }),
+})

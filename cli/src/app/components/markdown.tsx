@@ -14,6 +14,7 @@ import { noticeTooOld } from './notice.js'
 import { PostButton } from './press.js'
 import { ArtifactView } from './artifact.js'
 import { CodeBlock, DiffBlock, ImageAttachment, MermaidBlock } from './rich.js'
+import { Pill } from './pill.js'
 import { SkillChip, useSkillNames } from './skill.js'
 
 const calloutColors: Readonly<Record<string, string>> = { note: 'var(--info)', tip: 'var(--success)', important: 'var(--merged)', warning: 'var(--warning)', caution: 'var(--destructive)' }
@@ -125,6 +126,7 @@ const components = {
     if (ref !== undefined) return <Reference {...ref} />
     if (href?.startsWith(skillHref) === true) return <SkillChip name={href.slice(skillHref.length)} />
     if (href?.startsWith(labelHref) === true) return <Hashtag word={href.slice(labelHref.length)} />
+    if (href?.startsWith('attachment:') === true) return <Pill id={href.slice('attachment:'.length)} name={textOf(children)} />
     return <TextLink href={href}>{children}</TextLink>
   },
 } as Components
@@ -137,7 +139,7 @@ function drawnOf(text: string, references: readonly FoundRef[] | undefined, skil
   const key = markdownOf(text, references, skills)
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => (name === 'src' && artifactIn(url) !== undefined ? url : defaultUrlTransform(name === 'src' ? pictureSrc(url) : url)), children: key })
+  const element = ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => ((name === 'href' && url.startsWith('attachment:')) || name === 'src' && artifactIn(url) !== undefined ? url : defaultUrlTransform(name === 'src' ? pictureSrc(url) : url)), children: key })
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
   drawn.set(key, element)
   return element

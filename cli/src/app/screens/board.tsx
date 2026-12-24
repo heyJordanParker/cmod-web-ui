@@ -11,7 +11,8 @@ import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf } from '../../shared/skills.js'
 import { FillProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
-import { AttachedFiles, useAttachments } from '../components/attach.js'
+import { PostFiles } from '../lib/files.js'
+import { AttachedFiles, sendable, useAttachments } from '../components/attach.js'
 import { useDirectory } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { encodeMentions } from '../../shared/mentions.js'
@@ -154,7 +155,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>
         <FillProvider value={fill}>
-          <Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} />
+          <PostFiles value={message.attachments}><Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} /></PostFiles>
         </FillProvider>
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
@@ -185,13 +186,12 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
   const { text, setText, clear } = useDraft(`channel:${channel}`)
   const directory = useDirectory()
-  const attached = useAttachments(`channel:${channel}`)
+  const attached = useAttachments(text)
   const post = useMutation({
     mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
     onMutate: () => clear(),
     onError: (_error, { draft }) => setText(draft),
     onSuccess: (saved) => {
-      attached.clear()
       onPosted(saved.id)
     },
   })
@@ -200,16 +200,16 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (attached.canSend(text)) post.mutate({ body: attached.body(encodeMentions(text, directory)), draft: text })
+        if (attached.canSend) post.mutate({ body: sendable(encodeMentions(text, directory)), draft: text })
       }}
       data-draft={`channel:${channel}`}
     >
       <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} />
+        <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} attached={attached} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-          <button type="submit" disabled={!attached.canSend(text) || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+          <button type="submit" disabled={!attached.canSend || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             Post
           </button>
         </div>
@@ -228,18 +228,17 @@ function BoardHome() {
   const channel = homeChannel(postable, picked)
   const { text, setText, clear } = useDraft('home')
   const directory = useDirectory()
-  const attached = useAttachments('home')
+  const attached = useAttachments(text)
   const post = useMutation({
     mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
     onMutate: () => clear(),
     onError: (_error, { draft }) => setText(draft),
     onSuccess: (message) => {
       localStorage.setItem(homeChannelKey, channel)
-      attached.clear()
       void navigate({ search: { channel, thread: message.id } })
     },
   })
-  const canPost = attached.canSend(text) && channel !== '' && !post.isPending
+  const canPost = attached.canSend && channel !== '' && !post.isPending
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
@@ -251,12 +250,12 @@ function BoardHome() {
           className="flex w-full max-w-2xl flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (canPost) post.mutate({ body: attached.body(encodeMentions(text, directory)), draft: text })
+            if (canPost) post.mutate({ body: sendable(encodeMentions(text, directory)), draft: text })
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
           <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-            <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." audience={{ channel }} />
+            <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." audience={{ channel }} attached={attached} />
             <AttachedFiles attached={attached} />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-1 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">

@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { AlarmClock, Bookmark, Check, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { PostFiles, sizeOf } from '../lib/files.js'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { threadLevels, type BoardMessage, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
@@ -271,8 +272,6 @@ function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onRep
     </>
   )
 }
-
-const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 
 export function Attachments({ message }: { readonly message: BoardMessage }) {
   const attachments = unplaced(message.text, message.attachments)
