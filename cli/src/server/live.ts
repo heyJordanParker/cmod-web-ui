@@ -1,3 +1,4 @@
+import { noticeWorkers, readLooksAgain } from './looks.js'
 import { followSkills, noticeFolders } from './skills.js'
 import { z } from 'zod'
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
@@ -73,6 +74,7 @@ export async function liveSessions(): Promise<Session[]> {
   const moved = new Set(elsewhere.map((session) => session.id))
   const live = [...[...sessions.values()].filter((session) => !moved.has(session.id)), ...elsewhere]
   noticeFolders(live.map((session) => `${session.device?.id ?? ''}\n${session.project || session.cwd}`))
+  noticeWorkers(live)
   return live
 }
 
@@ -192,7 +194,12 @@ export async function follow(): Promise<void> {
 
 const followAllDevices = () => followDevices(tell).catch((error: unknown) => console.error(`cmod-web-ui follows no other device's sessions: ${error instanceof Error ? error.message : String(error)}`))
 
-const followAllSkills = () => followSkills(() => tell({ type: 'skills' })).catch((error: unknown) => console.error(`cmod-web-ui follows no change of Skills: ${error instanceof Error ? error.message : String(error)}`))
+const agentsChanged = () => {
+  tell({ type: 'skills' })
+  readLooksAgain(() => tell({ type: 'looks' }))
+}
+
+const followAllSkills = () => followSkills(agentsChanged).catch((error: unknown) => console.error(`cmod-web-ui follows no change of Skills: ${error instanceof Error ? error.message : String(error)}`))
 
 const followed = new Map<string, Subscription>()
 

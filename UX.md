@@ -416,6 +416,24 @@ Goes to: the thread
 Sees: the agents the chosen folder has on the chosen machine, the project's own first, each with its description. The one that runs when nothing is picked is chosen already.
 Goes to: stays
 
+# Agents tab
+
+## Open Agents in Settings
+Sees: every agent with its picture or icon, those of every project first, then each project's own
+Goes to: the Agents tab
+
+## Press an agent's picture above its instructions
+Sees: "Choose agent icon", with the look it has, and the tabs Icon and Picture
+Goes to: stays
+
+## Pick a color and an icon, or upload a picture, and press Save
+Sees: it in every place that names the agent, at once. A refused save goes back and says why.
+Goes to: stays
+
+## Look at an agent anywhere
+Sees: its picture, or its icon on its color. A new one with no icon shows a robot, on grey when it has no color.
+Goes to: stays
+
 # Signing in
 
 ## Open the web app in a new browser (not built)

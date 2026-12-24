@@ -1,3 +1,4 @@
+import { AgentTile } from '../components/agent-look.js'
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { plainOf } from '../lib/text.js'
@@ -65,9 +66,12 @@ export function SessionScreen() {
     <div className="flex min-h-0 flex-1 flex-col">
       <Header actions={<SessionMenu session={session} canMove={meta.data?.sections.includes('machines') === true} />}>
         <ContextMenu items={items}>
+        <div className="flex min-w-0 items-center gap-2">
+        <AgentTile id={session.id} size="small" />
         <div className="flex min-w-0 flex-col md:flex-row md:items-baseline md:gap-3">
           <h1 className="truncate font-medium">{plainOf(session.title, sessions.data ?? []) || 'Untitled session'}</h1>
           <span className="truncate text-xs text-muted-foreground/70">{facts.join(' · ')}</span>
+        </div>
         </div>
         </ContextMenu>
         {!session.isRunning && <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Ended</span>}

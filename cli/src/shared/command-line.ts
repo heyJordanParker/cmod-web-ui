@@ -2,7 +2,7 @@ import { ranked } from './mentions.js'
 
 export type Option = { readonly id: string; readonly label: string; readonly hint?: string | undefined; readonly words?: string | undefined }
 
-export type Slot = { readonly prompt: string; readonly options: readonly Option[] }
+export type Slot = { readonly prompt: string; readonly options: readonly Option[]; readonly areAgents?: boolean }
 
 export type Command = Option & { readonly group: string; readonly slots: readonly Slot[]; readonly isPlace?: boolean; readonly run: (picked: readonly Option[]) => unknown }
 

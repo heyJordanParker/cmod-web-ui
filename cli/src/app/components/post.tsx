@@ -14,6 +14,7 @@ import { remindChoices, useRemind } from '../components/remind.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
+import { AgentTile } from './agent-look.js'
 import { useNames } from '../lib/names.js'
 import { inboxAct, notifyAboutThread, react } from '../lib/thread-acts.js'
 import { plainOf, withoutFrontMatter } from '../lib/text.js'
@@ -36,7 +37,7 @@ const isPersonAuthor = (message: BoardMessage) => message.author.kind === 'perso
 const hues = [20, 60, 100, 150, 200, 250, 290, 330]
 
 export function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'small' | 'large' }) {
-  return <Initial name={name} isPerson={isPersonAuthor(message)} size={size} />
+  return isPersonAuthor(message) ? <Initial name={name} isPerson size={size} /> : <AgentTile id={String(message.by.profile ?? message.author.handle)} size={size} />
 }
 
 export function Initial({ name, isPerson, size }: { readonly name: string; readonly isPerson: boolean; readonly size: 'small' | 'large' }) {

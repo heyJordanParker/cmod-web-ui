@@ -5,6 +5,7 @@ import { ArrowUp, Bot, Check, ChevronDown, Folder, Monitor } from 'lucide-react'
 import { useDraft } from '../lib/drafts.js'
 import { useMemo, useState } from 'react'
 import { encodeMentions } from '../../shared/mentions.js'
+import { NamedTile } from '../components/agent-look.js'
 import { startingAs } from '../../shared/start-as.js'
 import { useDirectory } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
@@ -100,7 +101,7 @@ export function NewSessionScreen() {
               {agents.length > 0 && (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<button type="button" title="The agent that runs the session" className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-base text-foreground hover:bg-accent sm:text-[13px]" />}>
-                    <Bot className="size-3.5 shrink-0 text-muted-foreground" />
+                    {shown === undefined ? <Bot className="size-3.5 shrink-0 text-muted-foreground" /> : <NamedTile name={shown} size="chip" className="size-4" />}
                     <span className="truncate">{shown ?? 'No agent'}</span>
                     <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
                   </DropdownMenuTrigger>
@@ -108,6 +109,7 @@ export function NewSessionScreen() {
                     {agents.map((each) => (
                       <DropdownMenuItem key={each.name} onClick={() => setPicked(each.name)} className="flex-col items-stretch gap-0.5 py-2">
                         <span className="flex items-center gap-2">
+                          <NamedTile name={each.name} size="chip" className="size-4" />
                           {each.name}
                           {each.name === shown && <Check className="ml-auto size-3.5 text-primary" />}
                         </span>

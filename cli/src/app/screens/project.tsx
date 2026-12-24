@@ -1,3 +1,4 @@
+import { AgentTile } from '../components/agent-look.js'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useMentionables } from '../components/mention.js'
@@ -122,8 +123,9 @@ export function ProjectScreen() {
       <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4">
         <ProjectTabs owner={owner} name={name} on="overview" />
         {agents.data?.running.map((session) => (
-          <Link key={session.id} to="/sessions/$id" params={{ id: session.id }} className="max-w-48 truncate border-b-2 border-transparent px-2 py-2 text-[13px] text-muted-foreground hover:text-foreground">
-            {plainOf(session.title, [])}
+          <Link key={session.id} to="/sessions/$id" params={{ id: session.id }} className="flex max-w-48 items-center gap-1.5 border-b-2 border-transparent px-2 py-2 text-[13px] text-muted-foreground hover:text-foreground">
+            <AgentTile id={session.id} size="chip" />
+            <span className="truncate">{plainOf(session.title, [])}</span>
           </Link>
         ))}
       </nav>

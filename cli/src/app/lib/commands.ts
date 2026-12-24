@@ -40,7 +40,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
         ? []
         : [
             ask('stage', 'Set stage', { prompt: 'Which stage', options: stages.map((stage) => ({ id: stage, label: capital(stage) })) }, (stage) => changeLabels(id, { set: { stage: stage.id } })),
-            ask('assign', 'Assign to', { prompt: 'Which agent', options: agents.flatMap(({ id: agent, name, session }) => (session === undefined ? [] : [{ id: agent, label: plainOf(name, []), hint: projectNameOf(session) }])) }, (agent) => assignTo(id, agent.id)),
+            ask('assign', 'Assign to', { prompt: 'Which agent', areAgents: true, options: agents.flatMap(({ id: agent, name, session }) => (session === undefined ? [] : [{ id: agent, label: plainOf(name, []), hint: projectNameOf(session) }])) }, (agent) => assignTo(id, agent.id)),
             ...(isBlocked(open.task) ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
           ]),
       ask('remind', 'Snooze', { prompt: 'When', options: times }, (time) => remindAt(id, time.id)),

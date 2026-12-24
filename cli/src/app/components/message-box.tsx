@@ -22,6 +22,7 @@ import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
+import { AgentTile } from './agent-look.js'
 import { cn } from '../lib/utils.js'
 import { useDirectory, useMentionables } from './mention.js'
 import { Quote } from './quote.js'
@@ -217,7 +218,7 @@ function SuggestionList({ id, editor, isOpen, query, choices, picked, onPick, on
                       className={cn('flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-100', index === picked && 'bg-accent')}
                     >
                       <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/8 text-foreground/75">
-                        {icons[choice.kind]}
+                        {choice.kind === 'agent' ? <AgentTile id={choice.id} size="small" className="size-7" /> : icons[choice.kind]}
                         {choice.isWorking === true && <span aria-label="Working" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-popover bg-working" />}
                       </span>
                       <span className="flex min-w-0 flex-col">

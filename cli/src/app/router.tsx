@@ -90,13 +90,13 @@ const modSettingsRoute = createRoute({ getParentRoute: () => modsRoute, path: '$
 
 const rolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'roles', loader: () => void queryClient.prefetchQuery(queries.roles()), component: RolesScreen })
 
-const agentsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'agents', loader: () => void queryClient.prefetchQuery(queries.instructions('agents')), component: () => <InstructionsScreen kind="agents" /> })
+const agentsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'agents', loader: () => void queryClient.prefetchQuery(queries.looks()), component: () => <InstructionsScreen kind="agents" /> })
 
-const agentRoute = createRoute({ getParentRoute: () => agentsRoute, path: '$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('agents', params.name)) })
+const agentRoute = createRoute({ getParentRoute: () => agentsRoute, path: '$name', validateSearch: z.object({ project: z.string().optional() }), loaderDeps: ({ search }) => search, loader: ({ params, deps }) => void queryClient.prefetchQuery(queries.instruction('agents', params.name, deps.project)) })
 
-const skillsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'skills', loader: () => void queryClient.prefetchQuery(queries.instructions('skills')), component: () => <InstructionsScreen kind="skills" /> })
+const skillsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'skills', loader: () => void queryClient.prefetchQuery(queries.instructions()), component: () => <InstructionsScreen kind="skills" /> })
 
-const skillRoute = createRoute({ getParentRoute: () => skillsRoute, path: '$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('skills', params.name)) })
+const skillRoute = createRoute({ getParentRoute: () => skillsRoute, path: '$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('skills', params.name, undefined)) })
 
 const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'machines', loader: () => void queryClient.prefetchQuery(queries.machines()), component: MachinesScreen })
 

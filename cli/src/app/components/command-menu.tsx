@@ -1,3 +1,4 @@
+import { AgentTile } from './agent-look.js'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
@@ -34,6 +35,7 @@ const itemClass = 'flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg p
 const icons: Readonly<Record<string, LucideIcon>> = { stage: ArrowRightLeft, assign: AtSign, unblock: Unlock, remind: Clock, level: Bell, unread: CircleDot, save: Bookmark, unsave: Bookmark, done: Check, copy: Link, notify: BellOff, channel: Hash, session: Layers, thread: MessageSquare, new: SquarePen, activity: Inbox, usage: Gauge, mods: Settings2, mod: Settings2, machines: Cpu, log: ScrollText }
 
 function RowIcon({ id }: { readonly id: string }) {
+  if (id.startsWith('session:')) return <AgentTile id={id.slice('session:'.length)} size="row" />
   const Icon = icons[id.split(':')[0] ?? '']
   return Icon === undefined ? null : <Icon className="size-4 shrink-0 text-muted-foreground" />
 }
@@ -153,7 +155,7 @@ function CommandLine({ onClose }: { readonly onClose: () => void }) {
             <Command.Group key={group.name} heading={group.name || undefined} className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground/80">
               {group.rows.map((row) => (
                 <Command.Item key={row.id} value={row.id} onSelect={() => pick(row.id)} className={itemClass}>
-                  {slot === undefined && <RowIcon id={row.id} />}
+                  {slot === undefined ? <RowIcon id={row.id} /> : slot.areAgents === true && <AgentTile id={row.id} size="row" />}
                   <span className="min-w-0 truncate">
                     <Underlined label={row.label} query={query} />
                   </span>
