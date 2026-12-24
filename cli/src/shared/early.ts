@@ -104,6 +104,9 @@ export const labeled = (set: Readonly<Record<string, string>>, unset: readonly s
 
 export const edited = (text: string, now: string): OnMessage => (message) => (message.text === text ? message : { ...message, text, references: undefined, editedAt: now })
 
+/** A thread closed or open again. A plain post becomes a task as it closes. */
+export const inState = (state: string, reason: string | null): OnMessage => (message) => withFields(message, { task: { blockedBy: [], ...message.task, state, reason, blocked: null } })
+
 export const withTask = (to: Partial<Task>): OnMessage => (message) => (message.task === undefined ? message : sameParts(message, { task: withFields(message.task, to) }))
 
 /** A post the page made. The server's key for it tells which post it became. */

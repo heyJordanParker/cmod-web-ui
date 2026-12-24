@@ -2,10 +2,9 @@ import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable,
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
 import { linesOf, newIn, type Line } from '../../shared/tree.js'
 import { readPosts } from '../lib/thread-acts.js'
-import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { AlarmClock, ArrowLeft, Ban, Bookmark, Check, Circle, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, Reply, X } from 'lucide-react'
+import { AlarmClock, ArrowLeft, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, Reply, X } from 'lucide-react'
 import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
@@ -18,6 +17,7 @@ import { audienceOf, type Audience } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { isDone, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } from '../components/label.js'
+import { CloseButton, closeItems } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
 import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
@@ -50,7 +50,7 @@ import { useNames } from '../lib/names.js'
 import { threadLevelsItem, ThreadNotifications, useThreadLevels } from '../components/notification-settings.js'
 import { useShown } from '../lib/pending.js'
 import { listedOf, queries, queryClient } from '../lib/query.js'
-import { assignTo, cancelTask, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
+import { assignTo, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { Age, TimeLabel } from '../components/time.js'
 import { plainOf, wholeOf, withoutFrontMatter } from '../lib/text.js'
 import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
@@ -68,8 +68,8 @@ function StateIcon({ task }: { readonly task: Task | undefined }) {
     waiting: <CircleDashed className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Waiting" />,
     claimed: <CircleDot className="size-3.5 shrink-0 text-warning" aria-label="In progress" />,
     blocked: <CircleSlash className="size-3.5 shrink-0 text-destructive" aria-label="Blocked" />,
-    completed: <Check className="size-3.5 shrink-0 text-working" aria-label="Done" />,
-    canceled: <Ban className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Canceled" />,
+    completed: <CircleCheck className="size-3.5 shrink-0 text-merged" aria-label="Closed" />,
+    canceled: <CircleSlash className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Not planned" />,
     failed: <X className="size-3.5 shrink-0 text-destructive" aria-label="Failed" />,
   }
   return icon[task.state] ?? <Circle className="size-3.5 shrink-0 text-muted-foreground/70" />
@@ -336,9 +336,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   const isRead = thread.data !== undefined && !(thread.isPlaceholderData && listedOf(id)?.replies !== 0)
   const [opened, setOpened] = useState<string | null>()
   if (opened === undefined && isRead) setOpened(newIn(thread.data)[0] ?? null)
-  const [canceling, setCanceling] = useState<string | null>(null)
   const unblock = useMutation({ mutationFn: () => unblockTask(id) })
-  const cancel = useMutation({ mutationFn: (reason: string) => cancelTask(id, reason), onMutate: () => setCanceling(null) })
   const [openedReplies, setOpenedReplies] = useState(() => keptOpened(id))
   const [answering, setAnswering] = useState<string>()
   const scroller = useRef<HTMLDivElement>(null)
@@ -437,7 +435,8 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   const taskItems: Action[] =
     task === undefined || isDone(task)
       ? []
-      : [...(isBlocked(task) ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []), { label: 'Cancel the task', icon: <Ban />, isDestructive: true, onSelect: () => setCanceling('') }]
+      : isBlocked(task) ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []
+  taskItems.push(...closeItems(message))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} inbox={inbox} />
@@ -516,29 +515,13 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
         </div>
         {!isReady && <AwaitedPosts id={id} error={thread.error} className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
       </div>
-      <ThreadComposer id={id} channel={message.channel} task={task} audience={audience} asking={asking} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} />
-      <Dialog.Root open={canceling !== null} onOpenChange={(open) => !open && setCanceling(null)}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-          <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-border bg-card p-5">
-            <Dialog.Title className="font-semibold">Cancel this task?</Dialog.Title>
-            <Dialog.Description className="text-muted-foreground">The thread stays. Its task closes as canceled with your reason.</Dialog.Description>
-            <Input nativeInput aria-label="Reason" autoFocus value={canceling ?? ''} onChange={(event) => setCanceling(event.target.value)} placeholder="Why it is dropped" />
-            <div className="flex justify-end gap-2">
-              <Dialog.Close className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Keep it</Dialog.Close>
-              <button type="button" disabled={(canceling ?? '').trim() === '' || cancel.isPending} onClick={() => cancel.mutate(canceling ?? '')} className="rounded-md bg-destructive px-3 py-1.5 font-medium text-white disabled:opacity-40">
-                Cancel the task
-              </button>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <ThreadComposer id={id} closes={message} channel={message.channel} task={task} audience={audience} asking={asking} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} />
     </div>
   )
 }
 
 /** The message box of a thread, at its end or under the post it answers. */
-function ThreadComposer({ id, channel, task, audience, asking, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
+function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** The thread this box can close. */ readonly closes?: BoardMessage; /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const draftKey = to === undefined ? `thread:${id}` : `reply:${to.id}`
   const { text, setText, clear } = useDraft(draftKey)
   const form = useRef<HTMLFormElement>(null)
@@ -611,6 +594,7 @@ function ThreadComposer({ id, channel, task, audience, asking, isWriting = false
                 Cancel
               </Button>
             )}
+            {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} hasText={attached.canSend(text)} onSend={() => form.current?.requestSubmit()} /></span>}
             <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
@@ -687,7 +671,7 @@ function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly i
           <ThreadMenu message={message} thread={id} taskItems={taskItems} />
         </>
       )}
-      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Close the thread" title="Close (Esc)" className="max-lg:hidden">
+      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Close the panel" title="Close the panel (Esc)" className="max-lg:hidden">
         <X />
       </Button>
     </div>

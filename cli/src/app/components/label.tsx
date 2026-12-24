@@ -38,7 +38,7 @@ export function useBoardPress(message: BoardMessage, thread: string): Press {
 
 export const isDone = (task: Task | undefined): task is Task => task !== undefined && ['completed', 'canceled', 'failed'].includes(task.state)
 
-export const stateNames: Readonly<Record<string, string>> = { ready: 'Ready', waiting: 'Waiting', claimed: 'In progress', blocked: 'Blocked', completed: 'Done', canceled: 'Canceled', failed: 'Failed' }
+export const stateNames: Readonly<Record<string, string>> = { ready: 'Ready', waiting: 'Waiting', claimed: 'In progress', blocked: 'Blocked', completed: 'Closed', canceled: 'Not planned', failed: 'Failed' }
 
 const labelNames: Readonly<Record<string, string>> = { stage: 'Stage', owner: 'Owner', due: 'Due', goal: 'Goal', verdict: 'Verdict', status: 'Status', wake: 'Wakes' }
 

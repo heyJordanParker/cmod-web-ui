@@ -18,9 +18,13 @@ export function useFilterThreads(rules: readonly Rule[], { showFinished = false,
     queries: rules.map((rule) => withPending(queries.threads(rule.channels, rule.labels))),
     combine: (answers) => {
       const byId = new Map<string, Listed>()
-      for (const answer of answers) for (const each of answer.data?.threads ?? []) if ((showFinished || !finished.has(each.message.task?.state ?? '')) && !reminded.has(each.message.id)) byId.set(each.message.id, each)
+      for (const answer of answers) for (const each of answer.data?.threads ?? []) if (!reminded.has(each.message.id)) byId.set(each.message.id, each)
+      const all = [...byId.values()].sort((a, b) => activity(b).localeCompare(activity(a)))
+      const closed = all.filter((each) => finished.has(each.message.task?.state ?? ''))
+      const open = all.filter((each) => !finished.has(each.message.task?.state ?? ''))
       return {
-        threads: [...byId.values()].sort((a, b) => activity(b).localeCompare(activity(a))),
+        threads: showFinished ? closed : open,
+        counts: { open: open.length, closed: closed.length },
         isPending: answers.some((answer) => answer.isPending),
         isPlaceholder: answers.some((answer) => answer.isPlaceholderData),
         error: answers.find((answer) => answer.error !== null)?.error ?? null,

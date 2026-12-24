@@ -1,7 +1,7 @@
 import type { ActivityView } from '../../shared/activity.js'
 import type { ActivityItem, BoardThread, InboxSettings, Level, ThreadLevel, ReadMark } from '../../shared/board.js'
 import { newIn } from '../../shared/tree.js'
-import { allMarksRead, answered, done, eachRow, edited, inItems, inPost, inThread, inThreads, inWork, labeled, marksRead, marksSnoozed, marksUnread, newFrom, reacted, saved, snoozed, unread, withFields, withTask, type OnMessage } from '../../shared/early.js'
+import { allMarksRead, answered, done, eachRow, edited, inItems, inPost, inThread, inThreads, inWork, labeled, marksRead, marksSnoozed, marksUnread, newFrom, reacted, saved, snoozed, unread, withFields, withTask, inState, type OnMessage } from '../../shared/early.js'
 import { noticeUndo } from '../components/notice.js'
 import { api, read } from './api.js'
 import { change, type Draw } from './pending.js'
@@ -115,6 +115,12 @@ export const assignTo = (id: string, to: string | null) => change({ lane: id, dr
 export const unblockTask = (id: string) => change({ lane: id, draws: onMessage(id, withTask({ blocked: null, blockedBy: [], state: 'ready' })), refused: 'Still blocked', send: () => read(api.board.tasks[':id'].unblock.$post({ param: { id } })) })
 
 export const cancelTask = (id: string, reason: string) => change({ lane: id, draws: onMessage(id, withTask({ state: 'canceled', reason, blocked: null, blockedBy: [] })), refused: 'Not canceled', send: () => read(api.board.tasks[':id'].cancel.$post({ param: { id }, json: { reason } })) })
+
+export type CloseAs = 'completed' | 'canceled'
+
+export const closeThread = (id: string, as: CloseAs) => change({ lane: id, draws: onMessage(id, inState(as, null)), refused: 'Not closed', send: () => new Promise<never>(() => undefined) })
+
+export const reopenThread = (id: string) => change({ lane: `reopen ${id}`, draws: onMessage(id, inState('ready', null)), refused: 'Not reopened', send: () => new Promise<never>(() => undefined) })
 
 /** Reads the posts just drawn. What the page counts as new changes with it. */
 export async function readPosts(id: string, posts: readonly string[]): Promise<void> {
