@@ -1,0 +1,27 @@
+import type { JSONContent } from '@tiptap/core'
+import { DOMParser as Reader, type Schema, type Slice } from '@tiptap/pm/model'
+import { written } from './draft.js'
+
+const rich = 'ul, ol, strong, b, em, i, s, del, strike, code, pre, blockquote, [style*="font-weight:700"], [style*="font-style:italic"], [style*="line-through"]'
+
+/** What was copied, as Markdown. A copy from a message box is Markdown already, and a table reads better as the plain text its app wrote for it. */
+export function pastedText(data: DataTransfer, schema: Schema): string {
+  const plain = data.getData('text/plain').replace(/\r\n?/g, '\n').replace(/^([ \t]*)[•◦▪‣·●○][ \t]+/gm, '$1- ')
+  const html = data.getData('text/html')
+  if (html === '' || html.includes('data-pm-slice')) return plain
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  body.querySelectorAll('button, svg, style, script, [aria-hidden=true], .select-none').forEach((each) => each.remove())
+  body.querySelectorAll<HTMLElement>('b, strong').forEach((each) => /^(normal|400)$/.test(each.style.fontWeight) && each.replaceWith(...each.childNodes))
+  if (body.querySelector(rich) === null || body.querySelector('table') !== null) return plain
+  return written((Reader.fromSchema(schema).parse(body).toJSON() as JSONContent).content).trim() || plain
+}
+
+/** What a message box puts on the clipboard: the Markdown of what is selected, or the words alone inside one line. */
+export function copiedText(slice: Slice): string {
+  let { content, openStart } = slice
+  while (openStart > 1 && content.childCount === 1 && !content.firstChild!.isTextblock) {
+    content = content.firstChild!.content
+    openStart--
+  }
+  return written(content.toJSON() as JSONContent[] ?? [])
+}

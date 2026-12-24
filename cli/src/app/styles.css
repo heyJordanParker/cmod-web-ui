@@ -561,6 +561,37 @@ body {
     font-size: 16px;
   }
 }
+.message-box :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.message-box ul {
+  list-style: disc;
+}
+.message-box ol {
+  list-style: decimal;
+}
+.message-box blockquote:not(.message-quote *) {
+  margin-block: 4px;
+  border-left: 3px solid var(--border);
+  padding-left: 12px;
+  color: var(--muted-foreground);
+}
+.message-box code:not(.message-quote *) {
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.9em;
+  background: var(--accent);
+}
+.message-box pre:not(.message-quote *) {
+  margin-block: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.message-box pre:not(.message-quote *) code {
+  padding: 0;
+  background: none;
+}
 .message-quote {
   margin-block: 4px;
   pointer-events: none;
@@ -598,6 +629,15 @@ body {
 .quote-bar__button:is(:hover, :focus-visible) {
   background: var(--accent);
 }
+.format-bar__button {
+  padding: 6px;
+}
+.format-bar__button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--primary) 16%, transparent);
+}
+.format-bar__button[aria-pressed='true'] svg {
+  color: var(--primary);
+}
 @media (pointer: coarse) {
   .quote-bar__button {
     min-width: 44px;
@@ -605,6 +645,9 @@ body {
     justify-content: center;
     padding-inline: 14px;
     font-size: 15px;
+  }
+  .format-bar__button {
+    padding: 0;
   }
 }
 @media (pointer: coarse) {

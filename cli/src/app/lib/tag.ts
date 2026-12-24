@@ -32,14 +32,17 @@ export const freeEdited = (state: EditorState): Transaction | null => {
   return tr.docChanged ? tr : null
 }
 
-/** Where each whole name typed without a pick stands. A picked tag is skipped, and a name inside code is none. */
+/** Where each whole name typed without a pick stands. A picked tag is skipped, and a name in code or in a quote is none. */
 export const typedIn = (doc: Node, partsOf: (text: string) => readonly Part[]): { readonly from: number; readonly to: number; readonly tag: Tag }[] => {
   let text = ''
   const lines: { readonly at: number; readonly from: number }[] = []
-  doc.forEach((line, offset) => {
+  doc.descendants((line, offset) => {
+    if (line.type.name === 'blockquote' || line.type.spec.code === true) return false
+    if (!line.isTextblock) return true
     if (lines.length > 0) text += '\n'
     lines.push({ at: text.length, from: offset + 1 })
-    line.forEach((node) => (text += tagOf(node) === undefined ? (node.text ?? '') : '\0'.repeat(node.nodeSize)))
+    line.forEach((node) => (text += tagOf(node) === undefined && !node.marks.some((mark) => mark.type.name === 'code') ? (node.text ?? '\0') : '\0'.repeat(node.nodeSize)))
+    return false
   })
   if (!/[@/#]/.test(text)) return []
   const found: { from: number; to: number; tag: Tag }[] = []

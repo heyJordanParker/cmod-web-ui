@@ -1,14 +1,12 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { Extension, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
-import { Document } from '@tiptap/extension-document'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
-import { UndoRedo } from '@tiptap/extensions'
-import { splitBlock } from '@tiptap/pm/commands'
+import { Extension, markInputRule, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
+import { Bold, starInputRegex } from '@tiptap/extension-bold'
+import { Italic, starInputRegex as italicStarInputRegex } from '@tiptap/extension-italic'
 import { closeHistory } from '@tiptap/pm/history'
 import { PluginKey } from '@tiptap/pm/state'
-import { Fragment, Slice, type Node } from '@tiptap/pm/model'
+import { Slice, type Node, type ResolvedPos } from '@tiptap/pm/model'
 import { EditorContent, useEditor } from '@tiptap/react'
+import { StarterKit } from '@tiptap/starter-kit'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
 import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon, User } from 'lucide-react'
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -18,7 +16,8 @@ import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
-import { docOf, writtenIn } from '../lib/quote.js'
+import { copiedText, pastedText } from '../lib/clipboard.js'
+import { docOf, writtenIn } from '../lib/draft.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
@@ -27,6 +26,7 @@ import { AgentTile } from './agent-look.js'
 import { aroundPlaces } from '../../shared/attachments.js'
 import { cn } from '../lib/utils.js'
 import type { Attachments } from './attach.js'
+import { FormatBar } from './format-bar.js'
 import { AttachmentNode } from './pill.js'
 import { useDirectory, useMentionables } from './mention.js'
 import { Quote } from './quote.js'
@@ -90,11 +90,18 @@ const putTag = (chain: ChainedCommands, range: Range, attrs: TagAttrs): void => 
   countPick(attrs)
   chain
     .focus()
-    .insertContentAt(range, [{ type: 'text', text: attrs.label, marks: [{ type: 'tag', attrs }] }])
+    .command(({ tr, state }) => {
+      const mark = state.schema.marks['tag']!.create(attrs)
+      tr.replaceWith(range.from, range.to, state.schema.text(attrs.label, mark.addToSet(tr.doc.resolve(range.to).marks())))
+      return true
+    })
     .run()
 }
 
 const plainText = (node: Node | null) => (node?.isText && tagOf(node) === undefined ? (node.text ?? '') : '')
+
+/** A name in code or in a quote tags nobody. */
+const tagsNobody = (at: ResolvedPos) => at.parent.type.spec.code === true || at.marks().some((mark) => mark.type.name === 'code') || at.node(1)?.type.name === 'blockquote'
 
 const typedNames = (live: { readonly current: Live }) => Extension.create({ name: 'typedNames', addProseMirrorPlugins: () => [typedTags((text) => live.current.typedPartsOf(text))] })
 
@@ -108,6 +115,7 @@ const suggestions = (live: { readonly current: Live }) =>
           editor: this.editor,
           char: trigger,
           findSuggestionMatch: ({ $position }) => {
+            if (tagsNobody($position)) return null
             const isNamed = (query: string) =>
               live.current.choicesOf(trigger, query).some((choice) => (choice.kind !== 'thread' || /\s/.test(query)) && choice.label.replace(/^[/#]/, '').toLowerCase().startsWith(query.toLowerCase()))
             const typed = typedAt(plainText($position.nodeBefore), plainText($position.nodeAfter), trigger, (query) => live.current.choicesOf(trigger, query).length > 0, isNamed)
@@ -128,16 +136,23 @@ const suggestions = (live: { readonly current: Live }) =>
     },
   })
 
-/** A whole tag is written as the message says it, and part of one as it shows. */
-const WrittenText = Text.extend({
-  renderText: (part) => {
-    const { node, pos, range } = part as typeof part & { readonly range?: Range }
-    const text = node.text ?? ''
-    if (range === undefined) return text
-    const [from, to] = [Math.max(range.from - pos, 0), Math.min(range.to - pos, text.length)]
-    return from === 0 && to === text.length ? String(tagOf(node)?.attrs['written'] ?? text) : text.slice(from, to)
-  },
+/** What the box draws itself. Everything else a post can hold stays the Markdown it is written as. */
+const Styling = StarterKit.configure({ heading: false, horizontalRule: false, hardBreak: false, link: false, underline: false, dropcursor: false, gapcursor: false, trailingNode: false, bold: false, italic: false })
+/** Backspace at the start of the line under a quote takes the quote out whole. */
+const QuoteOut = Extension.create({
+  name: 'quoteOut',
+  addKeyboardShortcuts: () => ({
+    Backspace: ({ editor }) => {
+      const { empty, $from } = editor.state.selection
+      if (!empty || $from.parentOffset > 0 || $from.depth !== 1) return false
+      const at = $from.before()
+      const above = editor.state.doc.resolve(at).nodeBefore
+      return above?.type.name === 'blockquote' && editor.commands.deleteRange({ from: at - above.nodeSize, to: at })
+    },
+  }),
 })
+const StarBold = Bold.extend({ addInputRules() { return [markInputRule({ find: starInputRegex, type: this.type })] } })
+const StarItalic = Italic.extend({ addInputRules() { return [markInputRule({ find: italicStarInputRegex, type: this.type })] } })
 
 export function Underlined({ label, query }: { readonly label: string; readonly query: string }) {
   const range = matchIn(label, query)
@@ -296,17 +311,17 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       return true
     },
   }
+  const isNewLine = useRef(false)
   const isListOpen = useRef(false)
   isListOpen.current = isOpen
   const change = useRef(onChange)
   change.current = onChange
 
   const editor = useEditor({
-    extensions: useMemo(() => [Document, Paragraph, Quote, AttachmentNode, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
+    extensions: useMemo(() => [Styling, StarBold, StarItalic, Quote, QuoteOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
-    coreExtensionOptions: { clipboardTextSerializer: { blockSeparator: '\n' } },
     editorProps: {
       attributes: {
         ...(id === undefined ? {} : { id }),
@@ -321,17 +336,29 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       },
       handleKeyDown: (view, event) => {
         if (event.key !== 'Enter' || event.isComposing) return false
-        if (event.shiftKey) return splitBlock(view.state, view.dispatch)
+        if (isNewLine.current) return false
+        if (event.shiftKey) {
+          isNewLine.current = true
+          view.someProp('handleKeyDown', (press) => press(view, new KeyboardEvent('keydown', { key: 'Enter' })))
+          isNewLine.current = false
+          return true
+        }
         const isNext = event.metaKey || event.ctrlKey
         if (isListOpen.current || (!isNext && matchMedia('(pointer: coarse)').matches)) return false
         view.dom.closest('form')?.requestSubmit()
         return true
       },
+      clipboardTextSerializer: copiedText,
       handlePaste: (view, event) => {
-        const text = event.clipboardData?.getData('text/plain') ?? ''
+        const { $from } = view.state.selection
+        const isCode = $from.parent.type.spec.code === true
+        const text = event.clipboardData === null ? '' : isCode ? event.clipboardData.getData('text/plain') : pastedText(event.clipboardData, view.state.schema)
         if (text === '') return false
-        const pasted = view.state.schema.nodeFromJSON(live.current.parse(text.replace(/\r\n?/g, '\n'), { around: `${written.current} ${text}` }))
-        view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(pasted.content), Number(pasted.firstChild?.isTextblock), Number(pasted.lastChild?.isTextblock))).scrollIntoView())
+        if (isCode) return view.pasteText(text)
+        const { content } = view.state.schema.nodeFromJSON(live.current.parse(text, { around: `${written.current} ${text}` }))
+        const isInList = $from.depth > 1 && $from.parentOffset === 0 && content.childCount === 1 && /List$/.test(content.firstChild!.type.name)
+        const slice = isInList ? Slice.maxOpen(content) : new Slice(content, Number(content.firstChild!.isTextblock), Number(content.lastChild!.isTextblock))
+        view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView())
         return true
       },
     },
@@ -396,6 +423,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         </span>
       )}
       <EditorContent editor={editor} />
+      {isFocused && <FormatBar editor={editor} />}
       <SuggestionList id={listId} editor={editor} isOpen={isOpen} query={shown?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
       <span className="sr-only" aria-live="polite">
         {isOpen ? `${choices.length} found. Up and down move, Enter picks.` : ''}
