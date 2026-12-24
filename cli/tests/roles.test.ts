@@ -12,7 +12,7 @@ describe('a person sees each role once, with the agents that hold it', () => {
   })
   test('an agent stands under each role it lists, whether or not a session of it runs', () => {
     const roles = rolesIn(answer(builder, writer), [], [agent('engineer', null, 'builder'), agent('editor', 'me/blog', 'builder', 'writer'), agent('reader', null)])
-    expect(roles.map((role) => role.agents)).toEqual([[{ name: 'engineer', project: null }, { name: 'editor', project: 'me/blog' }], [{ name: 'editor', project: 'me/blog' }]])
+    expect(roles.map((role) => role.agents)).toEqual([[{ name: 'editor', project: 'me/blog' }, { name: 'engineer', project: null }], [{ name: 'editor', project: 'me/blog' }]])
   })
   test("a project's own role takes that project's agents, and the shared one keeps the others", () => {
     const own = { ...builder, instructions: 'Build the shop.' }

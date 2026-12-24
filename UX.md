@@ -445,12 +445,16 @@ Goes to: stays
 # Roles
 
 ## Open Roles in Settings
-Sees: the roles every project shares, then each project's own. Each has its color, what it is for, and the running sessions that hold it. A session with two roles stands under both.
+Sees: the roles every project shares, then each project's own. Each has its color, what it is for, and the agents that hold it, with the running sessions of each. An agent with no session says "Not running". A session of an agent every project shares names its project. An agent with two roles stands under both.
 Goes to: Roles
 
 ## Press a role
 Sees: its instructions open under it, and a press again closes them
 Goes to: stays
+
+## Press an agent under a role
+Sees: its instructions, on the Agents tab
+Goes to: the agent
 
 ## Press a session under a role
 Sees: that session
