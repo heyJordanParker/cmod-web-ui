@@ -4,47 +4,46 @@
 Jordan, 12-17:
 > agents also should have a color AND icon which should be followed everywhere (do not color shit in the web UI or do anything stupid & gaudy; just put their icon on a background of their color & use their profile picture)
 
-- **"a color AND icon which should be followed everywhere"**: one tile, drawn wherever the app names an agent. The list stands under UX.
-- **"do not color shit in the web UI"**: the tile is the only thing that takes the color.
-- **"just put their icon on a background of their color & use their profile picture"**: the tile is the picture, or else the icon on the color.
+- **"followed everywhere"**: one tile, the picture or else the icon on the color, wherever the app names an agent.
 
 Jordan, 12-18:
 > I also want an agents tab in our web apps settings that allows me to customize my agents - pick their profile pictures, see and edit their instructions
 
-- **"pick their profile pictures"**: the "Choose agent icon" dialog.
-- **"see and edit their instructions"**: works today for 8 shared agents. The tab gains each project's agents.
+- **"see and edit their instructions"**: today for 8 shared agents, and with this for each project's too.
 
 Jordan, 12-22, on cmod's plan to write the picture into a file by hand:
 > No. No work requires this & we're not even using the icons correctly.
 > Also in the images proposal & in the web ui proposal I had comments about ME being able to set this stuff up dynamically via the web ui.
 
-- **"not even using the icons correctly"**: the app reads neither the color nor the icon an agent's file holds. It draws each agent as a letter on a color worked out from its name.
-- **"ME being able to set this stuff up dynamically via the web ui"**: he picks in the app, and never opens a file.
+- **"not even using the icons correctly"**: the app reads neither the color nor the icon an agent's file holds.
+- **"dynamically via the web ui"**: he picks in the app, and never opens a file.
 
 ## Related requests
-Jordan, 12-13 and 12-14, on badges in Claude Code:
+**On badges and messages in Claude Code, 11-30 to 12-14:**
+> does the tag color match the actual agent color? or the default if the agent doesn't have one?  make sure it does
+
 > all badges should also support icons if those are enabled there
 
 > a badge of a NAMED agent should also render, have the same color, and have the same icon as the agent JUST have the actual name instead of the default agent's name (and we need a default neutral badge for no-agent agents)
 
-Claude Code draws a badge from the agent's file. The app reads the same file, so both show one icon. An agent with no file gets a neutral grey robot.
+Claude Code draws a badge from the agent's file, and the app reads the same file. An agent with no file gets a grey robot. In the app only the tile takes the color, because "do not color shit in the web UI" is his later word.
 
-Jordan, 12-19, on the line that says who is thinking:
-> it also needs the icons & correct visualization
+**On the line that says who is thinking, 12-19:**
+> okay, this is better; it also needs the icons & correct visualization so I can still see multiple agents above 2 (to some sensible limit) via their icons; use modern precedent & modern UX there; zero creativity
 
-The line gets the tile. Today it names one agent, and that stays.
+Each thinking agent has its own line today, with a letter. Each line gets the tile, so three agents show three icons.
 
-Jordan, 12-10, on agent files:
-> agents, skills, and other prompt files CAN HAVE metadata. we should be able to add CUSTOM metadata.
+**On tags, 12-19 and 12-21:**
+> tagging should be able to tag ANY person here not just me; plus the tag should be specific & rich.
 
-`icon` is such a line already, and `picture` joins it.
+> references to things should be done using @ & not show the @ sign inside the reference's render
 
-His other posts on tags, names, and accounts ask for work beside the picture: who can be tagged, which name shows, what a hover holds.
+A tag shows the tile and the name, with no @. Who can be tagged is work of its own.
 
 ## Problem
-Jordan reads 20 agents' posts in one list and tells them apart only by reading each name. jarvis is a white J and the project manager a white P, each on a color that means nothing.
+Jordan tells 20 agents' posts apart only by reading each name. jarvis is a white J and the project manager a white P, each on a color that means nothing.
 
-In 17 channels, 1,385 posts were checked. For 213 the author's file holds a color and an icon, and the app shows neither. For 1,125 the file has no icon, mostly orchestrators, and Jordan has no place to pick one.
+In 17 channels, 1,385 posts were checked. For 213 the author's file holds a color and an icon, and the app shows neither. For 1,125 the file has no icon, mostly orchestrators.
 
 ## Why
 He sees who wrote a post before he reads a word of it.
@@ -53,34 +52,43 @@ He sees who wrote a post before he reads a word of it.
 none
 
 ## Current state
-A letter on a hashed color. The Agents tab lists the 8 agents in `~/.agents/agents`, with their instructions alone. jarvis, the project manager, and every orchestrator are missing.
+The Agents tab lists the 8 agents in `~/.agents/agents`, with their instructions alone. jarvis, the project manager, and every orchestrator are missing.
 
 ## Solution
-The app draws each agent's picture, or its icon on its color, from the agent's own file. The Agents tab lists every agent, and pressing the tile there picks another look.
+The app draws each agent's picture, or its icon on its color, from the agent's own file. Pressing the tile in the Agents tab picks another. The 16 agents with no icon get one with this work, so all 25 look different on the first day.
 
 ## User's perspective
 - **New:** he picks an icon, a color, or a picture for any agent, on the Mac or the phone.
-- **Gone:** the letters, for agents. His own J on blue stays.
-- **To do once:** the orchestrators have a color and no icon, so each shows a robot on its color until he picks.
+- **Gone:** the letters, for agents. His own J stays.
 
 ## UX
-Jordan opens Settings, Agents, jarvis, and presses the lightbulb. The dialog shows it beside the name, eight colors, and 40 icons. He presses Picture, uploads one, and saves. Every post by jarvis shows it at once.
+Jordan opens Settings, Agents, jarvis, and presses the lightbulb. The dialog holds eight colors and 40 icons. He presses Picture, uploads one, and saves. Every post by jarvis shows it at once.
 
-The tile stands in:
-- a post, a reply, a folded discussion, and a row in Activity
-- the line that says who is thinking
-- a tag in a text, small, before the name. The tag stays blue
-- the @ list, in place of the grey circle
-- a card in the Agents sidebar, before the name
-- the Agent menu of a new session
-- the Agents tab
+The tile stands before an agent's name in:
+- posts, replies, folded discussions, rows in Activity, and the lines of thinking agents
+- a tag in a text, small. The tag stays blue
+- the @ list and cmd+K, "Assign to" included
+- a card on a project's Board, for who holds or finished the task
+- a project's Overview, a session's heading, and the Agents sidebar
+- the Agent menu of a new session, and the Agents tab
+
+A name inside a sentence of the app stays text, such as "Waits on jarvis" or "Reply to jarvis".
+
+**The looks they start with.** Colors stay where a file has one:
+
+| Agent | Look |
+| --- | --- |
+| anyhost, cmod, dent | blue: link, terminal, dollar |
+| claude-inbox, cmod-claude-code, cmod-herdr-ui, constructor | cyan: flag, sparkle, eye, gear |
+| cmod-web-ui, php-sharp, php-sharp-builder | purple: star, bolt, wrench |
+| copium, rulebook, totalrecall | green: rocket, shield, history |
+| dotfiles, oneclaude | yellow: folder, user |
+| prober | blue: question |
 
 | Control | Taken from |
 | --- | --- |
 | The dialog: preview, two tabs, a row of colors, a grid of icons, Cancel and Save | T3 Code, "Choose project icon" |
 | Upload picture | Slack, "Edit profile" |
-
-T3 Code's Emoji and Monogram tabs, and its search, stay out. He asked for an icon and a picture, and 40 icons fit one screen.
 
 Changes to `UX.md`:
 ```diff
@@ -92,7 +100,7 @@ Changes to `UX.md`:
 +## Pick a color and an icon, or upload a picture, and press Save
 +Sees: it in every place that names the agent, at once. A refused save goes back and says why.
 +## Look at an agent anywhere
-+Sees: its picture, or its icon on its color. One with no icon shows a robot, on grey when it has no color.
++Sees: its picture, or its icon on its color. A new one with no icon shows a robot, on grey when it has no color.
 ```
 
 ## Architecture
@@ -109,19 +117,20 @@ Changes to `UX.md`:
  the page                one tile component, AgentTile
 ```
 
-1. **One Precedent?** T3 Code, for the picker. Slack, which the Board copies, for the upload.
-2. **Do the Modules' Precedents hold?** Yes. The sidebar card gains a tile that Herdr's lacks, which is a deviation under Precedent.
-3. **First principles?** Three facts per agent: color, icon, picture. Each is stored once, in its file. Who an author runs as comes from its session.
-4. **Does today's Architecture support it?** Yes. The server already asks cmod for the agents of every repository to list Skills, and drops the colors.
+1. **One Precedent?** T3 Code. The upload is Slack's, which the Board copies.
+2. **Do the Modules' Precedents hold?** Yes. The two deviations stand under Precedent.
+3. **First principles?** Three facts per agent: color, icon, picture. Each is stored once, in the agent's file on its project's development branch.
+4. **Does today's Architecture support it?** Yes. cmod lists every agent with its color and icon.
 5. **One simple call?** Yes, one that sets the whole look.
 
-**The picture is a file beside the agent's file.** The page cuts it to a square of 256 pixels, about 17 KB. The Board's pictures were refused as its home: after 30 days the Board keeps only a small copy in R2, so each first look would ask the network.
+**One agent has one look, in whichever folder or on whichever computer it runs.** The app finds an agent by its repository and its name, never by its session's folder. It reads and writes one copy of the file, in the project's main checkout, and never the copies in worktrees. An agent every project shares has one file, in dotfiles.
+- **A session on another computer** carries its repository and its agent's name, so it gets the same look. Of 119 such sessions, 117 found theirs. The agent file of the other 2 is gone.
+- **The commit** holds the agent's file and its picture alone, on that project's development branch. That project's next push carries it, as with saved instructions today. A refused commit puts the file back, and the dialog says why.
+- **"At once" is the app he picked in, on every device that opens it.** The app of another computer, and Claude Code's badge in a worktree, show it once they pulled that commit.
 
-**The icons are the names Claude Code's badge draws,** so a pick shows in both. An icon only the app knew would vanish in the terminal.
+**The picture is a file beside the agent's file.** The page cuts it to a square of 256 pixels, about 17 KB. The Board can't hold it, because it drops a full picture after 30 days.
 
-**Cost:** the looks come with the Skills read, which asks cmod for the same folders. Alone, that read took 1.6 s for 27 agents and 3,860 authors, once per start and per change of a file. No screen waits for it: the kept cache draws the last looks.
-
-A save commits only the agent's file and its picture, in that agent's repository, as a save of instructions does today.
+**Cost:** the read took 1.5 s for 25 agents and 3,920 authors on three computers, once per start and per change of a file. The kept cache draws the last looks meanwhile.
 
 Decisions: none.
 
@@ -206,23 +215,26 @@ cmod, anyhost, oneclaude, and roles, as today. Nothing new from any of them.
 - `docs/designs/the-list-stands-on-the-box/design.md`: the @ list, which gains the tile.
 
 ## Overlaps
-Claude Code's badge and the app each hold a table of icon names. cmod-claude-code owns the names, and the app draws them.
+The app offers the icon names Claude Code's badge draws, so a pick shows in both. cmod-claude-code owns them.
 
 ## Plan
 1. The server reads every look, and the Agents tab lists every agent. Jordan can edit any agent's instructions.
 2. The two new calls, tested on a repository of their own.
 3. The tile everywhere, and the dialog. Pushed last, after his approval.
+4. The 16 starting looks, each saved through the new call.
 
 ## Verification
-- `bun test`: a look saved with an icon changes two lines of the file and commits that file alone. One with a picture commits both. A file changed meanwhile refuses the save.
-- The type check, `bun run check` in `cli/`, passes.
-- In a headless browser at Mac and iPhone size: each place in the list above shows the tile of jarvis and of the project manager, and a saved picture shows there at once.
+- `bun test`: a look saved with an icon changes two lines of the file and commits that file alone. One with a picture commits both. A file changed meanwhile refuses the save, and so does a refused commit, with the file as it was. A session in a worktree and one on another computer get the look of the main checkout.
+- `bun run check` in `cli/` passes.
+- In a headless browser at Mac and iPhone size, each place listed under UX shows jarvis's tile, and a saved picture at once.
 
-The prototype on the branch `prototype/agent-look` drew every place, and took a picture, at both sizes. It keeps a pick in the browser and writes no file.
+The prototype is the branch `prototype/agent-look`.
 
 ## Done when
 - A post by jarvis and one by the project manager show each one's own look, in a screenshot of the released app.
-- Jordan's pick for an orchestrator shows in the app, and its commit stands in that project's git log.
+- All 25 agents show a look of their own.
+- A look picked for an orchestrator shows in the app, and its commit stands in that project's git log.
 
 ## Revisions
 1. First design.
+2. Every agent starts with a look of its own. One copy of the file holds it, for every folder and computer. The tile stands in five more places.
