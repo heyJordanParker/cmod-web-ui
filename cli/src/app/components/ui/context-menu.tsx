@@ -4,7 +4,7 @@ import { Check, Copy, ExternalLink, Link2, PenLine, RotateCw, SquarePen } from '
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react'
 import { copyLinkTo } from '../../lib/link.js'
 import { fallbackMenu, surfaceMenu, type Click, type Fallback } from '../../../shared/context-menu.js'
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuSub, MenuSubPopup, MenuSubTrigger } from './menu.js'
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuShortcut, MenuSub, MenuSubPopup, MenuSubTrigger } from './menu.js'
 
 export type Action = {
   readonly label: string
@@ -15,6 +15,8 @@ export type Action = {
   /** The choice that holds now, in a menu that picks one. */
   readonly isOn?: boolean
   readonly items?: readonly Action[]
+  /** The key that does it with no menu open. A letter also does it while its menu is open. */
+  readonly shortcut?: string
 } | null
 
 function SubMenu({ action }: { readonly action: NonNullable<Action> }) {
@@ -29,9 +31,10 @@ function SubMenu({ action }: { readonly action: NonNullable<Action> }) {
   }, [isOpen])
   return (
     <MenuSub open={isOpen} onOpenChange={setOpen}>
-      <MenuSubTrigger openOnHover={false} disabled={action.isDisabled}>
+      <MenuSubTrigger data-key={action.shortcut?.toLowerCase()} openOnHover={false} disabled={action.isDisabled}>
         {action.icon}
         {action.label}
+        <Shortcut of={action} />
       </MenuSubTrigger>
       <MenuSubPopup ref={popup} title={action.label} onBack={() => setOpen(false)}>
         <MenuActions items={action.items ?? []} />
@@ -40,14 +43,30 @@ function SubMenu({ action }: { readonly action: NonNullable<Action> }) {
   )
 }
 
+/** A phone has no keys to press, so it shows none. */
+const Shortcut = ({ of: { shortcut } }: { readonly of: NonNullable<Action> }) => shortcut !== undefined && <MenuShortcut className="pointer-coarse:hidden [&+svg]:ms-0">{shortcut}</MenuShortcut>
+
 export function MenuActions({ items }: { readonly items: readonly Action[] }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey || document.querySelectorAll('[role=menu]').length !== 1) return
+      const item = document.querySelector<HTMLElement>(`[role=menu] [data-key="${CSS.escape(event.key.toLowerCase())}"]:not([data-disabled])`)
+      if (item === null) return
+      event.preventDefault()
+      event.stopPropagation()
+      item.click()
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [])
   return items.map((item, index) => {
     if (item === null) return <MenuSeparator key={`separator-${index}`} />
     if (item.items !== undefined) return <SubMenu key={item.label} action={item} />
     return (
-      <MenuItem key={item.label} variant={item.isDestructive === true ? 'destructive' : 'default'} disabled={item.isDisabled} onClick={item.onSelect}>
+      <MenuItem key={item.label} data-key={item.shortcut?.toLowerCase()} variant={item.isDestructive === true ? 'destructive' : 'default'} disabled={item.isDisabled} onClick={item.onSelect}>
         {item.icon}
         {item.label}
+        <Shortcut of={item} />
         {item.isOn === true && <Check className="ml-auto" />}
       </MenuItem>
     )

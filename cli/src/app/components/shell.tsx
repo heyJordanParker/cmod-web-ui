@@ -218,7 +218,7 @@ function ActivityLink({ isHere, onNavigate }: { readonly isHere: boolean; readon
   const navigate = useNavigate()
   const pause = usePauseItem()
   const items: Action[] = [
-    { label: 'Mark all as read', icon: <CheckCheck />, isDisabled: count === 0, onSelect: () => setAsking(true) },
+    { label: 'Mark all as read', shortcut: '⇧Esc', icon: <CheckCheck />, isDisabled: count === 0, onSelect: () => setAsking(true) },
     pause.item,
     null,
     { label: 'Open Activity', icon: <Bell />, onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { view: 'activity' } })) },
@@ -417,8 +417,8 @@ function useSessionKeys() {
         document.querySelector(`[data-session="${next}"]`)?.scrollIntoView({ block: 'nearest' })
       }
       const current = rowsOf(sessions.data ?? []).find((row) => row.session.id === params.id)
-      if (event.key === 'j' || event.key === 'ArrowDown') move(1)
-      else if (event.key === 'k' || event.key === 'ArrowUp') move(-1)
+      if (event.key === 'ArrowDown') move(1)
+      else if (event.key === 'ArrowUp') move(-1)
       else if (event.key === 'Enter' && current !== undefined) document.querySelector<HTMLElement>('#prompt')?.focus()
       else if (event.key === 'e' && current !== undefined) visit.mutate({ id: current.session.id })
       else if (event.key === 'u' && current !== undefined) visit.mutate({ id: current.session.id, at: new Date(Date.parse(current.at) - 1000).toISOString() })

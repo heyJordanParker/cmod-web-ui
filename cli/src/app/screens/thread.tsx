@@ -645,6 +645,9 @@ function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMes
   )
 }
 
+/** E writes a letter while the cursor is in a box. */
+const DoneHint = ({ hasKey }: { readonly hasKey: boolean }) => (hasKey && document.activeElement?.closest('input, textarea, [contenteditable]') == null ? 'Done (E)' : 'Done')
+
 /** T3 Code's Settle: a check, on a thread that has a row to clear. */
 function DoneButton({ thread, inbox }: { readonly thread: string; readonly inbox: InActivity | undefined }) {
   const hasRow = useShown(queries.activity()).data?.some((row) => row.thread === thread && row.cleared === null) === true
@@ -656,7 +659,9 @@ function DoneButton({ thread, inbox }: { readonly thread: string; readonly inbox
       <TooltipTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Done" onClick={onDone} />}>
         <Check />
       </TooltipTrigger>
-      <TooltipPopup>Done</TooltipPopup>
+      <TooltipPopup>
+        <DoneHint hasKey={inbox !== undefined} />
+      </TooltipPopup>
     </Tooltip>
   )
 }

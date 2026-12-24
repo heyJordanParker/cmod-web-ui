@@ -370,7 +370,7 @@ function useChannelMenu({ channel, isDynamic, rules, onGone, onSaved }: { readon
     channel === undefined
       ? []
       : [
-          { label: 'Mark as read', icon: <CheckCheck />, isDisabled: markRead.count === 0, onSelect: markRead.mark },
+          { label: 'Mark as read', shortcut: 'Esc', icon: <CheckCheck />, isDisabled: markRead.count === 0, onSelect: markRead.mark },
           ...(isDynamic ? [] : [notifications.item]),
           { label: 'Rename channel', icon: <Pencil />, onSelect: () => setAsking('rename') },
           ...(isDynamic ? [] : [{ label: 'Archive channel', icon: <Archive />, onSelect: () => actions.archive.mutate(channel, { onSuccess: onGone }) }]),
@@ -502,7 +502,7 @@ function BoardStream() {
       const target = event.target as HTMLElement
       if (target.closest('input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
       const index = stream.findIndex((each) => each.message.id === search.thread)
-      const step = event.key === 'j' || event.key === 'ArrowDown' ? 1 : event.key === 'k' || event.key === 'ArrowUp' ? -1 : 0
+      const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
       if (event.key === 'Escape' && !event.shiftKey && search.thread !== undefined) {
         event.preventDefault()
         open(undefined)

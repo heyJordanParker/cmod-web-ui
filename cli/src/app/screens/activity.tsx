@@ -54,12 +54,12 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
     ...(isDone(row)
       ? []
       : [
-          { label: 'Done', icon: <Check />, onSelect: () => done(row) },
-          { label: 'Snooze', icon: <AlarmClock />, items: remindChoices((until) => (remind.mutate(until), snoozed(row.thread)), row.thread) },
+          { label: 'Done', shortcut: 'E', icon: <Check />, onSelect: () => done(row) },
+          { label: 'Snooze', shortcut: 'H', icon: <AlarmClock />, items: remindChoices((until) => (remind.mutate(until), snoozed(row.thread)), row.thread) },
         ]),
-    ...(isUnanswered(row) && !isDone(row) ? [] : [{ label: 'Mark as unread', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
+    ...(isUnanswered(row) && !isDone(row) ? [] : [{ label: 'Mark as unread', shortcut: 'U', icon: <CircleDot />, onSelect: () => act('unread', row.post.id) }]),
     threadLevelsItem(row.thread, level),
-    { label: 'Select', icon: <SquareCheck />, onSelect: () => select(row.thread) },
+    { label: 'Select', shortcut: 'X', icon: <SquareCheck />, onSelect: () => select(row.thread) },
     row.saved === null ? { label: 'Save for later', icon: <Bookmark />, onSelect: () => act('save') } : { label: 'Remove from saved', icon: <BookmarkMinus />, onSelect: () => act('unsave') },
     null,
     { label: 'Copy link', icon: <Copy />, onSelect: () => copyLinkTo(threadPath(row.thread)) },
@@ -131,7 +131,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
           </div>
           <div className={cn('absolute top-7 right-3 items-center has-[[data-popup-open]]:flex', isSnoozing ? 'flex' : 'hidden', !isSelecting && 'pointer-fine:group-hover:flex')}>
             {canBeDone(row) && (
-              <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title="Done (E)" onClick={() => acts.done(row)}>
+              <Button variant="ghost-muted" size="icon-sm" aria-label="Done" title={isFocused ? 'Done (E)' : 'Done'} onClick={() => acts.done(row)}>
                 <Check />
               </Button>
             )}
@@ -275,8 +275,8 @@ export function ActivityScreen() {
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
       const here = focused ?? search.thread
       const does = (run: () => void) => (event.preventDefault(), run())
-      if (key === 'j' || key === 'ArrowDown') return does(() => step(1))
-      if (key === 'k' || key === 'ArrowUp') return does(() => step(-1))
+      if (key === 'ArrowDown') return does(() => step(1))
+      if (key === 'ArrowUp') return does(() => step(-1))
       if (key === 'Escape' && selected.size > 0) return does(() => setSelected(new Set()))
       if (key === 'Escape' && search.thread !== undefined) return does(() => openThread(undefined))
       const row = rows.find((each) => each.thread === here)
@@ -300,7 +300,7 @@ export function ActivityScreen() {
           <Header
             actions={
               selected.size === 0 ? (
-                <Button size="sm" variant="ghost-muted" disabled={unanswered.length === 0} title="Open the first one you have not answered. J goes to the next one" onClick={() => openThread(unanswered[0])}>
+                <Button size="sm" variant="ghost-muted" disabled={unanswered.length === 0} title="Open the first one you have not answered. The down arrow goes to the next one" onClick={() => openThread(unanswered[0])}>
                   <ListChecks />
                   <span className="max-sm:sr-only">Catch up ({unanswered.length})</span>
                 </Button>
