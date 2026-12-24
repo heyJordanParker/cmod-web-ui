@@ -28,3 +28,4 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: an agent's picture is uploaded as in Slack's profile, beside T3 Code's icon picker <- a person knows an agent by its face.
 - Deviation: an agent's card shows its picture, where Herdr's shows none <- a person finds an agent by the same picture everywhere.
 - Deviation: deleting a picture's pill deletes the picture, where T3 Code keeps it in the list <- a person deletes one object, and undo brings back all of it.
+- Deviation: a pinch on a phone zooms the open picture alone, where T3 Code lets the browser zoom the page <- a person closes the picture and finds the thread at the size it had.

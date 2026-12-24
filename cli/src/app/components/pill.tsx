@@ -6,6 +6,7 @@ import { placeOf } from '../../shared/attachments.js'
 import { sizeOf, useFile, type AttachedFile } from '../lib/files.js'
 import { cn } from '../lib/utils.js'
 import { Lightbox } from './rich.js'
+import { ZoomablePicture } from './zoomable-picture.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 
 const isPicture = (file: AttachedFile) => file.type.startsWith('image/')
@@ -24,7 +25,7 @@ export function FileOpener({ file, children }: { readonly file: AttachedFile; re
     <>
       {children(() => (isPicture(file) || isPage(file) ? setOpen(true) : window.open(file.href, '_blank', 'noreferrer')))}
       <Lightbox open={isOpen} onOpenChange={setOpen} title={file.name} href={file.href}>
-        {isPicture(file) ? <img src={file.href} alt={file.name} className="mx-auto size-full object-contain" /> : <iframe src={file.href} title={file.name} sandbox={file.type === 'application/pdf' ? undefined : 'allow-scripts'} className="size-full rounded-lg [color-scheme:dark]" />}
+        {isPicture(file) ? <ZoomablePicture src={file.href} name={file.name} /> : <iframe src={file.href} title={file.name} sandbox={file.type === 'application/pdf' ? undefined : 'allow-scripts'} className="size-full rounded-lg [color-scheme:dark]" />}
       </Lightbox>
     </>
   )

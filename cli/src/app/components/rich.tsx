@@ -10,6 +10,7 @@ import { highlight } from '../lib/highlight.js'
 import { pictureSize } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { isOfOldPage } from '../lib/version.js'
+import { ZoomablePicture } from './zoomable-picture.js'
 
 function useCopy(text: string) {
   const [isCopied, setCopied] = useState(false)
@@ -196,7 +197,14 @@ export function Lightbox({ open, onOpenChange, title, href, children }: { readon
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/85" />
-        <Dialog.Content className="fixed inset-3 z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl outline-none md:inset-8">
+        <Dialog.Content
+          onOpenAutoFocus={(event) => {
+            const picture = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-zoomable]')
+            if (picture === null) return
+            event.preventDefault()
+            picture.focus()
+          }}
+          className="fixed inset-3 z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl outline-none md:inset-8">
           <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4 text-[13px]">
             <Dialog.Title className="min-w-0 flex-1 truncate font-medium">{title}</Dialog.Title>
             <Dialog.Description className="sr-only">{title}, full size</Dialog.Description>
@@ -216,17 +224,18 @@ export function Lightbox({ open, onOpenChange, title, href, children }: { readon
   )
 }
 
-export function ImageAttachment({ href, name }: { readonly href: string; readonly name: string }) {
+/** A picture in a post, one of the Board or of any web address. */
+export function Picture({ href, name, width, height }: { readonly href: string; readonly name: string; readonly width?: number | string | undefined; readonly height?: number | string | undefined }) {
   const [open, setOpen] = useState(false)
   const [isDrawn, setDrawn] = useState(false)
   const size = pictureSize(href)
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-border">
-        <img src={href} alt={name} loading="lazy" onLoad={() => setDrawn(true)} onError={() => setDrawn(true)} style={size && boxOf(size)} className={cn('max-h-[420px] max-w-full object-contain', !isDrawn && 'bg-muted-foreground/15 motion-safe:animate-skeleton')} />
+      <button type="button" onClick={({ currentTarget }) => currentTarget.closest('a') === null && setOpen(true)} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-border">
+        <img src={href} alt={name} width={width} height={height} loading="lazy" onLoad={() => setDrawn(true)} onError={() => setDrawn(true)} style={size && boxOf(size)} className={cn('max-h-[420px] max-w-full object-contain', !isDrawn && 'bg-muted-foreground/15 motion-safe:animate-skeleton')} />
       </button>
       <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>
-        <img src={href} alt={name} className="mx-auto size-full object-contain" />
+        <ZoomablePicture src={href} name={name} />
       </Lightbox>
     </>
   )

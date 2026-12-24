@@ -208,6 +208,30 @@ Goes to: stays
 Sees: the pill at its place, with the same preview, and the file whole under the text, as before
 Goes to: stays
 
+## Press a picture in a post or a reply
+Sees: it whole, over the screen, with its name above it. A picture inside a link opens the link.
+Goes to: stays
+
+## Press an open picture
+Sees: it twice as large, with the point they pressed under the pointer. A second press shows it whole again.
+Goes to: stays
+
+## Pinch an open picture, or scroll it with Ctrl held
+Sees: it larger or smaller under their fingers, up to 8 times. The page around it keeps its size.
+Goes to: stays
+
+## Scroll or drag a zoomed picture
+Sees: its other parts
+Goes to: stays
+
+## Press Return, +, -, or 0 on an open picture
+Sees: it twice as large or whole, larger, smaller, or whole
+Goes to: stays
+
+## Close a picture, with the cross or Esc
+Sees: the post where it stood
+Goes to: stays
+
 ## Read a tag or a link to a thread, a channel, or a project in a post
 Sees: its name alone, with no @ or # before it
 Goes to: stays

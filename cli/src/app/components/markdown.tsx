@@ -4,7 +4,7 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markd
 import { referencesIn, refOf, skillHref, type FoundRef } from '../../shared/mentions.js'
 import { labelHref } from '../../shared/labels.js'
 import { artifactIn } from '../../shared/artifacts.js'
-import { isAttachmentHref, pictureSrc } from '../../shared/pictures.js'
+import { pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
 import { iconOf, toneOf } from '../lib/constructs.js'
 import { checkVersion } from '../lib/version.js'
@@ -13,7 +13,7 @@ import { Reference } from './mention.js'
 import { noticeTooOld } from './notice.js'
 import { PostButton } from './press.js'
 import { ArtifactView } from './artifact.js'
-import { CodeBlock, DiffBlock, ImageAttachment, MermaidBlock } from './rich.js'
+import { CodeBlock, DiffBlock, MermaidBlock, Picture } from './rich.js'
 import { Pill } from './pill.js'
 import { SkillChip, useSkillNames } from './skill.js'
 
@@ -115,11 +115,11 @@ const components = {
       {children}
     </PostButton>
   ),
-  img: ({ node: _, src, alt = '', ...rest }) => {
+  img: ({ src, alt = '', width, height }) => {
     const artifact = typeof src === 'string' ? artifactIn(src) : undefined
     if (artifact !== undefined) return <ArtifactView id={artifact} title={alt} />
     if (typeof src !== 'string' || src === '') return <UnknownPicture name={alt} />
-    return isAttachmentHref(src) ? <ImageAttachment href={src} name={alt} /> : <img src={src} alt={alt} {...rest} />
+    return <Picture href={src} name={alt} width={width} height={height} />
   },
   a: ({ href, children }) => {
     const ref = href === undefined ? undefined : refOf(href)

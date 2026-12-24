@@ -6,7 +6,7 @@ import { PostFiles, sizeOf } from '../lib/files.js'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
 import { threadLevels, type BoardMessage, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
-import { ArtifactAttachment, ImageAttachment } from '../components/rich.js'
+import { ArtifactAttachment, Picture } from '../components/rich.js'
 import { Button } from '../components/ui/button.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { type Action } from '../components/ui/context-menu.js'
@@ -281,7 +281,7 @@ export function Attachments({ message }: { readonly message: BoardMessage }) {
       {attachments.map((attachment) => {
         const href = attachmentHref(attachment.id)
         const isPdf = attachment.type === 'application/pdf' || /\.pdf$/i.test(attachment.name)
-        if (attachment.type.startsWith('image/')) return <ImageAttachment key={attachment.id} href={href} name={attachment.name} />
+        if (attachment.type.startsWith('image/')) return <Picture key={attachment.id} href={href} name={attachment.name} />
         if (isPdf || attachment.type === 'text/html' || /\.html?$/i.test(attachment.name)) return <ArtifactAttachment key={attachment.id} href={href} name={attachment.name} size={sizeOf(attachment.size)} isPdf={isPdf} />
         return (
           <a key={attachment.id} href={href} target="_blank" rel="noreferrer" className="flex w-fit max-w-full items-center gap-2 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
