@@ -1,3 +1,4 @@
+import { wholeWords } from '../src/shared/board.js'
 import { describe, expect, test } from 'bun:test'
 import { headingsOf, plainOf, saidAfterTitle, saidIn, titleOf, wholeOf } from '../src/app/lib/text.js'
 
@@ -77,4 +78,10 @@ describe('the title of a thread', () => {
 
 test('the headings of a file are its headings, and not the comments in its code', () => {
   expect(headingsOf('# One `a`\n```sh\n# no\n```\n## Two')).toEqual([{ level: 1, title: 'One a' }, { level: 2, title: 'Two' }])
+})
+
+test('the name of a thread the Board cut ends at a whole word, and says that more follows', () => {
+  expect(wholeWords("PHP's own functions and classes run only on PHP's engine, and the native build n")).toBe("PHP's own functions and classes run only on PHP's engine, and the native build…")
+  expect(wholeWords('A native build refuses an app that runs tasks at once, reads attributes, or hold')).toBe('A native build refuses an app that runs tasks at once, reads attributes, or…')
+  expect(wholeWords('A PHP# web app needs the PHP engine to run')).toBe('A PHP# web app needs the PHP engine to run')
 })

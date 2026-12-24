@@ -12,6 +12,7 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 ### Fixed
 
 - A table that names a thread keeps its other columns readable. The thread's name wraps, and no column shrinks to one letter per line.
+- A thread's name that is too long ends at a whole word with "…", and not in the middle of one.
 
 ## [1.61.1] - 2026-12-24
 

@@ -19,6 +19,12 @@ export const taskSchema = z.looseObject({
 
 export type Task = z.infer<typeof taskSchema>
 
+/** Where the Board cuts the name of a thread, in the middle of a word and without a sign of it. */
+const cutAt = 80
+
+/** A name the Board cut ends at its last whole word, and says that more follows. */
+export const wholeWords = (label: string): string => (label.length < cutAt || label.endsWith('…') ? label : `${label.replace(/[\s,.:;]+\S*$/, '')}…`)
+
 export const boardMessageSchema = z.looseObject({
   id: z.string(),
   channel: z.string(),
@@ -37,7 +43,7 @@ export const boardMessageSchema = z.looseObject({
   task: taskSchema.optional(),
   /** How a post with no task ended. A task says it in its state. */
   closed: z.looseObject({ as: z.enum(['completed', 'canceled']) }).nullable().optional(),
-  references: z.array(z.looseObject({ kind: z.string(), id: z.string(), start: z.number(), end: z.number(), label: z.string().optional() })).optional(),
+  references: z.array(z.looseObject({ kind: z.string(), id: z.string(), start: z.number(), end: z.number(), label: z.string().transform(wholeWords).optional() })).optional(),
 })
 
 export const versionsSchema = z.array(z.looseObject({ text: z.string(), at: z.string(), author: boardMessageSchema.shape.author }))
