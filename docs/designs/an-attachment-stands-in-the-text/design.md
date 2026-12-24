@@ -21,30 +21,29 @@ So a pill adds no space, as a tag adds none.
 Jordan, 12-22, on posts:
 > make sure that artifacts are not just drawn BELOW a post; they're elements to be used INSIDE the post; images too
 
-His newest words ask for both places at once, so this design gives both. A picture drawn large between two lines is part of the rich text editor, his separate request.
+This design gives both places, as his newest words ask. A picture drawn large between two lines comes with the rich text editor, his separate request.
 
 ## Problem
 Jordan comments on several pictures in one message. The web app keeps them below his words, so neither he nor the agent sees which words are about which picture.
 
 ## Why
-He points at a picture where he talks about it, and the agent acts on the right one.
+The agent acts on the picture he means.
 
 ## Goal
 none
 
 ## Current state
-In a box of the Board, a pasted file is a square under the text, with a cross. The text says nothing of it, and no ⌘Z brings it back. A session's box takes no file. Each file goes to the Board as he pastes it, and one he never sends stays there for good.
+In a box of the Board, a pasted file is a square under the text, with a cross and no undo. It is stored as he pastes it, sent or not. A session's box takes no file.
 
 ## Solution
-A file is one object in the text, in every message box: a thread, a channel, a new message, a session, and a new session. The list is read from the text, so the two never differ. A file leaves his device only with its message.
+A file is one object in the text, in every message box: a thread, a channel, a new message, a session, and a new session. The list is read from the text, and a file leaves his device only with its message.
 
 ## User's perspective
-- **New:** the pill, its preview, undo for a file, and a file in the list that opens on a press.
-- **New:** both boxes for sessions take files, and a message can be sent before its files are stored.
+- **New:** the pill, its preview, undo, a press that opens a file of the list, and files in both boxes for sessions.
 - **Stays:** the list, its cross, the 4 MB limit, and each picture whole under the sent post. A draft's files stay on their device.
 
 ## UX
-Jordan writes "The price is missing on ", pastes a screenshot, writes ", and the button is cut off in ", and pastes the next. He points at each to check it. The second is wrong, so he presses Backspace once and pastes another. He sends. The agent reads `The price is missing on [Pasted image 2026-12-24 14.28.26.png](attachment:<id>), and ...`.
+Jordan writes "The price is missing on ", pastes a screenshot, writes ", and the button is cut off in ", and pastes the next. The second is wrong, so he presses Backspace once, pastes another, and sends. The agent reads `The price is missing on [Pasted image 2026-12-24 14.28.26.png](attachment:<id>), and ...`.
 
 | Change | Asked, approved, or neither |
 | --- | --- |
@@ -108,22 +107,30 @@ app/components/message-box.tsx   holds each place as one Tiptap object, as it ho
 app/components/attach.tsx        draws the list from the text
 ```
 
-1. **One Precedent?** Yes, T3 Code's composer. There too a file is one object in the text, written as a Markdown link.
+1. **One Precedent?** Yes, T3 Code's composer. It writes a file as a Markdown link too.
 2. **Do the Modules' Precedents hold?** Yes, with one deviation added below.
-3. **First principles?** A message is its text. The list, the ids to send, and what undo restores are all read from it.
+3. **First principles?** A message is its text, and everything else is read from it.
 4. **Does today's Architecture support it?** Yes. The Board stores the text as it is, and cmod reads `[name](attachment:<id>)` already. Tiptap's own undo restores an object.
 5. **One simple call?** Yes. Posting is as today.
 
-**A link is a pill, and `![name](attachment:<id>)` stays a picture drawn whole at its place.** Agents write the second one, and nothing changes for it. A linked file also draws under its post, which hides it today.
+**A link is a pill, and `![name](attachment:<id>)`, which agents write, stays a picture drawn whole at its place.** A linked file also draws under its post, which hides it today.
 
-**A session reads the same link**, and nothing in cmod changes. A new session with no instructions opened a picture from the link alone, with `cmod board download <id>`.
+**A session on any computer reads the same link**, and nothing in cmod changes. Send stores the files on the Board of the computer that serves the page, then sends the text. `cmod board download <id>` on the session's computer reads the picture from the one that stored it, or its small copy when that one is off. A new session on the Mac Studio opened a picture and a text file sent from the MacBook this way.
 
-**The end of a file.** Until Send, it stands in the browser's storage on its device, as in T3 Code. A deleted one is kept there for ⌘Z, and is gone the next time the page opens, as is every file no draft holds. So a wrong picture never reaches the Board, his other computers, or the backup. A sent file lives as long as its message, as today. One case leaves a file on the Board: he deletes a message that was refused after its files were stored.
+**The end of a file.** Until Send, it stands in the browser's storage on its device, as in T3 Code. A deleted one stays there for ⌘Z until the page opens again, as does every file no draft holds. So a wrong picture never reaches the Board.
+
+Once stored, a file ends the same way in a post, a prompt, or a message that was refused, because cmod counts from the moment it was stored:
+
+| File | Ends |
+| --- | --- |
+| Picture, at most 2,576 px | after a month |
+| Its small copy in R2, 1,000 px, about 44 KB | never, so an old conversation still shows it |
+| Any other file, at most 4 MB | never, in the Board's database |
 
 **The other apps** draw this at the file's place, and each has a task with its owner:
-- Claude Code, a Board post: the name, with the file named again under it. Its owner draws the picture.
-- Claude Code, a prompt to a session: the raw link. Its owner draws the name and the picture, and this ships after that.
-- Herdr's Inbox: the name as a link. Its owner draws the picture, and opens the file on a press.
+- Claude Code, a Board post: the name. Its owner draws the picture.
+- Claude Code, a prompt: the raw link. Its owner draws the name and the picture, and this ships after that.
+- Herdr's Inbox: the name as a link. Its owner draws the picture.
 
 Decisions: none.
 
@@ -208,27 +215,27 @@ T3 Code's web app, with the deviations its `Precedent.md` lists, and:
 ## Related work
 - `docs/designs/a-reply-quotes-a-post/design.md`: a quote is one object in the same box, and its text is the draft.
 - `docs/designs/an-agent-shows-a-live-page/design.md`: an artifact at its place in a post.
+- cmod's `board-files` design: the two versions of a picture.
 
 ## Overlaps
-- The rich text editor will place a picture that draws whole between two lines, beside the pill.
 - Zooming into a picture is its own request, and a pill's picture gets it too.
 
 ## Plan
-1. The place of a file in a text, the store of files, and what a post sends.
-2. The pill in the box and in posts, and the list read from the text. Pushed last, after Jordan's answer.
+1. The place of a file in a text, and its store.
+2. The pill, and the list read from the text. Pushed last, after Jordan's answer.
 
 ## Verification
-- `bun test tests/attachments.test.ts tests/pictures.test.ts`: a post carries each file of its text once and none that was deleted, and names the Board's id.
-- `bun run check` in `cli/` passes.
-- On a test Board, in a headless browser at Mac and iPhone 15 size: paste two pictures and a text file into one sentence, Backspace, ⌘Z, the cross, ⌘Z, refresh, open, and send. `cmod board read` shows each link at its words, and no file is on the Board before Send. The prototype passes this.
+- `bun run check` in `cli/`, and `bun test tests/attachments.test.ts tests/pictures.test.ts`: a post carries each file of its text once and none that was deleted.
+- On a test Board, in a headless browser at Mac and iPhone 15 size: paste two pictures and a text file into one sentence, Backspace, ⌘Z, the cross, ⌘Z, refresh, open, and send. `cmod board read` shows each link at its words, and no file before Send.
 - The same in both boxes for sessions, with a drop between two words, a refused message, and a draft of another device.
+- A prompt with a picture and a text file, sent to a session on another computer: it says what both hold.
 
 ## Done when
 In the released app, in a box of the Board and in a session's box:
-- A pasted picture stands as a pill at the cursor and in the list below, with its preview and its whole view.
-- One Backspace takes out both, and one ⌘Z brings both back.
-- The agent that gets the message reads each file's link at the words it belongs to, and opens the picture.
+- A pasted picture stands as a pill at the cursor and in the list below, with its preview and its whole view. One Backspace takes out both, and one ⌘Z brings both back.
+- The agent that gets the message, on any computer, reads each file's link at the words it belongs to, and opens the file.
 
 ## Revisions
 1. First design.
-2. Files in every message box, a file stays on its device until its message is sent, and what the other apps show.
+2. Files in every message box, kept on the device until Send, and what the other apps show.
+3. How a file reaches a session on another computer, and when it ends.
