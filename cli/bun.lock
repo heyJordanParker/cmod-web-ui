@@ -26,6 +26,7 @@
         "@tanstack/react-router": "^1.171.0",
         "@tiptap/core": "3.35.3",
         "@tiptap/extension-bold": "3.35.3",
+        "@tiptap/extension-heading": "3.35.3",
         "@tiptap/extension-italic": "3.35.3",
         "@tiptap/pm": "3.35.3",
         "@tiptap/react": "3.35.3",

@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
-import type { Blockquote, List, ListItem, Nodes, Paragraph, PhrasingContent } from 'mdast'
+import type { Blockquote, Heading, Link, List, ListItem, Nodes, Paragraph, PhrasingContent } from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
@@ -14,6 +14,18 @@ const signs = { bold: '**', italic: '*', strike: '~~', code: '`' } as const
 type Styled = keyof typeof signs
 const styles = Object.keys(signs) as Styled[]
 
+/** What opens and closes a run of words: a style's name, or a link's address behind `link:`. */
+type Run = Styled | `link:${string}`
+const opens = (run: Run) => (run.startsWith('link:') ? '[' : signs[run as Styled])
+const closes = (run: Run) => (run.startsWith('link:') ? `](${run.slice(5)})` : signs[run as Styled])
+const runsOf = (node: JSONContent): Run[] => {
+  const link = node.marks?.find((mark) => mark.type === 'link')?.attrs?.['href']
+  return [...styles.filter((style) => style !== 'code' && node.marks?.some((mark) => mark.type === style)), ...(link === undefined ? [] : [`link:${link}` as const]), ...(node.marks?.some((mark) => mark.type === 'code') ? ['code' as const] : [])]
+}
+
+/** An address a link can hold as it is written, with nothing in it that Markdown reads as its end. */
+export const isLinkable = (address: string) => /^(https?:\/\/|mailto:)[^\s()<>]+$/.test(address)
+
 /** Markdown takes a line right under one of these into it, so a blank line stands between them. The box draws where one ends, and hides that line. */
 const takesNextLine = new Set(['bulletList', 'orderedList', 'blockquote', 'quote'])
 
@@ -23,12 +35,12 @@ const wordsIn = (node: JSONContent): string => {
 }
 
 function writtenLine(nodes: readonly JSONContent[]): string {
-  const runs = nodes.map((node) => ({ text: wordsIn(node), marks: styles.filter((style) => node.marks?.some((mark) => mark.type === style)) }))
+  const runs = nodes.map((node) => ({ text: wordsIn(node), marks: runsOf(node) }))
   let line = ''
-  let open: Styled[] = []
+  let open: Run[] = []
   const closeTo = (kept: number) => {
     const space = /\s*$/.exec(line)![0]
-    const signsOf = open.slice(kept).reverse().map((style) => signs[style]).join('')
+    const signsOf = open.slice(kept).reverse().map(closes).join('')
     if (signsOf !== '') line = line.slice(0, line.length - space.length) + signsOf + space
     open = open.slice(0, kept)
   }
@@ -40,7 +52,7 @@ function writtenLine(nodes: readonly JSONContent[]): string {
     const opened = wanted.filter((mark) => !open.includes(mark)).sort((a, b) => Number(next.includes(b)) - Number(next.includes(a)))
     if (opened.includes('code')) opened.push(...opened.splice(opened.indexOf('code'), 1))
     const space = opened.length === 0 ? '' : /^\s*/.exec(text)![0]
-    line += space + opened.map((mark) => signs[mark]).join('') + text.slice(space.length)
+    line += space + opened.map(opens).join('') + text.slice(space.length)
     open = [...open, ...opened]
   }
   closeTo(0)
@@ -52,6 +64,7 @@ const under = (text: string, first: string, rest: string) => text.split('\n').ma
 function writtenBlock(block: JSONContent): string {
   if (block.type === 'quote') return String(block.attrs?.['written'] ?? '')
   if (block.type === 'blockquote') return written(block.content).split('\n').map((line) => `> ${line}`.trimEnd()).join('\n')
+  if (block.type === 'heading') return `${'#'.repeat(Number(block.attrs?.['level'] ?? 1))} ${writtenLine(block.content ?? [])}`
   if (block.type === 'codeBlock') {
     const code = block.content?.map(({ text }) => text).join('') ?? ''
     const fence = '`'.repeat(Math.max(3, ...[...code.matchAll(/^\s*(`{3,})/gm)].map(([, found]) => found!.length + 1)))
@@ -88,11 +101,16 @@ const styleOf = (node: PhrasingContent, raw: string): Styled | undefined => {
   return node.type === 'inlineCode' && /^`[^`\n]+`$/.test(raw) ? 'code' : undefined
 }
 
+/** Whether a link is written as its words and its address, and nothing else. */
+const isNamedLink = (node: Link, raw: string) => raw.startsWith('[') && raw.endsWith(`](${node.url})`) && isLinkable(node.url) && node.children.length > 0
+
 const drawable = new Set(['text', 'strong', 'emphasis', 'delete', 'inlineCode', 'paragraph', 'list', 'listItem', 'code'])
 
-/** Whether the box can draw all of a quote itself. A table, a picture, or a link in one is drawn as the post draws it, and not edited. */
+const isOwnLink = (node: Link, raw: string) => raw === node.url || isNamedLink(node, raw)
+
+/** Whether the box can draw all of a quote itself. A table or a picture in one is drawn as the post draws it, and not edited. */
 const isEditable = (node: Nodes, text: string): boolean =>
-  (drawable.has(node.type) || (node.type === 'link' && text.slice(node.position!.start.offset, node.position!.end.offset) === node.url)) && (!('children' in node) || node.children.every((child) => isEditable(child, text)))
+  (drawable.has(node.type) || (node.type === 'link' && isOwnLink(node, text.slice(node.position!.start.offset, node.position!.end.offset)))) && (!('children' in node) || node.children.every((child) => isEditable(child, text)))
 
 /** What must be the same in a list or a quote once the box wrote it again: all but its bullets' shape and its blank lines. */
 const said = (text: string) => text.split('\n').map((line) => line.trim().replace(/^((?:> ?)*)(?:[-+*]|\d+[.)])(?:\s+|$)/, '$1- ').trimEnd()).filter((line) => line.replaceAll('>', '').trim() !== '').join('\n')
@@ -100,9 +118,9 @@ const said = (text: string) => text.split('\n').map((line) => line.trim().replac
 function blocksOf(text: string, inlineOf: InlineOf): JSONContent[] {
   const lines = text.split('\n')
   const paragraph = (content: JSONContent[]): JSONContent => ({ type: 'paragraph', ...(content.length > 0 && { content }) })
-  const plain = (from: number, to: number, indent = 0) => lines.slice(from, to).map((line) => paragraph(inlineOf(line.replace(new RegExp(`^ {0,${indent}}`), ''))))
+  const plain = (from: number, to: number, indent = 0) => lines.slice(from, to).map((line, index) => paragraph(inlineOf(index === 0 ? line.slice(indent) : line.replace(new RegExp(`^ {0,${indent}}`), ''))))
 
-  const linesOf = (node: Paragraph, isTop: boolean): JSONContent[] => {
+  const linesOf = (node: Paragraph | Heading, isTop: boolean, sign = 0): JSONContent[] => {
     const { start, end } = node.position!
     const drawn: JSONContent[][] = [[]]
     const say = (raw: string, marks: readonly Mark[]) =>
@@ -114,7 +132,14 @@ function blocksOf(text: string, inlineOf: InlineOf): JSONContent[] {
       let at = from
       for (const child of children) {
         const [first, last] = [child.position!.start.offset!, child.position!.end.offset!]
-        const style = styleOf(child, text.slice(first, last))
+        const raw = text.slice(first, last)
+        if (child.type === 'link' && isNamedLink(child, raw) && inlineOf(raw).every((part) => part.type === 'text' && part.marks === undefined)) {
+          say(text.slice(at, first), marks)
+          visit(child.children, first + 1, last - child.url.length - 3, [...marks, { type: 'link', attrs: { href: child.url } }])
+          at = last
+          continue
+        }
+        const style = styleOf(child, raw)
         if (style === undefined) continue
         say(text.slice(at, first), marks)
         const size = signs[style].length
@@ -124,7 +149,7 @@ function blocksOf(text: string, inlineOf: InlineOf): JSONContent[] {
       }
       say(text.slice(at, to), marks)
     }
-    visit(node.children, isTop ? start.offset! - start.column + 1 : start.offset!, isTop ? end.offset! + lines[end.line - 1]!.length - end.column + 1 : end.offset!, [])
+    visit(node.children, isTop ? start.offset! - start.column + 1 + sign : start.offset!, isTop ? end.offset! + lines[end.line - 1]!.length - end.column + 1 : end.offset!, [])
     return drawn.map(paragraph)
   }
 
@@ -138,6 +163,10 @@ function blocksOf(text: string, inlineOf: InlineOf): JSONContent[] {
   const blockOf = (node: Nodes, isTop: boolean): JSONContent[] | undefined => {
     const [from, to] = [node.position!.start.line - 1, node.position!.end.line]
     if (node.type === 'paragraph') return linesOf(node, isTop)
+    if (node.type === 'heading') {
+      const sign = /^#{1,6} /.exec(lines[from]!)?.[0]
+      return isTop && sign !== undefined ? [{ ...linesOf(node, true, sign.length)[0]!, type: 'heading', attrs: { level: node.depth } }] : undefined
+    }
     if (node.type === 'code') {
       const raw = lines.slice(from, to)
       const isFenced = raw.length > 1 && /^\s*```/.test(raw[0]!) && /^\s*```+\s*$/.test(raw.at(-1)!)

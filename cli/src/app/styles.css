@@ -570,6 +570,23 @@ body {
 .message-box ol {
   list-style: decimal;
 }
+.message-box :is(h1, h2, h3, h4, h5, h6):not(.message-quote *) {
+  margin-top: 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.message-box :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
+.message-box h1:not(.message-quote *) {
+  font-size: 1.25em;
+}
+.message-box h2:not(.message-quote *) {
+  font-size: 1.12em;
+}
+.message-link {
+  color: var(--primary);
+}
 .message-box blockquote:not(.message-quote *) {
   margin-block: 4px;
   border-left: 3px solid var(--border);

@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { Extension, markInputRule, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
+import { Extension, InputRule, markInputRule, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
+import { Heading } from '@tiptap/extension-heading'
 import { Bold, starInputRegex } from '@tiptap/extension-bold'
 import { Italic, starInputRegex as italicStarInputRegex } from '@tiptap/extension-italic'
 import { closeHistory } from '@tiptap/pm/history'
@@ -17,7 +18,8 @@ import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
 import { copiedText, pastedText } from '../lib/clipboard.js'
-import { docOf, writtenIn } from '../lib/draft.js'
+import { docOf, isLinkable, writtenIn } from '../lib/draft.js'
+import { LinkMark } from '../lib/named-link.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
@@ -26,7 +28,7 @@ import { AgentTile } from './agent-look.js'
 import { aroundPlaces } from '../../shared/attachments.js'
 import { cn } from '../lib/utils.js'
 import type { Attachments } from './attach.js'
-import { FormatBar } from './format-bar.js'
+import { FormatBar, toggleCodeBlock } from './format-bar.js'
 import { AttachmentNode } from './pill.js'
 import { useDirectory, useMentionables } from './mention.js'
 import { Quote } from './quote.js'
@@ -150,6 +152,27 @@ const QuoteOut = Extension.create({
       return above?.type.name === 'blockquote' && editor.commands.deleteRange({ from: at - above.nodeSize, to: at })
     },
   }),
+})
+/** The key makes one block of all selected lines, as the bar does. */
+const OneCodeBlock = Extension.create({ name: 'oneCodeBlock', priority: 200, addKeyboardShortcuts: () => ({ 'Mod-Alt-c': ({ editor }) => toggleCodeBlock(editor) }) })
+/** A sign and a space open a heading on a line of its own. In a list or a quote they stay text, as a message can't say it there. Backspace at its start makes it plain again. */
+const LineHeading = Heading.extend({
+  addKeyboardShortcuts: () => ({
+    Backspace: ({ editor }) => editor.state.selection.empty && editor.state.selection.$from.parentOffset === 0 && editor.isActive('heading') && editor.commands.setParagraph(),
+  }),
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /^(#{1,6}) $/,
+        handler: ({ state, range, match, chain }) => {
+          const { parent, depth } = state.doc.resolve(range.from)
+          if (parent.type.name !== 'paragraph' || depth !== 1) return null
+          chain().deleteRange(range).setNode('heading', { level: match[1]!.length }).run()
+          return undefined
+        },
+      }),
+    ]
+  },
 })
 const StarBold = Bold.extend({ addInputRules() { return [markInputRule({ find: starInputRegex, type: this.type })] } })
 const StarItalic = Italic.extend({ addInputRules() { return [markInputRule({ find: italicStarInputRegex, type: this.type })] } })
@@ -318,7 +341,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   change.current = onChange
 
   const editor = useEditor({
-    extensions: useMemo(() => [Styling, StarBold, StarItalic, Quote, QuoteOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
+    extensions: useMemo(() => [Styling, OneCodeBlock, LineHeading, LinkMark, StarBold, StarItalic, Quote, QuoteOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
@@ -355,6 +378,11 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         const text = event.clipboardData === null ? '' : isCode ? event.clipboardData.getData('text/plain') : pastedText(event.clipboardData, view.state.schema)
         if (text === '') return false
         if (isCode) return view.pasteText(text)
+        const { from, to, empty, $to } = view.state.selection
+        if (!empty && $from.sameParent($to) && isLinkable(text.trim())) {
+          view.dispatch(view.state.tr.addMark(from, to, view.state.schema.marks['link']!.create({ href: text.trim() })))
+          return true
+        }
         const { content } = view.state.schema.nodeFromJSON(live.current.parse(text, { around: `${written.current} ${text}` }))
         const isInList = $from.depth > 1 && $from.parentOffset === 0 && content.childCount === 1 && /List$/.test(content.firstChild!.type.name)
         const slice = isInList ? Slice.maxOpen(content) : new Slice(content, Number(content.firstChild!.isTextblock), Number(content.lastChild!.isTextblock))

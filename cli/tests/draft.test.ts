@@ -26,12 +26,23 @@ test('a space at the edge of bold words stays outside of it', () => {
   expect(written([{ type: 'paragraph', content: [{ type: 'text', text: 'a' }, { type: 'text', text: ' b ', marks: bold }, { type: 'text', text: 'c' }] }])).toBe('a **b** c')
 })
 
+test('a heading and a link are drawn as the post draws them', () => {
+  expect(shape(read('## Do **it**\nsee [the *docs*](https://a.b/c) now'))).toEqual([
+    ['heading', 'Do ', 'it|bold'],
+    ['paragraph', 'see ', 'the |link', 'docs|link|italic', ' now'],
+  ])
+})
+
+test('an address the box can not write back, and a sign inside a list, stay text', () => {
+  expect(shape(read('[a](https://b.c "t") [d](/e) ![f](https://g.h)\n- # x'))).toEqual([['paragraph', '[a](https://b.c "t") [d](/e) ![f](https://g.h)'], ['bulletList', ['listItem', ['paragraph', '# x']]]])
+})
+
 test('a draft is read and written back word for word', () => {
   const drafts = [
     '', 'plain\n\n\nlines', '  indented ', 'text\n', '> a\n\nb', '> a\n\n', '> a\n\n\nb', '> a\n\n> b\n\nc', 'x\n> a', '```\n> not a quote\n\n```\ny', '```ts title="a.ts"\nconst a = 1\n```', 'open\n```\nx',
     '**a** b *c* ~~d~~ `e`', '***a***', '**a\nb**'.replace('\n', ' '), 'snake_case __init__ _x_', '2 * 3 * 4', 'a\\*b', '- a\n- b', '- a\n  - b\n    1. c\n- d\n\ne', '3. a\n4. b', '- [ ] a\n- [x] b',
     '> **a**\n> - b\n\nc', '> [!note] T\n> b\n\nc', '> [a](http://b.c)\n\nd', '| a | b |\n| --- | --- |\n| **c** | d |', '# title\n\nwords', '- name: x\n  value:\n    deep: 1\n- b', 'a\n---\nb', '<details>\nx\n</details>', 'https://a.b/c_d_e',
-    '[a.png](attachment:1) **[b.png](attachment:2)**', '- a\n\n```\nx\n```\nb', '1. a\n   ```\n   x\n   ```\n2. b',
+    '[a.png](attachment:1) **[b.png](attachment:2)**', '### t ##\na\n\n# b', '#1 is not one', '# ', '> # q\n\nx', '- [a](https://b.c)\n- d', '> see [a](https://b.c)\n\nd', '**[a](https://b.c) d**', '[a **b** `c`](https://b.c)', '- a\n\n```\nx\n```\nb', '1. a\n   ```\n   x\n   ```\n2. b',
   ]
   for (const draft of drafts) expect(written(read(draft))).toBe(draft)
 })
