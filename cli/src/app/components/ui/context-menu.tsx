@@ -1,6 +1,6 @@
 import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu'
 import { useNavigate } from '@tanstack/react-router'
-import { Copy, ExternalLink, Link2, PenLine, RotateCw, SquarePen } from 'lucide-react'
+import { Check, Copy, ExternalLink, Link2, PenLine, RotateCw, SquarePen } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react'
 import { copyLinkTo } from '../../lib/link.js'
 import { fallbackMenu, surfaceMenu, type Click, type Fallback } from '../../../shared/context-menu.js'
@@ -12,6 +12,8 @@ export type Action = {
   readonly onSelect?: () => void
   readonly isDestructive?: boolean
   readonly isDisabled?: boolean
+  /** The choice that holds now, in a menu that picks one. */
+  readonly isOn?: boolean
   readonly items?: readonly Action[]
 } | null
 
@@ -46,6 +48,7 @@ export function MenuActions({ items }: { readonly items: readonly Action[] }) {
       <MenuItem key={item.label} variant={item.isDestructive === true ? 'destructive' : 'default'} disabled={item.isDisabled} onClick={item.onSelect}>
         {item.icon}
         {item.label}
+        {item.isOn === true && <Check className="ml-auto" />}
       </MenuItem>
     )
   })

@@ -343,8 +343,12 @@ Goes to: stays
 # Project Board
 
 ## Press Board beside a project's Overview
-Sees: the project's tasks in the columns Triage, Backlog, Todo, Design, Review, Build, Verify, and Done. What waits on them comes first, then what an agent holds. A started task no agent holds says "Nobody on it". Done holds the past day's finished tasks, each with who finished it.
+Sees: the project's tasks in the columns Triage, Backlog, Todo, Design, Review, Build, Verify, and Done. What waits on them comes first, then what an agent holds. A started task no agent holds says "Nobody on it". Done holds the past day's finished tasks, each with who finished it. Each other card holds the icon of its level.
 Goes to: the project's Board
+
+## Press the icon of a level, on a card or in a task's thread
+Sees: Urgent, High, Medium, and Low, with a check on the one that is on. Picking another changes the icon at once.
+Goes to: stays
 
 ## Swipe on a phone, or press a stage's name
 Sees: one stage at a time, filling the screen

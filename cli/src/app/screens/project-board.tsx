@@ -17,6 +17,7 @@ import { isBlocked, isWaitingOnYou, type Blocker } from '../../shared/blockers.j
 import { columnsOf, stageOf, stages, startedStages, type Finished } from '../../shared/project-board.js'
 import type { BoardMessage } from '../../shared/board.js'
 import { sessionOf } from '../../shared/mentions.js'
+import { PriorityMenu } from '../components/priority.js'
 import { OpenThread } from './thread.js'
 
 const columns = [...stages, 'done'] as const
@@ -76,8 +77,11 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
   const holder = done?.by ?? claim
   const hasStarted = startedStages.has(stageOf(message))
   return (
-    <button type="button" onClick={onOpen} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} data-card={message.id} className="flex w-full flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-primary">
-      <span className="line-clamp-3 text-[13px] leading-snug font-medium break-words text-foreground">{titleIn(message, names)}</span>
+    <div role="button" tabIndex={0} onClick={(event) => (event.target as HTMLElement).closest('button, [role=menu]') === null && onOpen()} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onOpen()} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} data-card={message.id} className="flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-primary">
+      <span className="flex items-start gap-1.5">
+        {done === undefined && <PriorityMenu message={message} className="-my-1 -ml-1.5 pointer-coarse:-my-2.5 pointer-coarse:-ml-3" />}
+        <span className="line-clamp-3 min-w-0 text-[13px] leading-snug font-medium break-words text-foreground">{titleIn(message, names)}</span>
+      </span>
       {done === undefined && isBlocked(task) && <Blocks task={task} />}
       <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
         {done !== undefined ? <CircleCheck className="size-3.5 shrink-0 text-success" aria-label="Done" /> : claim == null && !hasStarted ? null : claim != null ? <CircleDot className="size-3.5 shrink-0 text-warning" aria-label="In progress" /> : <CircleDashed className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Not started" />}
@@ -85,7 +89,7 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
         <span className={cn('min-w-0 flex-1 truncate', (claim != null || done !== undefined) && 'text-foreground')}>{done !== undefined ? nameOf(done.by) : claim != null ? nameOf(claim) : hasStarted ? 'Nobody on it' : ''}</span>
         <span className="shrink-0 tabular-nums"><Age at={done?.at ?? message.createdAt} /></span>
       </span>
-    </button>
+    </div>
   )
 }
 
