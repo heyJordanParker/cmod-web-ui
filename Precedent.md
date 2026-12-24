@@ -29,3 +29,5 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: an agent's card shows its picture, where Herdr's shows none <- a person finds an agent by the same picture everywhere.
 - Deviation: deleting a picture's pill deletes the picture, where T3 Code keeps it in the list <- a person deletes one object, and undo brings back all of it.
 - Deviation: a pinch on a phone zooms the open picture alone, where T3 Code lets the browser zoom the page <- a person closes the picture and finds the thread at the size it had.
+- Deviation: a message is formatted as in Notion, by its bar, its Turn into menu, its keys, its links, its paste, and on a phone its row over the keyboard, where T3 Code has keys and typed signs alone <- Jordan chose it, and a person formats with no sign to know.
+- Deviation: `> ` starts a quote, where Notion starts a toggle with it <- a message is Markdown, and Jordan asked for it.

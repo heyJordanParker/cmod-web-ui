@@ -574,6 +574,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
       ref={form}
       data-draft={draftKey}
       onKeyDownCapture={(event) => {
+        if ((event.target as HTMLElement).closest('[data-link-field]') !== null) return
         isNextAsked.current = event.key === 'Enter' && (event.metaKey || event.ctrlKey)
         if (event.key === 'Escape' && event.currentTarget.querySelector('[aria-expanded=true]') === null) onCancel?.()
         quick.onKeys(event)

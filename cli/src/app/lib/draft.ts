@@ -26,6 +26,12 @@ const runsOf = (node: JSONContent): Run[] => {
 /** An address a link can hold as it is written, with nothing in it that Markdown reads as its end. */
 export const isLinkable = (address: string) => /^(https?:\/\/|mailto:)[^\s()<>]+$/.test(address)
 
+/** The address a person typed as a link holds it. One typed without its start, such as `example.com/a`, gets it. */
+export const linkableOf = (typed: string): string | undefined => {
+  const address = typed.trim()
+  return [address, `https://${address}`].find((each, at) => isLinkable(each) && (at === 0 || /^[^\s/:@]+\.[^\s/:@]{2,}(:\d+)?([/?#]|$)/.test(address)))
+}
+
 /** Markdown takes a line right under one of these into it, so a blank line stands between them. The box draws where one ends, and hides that line. */
 const takesNextLine = new Set(['bulletList', 'orderedList', 'blockquote', 'quote'])
 

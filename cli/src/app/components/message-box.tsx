@@ -25,10 +25,11 @@ import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
 import { AgentTile } from './agent-look.js'
+import { isMac } from './command-menu.js'
 import { aroundPlaces } from '../../shared/attachments.js'
 import { cn } from '../lib/utils.js'
 import type { Attachments } from './attach.js'
-import { FormatBar, toggleCodeBlock } from './format-bar.js'
+import { BlockKeys, canLink, FormatBar } from './format-bar.js'
 import { AttachmentNode } from './pill.js'
 import { useDirectory, useMentionables } from './mention.js'
 import { Quote } from './quote.js'
@@ -153,8 +154,6 @@ const QuoteOut = Extension.create({
     },
   }),
 })
-/** The key makes one block of all selected lines, as the bar does. */
-const OneCodeBlock = Extension.create({ name: 'oneCodeBlock', priority: 200, addKeyboardShortcuts: () => ({ 'Mod-Alt-c': ({ editor }) => toggleCodeBlock(editor) }) })
 /** A sign and a space open a heading on a line of its own. In a list or a quote they stay text, as a message can't say it there. Backspace at its start makes it plain again. */
 const LineHeading = Heading.extend({
   addKeyboardShortcuts: () => ({
@@ -289,6 +288,8 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const [shown, setShown] = useState<Menu | null>(null)
   const [chosen, setChosen] = useState(0)
   const [isFocused, setFocused] = useState(false)
+  const [isLinking, setLinking] = useState(false)
+  const isTouch = matchMedia('(pointer: coarse)').matches
   const { names, readers, skills } = useSkillsOf(value, audience)
   const skillsIn = useSkillsIn(audience)
   const picks = useQuery(queries.picks()).data
@@ -340,8 +341,9 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const change = useRef(onChange)
   change.current = onChange
 
+  const editorNow = useRef<Editor>(null)
   const editor = useEditor({
-    extensions: useMemo(() => [Styling, OneCodeBlock, LineHeading, LinkMark, StarBold, StarItalic, Quote, QuoteOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
+    extensions: useMemo(() => [Styling, BlockKeys, LineHeading, LinkMark, StarBold, StarItalic, Quote, QuoteOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
@@ -358,6 +360,12 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         class: cn('message-box max-h-72 min-h-12 overflow-y-auto px-1.5', className),
       },
       handleKeyDown: (view, event) => {
+        if (event.key === 'k' && (isMac ? event.metaKey : event.ctrlKey) && canLink(editorNow.current!)) {
+          event.preventDefault()
+          event.stopPropagation()
+          setLinking(true)
+          return true
+        }
         if (event.key !== 'Enter' || event.isComposing) return false
         if (isNewLine.current) return false
         if (event.shiftKey) {
@@ -386,6 +394,8 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         const { content } = view.state.schema.nodeFromJSON(live.current.parse(text, { around: `${written.current} ${text}` }))
         const isInList = $from.depth > 1 && $from.parentOffset === 0 && content.childCount === 1 && /List$/.test(content.firstChild!.type.name)
         const slice = isInList ? Slice.maxOpen(content) : new Slice(content, Number(content.firstChild!.isTextblock), Number(content.lastChild!.isTextblock))
+        // Lines put above the cursor's own leave it at the same place of the page, and Chrome then types into the line above. Taking the cursor out makes the editor put it there anew.
+        view.dom.ownerDocument.getSelection()?.removeAllRanges()
         view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView())
         return true
       },
@@ -397,6 +407,8 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
   })
+
+  editorNow.current = editor
 
   useImperativeHandle(attached?.box, () => ({
     put: (files, at) => {
@@ -451,7 +463,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
         </span>
       )}
       <EditorContent editor={editor} />
-      {isFocused && <FormatBar editor={editor} />}
+      {(isFocused || isLinking || (isTouch && value !== '')) && <FormatBar editor={editor} isTouch={isTouch} isLinking={isLinking} setLinking={setLinking} />}
       <SuggestionList id={listId} editor={editor} isOpen={isOpen} query={shown?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
       <span className="sr-only" aria-live="polite">
         {isOpen ? `${choices.length} found. Up and down move, Enter picks.` : ''}

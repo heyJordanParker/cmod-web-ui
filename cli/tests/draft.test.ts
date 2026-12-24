@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { JSONContent } from '@tiptap/core'
-import { docOf, written } from '../src/app/lib/draft.js'
+import { docOf, written, linkableOf } from '../src/app/lib/draft.js'
 
 const read = (text: string) => docOf(text, (line) => (line === '' ? [] : [{ type: 'text', text: line }])).content!
 const shape = (blocks: readonly JSONContent[]): unknown[] => blocks.map(({ type, text, marks, content }) => (type === 'text' ? [text, ...(marks ?? []).map((mark) => mark.type)].join('|') : [type, ...shape(content ?? [])]))
@@ -45,4 +45,8 @@ test('a draft is read and written back word for word', () => {
     '[a.png](attachment:1) **[b.png](attachment:2)**', '### t ##\na\n\n# b', '#1 is not one', '# ', '> # q\n\nx', '- [a](https://b.c)\n- d', '> see [a](https://b.c)\n\nd', '**[a](https://b.c) d**', '[a **b** `c`](https://b.c)', '- a\n\n```\nx\n```\nb', '1. a\n   ```\n   x\n   ```\n2. b',
   ]
   for (const draft of drafts) expect(written(read(draft))).toBe(draft)
+})
+
+test('an address typed without its start is a link, and words are not', () => {
+  expect(['example.com/a', ' https://a.b/c ', 'localhost:3000', 'two words.com', 'plain', 'jo@example.com', 'https://a.b/(c)'].map(linkableOf)).toEqual(['https://example.com/a', 'https://a.b/c', undefined, undefined, undefined, undefined, undefined])
 })

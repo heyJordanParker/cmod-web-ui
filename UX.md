@@ -42,8 +42,44 @@ Goes to: stays
 Sees: Return sends, and Shift+Return starts a new line
 Goes to: stays
 
+## Select text in the box, on a Mac
+Sees: a bar over it, as in Notion, with Turn into, Bold, Italic, Link, Strikethrough, and Code. Turn into shows the icon of what the text is now. The formats the text has are blue. Pointing at a button shows its name and its key: ⌘B, ⌘I, ⌘K, ⇧⌘S, ⌘E
+Goes to: stays
+
+## Write in the box, on a phone
+Sees: the same buttons in a row under the text, over the keyboard, where they cover nothing. With no text selected, a press on one formats what they type next. The row leaves with the cursor once the box is empty.
+Goes to: stays
+
+## Press a format, or its key
+Sees: the text drawn that way, still selected. A second press takes it back.
+Goes to: stays
+
+## Press Turn into
+Sees: Text, Heading 1 to 3, Bulleted list, Numbered list, Quote, and Code, each with its key, and a check on the one the text is. A press on one makes the selected lines that.
+Goes to: stays
+
+## Press Link, or ⌘K with text selected or the cursor in a link
+Sees: a field for the address in the place of the buttons, with the address a link has now. Return saves it, Esc leaves it as it was, and a button takes the link off. An address that is none turns red. With nothing selected, ⌘K opens the command picker.
+Goes to: stays
+
+## Type **bold**, *italic*, ~~struck~~, `code`, or [words](address)
+Sees: the words drawn that way once the last sign is typed. Backspace right after it brings the signs back.
+Goes to: stays
+
+## Type "- ", "1. ", "> ", or "# " at the start of a line, or three backticks and a new line
+Sees: a bullet, a number, a quote, a heading, or a code block, with the cursor in it. "## " and "### " make smaller headings. In a list or a quote, "# " stays text.
+Goes to: stays
+
+## Start a new line, or press Tab or Shift+Tab, in a list
+Sees: the next bullet or number, or the line one level deeper or up. A new line on an empty one leaves the list, and a quote too. With the suggestion list open, Tab picks from it.
+Goes to: stays
+
+## Paste formatted text from any app
+Sees: it as it was, and a table as its plain text. An address pasted over selected words makes them a link.
+Goes to: stays
+
 ## Press Ctrl+K in a text box, on a Mac
-Sees: the rest of the line deleted, as in every Mac app. The command picker opens with ⌘K only.
+Sees: the rest of the line deleted, as in every Mac app. ⌘K opens the command picker.
 Goes to: stays
 
 ## Paste a text
@@ -149,7 +185,7 @@ Sees: the post they quote from stay in view above the keyboard, because the box 
 Goes to: stays
 
 ## Press Backspace at the start of the line under a quote
-Sees: the quote gone, and ⌘Z brings it back. The words of a quote are not edited.
+Sees: the quote gone, and ⌘Z brings it back
 Goes to: stays
 
 ## Open a thread that asks you something
