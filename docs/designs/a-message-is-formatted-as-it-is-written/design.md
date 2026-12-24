@@ -41,9 +41,9 @@ The box draws bold, italic, struck through, code, code blocks, lists, quotes, he
 ## UX
 Jordan answers a post. He types "Three things:", starts a line with `- `, and the bullet appears. Shift+Return starts the next one, and Return does on the phone. He selects two words, the bar stands over them, and he presses B. On the phone the bar stands under them, clear of the phone's own menu.
 
-The bar is Slack's. Its help page hides the buttons by default, and says to "highlight text in your message to automatically open the options". The bar holds Slack's buttons without Underline, which Markdown has none of. Slack's icon that opens the buttons with nothing selected is left out, because a sign starts a list or a quote on an empty line.
+The bar is Slack's. Its help page hides the buttons by default, and says to "highlight text in your message to automatically open the options". The bar holds Slack's buttons without Underline, which Markdown has none of, and Link, because an address pasted over the words makes one. Slack's Aa icon, which opens the buttons with nothing selected, is left out, because a sign starts a list or a quote on an empty line. On a phone Slack has the icon alone, and this bar stands there too.
 
-Slack lists no button for links or headings either. It looks like the bar with Quote over a post's selection.
+It looks like the bar with Quote over a post's selection.
 
 He asked for all of it but two details, which he has not seen: the buttons show over a selection and not in a fixed row, and a quote's words can be edited.
 
@@ -225,5 +225,6 @@ The prototype passed these in a headless browser, which has no iPhone keyboard o
 - A picture he pastes between two lines still draws between them.
 
 ## Revisions
+3. What Slack's own bar holds is corrected. Nothing in the box changes.
 2. Headings and links are drawn, and the bar is Slack's and no longer Notion's. Refused in 1: headings stayed signs, links went unnamed, and Notion was a third app for one control.
 1. The first design.
