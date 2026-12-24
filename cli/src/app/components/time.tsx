@@ -37,12 +37,12 @@ export function Age({ at }: { readonly at: string }) {
 const keep = (event: SyntheticEvent) => event.stopPropagation()
 
 /** A time that opens its card, for a pointer that rests on it and for a press. */
-export function TimeLabel({ at, icon, className }: { readonly at: string; readonly icon?: ReactNode; readonly className?: string }) {
+export function TimeLabel({ at, icon, className, written }: { readonly at: string; readonly icon?: ReactNode; readonly written?: string; readonly className?: string }) {
   useMinute()
-  if (!isTime(at)) return <span className={className}>{at}</span>
+  if (!isTime(at)) return <span data-written={written} className={className}>{at}</span>
   return (
     <Popover>
-      <PopoverTrigger openOnHover delay={400} nativeButton={false} onClick={keep} render={<time dateTime={at} />} className={cn('cursor-default', className)}>
+      <PopoverTrigger openOnHover delay={400} nativeButton={false} onClick={keep} render={<time dateTime={at} data-written={written} />} className={cn('cursor-default', className)}>
         {icon}
         {timeLabel(at)}
       </PopoverTrigger>

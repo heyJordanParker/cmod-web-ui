@@ -3,7 +3,7 @@
 The box in a thread, a channel, a new message, a session, and a new session.
 
 ## Type @ at the start, or after a space, a bracket, or a quote
-Sees: a list right above the whole box, as wide as the box, of agents, projects, and channels, and threads once they type a word, narrowed as they type. In each group, what they pick most and latest comes first. The first suggestion is at the bottom, next to the box, and is picked already, in every box, on the Mac and on the phone. The list never covers the box. A box too near the top of the screen has the list under it, in the same order. On a phone, the box shows four lines while the list is open, and scrolls to the line being written.
+Sees: a list right above the whole box, as wide as the box, of the agents that run, projects, and channels, narrowed as they type. Once they type a word, also threads, people, and up to five agents that do not run, each marked "Not running". In each group, what they pick most and latest comes first, and among agents never picked, a project's orchestrator before its builders. The first suggestion is at the bottom, next to the box, and is picked already, in every box, on the Mac and on the phone. The list never covers the box. A box too near the top of the screen has the list under it, in the same order. On a phone, the box shows four lines while the list is open, and scrolls to the line being written.
 Goes to: stays
 
 ## Type / at the start, or after a space, ( or "
@@ -180,8 +180,12 @@ Goes to: stays
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
 Goes to: stays
 
-## Read a tag in a post
-Sees: its name without the @ sign
+## Read a tag or a link to a thread, a channel, or a project in a post
+Sees: its name alone, with no @ or # before it
+Goes to: stays
+
+## Copy a text that holds a chip
+Sees: the chip again where they paste it, in any message box. Part of a chip's name pastes as plain words.
 Goes to: stays
 
 ## Read a change to a text or to code

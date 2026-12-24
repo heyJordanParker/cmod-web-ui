@@ -2,7 +2,7 @@ import { byPicks, type Picks } from './picks.js'
 import { z } from 'zod'
 import { ownerOf } from './board.js'
 import { keyOf } from './project.js'
-import { partsOf, ranked, sessionOf, type Choice, type Mentionable } from './mentions.js'
+import { partsOf, ranked, sessionOf, type Choice, type Mentionable, type Named } from './mentions.js'
 
 /** Every machine's Skills: those every project of a machine has, those of one project, and where each agent works. */
 export const skillsSchema = z.object({
@@ -42,10 +42,10 @@ const readerOfChannel = (channel: string, skills: Skills): Reader => {
   return { machine: skills.here, folder: checkouts.toSorted((a, b) => a.folder.length - b.folder.length)[0]?.folder ?? '' }
 }
 
-export const readersOf = (text: string, audience: Audience, skills: Skills, sessions: readonly Worker[]): Reader[] => {
+export const readersOf = (text: string, audience: Audience, skills: Skills, sessions: readonly Worker[], names: readonly Named[]): Reader[] => {
   if (audience.session !== undefined) return [readerOf(audience.session, skills, sessions)]
   if (audience.place !== undefined) return [{ ...audience.place, machine: audience.place.machine || skills.here }]
-  const tagged = [...new Set(partsOf(text, sessions).flatMap((part) => (part.tag?.kind === 'agent' ? [part.tag.id] : [])))]
+  const tagged = [...new Set(partsOf(text, names).flatMap((part) => (part.tag?.kind === 'agent' ? [part.tag.id] : [])))]
   if (tagged.length > 0) return tagged.map((id) => readerOf(id, skills, sessions))
   if (audience.agent !== undefined) return [readerOf(audience.agent, skills, sessions)]
   return [readerOfChannel(audience.channel ?? '', skills)]

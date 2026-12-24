@@ -18,7 +18,7 @@ import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { encodeMentions } from '../../shared/mentions.js'
-import { useMentionables } from '../components/mention.js'
+import { useDirectory } from '../components/mention.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { MessageBox } from '../components/message-box.js'
 import { withFields } from '../../shared/early.js'
@@ -298,7 +298,7 @@ function RolePicker({ session }: { readonly session: Session }) {
 }
 
 function Composer({ session }: { readonly session: Session }) {
-  const mentionables = useMentionables()
+  const directory = useDirectory()
   const { text, setText } = useDraft(`session:${session.id}`)
   const [sent, setSent] = useState<readonly Sent[]>([])
   const [refused, setRefused] = useState<readonly Refused[]>([])
@@ -322,7 +322,7 @@ function Composer({ session }: { readonly session: Session }) {
     if (held !== text) setText(held)
   }, [mail, sent, text])
   const send = useMutation({
-    mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: encodeMentions(prompt, mentionables) } })),
+    mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: encodeMentions(prompt, directory) } })),
     onMutate: (prompt) => {
       setText('')
       setRefused((before) => stillRefused(before, prompt))

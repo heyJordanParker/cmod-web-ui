@@ -49,8 +49,9 @@ function markdownOf(nodes: Iterable<Node>, isCodeBlock: boolean, nextTable: () =
     }
     if (!(node instanceof Element) || node.matches('button, svg, [aria-hidden=true], .select-none')) return
     const each = (isCodeIn = isCode) => node.childNodes.forEach((child) => visit(child, isCodeIn, node.matches('li') ? depth + 1 : depth))
+    // A quote of a tag names its agent and calls nobody.
     const written = node.getAttribute('data-written')
-    if (written !== null) return void (text += written)
+    if (written !== null && !written.startsWith('@[')) return void (text += written)
     if (node.matches('br')) return void (text += '\\\n')
     if (node.matches('table')) {
       gap(2)

@@ -14,6 +14,9 @@ describe('the line of a post an Activity row shows', () => {
   test('holds a callout, which is no quote', () => {
     expect(saidIn('> [!warning] Deletes the index', [])).toBe('Deletes the index')
   })
+  test('holds no name of who it is sent to', () => {
+    expect(saidIn('@[person+ag_a] @[person+ag_b] Ask @[person+ag_b] first', [], [{ kind: 'agent', id: 'ag_b', start: 34, end: 48, label: 'cmod' }])).toBe('Ask cmod first')
+  })
   test('holds the quote of a post with nothing else', () => {
     expect(saidIn('> only this', [])).toBe('only this')
   })
@@ -27,7 +30,7 @@ describe('the line of a post an Activity row shows', () => {
   })
   test('holds a time in the title of a thread it names as a relative label', () => {
     const said = plainOf('see #th_a1', [], [{ kind: 'thread', id: 'th_a1', start: 4, end: 10, label: `Retro fix (4-hour retro #time:${fiveMinutesAgo}, finding 4` }])
-    expect(said).toBe('see #Retro fix (4-hour retro 5m ago, finding 4')
+    expect(said).toBe('see Retro fix (4-hour retro 5m ago, finding 4')
   })
   test('keeps the stars of two words Jordan typed in one sentence', () => {
     expect(plainOf('what the f*ck are the indicators? what the f*ck', [])).toBe('what the f*ck are the indicators? what the f*ck')
@@ -35,7 +38,7 @@ describe('the line of a post an Activity row shows', () => {
   test('holds no hashtag, and no name run into the next word', () => {
     const text = '@[person+ag_a] #answer\n\nAsk @[person+ag_b]the rest'
     const references = [{ kind: 'agent', id: 'ag_b', start: 28, end: 42, label: 'cmod' }]
-    expect(saidAfterTitle(text, [], references)).toBe('Ask @cmod the rest')
+    expect(saidAfterTitle(text, [], references)).toBe('Ask cmod the rest')
   })
   test('keeps a hashtag that is a word of its sentence', () => {
     expect(saidIn('1\nwhat the F*CK is a #result. I want REPORTS', [])).toBe('1 what the F*CK is a #result. I want REPORTS')

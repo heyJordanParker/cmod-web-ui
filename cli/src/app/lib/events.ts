@@ -108,6 +108,9 @@ function apply(event: ServerEvent) {
       void queryClient.invalidateQueries({ queryKey: ['board', 'project'], predicate: ({ queryKey }) => queryKey[3] === channel })
       return
     }
+    case 'names':
+      void queryClient.invalidateQueries({ queryKey: ['names'] })
+      return
     case 'mods':
       void queryClient.invalidateQueries({ queryKey: ['meta'] })
       void queryClient.invalidateQueries({ queryKey: ['computer'] })

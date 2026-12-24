@@ -9,7 +9,7 @@ import { PluginKey } from '@tiptap/pm/state'
 import { Fragment, Slice, type Node } from '@tiptap/pm/model'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
-import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon } from 'lucide-react'
+import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon, User } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { choicesFor, matchIn, nameOf, partsOf, refsIn, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
@@ -23,7 +23,7 @@ import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
-import { useMentionables } from './mention.js'
+import { useDirectory, useMentionables } from './mention.js'
 import { Quote } from './quote.js'
 import { useSkillsIn, useSkillsOf } from './skill.js'
 
@@ -33,31 +33,33 @@ const icons: Readonly<Record<TagKind, ReactNode>> = {
   channel: <Hash className="size-4" />,
   thread: <MessageSquareText className="size-4" />,
   time: null,
-  person: null,
+  person: <User className="size-4" />,
   skill: <SquareSlash className="size-4" />,
   label: <TagIcon className="size-4" />,
 }
 
 function useKnown(): Known {
+  const names = useDirectory()
   const sessions = useMentionables()
   const channels = useQuery(queries.channels()).data
   const threads = useQuery(queries.threads([], [])).data
   return useMemo(
     () => ({
+      names,
       sessions,
       channels: (channels ?? []).map((each) => each.channel),
       threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: titleOf(each.message.text, sessions, each.message.references), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
     }),
-    [sessions, channels, threads],
+    [names, sessions, channels, threads],
   )
 }
 
 /** The name each tag shows, opened by what opens its list, so an edited one is a typed name. A thread shows its title once it is known. */
-function useLabels(text: string, { sessions, threads }: Known): (tag: Tag, written: string) => string {
+function useLabels(text: string, { names, sessions, threads }: Known): (tag: Tag, written: string) => string {
   const ids = [...new Set(refsIn(text).flatMap((ref) => (ref.kind === 'thread' ? [ref.id] : [])))]
   const posts = useQueries({ queries: ids.map((id) => queries.post(id)) })
   return ({ kind, id }, written) => {
-    if (kind === 'agent') return `@${nameOf(id, sessions)}`
+    if (kind === 'agent' || kind === 'person') return `@${names.find((each) => each.id === id)?.name ?? nameOf(id, sessions)}`
     if (kind === 'channel') return `@${id}`
     if (kind === 'project') return `@${id.split('/').at(-1) || id}`
     if (kind !== 'thread') return written
@@ -265,14 +267,14 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const live = useRef<Live>(null as unknown as Live)
   const parse = (text: string, pasted?: { readonly around: string }): JSONContent => {
     const named = skillsIn(pasted?.around ?? text)
-    const agents = pasted === undefined ? [] : known.sessions
+    const people = pasted === undefined ? [] : known.names
     return docOf(text, (line) =>
-      partsOf(line, agents, named, hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+      partsOf(line, people, named, hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
     )
   }
   live.current = {
     parse,
-    typedPartsOf: (text) => partsOf(text, known.sessions, names, hashtags),
+    typedPartsOf: (text) => partsOf(text, known.names, names, hashtags),
     labelOf,
     choicesOf,
     onMenu: (next) => {
@@ -347,7 +349,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     if (names.size > 0 && !editor.isFocused) editor.commands.setContent(live.current.parse(written.current), { emitUpdate: false })
   }, [editor, names])
 
-  useEffect(() => editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false)), [editor, names, known.sessions])
+  useEffect(() => editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false)), [editor, names, known.names])
 
   useEffect(() => {
     const { tr, schema } = editor.state

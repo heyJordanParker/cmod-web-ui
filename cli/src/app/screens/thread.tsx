@@ -20,7 +20,7 @@ import { isDone, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } fro
 import { CloseButton } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
 import { PressProvider } from '../components/press.js'
-import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
+import { Reference, useDirectory, useOpenReference } from '../components/mention.js'
 import { QuoteBar } from '../components/quote-bar.js'
 import { useSelecting } from '../lib/selected.js'
 import { bothHandlers, useSwipe } from '../lib/useSwipe.js'
@@ -527,7 +527,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
   useEffect(() => {
     if (to !== undefined) form.current?.scrollIntoView({ block: 'nearest' })
   }, [])
-  const sessions = useMentionables()
+  const directory = useDirectory()
   const attached = useAttachments(draftKey)
   const names = useNames()
   const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : plainOf(names.find((each) => each.id === to.author.name)?.title ?? to.author.name, [])
@@ -577,7 +577,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
         if (!attached.canSend(text)) return
         onSend()
         const isNext = (event.nativeEvent as SubmitEvent).submitter === null && isNextAsked.current
-        reply.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
+        reply.mutate({ body: attached.body(encodeMentions(text, directory)), draft: text })
         if (isNext) onNext?.()
       }}
     >

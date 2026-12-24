@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext, useMemo } from 'react'
 import { readersOf, skillsFor, type Audience, type Reader, type Skills } from '../../shared/skills.js'
 import { useNames } from '../lib/names.js'
+import { useDirectory } from './mention.js'
 import { queries } from '../lib/query.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 
@@ -13,15 +14,17 @@ const none: Known = { names: new Map(), readers: [], skills: undefined }
 export function useSkillsIn({ session, place, agent, channel }: Audience): (text: string) => ReadonlyMap<string, unknown> {
   const skills = useQuery(queries.skills()).data
   const sessions = useNames()
-  return (text) => (skills === undefined || !text.includes('/') ? none.names : skillsFor(readersOf(text, { session, place, agent, channel }, skills, sessions), { session, place }, skills))
+  const directory = useDirectory()
+  return (text) => (skills === undefined || !text.includes('/') ? none.names : skillsFor(readersOf(text, { session, place, agent, channel }, skills, sessions, directory), { session, place }, skills))
 }
 
 /** The Skills the readers of a text can run. A text with no slash reads none. */
 export function useSkillsOf(text: string, { session, place, agent, channel }: Audience): Known {
   const skills = useQuery(queries.skills()).data
   const sessions = useNames()
+  const directory = useDirectory()
   const asked = text.includes('/') ? text : ''
-  const readers = useMemo(() => (skills === undefined || asked === '' ? none.readers : readersOf(asked, { session, place, agent, channel }, skills, sessions)), [asked, session, agent, channel, place?.machine, place?.folder, skills, sessions])
+  const readers = useMemo(() => (skills === undefined || asked === '' ? none.readers : readersOf(asked, { session, place, agent, channel }, skills, sessions, directory)), [asked, session, agent, channel, place?.machine, place?.folder, skills, sessions, directory])
   const key = readers.map((reader) => `${reader.machine}\n${reader.folder}\n${reader.name ?? ''}`).join('\n\n')
   return useMemo(() => (skills === undefined || readers.length === 0 ? none : { names: skillsFor(readers, { session, place }, skills), readers, skills }), [key, skills, session === undefined && place === undefined])
 }

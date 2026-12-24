@@ -45,7 +45,7 @@ export const typedIn = (doc: Node, partsOf: (text: string) => readonly Part[]): 
   const found: { from: number; to: number; tag: Tag }[] = []
   let at = 0
   for (const part of partsOf(text)) {
-    if (part.tag?.kind === 'agent' || part.tag?.kind === 'skill' || part.tag?.kind === 'label') {
+    if (part.tag?.kind === 'agent' || part.tag?.kind === 'person' || part.tag?.kind === 'skill' || part.tag?.kind === 'label') {
       const line = lines.findLast((each) => each.at <= at)!
       const from = line.from + at - line.at
       found.push({ from, to: from + part.text.length, tag: part.tag })

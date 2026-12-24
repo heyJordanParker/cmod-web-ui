@@ -6,6 +6,7 @@ import { connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
 import { followAgents } from './agents.js'
+import { forgetNames } from './names.js'
 import { forgetMarks, readThread } from './marks.js'
 import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
 import { filterOf, isThreadsList } from '../shared/changes.js'
@@ -138,7 +139,8 @@ export async function follow(): Promise<void> {
     tell({ type: 'notify', place: session, title: title ?? '', text: text ?? '' })
   })
   cmod.listen('cmod/Board', 'Event', (payload) => {
-    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string }; readonly payload?: { readonly thread?: string; readonly reader?: string; readonly key?: unknown } }
+    const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string }; readonly payload?: { readonly thread?: string; readonly reader?: string; readonly key?: unknown; readonly kind?: string } }
+    if (type === 'label.changed' && woke?.kind === 'name') return forgetNames(() => tell({ type: 'names' }))
     if (type === 'thread.status') {
       const status = statusChangeSchema.safeParse(payload)
       if (status.success) tell({ type: 'status', ...status.data.payload, at: status.data.createdAt })

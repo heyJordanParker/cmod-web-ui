@@ -11,7 +11,7 @@ import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
-import { useMentionables } from '../components/mention.js'
+import { useDirectory } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
@@ -161,7 +161,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
 
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
   const { text, setText, clear } = useDraft(`channel:${channel}`)
-  const sessions = useMentionables()
+  const directory = useDirectory()
   const attached = useAttachments(`channel:${channel}`)
   const post = useMutation({
     mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
@@ -177,7 +177,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (attached.canSend(text)) post.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
+        if (attached.canSend(text)) post.mutate({ body: attached.body(encodeMentions(text, directory)), draft: text })
       }}
       data-draft={`channel:${channel}`}
     >
@@ -204,7 +204,7 @@ function BoardHome() {
   const [picked, setPicked] = useState(() => localStorage.getItem(homeChannelKey))
   const channel = homeChannel(postable, picked)
   const { text, setText, clear } = useDraft('home')
-  const sessions = useMentionables()
+  const directory = useDirectory()
   const attached = useAttachments('home')
   const post = useMutation({
     mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
@@ -228,7 +228,7 @@ function BoardHome() {
           className="flex w-full max-w-2xl flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (canPost) post.mutate({ body: attached.body(encodeMentions(text, sessions)), draft: text })
+            if (canPost) post.mutate({ body: attached.body(encodeMentions(text, directory)), draft: text })
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>

@@ -8,6 +8,7 @@ import { call, callHere } from '../cmod.js'
 import { answer } from '../held.js'
 import { readMarks, readPosts, readThread } from '../marks.js'
 import { sizesIn } from '../picture-sizes.js'
+import { namesNow } from '../names.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadsList } from '../../shared/changes.js'
 import { labelOf } from '../../shared/labels.js'
@@ -69,6 +70,7 @@ export const boardRoute = new Hono()
     await callHere(z.unknown(), keyValue, 'set', [store, 'sidebar', c.req.valid('json')])
     return c.json({ ok: true })
   })
+  .get('/names', async (c) => c.json(await namesNow()))
   .get('/inbox', async (c) => c.json(await answer('marks', readMarks)))
   .get('/activity', zValidator('query', z.object({ list: z.enum(['all', 'saved', 'snoozed', 'done']).optional() })), async (c) => {
     const { list } = c.req.valid('query')

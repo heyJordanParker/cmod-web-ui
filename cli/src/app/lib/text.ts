@@ -75,15 +75,15 @@ const nameEnd = '\0'
 
 const inLine = new Set(['a', 'code', 'del', 'em', 'icon', 'ins', 'kbd', 'mark', 'small', 'span', 'strong', 'sub', 'sup', 'cite'])
 
-const withTimes = (label: string): string => label.replace(/#time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeLabel(instant))
+const withTimes = (label: string): string => label.replace(/[#@]time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeLabel(instant))
 
 function refName({ kind, id, label }: Ref, names: Names): string {
   if (kind === 'time') return timeLabel(id)
-  if (kind === 'agent') return `@${label ?? nameOf(id, names)}`
-  if (kind === 'person') return `@${label ?? id}`
-  if (kind === 'channel') return `#${id}`
+  if (kind === 'agent') return label ?? nameOf(id, names)
+  if (kind === 'person') return label ?? id
+  if (kind === 'channel') return id
   if (kind === 'project') return id.split('/').at(-1) ?? id
-  return `#${label === undefined ? id : plainOf(withTimes(label), names)}`
+  return label === undefined ? id : plainOf(withTimes(label), names)
 }
 
 const isCallout = (quote: Element) => calloutMark.test(wordsOf(quote, [], true).trimStart())
@@ -127,8 +127,8 @@ export const plainOf = (text: string, names: Names, references?: readonly FoundR
   return oneLine(wordsOf(treeOf(markdownOf(shown, within(text, references, shown))), names, true))
 }
 
-/** Whom a title is sent to is no part of it. */
-const receivers = /^(?:@(?:\[person(?:\+[^\]\s]+)?\]|[\w.-]+?(?=[\s&,]|$))\s*(?:(?:&|,|and\b)\s*(?=@))?)+/
+/** Whom a title is sent to is no part of it. A thread, a post, a channel, or a project it opens with is. */
+const receivers = /^(?:@(?:\[person(?:\+[^\]\s]+)?\]|(?!th_[0-9a-z]{12}|[0-9a-f]{8}-)[\w.-]+?(?=[\s&,]|$))\s*(?:(?:&|,|and\b)\s*(?=@))?)+/
 
 /** The first line of a text that says something, as plain words, without the agents it is sent to. */
 export function titleOf(text: string, names: Names, references?: readonly FoundRef[]): string {
@@ -154,9 +154,9 @@ const firstPart = 500
 /** Markdown takes a line right under a quote into the quote, and its writer meant it as their own. */
 const underQuote = /^(>.*)\n(?=[^>\s])/gm
 
-/** What the writer of a post says in it, as plain words: without the words they quote and without code, unless it holds nothing else. */
+/** What the writer of a post says in it, as plain words: without the agents they send it to, the words they quote, and code, unless it holds nothing else. */
 export function saidIn(text: string, names: Names, references?: readonly FoundRef[]): string {
-  const shown = withoutFrontMatter(text)
+  const shown = withoutFrontMatter(text).replace(receivers, '')
   for (let upTo = firstPart; ; upTo *= 4) {
     const end = shown.indexOf('\n\n', upTo)
     const part = end === -1 ? shown : shown.slice(0, end)

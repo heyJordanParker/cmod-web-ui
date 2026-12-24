@@ -6,7 +6,7 @@ import { useDraft } from '../lib/drafts.js'
 import { useMemo, useState } from 'react'
 import { encodeMentions } from '../../shared/mentions.js'
 import { startingAs } from '../../shared/start-as.js'
-import { useMentionables } from '../components/mention.js'
+import { useDirectory } from '../components/mention.js'
 import { MessageBox } from '../components/message-box.js'
 import { Header } from '../components/shell.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
@@ -21,7 +21,7 @@ export function NewSessionScreen() {
   const hasMachines = meta.data?.sections.includes('machines') === true
   const machines = useQuery({ ...queries.machines(), enabled: hasMachines })
   const navigate = useNavigate()
-  const mentionables = useMentionables()
+  const directory = useDirectory()
   const folders = useMemo(() => {
     const latest = new Map<string, string>()
     for (const session of sessions.data ?? []) {
@@ -46,7 +46,7 @@ export function NewSessionScreen() {
   const start = useMutation({
     mutationFn: async () => {
       const agent = startingAs(await queryClient.ensureQueryData(agentsThere).catch(() => []), picked)
-      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), mentionables), ...(agent === undefined ? {} : { agent }) }
+      const json = { folder: chosenFolder, prompt: encodeMentions(prompt.trim(), directory), ...(agent === undefined ? {} : { agent }) }
       return hasMachines && chosenMachine !== '' ? read(api.machines[':machine'].sessions.$post({ param: { machine: chosenMachine }, json })) : read(api.sessions.$post({ json }))
     },
     onSuccess: (started) => {

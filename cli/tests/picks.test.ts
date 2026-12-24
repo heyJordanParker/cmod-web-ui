@@ -11,7 +11,7 @@ const skills = new Map(['agent-browser', 'ardia', 'board', 'plan-tests', 'write-
 
 const skillNames = (query: string, picks: Readonly<Record<string, number>>) => skillChoices(query, skills, [], { descriptions: {} } as never, picks).map((each) => each.id)
 
-const known: Known = { sessions: [], channels: ['anyhost', 'cmod', 'dent'], threads: [] }
+const known: Known = { names: [], sessions: [], channels: ['anyhost', 'cmod', 'dent'], threads: [] }
 
 describe('the order of a menu', () => {
   test("a pick's number is Raycast's: 100 points, halved every 10 days", () => {

@@ -59,6 +59,7 @@ export const queries = {
   usageTable: (query: { readonly period: 'quarter' | 'month' | 'week' | 'yesterday' | 'today'; readonly by: 'account' | 'model' | 'agent' | 'project' | 'time'; readonly units: 'cost' | 'tokens' }) =>
     queryOptions({ queryKey: ['usage', 'table', query], queryFn: () => read(api.usage.table.$get({ query })) }),
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
+  names: () => queryOptions({ queryKey: ['names'], queryFn: () => read(api.board.names.$get()), staleTime: 60_000 }),
   channels: () => queryOptions({ queryKey: ['board', 'channels'], queryFn: () => read(api.board.channels.$get()) }),
   threads: (channels: readonly string[], labels: readonly string[]) =>
     queryOptions({

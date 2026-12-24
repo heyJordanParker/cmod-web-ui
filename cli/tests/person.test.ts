@@ -13,7 +13,7 @@ describe('a mention of a person', () => {
   })
 
   test('reads as their name in plain text', () => {
-    expect(plainOf(text, [], references)).toBe('@Ada Your question is in the thread')
+    expect(plainOf(text, [], references)).toBe('Ada Your question is in the thread')
   })
 
   test('stays as typed when the Board returns no reference for it', () => {

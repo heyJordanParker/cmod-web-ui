@@ -1,6 +1,6 @@
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useNavigate } from '@tanstack/react-router'
-import { agentsOf, mentionIdOf } from '../../shared/mentions.js'
+import { agentsNamed } from '../../shared/mentions.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { postableChannels } from '../../shared/home.js'
@@ -9,7 +9,7 @@ import { threadLevels, type Level, type ThreadLevel } from '../../shared/board.j
 import { threadPath } from '../../shared/links.js'
 import { reminderTimes } from '../../shared/reminders.js'
 import { folderNameOf, groupTitles, projectNameOf, rowsOf } from '../../shared/rows.js'
-import { useMentionables } from '../components/mention.js'
+import { useDirectory, useMentionables } from '../components/mention.js'
 import { levelNames, pickedLevels, threadLevelNames } from '../components/notification-settings.js'
 import { copyLinkTo } from './link.js'
 import { useShown } from './pending.js'
@@ -22,7 +22,7 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 /** Everything cmd+K runs or opens: the actions its menus already have, then every place. */
 export function useCommands(thread: string | undefined, query: string): Command[] {
   const navigate = useNavigate()
-  const agents = agentsOf(useMentionables())
+  const agents = agentsNamed(useDirectory(), useMentionables())
   const sessions = useShown(queries.sessions()).data ?? []
   const meta = useShown(queries.meta()).data
   const channels = useShown(queries.channels()).data ?? []
@@ -40,7 +40,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
         ? []
         : [
             ask('stage', 'Set stage', { prompt: 'Which stage', options: stages.map((stage) => ({ id: stage, label: capital(stage) })) }, (stage) => changeLabels(id, { set: { stage: stage.id } })),
-            ask('assign', 'Assign to', { prompt: 'Which agent', options: agents.map((agent) => ({ id: mentionIdOf(agent), label: plainOf(agent.title, []), hint: projectNameOf(agent) })) }, (agent) => assignTo(id, agent.id)),
+            ask('assign', 'Assign to', { prompt: 'Which agent', options: agents.flatMap(({ id: agent, name, session }) => (session === undefined ? [] : [{ id: agent, label: plainOf(name, []), hint: projectNameOf(session) }])) }, (agent) => assignTo(id, agent.id)),
             ...(isBlocked(open.task) ? [{ id: 'unblock', label: 'Unblock', group: 'This thread', slots: [], run: () => unblockTask(id) }] : []),
           ]),
       ask('remind', 'Snooze', { prompt: 'When', options: times }, (time) => remindAt(id, time.id)),

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 import { useMemo } from 'react'
-import { nameOf, sessionOf, withParents, type Ref } from '../../shared/mentions.js'
+import { nameOf, sessionOf, withParents, type Named, type Ref } from '../../shared/mentions.js'
 import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
 import { boardPlaceKey } from '../lib/board-place.js'
@@ -22,6 +22,11 @@ export const useMentionables = () => {
   const agents = useQuery(queries.agents()).data?.agents
   return useMemo(() => (agents === undefined ? sessions : withParents(sessions, agents)), [sessions, agents])
 }
+
+const noNames: readonly Named[] = []
+
+/** The Board's one directory of names, which a post, the @ list, and a typed name all read. */
+export const useDirectory = () => useQuery(queries.names()).data ?? noNames
 
 const chip = 'inline-flex max-w-full items-baseline gap-0.5 whitespace-nowrap rounded bg-primary/12 px-0.5 font-medium text-primary no-underline hover:bg-primary/20'
 
@@ -103,12 +108,12 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
               event.preventDefault()
               open(id)
             }}
-            data-written={`#${id}`}
+            data-written={`@${id}`}
             className={cn(chip, 'max-w-[min(20rem,100%)]')}
           />
         }
       >
-        <span className="truncate">{post === undefined ? '#' : ''}{title ?? id}</span>
+        <span className="truncate">{title ?? id}</span>
       </TooltipTrigger>
       <TooltipPopup side="top" align="start" className="max-w-96 text-[13px]">
         <ThreadCard id={id} />
@@ -119,28 +124,28 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
 
 export function Reference({ kind, id, label }: Ref) {
   const sessions = useNames()
-  if (kind === 'time') return <TimeLabel at={id} icon={<Clock className="size-3 self-center" />} className={chip} />
-  if (kind === 'person') return <span className={chip}>{label ?? id}</span>
+  if (kind === 'time') return <TimeLabel at={id} written={`@time:${id}`} icon={<Clock className="size-3 self-center" />} className={chip} />
+  if (kind === 'person') return <span data-written="@[person]" className={chip}>{label ?? id}</span>
   if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')
     return (
-      <Link to="/board" search={{ channel: id }} className={chip}>
-        #{id}
+      <Link to="/board" search={{ channel: id }} data-written={`@channel:${id}`} className={chip}>
+        {id}
       </Link>
     )
   if (kind === 'project') {
     const [owner, name] = id.split('/')
     if (owner === undefined || name === undefined) return <span className={chip}>{id}</span>
     return (
-      <Link to="/projects/$owner/$name" params={{ owner, name }} className={chip} title={id}>
+      <Link to="/projects/$owner/$name" params={{ owner, name }} data-written={`@project:${id}`} className={chip} title={id}>
         {name}
       </Link>
     )
   }
   const session = sessionOf(id, sessions)
-  if (session === undefined) return <span className={chip}>{label ?? nameOf(id, sessions)}</span>
+  if (session === undefined) return <span data-written={`@[person+${id}]`} className={chip}>{label ?? nameOf(id, sessions)}</span>
   return (
-    <Link to="/sessions/$id" params={{ id: session.id }} className={chip}>
+    <Link to="/sessions/$id" params={{ id: session.id }} data-written={`@[person+${id}]`} className={chip}>
       {plainOf(session.title, [])}
     </Link>
   )

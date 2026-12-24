@@ -21,6 +21,6 @@ test('two quotes in a row stay two', () => {
 })
 
 test('a name in a quote tags nobody, and one the writer types does', () => {
-  const sessions = [{ id: '11111111-1111-4111-8111-111111111111', title: 'cmod', lastAt: '', agent: 'ag_1' }]
-  expect(encodeMentions('> ask @cmod\n\n@cmod yes', sessions)).toBe('> ask @cmod\n\n@[person+ag_1] yes')
+  const names = [{ id: 'ag_1', name: 'cmod' }]
+  expect(encodeMentions('> ask @cmod\n\n@cmod yes', names)).toBe('> ask @cmod\n\n@[person+ag_1] yes')
 })

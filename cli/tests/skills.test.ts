@@ -20,7 +20,9 @@ const session = (id: string, title: string, agent: string, project: string, devi
 
 const sessions = [session('11111111-1', 'web', 'ag_web', '/dev/web'), session('22222222-2', 'dent', 'ag_dent', '/dev/dent')]
 
-const names = (text: string, audience: Parameters<typeof readersOf>[1]) => [...skillsFor(readersOf(text, audience, skills, sessions), audience, skills).keys()]
+const directory = [{ id: 'ag_web', name: 'web' }, { id: 'ag_dent', name: 'dent' }]
+
+const names = (text: string, audience: Parameters<typeof readersOf>[1]) => [...skillsFor(readersOf(text, audience, skills, sessions, directory), audience, skills).keys()]
 
 describe('whose Skills a box and a post hold', () => {
   test('a tagged agent brings its own project, over the assignee', () => {
@@ -55,7 +57,7 @@ describe('whose Skills a box and a post hold', () => {
 
 describe('a Skill only a person can call', () => {
   const withBatch: Skills = { ...skills, machines: { mac: ['batch', 'board'] } }
-  const at = (audience: Parameters<typeof readersOf>[1]) => [...skillsFor(readersOf('/', audience, withBatch, sessions), audience, withBatch).keys()]
+  const at = (audience: Parameters<typeof readersOf>[1]) => [...skillsFor(readersOf('/', audience, withBatch, sessions, directory), audience, withBatch).keys()]
 
   test('is in the boxes that write to a session', () => {
     expect(at({ session: '11111111-1' })).toEqual(['batch', 'board'])
@@ -70,7 +72,7 @@ describe('a Skill only a person can call', () => {
 
 describe('the / list', () => {
   const rows = (query: string, text: string) => {
-    const readers = readersOf(text, {}, skills, sessions)
+    const readers = readersOf(text, {}, skills, sessions, directory)
     return skillChoices(query, skillsFor(readers, {}, skills), readers, skills)
   }
 
