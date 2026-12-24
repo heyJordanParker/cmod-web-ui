@@ -1,5 +1,4 @@
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
-import { closeItems } from '../components/close-thread.js'
 import { OpenThread } from './thread.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -110,7 +109,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
   const { names } = useSkillsOf(message.text, audienceOf(message))
   return (
     <SkillNames value={names}>
-    <ContextMenu items={[...messageItems(actions, message, isOwn, onOpen, undefined, level), null, ...closeItems(message)]} isTouchSheet>
+    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, level)} isTouchSheet>
     <div
       role="button"
       onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
