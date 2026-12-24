@@ -26,11 +26,11 @@ const plain = (value: number) => (value >= 10 ? String(Math.round(value)) : valu
 const minutes = (value: number) => `${plain(value)} min`
 
 const tokens = (value: number) => compact.format(value)
-const longFor = (hours: number) => (hours < 1 ? `${Math.max(1, Math.round(hours * 60))} minutes` : `${plain(hours)} hours`)
+const longFor = (hours: number) => (hours < 1 ? `${Math.max(1, Math.round(hours * 60))} minutes` : `${Math.round(hours)} hours`)
 
 const rise = ({ before, after }: Moved) => after - before
 const size = (moved: Moved) => Math.abs(rise(moved))
-const countOf = ({ asBig, movesBefore }: Cost) => (asBig === null ? 'Too few hours before it to compare' : `${asBig} of ${movesBefore} moves before were as big`)
+const countOf = ({ asBig, movesBefore }: Cost) => (asBig === null ? 'Too few hours before it to compare' : `${asBig} of ${movesBefore} moves before ${asBig === 1 ? 'was' : 'were'} as big`)
 
 function Pair({ label, note, moved, show, scale }: { readonly label: string; readonly note?: string; readonly moved: Moved; readonly show: (value: number) => string; readonly scale?: number }) {
   const peak = scale ?? Math.max(moved.before, moved.after, 0.0001)
@@ -108,7 +108,7 @@ function summaryOf({ agents: [first], chance }: Compared): readonly string[] {
   const cause = start === undefined ? '' : ` ${dollars(size(start))} of that came from turns started by ${start.name.charAt(0).toLowerCase()}${start.name.slice(1)}.`
   const moved = `${first.name} cost ${dollars(size(cost))} ${isMore ? 'more' : 'less'} for each finished task, from ${dollars(cost.before)} to ${dollars(cost.after)}, the most of any agent.${cause}`
   if (cost.asBig === null) return [moved, 'It has too few hours before it to compare.']
-  if (cost.asBig > 0) return [moved, `${cost.asBig} of its ${cost.movesBefore} moves before were as big, so it can be an ordinary move.`]
+  if (cost.asBig > 0) return [moved, `${cost.asBig} of its ${cost.movesBefore} moves before ${cost.asBig === 1 ? 'was' : 'were'} as big, so it can be an ordinary move.`]
   return [moved, `None of its ${cost.movesBefore} moves before was as big. About ${chance.atZero} agent${chance.atZero === 1 ? '' : 's'} of ${chance.of} ${chance.atZero === 1 ? 'does' : 'do'} that by chance, so look here first.`]
 }
 
