@@ -2,6 +2,16 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.64.0] - 2026-12-24
+
+### Added
+
+- Settings, Roles is back. It shows each role once, with its color, the agents that hold it, and the running sessions of each. An agent with no session says "Not running". Press a role to read its instructions.
+
+### Removed
+
+- The role switcher under a session's message box, because an agent's roles are fixed.
+
 ## [1.63.0] - 2026-12-24
 
 ### Added
