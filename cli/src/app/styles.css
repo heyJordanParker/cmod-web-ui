@@ -390,6 +390,15 @@ body {
   padding: 0.3em 0.6em;
   text-align: left;
 }
+/* A cell never breaks a word, and a name in it wraps as its text does, so no column takes the width of the others. */
+.prose-cmod td,
+.prose-cmod th {
+  overflow-wrap: break-word;
+}
+.prose-cmod td [data-written]:not([data-written^='@time:']),
+.prose-cmod td [data-written]:not([data-written^='@time:']) * {
+  white-space: normal;
+}
 .prose-cmod th {
   background: var(--card);
   font-weight: 600;
