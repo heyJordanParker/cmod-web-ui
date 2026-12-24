@@ -442,6 +442,20 @@ Goes to: stays
 Sees: its picture, or its icon on its color. A new one with no icon shows a robot, on grey when it has no color.
 Goes to: stays
 
+# Roles
+
+## Open Roles in Settings
+Sees: the roles every project shares, then each project's own. Each has its color, what it is for, and the running sessions that hold it. A session with two roles stands under both.
+Goes to: Roles
+
+## Press a role
+Sees: its instructions open under it, and a press again closes them
+Goes to: stays
+
+## Press a session under a role
+Sees: that session
+Goes to: the session
+
 # Signing in
 
 ## Open the web app in a new browser (not built)

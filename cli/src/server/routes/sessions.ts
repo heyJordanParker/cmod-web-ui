@@ -5,8 +5,8 @@ import { z } from 'zod'
 import { messageSchema, mostMessages, sessionSchema } from '../../shared/schemas.js'
 import { messagesHolding } from '../messages.js'
 import { HTTPException } from 'hono/http-exception'
-import { call, NotProvided } from '../cmod.js'
-import { callSession, heldSession, noteDeviceVisit, providerOn } from '../devices.js'
+import { call } from '../cmod.js'
+import { callSession, heldSession, noteDeviceVisit } from '../devices.js'
 import { keysFor, waitingOf } from '../waiting.js'
 import { liveSessions, noteVisit } from '../live.js'
 import { noteAgentVisit } from '../agents.js'
@@ -22,16 +22,6 @@ async function waitingNow(id: string) {
   if (waiting === null) throw new HTTPException(409, { message: `Session ${id} shows no choices in its terminal now.` })
   return waiting
 }
-
-async function roles(id: string) {
-  const provider = await providerOn('roles/Roles', 'roles', id)
-  if (provider === undefined) throw new NotProvided(`The machine that runs session ${id} runs no roles.`)
-  return provider as Readonly<Record<string, (...args: readonly unknown[]) => Promise<unknown>>>
-}
-
-const rolesViewSchema = z.looseObject({ roles: z.array(z.looseObject({ name: z.string(), description: z.string(), color: z.string().optional(), order: z.number() })), defaultRole: z.string() })
-
-const roleSchema = z.looseObject({ role: z.string().nullable() })
 
 export const sessions = new Hono()
   .get('/', async (c) => c.json(await answer('sessions', liveSessions)))
@@ -63,18 +53,6 @@ export const sessions = new Hono()
     const { choice } = c.req.valid('json')
     if (choice >= waiting.choices.length) throw new HTTPException(409, { message: `The dialog in session ${id} has ${waiting.choices.length} choices now.` })
     await callSession(z.unknown(), 'cmod/Terminal', 'press', id, [id, keysFor(waiting, choice)])
-    return c.json({ ok: true })
-  })
-  .get('/:id/role', async (c) => {
-    const id = c.req.param('id')
-    const [provider, session] = await Promise.all([roles(id), sessionOf(id)])
-    const [view, current] = await Promise.all([provider['roles']!(session.project || session.cwd), provider['current']!(id)])
-    const { roles: listed, defaultRole } = rolesViewSchema.parse(view)
-    return c.json({ roles: listed.toSorted((a, b) => a.order - b.order).map(({ name, description, color }) => ({ name, description, ...(color === undefined ? {} : { color }) })), defaultRole, role: roleSchema.parse(current).role })
-  })
-  .post('/:id/role', zValidator('json', z.object({ role: z.string().min(1) })), async (c) => {
-    const id = c.req.param('id')
-    await (await roles(id))['enter']!(id, c.req.valid('json').role)
     return c.json({ ok: true })
   })
   .post('/:id/stop', async (c) => {

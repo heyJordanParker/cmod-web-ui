@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import type { AgentLook, Look, Looks } from '../shared/looks.js'
+import { projectOf, rolesIn, type Role } from '../shared/roles.js'
 import { call, callHere, hereId, providersOf } from './cmod.js'
 
 const workersSchema = z.array(z.looseObject({ id: z.string(), agent: z.string().optional(), agentType: z.string().optional(), project: z.string(), cwd: z.string(), repository: z.string().optional(), lastAt: z.string() }))
@@ -16,15 +18,14 @@ const listedSchema = z.looseObject({
       description: z.string(),
       color: z.looseObject({ name: z.string() }).nullable(),
       settings: z.looseObject({ icon: z.string().optional().catch(undefined), picture: z.string().optional().catch(undefined) }),
+      roles: z.array(z.looseObject({ name: z.string() })).default([]),
       definedBy: z.looseObject({ file: z.looseObject({ path: z.string() }).optional(), folder: z.looseObject({ path: z.string() }).optional() }),
     }),
   ),
 })
 
 /** An agent with its files: the one whose header holds its look, and the one with its instructions. Its picture is the name of a file beside them. */
-export type AgentFile = AgentLook & { readonly header: string; readonly instructions: string }
-
-const projectOf = (repository: string) => repository.split('/').slice(-2).join('/')
+export type AgentFile = AgentLook & { readonly header: string; readonly instructions: string; readonly roles: readonly string[] }
 
 /** The project's main checkout, whichever of its worktrees the folder is in. A worktree's `.git` is a file that names the main one. */
 function mainCheckoutOf(folder: string): string | undefined {
@@ -61,13 +62,14 @@ export async function agentsIn(repository: string, folder: string, answer: unkno
     return [{ ...each, header, instructions: own !== undefined && existsSync(apart) ? apart : header }]
   })
   return Promise.all(
-    listed.map(async ({ name, description, color, settings, header, instructions }) => ({
+    listed.map(async ({ name, description, color, settings, roles, header, instructions }) => ({
       name,
       description: description.replace(/\s+/g, ' ').trim(),
       project: header.startsWith(`${folder}/`) ? projectOf(repository) : null,
       color: color?.name ?? null,
       icon: settings.icon ?? null,
       picture: settings.picture ?? null,
+      roles: roles.map((role) => role.name),
       header: await realpath(header),
       instructions: await realpath(instructions),
     })),
@@ -111,7 +113,7 @@ async function readWorkers() {
   return { own, every: [...own, ...others.flat()].toSorted((a, b) => a.lastAt.localeCompare(b.lastAt)) }
 }
 
-type Read = { readonly agents: readonly AgentFile[]; readonly authors: Record<string, number>; readonly projects: ReadonlySet<string>; readonly changedAt: string }
+type Read = { readonly agents: readonly AgentFile[]; readonly authors: Record<string, number>; readonly roles: readonly Role[]; readonly projects: ReadonlySet<string>; readonly changedAt: string }
 
 const changedAt = (agents: readonly AgentFile[]) => agents.map(({ header }) => statSync(header, { throwIfNoEntry: false })?.mtimeMs ?? 0).join()
 
@@ -120,9 +122,11 @@ async function read(): Promise<Read> {
   const { own, every } = await readWorkers()
   const checkouts = checkoutsOf(own)
   const agents: AgentFile[] = []
-  const lists = await Promise.all([...checkouts].map(async ([repository, folder]) => agentsIn(repository, folder, await callHere(z.unknown(), 'cmod/Agents', 'list', [folder]))))
+  const listOf = (folder: string) => callHere(z.unknown(), 'cmod/Agents', 'list', [folder])
+  const [shared, answers] = await Promise.all([listOf(homedir()), Promise.all([...checkouts].map(async ([repository, folder]) => ({ repository, folder, answer: await listOf(folder) })))])
+  const lists = await Promise.all(answers.map(({ repository, folder, answer }) => agentsIn(repository, folder, answer)))
   for (const agent of lists.flat()) if (!agents.some((each) => each.header === agent.header)) agents.push(agent)
-  return { agents, authors: authorsOf(agents, every), projects: new Set([...checkouts.keys()].map(projectOf)), changedAt: changedAt(agents) }
+  return { agents, authors: authorsOf(agents, every), roles: rolesIn(shared, answers.map(({ repository, answer }) => ({ project: projectOf(repository), answer })), agents), projects: new Set([...checkouts.keys()].map(projectOf)), changedAt: changedAt(agents) }
 }
 
 let held: Read | undefined
@@ -134,7 +138,7 @@ let isLate = false
 
 let onChanged: () => void = () => undefined
 
-const shownOf = ({ agents, authors }: Read) => JSON.stringify([agents, authors])
+const shownOf = ({ agents, authors, roles }: Read) => JSON.stringify([agents, authors, roles])
 
 async function readUntilCurrent(): Promise<Read> {
   let next: Read
@@ -196,6 +200,9 @@ export async function looksNow(): Promise<Looks> {
   const { agents, authors } = held ?? (await refresh())
   return { agents: agents.map((agent) => ({ name: agent.name, description: agent.description, project: agent.project, ...shownLook(agent) })), authors }
 }
+
+/** Every role, each once: the ones every project shares, then each project's own. */
+export const rolesNow = async (): Promise<readonly Role[]> => (held ?? (await refresh())).roles
 
 const seen = new Set<string>()
 
