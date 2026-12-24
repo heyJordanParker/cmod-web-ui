@@ -1,4 +1,5 @@
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
+import { closeItems } from '../components/close-thread.js'
 import { OpenThread } from './thread.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -23,7 +24,6 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { useLevelItems, useThreadLevels } from '../components/notification-settings.js'
-import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { read } from '../lib/api.js'
 import { useDraft } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
@@ -31,6 +31,7 @@ import { Asking } from '../components/asked.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
 import { writeIn } from '../lib/thread-box.js'
 import { startThread, type Body } from '../lib/send.js'
+import { tabLook } from '../lib/tabs.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { useShown } from '../lib/pending.js'
@@ -109,7 +110,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
   const { names } = useSkillsOf(message.text, audienceOf(message))
   return (
     <SkillNames value={names}>
-    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, level)} isTouchSheet>
+    <ContextMenu items={[...messageItems(actions, message, isOwn, onOpen, undefined, level), null, ...closeItems(message)]} isTouchSheet>
     <div
       role="button"
       onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
@@ -521,13 +522,6 @@ function BoardStream() {
               <ListFilter className="size-3.5" />
               <span className="max-sm:hidden">Filter</span>
             </button>
-            <Tooltip>
-              <TooltipTrigger render={<Button variant="ghost-muted" size="sm" aria-pressed={search.finished === true} className={cn(search.finished === true && 'bg-accent text-foreground')} onClick={() => void navigate({ search: (before) => ({ ...before, finished: before.finished === true ? undefined : true }), replace: true })} />}>
-                <CheckCheck />
-                <span className="max-sm:hidden">Finished</span>
-              </TooltipTrigger>
-              <TooltipPopup>{search.finished === true ? 'Hide finished work' : 'Show finished work'}</TooltipPopup>
-            </Tooltip>
             <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} />
           </div>
         }
@@ -538,7 +532,6 @@ function BoardStream() {
           <span className="truncate">{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span>
         </h1>
         </ContextMenu>
-        {shown.length > 0 && <span className="text-xs text-muted-foreground/70 tabular-nums">{shown.length}</span>}
       </Header>
       <div className="flex min-h-0 flex-1">
         <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', screens.under)}>
@@ -555,6 +548,14 @@ function BoardStream() {
               </button>
             </div>
           )}
+          <div role="tablist" className="flex shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
+            {([false, true] as const).map((isClosed) => (
+              <button key={String(isClosed)} type="button" role="tab" data-closed={isClosed} aria-selected={(search.finished === true) === isClosed} onClick={() => void navigate({ search: (before) => ({ ...before, finished: isClosed ? true : undefined }), replace: true })} className={tabLook((search.finished === true) === isClosed)}>
+                {isClosed ? 'Closed' : 'Open'}
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{isClosed ? listing.counts.closed : listing.counts.open}</span>
+              </button>
+            ))}
+          </div>
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto pt-5 pb-2">
             {listing.isPending && listing.threads.length === 0 && <Loading shape="posts" rows={5} />}
             {listing.error !== null && <p className="px-4 py-3 text-destructive">{listing.error.message}</p>}
@@ -596,7 +597,7 @@ function BoardStream() {
                 ))}
               </section>
             ))}
-            {!listing.isPending && !listing.isPlaceholder && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">No thread matches this filter.</p>}
+            {!listing.isPending && !listing.isPlaceholder && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{words === '' && search.rules === undefined ? (search.finished === true ? 'No closed threads.' : 'No open threads.') : 'No thread matches this filter.'}</p>}
           </div>
           {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
