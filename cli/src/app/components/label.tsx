@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
-import type { BoardMessage, Task } from '../../shared/board.js'
+import { endOf, type BoardMessage, type Task } from '../../shared/board.js'
 import { labelDefinitions, labelOf } from '../../shared/labels.js'
 import { sendReply } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
@@ -72,13 +72,14 @@ export function LabelChip({ name, value, isLate = false, onRemove }: { readonly 
 
 /** What a thread's row says of the thread. A closed one says how it ended, in place of its last stage and its due date. */
 export function ThreadLabels({ message }: { readonly message: BoardMessage }) {
-  const { labels, task } = message
-  const isClosed = isDone(task)
+  const { labels } = message
+  const end = endOf(message)
+  const isClosed = end !== undefined
   const shown = ['stage', 'due', 'verdict', 'goal'].filter((name) => labels[name] !== undefined && !(isClosed && (name === 'stage' || name === 'due')))
   if (shown.length === 0 && !isClosed) return null
   return (
     <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-0.5">
-      {isClosed && <span className="shrink-0 text-xs font-medium text-foreground">{stateNames[task.state] ?? task.state}</span>}
+      {isClosed && <span className="shrink-0 text-xs font-medium text-foreground">{stateNames[end] ?? end}</span>}
       {shown.map((name) => (
         <span key={name} className={cn('flex [&_*]:text-xs', name === 'goal' ? 'min-w-0 max-w-full' : 'shrink-0')}>
           <LabelChip name={name} value={labels[name] ?? ''} isLate={name === 'due' && Date.parse(labels[name] ?? '') < Date.now()} />

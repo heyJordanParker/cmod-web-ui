@@ -35,6 +35,8 @@ export const boardMessageSchema = z.looseObject({
   author: z.looseObject({ kind: z.string(), handle: z.string(), name: z.string() }),
   by: z.looseObject({ actor: z.string() }),
   task: taskSchema.optional(),
+  /** How a post with no task ended. A task says it in its state. */
+  closed: z.looseObject({ as: z.enum(['completed', 'canceled']) }).nullable().optional(),
   references: z.array(z.looseObject({ kind: z.string(), id: z.string(), start: z.number(), end: z.number(), label: z.string().optional() })).optional(),
 })
 
@@ -43,6 +45,11 @@ export const versionsSchema = z.array(z.looseObject({ text: z.string(), at: z.st
 export type PostVersion = z.infer<typeof versionsSchema>[number]
 
 export type BoardMessage = z.infer<typeof boardMessageSchema>
+
+const ends: ReadonlySet<string> = new Set(['completed', 'canceled', 'failed'])
+
+/** How a thread ended, or undefined while it is open. */
+export const endOf = ({ task, closed }: Pick<BoardMessage, 'task' | 'closed'>): string | undefined => (task === undefined ? closed?.as : ends.has(task.state) ? task.state : undefined)
 
 export const ownerOf = ({ by, task }: { readonly by: { readonly actor: string }; readonly task?: Pick<Task, 'for'> | undefined }): string | undefined => (task === undefined ? undefined : (task.for ?? by.actor).replace(/^person\+/, ''))
 

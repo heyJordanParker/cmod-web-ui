@@ -17,7 +17,7 @@ import { audienceOf, type Audience } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { isDone, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } from '../components/label.js'
-import { CloseButton, closeItems } from '../components/close-thread.js'
+import { CloseButton } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
 import { PressProvider } from '../components/press.js'
 import { Reference, useMentionables, useOpenReference } from '../components/mention.js'
@@ -195,7 +195,7 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
     onMutate: () => setAdding(null),
   })
   const owner = ownerOf(message)
-  const task = message.task
+  const { task, closed } = message
   const labels = Object.entries(message.labels)
     .filter(([name]) => name !== 'board.task' && name !== 'owner' && labelDefinitions[name] === undefined)
     .concat(owner === undefined ? (message.labels['owner'] === undefined ? [] : [['owner', message.labels['owner']]]) : [['owner', owner]])
@@ -206,7 +206,7 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-x-7 gap-y-1.5 py-1 pointer-coarse:gap-x-5">
-      {task !== undefined && <TaskState task={task} />}
+      {task !== undefined ? <TaskState task={task} /> : closed != null && <TaskState task={{ state: closed.as, blockedBy: [] }} />}
       {labels.map(([name, value]) => (
         <LabelChip key={name} name={name} value={value} isLate={name === 'due' && !(task !== undefined && isDone(task)) && Date.parse(value) < Date.now()} onRemove={removerOf(name)} />
       ))}
@@ -436,7 +436,6 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
     task === undefined || isDone(task)
       ? []
       : isBlocked(task) ? [{ label: 'Unblock', icon: <Circle />, onSelect: () => unblock.mutate() }] : []
-  taskItems.push(...closeItems(message))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} inbox={inbox} />
@@ -594,7 +593,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
                 Cancel
               </Button>
             )}
-            {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} hasText={attached.canSend(text)} onSend={() => form.current?.requestSubmit()} /></span>}
+            {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
             <button type="submit" disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
@@ -671,7 +670,7 @@ function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly i
           <ThreadMenu message={message} thread={id} taskItems={taskItems} />
         </>
       )}
-      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Close the panel" title="Close the panel (Esc)" className="max-lg:hidden">
+      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Close the panel" title="Close (Esc)" className="max-lg:hidden">
         <X />
       </Button>
     </div>
