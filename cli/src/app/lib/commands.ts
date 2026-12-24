@@ -4,6 +4,7 @@ import { agentsOf, mentionIdOf } from '../../shared/mentions.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { postableChannels } from '../../shared/home.js'
+import { stages } from '../../shared/project-board.js'
 import { threadLevels, type Level, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
 import { reminderTimes } from '../../shared/reminders.js'
@@ -15,8 +16,6 @@ import { useShown } from './pending.js'
 import { queries } from './query.js'
 import { assignTo, changeLabels, inboxAct, notifyAbout, notifyAboutThread, remindAt, unblockTask, type InboxAct } from './thread-acts.js'
 import { plainOf, titleOf } from './text.js'
-
-const stages = ['triage', 'backlog', 'todo', 'design', 'review', 'build', 'verify', 'release']
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
