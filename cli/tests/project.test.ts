@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { checkoutsOf, commitsOf, isIn, summed } from '../src/shared/project.js'
+import { checkoutsOf, commitsOf, costsOf, isIn, summed } from '../src/shared/project.js'
 
 describe('the project dashboard numbers, as Herdr counts them', () => {
   test('a project is every checkout anyhost knows for it on this machine', () => {
@@ -32,5 +32,14 @@ describe('the project dashboard numbers, as Herdr counts them', () => {
   test('counts a session inside any checkout of the project', () => {
     const inDent = isIn(['/dev/shop', '/dev/shop/worktrees/speed'])
     expect(['/dev/shop', '/dev/shop/src', '/dev/shop/worktrees/speed/app', '/dev/shopist', null].map(inDent)).toEqual([true, true, true, false, false])
+  })
+
+  test('a commit took the work of every turn that made it, and says how many commits share that work', () => {
+    const row = (commit: string, n: number) => ({ group: { commit }, input: n, output: n, cacheRead: n, cacheCreation: n, activeMs: n * 60_000 })
+    expect(costsOf([row('aaa', 10), row('aaa, bbb, aaa', 1), row('ccc', 2), row('none', 50)], 'commit')).toEqual({
+      aaa: { tokens: 44, activeMs: 660_000, shared: 2 },
+      bbb: { tokens: 4, activeMs: 60_000, shared: 2 },
+      ccc: { tokens: 8, activeMs: 120_000, shared: 1 },
+    })
   })
 })

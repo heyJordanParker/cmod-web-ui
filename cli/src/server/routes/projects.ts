@@ -4,12 +4,13 @@ import { HTTPException } from 'hono/http-exception'
 import { existsSync } from 'node:fs'
 import { z } from 'zod'
 import { tasksSchema, threadsSchema } from '../../shared/board.js'
-import { checkoutsOf, commitCount, commitsOf, isIn, keyOf, summed, type AgentRow } from '../../shared/project.js'
-import { doneSince } from '../../shared/project-board.js'
+import { checkoutsOf, commitCount, commitsOf, finishedCount, isIn, keyOf, shortHash, summed, type AgentRow } from '../../shared/project.js'
+import { doneSince, finishedOf } from '../../shared/project-board.js'
 import { usageTableSchema } from '../../shared/schemas.js'
 import { call, callHere } from '../cmod.js'
 import { unreachedDevices } from '../devices.js'
 import { liveSessions } from '../live.js'
+import { commitCosts, taskCosts, type Shown } from '../costs.js'
 
 const pool = 'oneclaude/Pool'
 
@@ -119,6 +120,29 @@ const finishedPage = 500
 /** A channel's tasks finished in the past day. A task finished today was active today, so the latest page holds them all. */
 const finishedIn = async (channel: string) => doneSince((await call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, state: 'completed', latest: true, limit: finishedPage }])).tasks, Date.now())
 
+const logsIn = (checkouts: readonly string[], format: string) =>
+  Promise.all(
+    checkouts.map(async (folder) => {
+      const run = Bun.spawn(['git', '-C', folder, 'log', '--no-merges', `-${commitCount}`, `--format=${format}`], { stdout: 'pipe', stderr: 'pipe' })
+      const [out, code] = await Promise.all([new Response(run.stdout).text(), run.exited])
+      if (code !== 0) console.error(`cmod-web-ui could not read git log in ${folder}: ${(await new Response(run.stderr).text()).trim()}`)
+      return code === 0 ? out : ''
+    }),
+  )
+
+const commitsIn = async (checkouts: readonly string[]) => commitsOf(await logsIn(checkouts, '%H%x09%ct%x09%s'), checkouts)
+
+const shownOf = (each: readonly Shown[]): Shown | undefined => (each.length === 0 ? undefined : { from: Math.min(...each.map(({ from }) => from)), newest: Math.max(...each.map(({ newest }) => newest)) })
+
+/** A rebase moves a commit's own time, and leaves the time it was written. */
+async function shownCommits(checkouts: readonly string[]) {
+  const [commits, logs] = await Promise.all([commitsIn(checkouts), logsIn(checkouts, '%H%x09%at')])
+  const written = new Map(logs.flatMap((log) => log.trim().split('\n')).map((line) => [shortHash(line), Number(line.split('\t')[1]) * 1000]))
+  return shownOf(commits.map(({ hash, at }) => ({ from: written.get(hash) ?? at, newest: at })))
+}
+
+const lastFinished = async (channel: string) => finishedOf((await call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, state: 'completed', latest: true, limit: 20 }])).tasks).slice(0, finishedCount)
+
 export const projectsRoute = new Hono()
   .get('/:owner/:name', param, async (c) => c.json(await projectOf(c.req.valid('param').owner, c.req.valid('param').name)))
   .get('/:owner/:name/agents', param, async (c) => {
@@ -139,16 +163,7 @@ export const projectsRoute = new Hono()
     })
   })
   .get('/:owner/:name/commits', param, async (c) => {
-    const { checkouts } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
-    const logs = await Promise.all(
-      checkouts.map(async (folder) => {
-        const run = Bun.spawn(['git', '-C', folder, 'log', '--no-merges', `-${commitCount}`, '--format=%H%x09%ct%x09%s'], { stdout: 'pipe', stderr: 'pipe' })
-        const [out, code] = await Promise.all([new Response(run.stdout).text(), run.exited])
-        if (code !== 0) console.error(`cmod-web-ui could not read git log in ${folder}: ${(await new Response(run.stderr).text()).trim()}`)
-        return code === 0 ? out : ''
-      }),
-    )
-    return c.json(commitsOf(logs, checkouts))
+    return c.json(await commitsIn((await projectOf(c.req.valid('param').owner, c.req.valid('param').name)).checkouts))
   })
   .get('/:owner/:name/work', param, async (c) => {
     const { key, channel } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
@@ -156,4 +171,8 @@ export const projectsRoute = new Hono()
     return c.json(await workWithin(key, read, waitMs))
   })
   .get('/:owner/:name/finished', param, async (c) => c.json(await finishedIn((await projectOf(c.req.valid('param').owner, c.req.valid('param').name)).channel)))
-
+  .get('/:owner/:name/costs', param, async (c) => {
+    const { channel, checkouts } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
+    const [commits, finished] = await Promise.all([shownCommits(checkouts), lastFinished(channel)])
+    return c.json({ commits: commitCosts(channel, commits), finished, tasks: taskCosts(channel, shownOf(finished.map(({ message, at }) => ({ from: Date.parse(message.createdAt), newest: Date.parse(at) })))) })
+  })

@@ -11,6 +11,7 @@ import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
 import { ProjectTabs } from './project-board.js'
 import { isBlocked } from '../../shared/blockers.js'
+import type { Cost } from '../../shared/project.js'
 import type { FoundRef } from '../../shared/mentions.js'
 import { plainOf, titleOf } from '../lib/text.js'
 import { Loading } from '../components/loading.js'
@@ -20,6 +21,18 @@ const minutesShown = 60
 const tasksShown = 12
 
 const short = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n))
+
+const lengthOf = (ms: number) => {
+  const minutes = Math.round(ms / 60_000)
+  return minutes < 1 ? 'under 1m' : minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}
+
+/** What one took, or `none` once a read that covers it found nothing. */
+const tookOf = (costs: { readonly at: number; readonly of: Readonly<Record<string, Cost>> } | null | undefined, id: string, at: number, none: string) => {
+  const cost = costs?.of[id]
+  if (cost === undefined) return costs != null && at < costs.at ? none : undefined
+  return `${short(cost.tokens)} tokens · ${lengthOf(cost.activeMs)}${cost.shared > 1 ? ` · shared by ${cost.shared} commits` : ''}`
+}
 
 const reading = <Loading rows={3} className="py-2" />
 
@@ -104,6 +117,7 @@ export function ProjectScreen() {
   const tokens = useShown(queries.projectTokens(owner, name))
   const commits = useShown(queries.projectCommits(owner, name))
   const work = useShown(queries.projectWork(owner, name))
+  const took = useShown(queries.projectCosts(owner, name))
   const now = Date.now()
   const lastHour = (() => {
     if (tokens.data === undefined) return undefined
@@ -114,7 +128,7 @@ export function ProjectScreen() {
   const hourTokens = lastHour?.reduce((sum, row) => sum + row.tokens, 0)
   const todayTokens = tokens.data?.hours.reduce((sum, row) => sum + row.tokens, 0)
   const blocked = work.data?.tasks.filter((task) => isBlocked(task.task)).length ?? 0
-  const failure = project.error ?? agents.error ?? tokens.error ?? commits.error ?? work.error
+  const failure = project.error ?? agents.error ?? tokens.error ?? commits.error ?? work.error ?? took.error
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
@@ -163,8 +177,10 @@ export function ProjectScreen() {
             </div>
             <div className="min-w-0">
               <Heading title="Latest commits" />
-              {commits.data === undefined ? reading : <ul>{commits.data.map((commit) => <Line key={commit.hash} title={commit.subject} detail={`${commit.hash} · ${commit.checkout}`} at={new Date(commit.at).toISOString()} />)}</ul>}
+              {commits.data === undefined ? reading : <ul>{commits.data.map((commit) => <Line key={commit.hash} title={commit.subject} detail={[tookOf(took.data?.commits, commit.hash, commit.at, 'no session'), commit.hash, commit.checkout].filter(Boolean).join(' · ')} at={new Date(commit.at).toISOString()} />)}</ul>}
               {project.data !== undefined && <p className="pt-2 text-xs text-muted-foreground/70">{project.data.checkouts.length === 1 ? '1 checkout' : `${project.data.checkouts.length} checkouts`} on this machine</p>}
+              <Heading title="Finished tasks" />
+              {took.data === undefined ? reading : <ul>{took.data.finished.map(({ message, at }) => <Line key={message.id} title={message.text} references={message.references} detail={tookOf(took.data?.tasks, message.id, Date.parse(at), 'no work recorded') ?? ''} at={at} to={{ channel: message.channel, thread: message.id }} />)}</ul>}
             </div>
           </div>
         </div>

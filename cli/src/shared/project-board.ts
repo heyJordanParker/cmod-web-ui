@@ -30,9 +30,11 @@ export function columnsOf(tasks: readonly BoardMessage[]): Record<Stage, BoardMe
   return columns
 }
 
-/** The tasks completed in the day before this time, the newest first. */
-export const doneSince = (tasks: readonly BoardMessage[], now: number): Finished[] =>
+/** The completed tasks, the newest finished first. */
+export const finishedOf = (tasks: readonly BoardMessage[]): Finished[] =>
   tasks
     .flatMap((message) => (message.task?.state === 'completed' && message.task.closed != null ? [{ message, at: message.task.closed.at, by: message.task.closed.by }] : []))
-    .filter(({ at }) => now - Date.parse(at) < doneMs)
     .sort((a, b) => b.at.localeCompare(a.at))
+
+/** The tasks completed in the day before this time, the newest first. */
+export const doneSince = (tasks: readonly BoardMessage[], now: number): Finished[] => finishedOf(tasks).filter(({ at }) => now - Date.parse(at) < doneMs)
