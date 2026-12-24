@@ -7,7 +7,7 @@ Jordan, 12-23:
 
 - **"what the F*CK does E do"**: the menu row and the button that E presses each name it.
 - **"never requested, never f*cking got informed about"**: the Proposal names every key, what it does, and lets him take them out.
-- **"ZERO F*CKING INDICATION IN THE F*CKING UI"**: each key that stays stands beside its action. J and K have no action on screen to stand beside, so they go.
+- **"ZERO F*CKING INDICATION IN THE F*CKING UI"**: each letter, Esc, ⇧Esc, and ⌘Return stands beside its action.
 
 ## Related requests
 Jordan, 12-22, on Activity:
@@ -16,42 +16,66 @@ Jordan, 12-22, on Activity:
 The check above an open thread does it since 1.54.0. Its tooltip gets the key.
 
 ## Problem
-Jordan clears Activity on his Mac with the pointer, and learned from an agent's post that E does it. E, H, U, and X act on a row of Activity, and E and U on a session. J and K move in Activity, a channel, and the sessions. Esc marks a channel read, and ⇧Esc asks to mark everything read. The screen names E in one tooltip and J in another. That E is wrong on most rows: it shows on the row under the pointer, and the key acts on the row marked by the arrow keys.
+Jordan clears Activity on his Mac with the pointer, and learned from an agent's post that E does it. An agent added E, H, U, X, J, and K with the inbox, and no one told him. The screen names E in one tooltip and J in another.
+
+The tooltip is also wrong. It shows on the row under the pointer, and E clears the row the arrow keys marked, which can be off the screen.
 
 ## Why
-He can use a key he sees, and no key acts without a word of it on screen.
+He can use what he sees, and a key acts only on the row he is looking at.
 
 ## Goal
 none
 
 ## Current state
-He points at a row and presses its check, or opens its menu. Neither names H, U, or X.
+He points at a row and presses its check, or opens its menu. Neither names H, U, or X. The row under the pointer and the row the keys act on can be two rows.
 
 ## Solution
-A menu row shows its key at the right. The letter also works while that menu is open, on what the menu is of. J and K go, and the arrow keys do what they did.
+One row is marked, by the pointer or the arrow keys, whichever moved last. Every letter acts on it, and only it shows the check. Linear does this: "Hover over the issue with your cursor until it is highlighted", or use the arrows.
+
+Each action shows its key. A letter also works in an open menu. A second key for one action goes: J and K, and E and U on a session.
 
 ## User's perspective
-- **New:** each key stands beside its action, and a letter pressed in an open menu does it.
-- **Gone:** J and K. The up and down arrows do the same in all three lists.
-- **Stays:** every button, every menu row, and what each other key does.
+- **New:** he points at a row and presses E, and that row is Done.
+- **Gone:** J and K, which the arrow keys double. E and U on a session, where opening it marks it read and its menu marks it unread.
+- **Stays:** every button and menu row.
+
+What a letter saves him over the check and the menu:
+
+| Letter | With the pointer today | With the letter |
+| --- | --- | --- |
+| E, Done | A press on the small check at the row's end | One key, with the pointer anywhere on the row |
+| H, Snooze | Right click, Snooze, a time | H, a time |
+| U, Mark as unread | Right click, Mark as unread | One key |
+| X, Select | Right click, Select | One key |
+
+Nothing records who presses them, and he clears with the pointer today. They stay because on the marked row they save him that aim and those presses. The Proposal says so, and offers to take all four out: the check and the menu do everything they do.
 
 ## UX
-Jordan reads a row and right clicks it. The menu says "Done E", "Snooze H", and "Select X". He presses E, and the row is Done. On the next row he moves with the down arrow and presses E with no menu.
+Jordan points at a row. It gets the blue line, its check, and its menu button. He right clicks and reads "Done E". He closes the menu, points at the next row, and presses E: that row is Done, and the row that takes its place is marked. The down arrow marks the row under the marked one, also after a menu. With the pointer off the list, the open thread's row is marked.
+
+| Key | What it does | Where the screen names it |
+| --- | --- | --- |
+| E, H, U, X | Done, Snooze, Mark as unread, Select, on the marked row | Its menu, and "Done (E)" on its check and on the check above an open thread |
+| Esc | Marks the open channel read, once no thread is open | "Mark as read Esc" in the channel's menu |
+| ⇧Esc | Asks to mark everything read | "Mark all as read ⇧Esc" in Activity's menu in the sidebar |
+| ⌘Return | Sends the reply and opens the next thread | The Reply button's tooltip |
+| Arrows, Return, Esc on what is open | Move, open, close | As in every Mac list. "Catch up" names the down arrow, and a close button names Esc |
+| J, K, and E and U on a session | Go | |
 
 | Change | Asked, approved, or neither |
 | --- | --- |
-| The key beside the action | His words: "ZERO F*CKING INDICATION IN THE F*CKING UI" |
-| A letter works in the open menu | Neither. Without it, the menu of one row names a key that acts on another |
-| J and K go | Neither |
-| "(E)" leaves the check of a row the key does not act on | Neither. It is wrong there |
+| The key beside its action | His words: "ZERO F*CKING INDICATION IN THE F*CKING UI" |
+| The pointer marks the row the keys act on | Neither. Without it, a key he read on one row clears another |
+| A letter works in the open menu | Neither. It acts on the menu's row |
+| J, K, and a session's E and U go | Neither. Each doubles another way |
 
-| Control | Taken from | Where |
-| --- | --- | --- |
-| The key at the right of a menu row | T3 Code's `MenuShortcut` | The menus of a row in Activity, a session, a channel's header, and Activity in the sidebar |
-| "Done (E)" in a tooltip | T3 Code's "Toggle main sidebar (⌘B)" | The check above a thread opened from Activity, and the check of the marked row |
-| H, U, and the arrow keys | Linear's Inbox | Activity, and U on a session |
+| Control | Taken from |
+| --- | --- |
+| The key at the right of a menu row, and "Done (E)" in a tooltip | T3 Code's `MenuShortcut`, and its "Toggle main sidebar (⌘B)" |
+| One mark for the pointer and the arrows, with H, U, and X | Linear |
+| Esc and ⇧Esc | Slack |
 
-The check above a thread says "Done" while the cursor is in a box, because E writes a letter there. A phone shows no key.
+With the cursor in a box, a letter is typed there, so each check says "Done" alone. A phone shows no key and no mark.
 
 Changes to `UX.md`:
 ```diff
@@ -65,7 +89,10 @@ Changes to `UX.md`:
  ## Press "Catch up"
 -J and K open the next and the previous row.
 +The down and up arrows open the next and the previous row.
-+## Point at the check above a thread opened from Activity
++## Point at a row, on a Mac
++Sees: the row marked with the blue line, with its check and its menu button. Every key acts on the marked row, and the arrow keys go on from it. Off the list, the open thread's row is marked.
++Goes to: stays
++## Point at the check on a row, or above a thread opened from Activity
 +Sees: "Done (E)", or "Done" while the cursor is in a box, where E is a letter
 +Goes to: stays
  # Every screen
@@ -76,27 +103,32 @@ Changes to `UX.md`:
 
 ## Architecture
 ```text
- a menu's list of actions   + each names its key
-        |
-        v
- MenuActions                + draws the key, and presses the action whose letter is typed
-        |
- the lists' own key handlers   - J and K
+ the pointer    the arrow keys
+        \          /
+         v        v
+   the marked row             + set by both, was set by the keys alone
+         |
+   E, H, U, X, its check, its look
 ```
-1. **One Precedent?** T3 Code, whose menus and tooltips show their keys.
+```text
+ a menu's list of actions     + each names its key
+         |
+   MenuActions                + draws the key, and presses the action whose letter is typed
+```
+1. **One Precedent?** T3 Code draws the keys. Activity copies Linear, and its mark does now too.
 2. **Do the Modules' Precedents hold?** Yes.
-3. **First principles?** One fact, an action's key, stored with the action.
-4. **Does today's Architecture support it?** Yes. Every menu is drawn by `MenuActions` from a list of actions.
+3. **First principles?** Two facts, each stored once: the marked row, and an action's key.
+4. **Does today's Architecture support it?** `ActivityScreen` holds the marked row already. The hover look was a second mark in CSS, and it goes.
 5. **One simple call?** Yes, `shortcut` on an action.
 
-It reads nothing, so it adds no wait. Undo: revert the commit. Decisions: none.
+It reads nothing. Marking a row took 4 to 24 ms in a headless browser. Undo: revert the commit. Decisions: none.
 
 ## cmod-web-ui, `.`
 ### Capabilities
 ```diff
  - A person opens one address on this computer, or on their tailnet from any device, phone included, and runs every Claude Code session of every machine from it.
 -- A person sees the sessions that need them pinned on top, and every other running session under its project, with a mark for working and for an unread reply. They move with j and k, and mark a reply read with e or unread with u.
-+- A person sees the sessions that need them pinned on top, and every other running session under its project, with a mark for working and for an unread reply. They move with the arrow keys, and mark a reply read with e or unread with u.
++- A person sees the sessions that need them pinned on top, and every other running session under its project, with a mark for working and for an unread reply. They move with the arrow keys, and mark a reply read or unread from its menu.
  - A person can sign in to the web app once in each browser. (not built)
  - A person opens any channel, thread, session, page, or mod with cmd+K.
  - A person runs a command with cmd+K, each argument picked in place, and several in one go.
@@ -167,18 +199,22 @@ Designs: [activity-works-like-an-inbox](../activity-works-like-an-inbox/design.m
 none
 
 ## Plan
-1. The key on each action, the letters in an open menu, and J and K out, in one push.
+1. The one mark, the keys on their actions, and the doubled keys out, in one push.
 
 ## Verification
-In a headless browser on real data, with every write refused:
-- E in a row's menu sends Done for that row, and X selects it.
-- E with no menu sends Done for the marked row.
-- J changes nothing in Activity and a channel, and an arrow moves.
+Run on the prototype in a headless browser on real data, with every write refused:
+- Pointing at a row marks it, and E sends Done for that row.
+- The down arrow marks the row under the pointed one.
+- After a menu on one row, pointing at the next marks it, and H opens the times there.
+- With a thread open, pointing at a row marks it, and leaving the list marks the open thread.
+- J does nothing in Activity and a channel. E, U, and J do nothing on a session.
 - An iPhone's menu shows no key.
 
 ## Done when
-- Every letter key that acts stands beside its action on the Mac, in Activity and in the sessions.
+- E, H, U, and X act on the row under the pointer, or the one the arrows marked last.
+- Every key in the UX table stands where the table says.
 - Jordan has answered which keys stay.
 
 ## Revisions
+2. The pointer marks the row the keys act on, every key has its place on screen, and the worth of the letters is said. Refused in 1: E cleared another row than the pointed one, Esc and ⇧Esc had no place, and nothing said who would use the letters.
 1. The first.
