@@ -2,6 +2,18 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.62.0] - 2026-12-24
+
+### Added
+
+- Every agent shows with its picture, or its icon on its color, wherever the app names it: posts, Activity, tags, the @ list, cmd+K, a project's Board and Overview, the Agents sidebar, sessions, and the Agent menu.
+- Settings, Agents lists every agent you have, each project's own too. Press the picture above an agent's instructions to pick a color and an icon, or to upload a picture. Save shows it everywhere at once, and commits it in the agent's own file.
+
+### Fixed
+
+- A table that names a thread keeps its other columns readable. The thread's name wraps, and no column shrinks to one letter per line.
+- A thread's name that is too long ends at a whole word with "…", and not in the middle of one.
+
 ## [1.61.1] - 2026-12-24
 
 ### Fixed
