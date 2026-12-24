@@ -200,25 +200,25 @@ Goes to: stays
 Sees: its description
 Goes to: stays
 
-## Press "Close thread", beside Reply in the message box at the end (not built)
+## Press "Close thread", beside Reply in the message box at the end
 Sees: the thread closed as completed at once, "Closed" on its first post, and "Reopen thread" in the button's place. The thread leaves Open in its channel and stands in Closed. A text in the box stays there, unsent. Its row in Activity stays.
 Goes to: stays
 
-## Press the arrow on "Close thread" (not built)
+## Press the arrow on "Close thread"
 Sees: "Close as completed" and "Close as not planned". A press on one closes the thread that way. The first post of one not planned says "Not planned".
 Goes to: stays
 
-## Press "Reopen thread" (not built)
+## Press "Reopen thread"
 Sees: the thread open again, back in Open in its channel. A task stands at the stage it had.
 Goes to: stays
 
 # Channels
 
-## Open a channel (not built)
+## Open a channel
 Sees: its open threads. Over them stand Open and Closed, each with its count.
 Goes to: the channel
 
-## Press Closed (not built)
+## Press Closed
 Sees: the closed threads alone, in the same order
 Goes to: stays
 
