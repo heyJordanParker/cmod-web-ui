@@ -2,23 +2,23 @@
 
 cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session's conversation with its composer, a hero composer for a new session, a Usage page, and Settings with sections.
 
-- Deviation: the Board copies Slack <- Jordan reads and answers his agents' threads in channels, which T3 Code does not have.
-- Deviation: a thread nests, where Slack stops at one level <- Jordan asked to read the main replies without the agents' discussions.
-- Deviation: Activity copies Linear's Inbox <- Jordan asked for an inbox, and the Board's threads and stages already copy Linear.
-- Deviation: Activity's Done works as T3 Code's Settle, where the rest of Activity copies Linear's Inbox <- Jordan named T3 Code's nightly for it.
-- Deviation: on a phone a thread, and a page of Settings, slides over its list as React Navigation's `forHorizontalIOS` does <- Jordan asked for screen motion copied from a good project, and T3 Code's phone app uses that library.
-- Deviation: a project's Board copies Linear's board view, with Done holding the past day <- Jordan asked for a kanban view of each project.
-- Deviation: the Agents sidebar copies Herdr's in cmod-herdr-ui <- Jordan asked that the two match.
+- Deviation: the Board copies Slack <- a person reads and answers many agents' threads in channels, which T3 Code does not have.
+- Deviation: a thread nests, where Slack stops at one level <- a person reads the main replies without the agents' discussions between them.
+- Deviation: Activity copies Linear's Inbox <- a person finds everything that needs their answer in one place, and the Board's threads and stages already copy Linear.
+- Deviation: Activity's Done works as T3 Code's Settle, where the rest of Activity copies Linear's Inbox <- a row a person answered stays until they put it away themselves, so they can still find it.
+- Deviation: on a phone a thread, and a page of Settings, slides over its list as React Navigation's `forHorizontalIOS` does <- a person sees where a screen came from and swipes back to it, and T3 Code's phone app uses that library.
+- Deviation: a project's Board copies Linear's board view, with Done holding the past day <- a person sees at which stage each task of a project is, and what finished in the past day.
+- Deviation: the Agents sidebar copies Herdr's in cmod-herdr-ui <- a person finds each agent in the same place in both apps.
 - Deviation: typing / lists Skills as Claude Code's own menu does, without its commands <- a message cannot run a command.
-- Deviation: a time copies GitHub's relative time, through `timeLabel` of the mod library <- Jordan asked for relative times, and every app of cmod draws the same label.
-- Deviation: the @ and / menus rank as Raycast does, by match and then by frecency <- Jordan asked for it by name.
+- Deviation: a time copies GitHub's relative time, through `timeLabel` of the mod library <- a person reads how long ago something was without counting, the same in every app of cmod.
+- Deviation: the @ and / menus rank as Raycast does, by match and then by frecency <- a person finds what they pick most and latest first.
 - Deviation: / also opens the list after a space <- a Board post opens with the agent's @ tag.
-- Deviation: typing # lists hashtags, where Slack's # lists channels <- Jordan asked for hashtags, and @ lists the channels already.
-- Deviation: a tag in the message box is edited letter by letter, where T3 Code's composer deletes it whole <- Jordan asked for it.
-- Deviation: quick answers copy Claude Code's question tool, with the message box open in place of its "Type something" row <- Jordan picked it.
-- Deviation: the suggestion list above the message box has its first suggestion at the bottom, where T3 Code keeps it on top <- Jordan asked for it, as popup menus at the bottom of a screen do.
-- Deviation: with too little room above the box, the suggestion list stands under it, where T3 Code slides it over the box <- Jordan reported lists that hide what he writes.
-- Deviation: on a phone the row of the thread opened last stays marked, where an iPhone's own list clears its mark as you come back <- Jordan asked to find the thread again after going back.
-- Deviation: a quote stands in the message box as the sent post draws it, with the words about it under it, where T3 Code makes it a chip that holds a comment <- Jordan asked to quote, write, quote, and write in one reply.
-- Deviation: a swipe to the right on a post replies to it, as in WhatsApp and iMessage <- Jordan asked for it, and T3 Code has no replies.
-- Deviation: a thread closes and opens again as a GitHub issue does, and a channel lists Open and Closed <- Jordan asked why a thread is not like a GitHub issue, and Slack's threads never end.
+- Deviation: typing # lists hashtags, where Slack's # lists channels <- a person says what a post is with a hashtag, and @ lists the channels already.
+- Deviation: a tag in the message box is edited letter by letter, where T3 Code's composer deletes it whole <- a person corrects one letter of a name without typing it again.
+- Deviation: quick answers copy Claude Code's question tool, with the message box open in place of its "Type something" row <- a person who wants to write their own answer types at once, with nothing to pick first.
+- Deviation: the suggestion list above the message box has its first suggestion at the bottom, where T3 Code keeps it on top <- the best suggestion is next to the words and the thumb, as in popup menus at the bottom of a screen.
+- Deviation: with too little room above the box, the suggestion list stands under it, where T3 Code slides it over the box <- a person always sees what they write.
+- Deviation: on a phone the row of the thread opened last stays marked, where an iPhone's own list clears its mark as you come back <- a person finds the thread they just had open.
+- Deviation: a quote stands in the message box as the sent post draws it, with the words about it under it, where T3 Code makes it a chip that holds a comment <- a person answers several parts of a post in one reply, each under its quote.
+- Deviation: a swipe to the right on a post replies to it, as in WhatsApp and iMessage <- a person answers one post with one move of the thumb, and T3 Code has no replies.
+- Deviation: a thread closes and opens again as a GitHub issue does, and a channel lists Open and Closed <- a person puts finished work out of the way, and Slack's threads never end.
