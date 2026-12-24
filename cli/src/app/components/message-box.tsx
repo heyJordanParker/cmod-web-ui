@@ -5,12 +5,13 @@ import { Paragraph } from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { splitBlock } from '@tiptap/pm/commands'
+import { closeHistory } from '@tiptap/pm/history'
 import { PluginKey } from '@tiptap/pm/state'
 import { Fragment, Slice, type Node } from '@tiptap/pm/model'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
 import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon, User } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { choicesFor, matchIn, nameOf, partsOf, refsIn, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
 import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
@@ -23,7 +24,11 @@ import { queries } from '../lib/query.js'
 import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
 import { AgentTile } from './agent-look.js'
+import { aroundPlaces } from '../../shared/attachments.js'
+import { idOf } from '../lib/files.js'
 import { cn } from '../lib/utils.js'
+import type { Attachments } from './attach.js'
+import { AttachmentNode } from './pill.js'
 import { useDirectory, useMentionables } from './mention.js'
 import { Quote } from './quote.js'
 import { useSkillsIn, useSkillsOf } from './skill.js'
@@ -240,7 +245,7 @@ function SuggestionList({ id, editor, isOpen, query, choices, picked, onPick, on
   )
 }
 
-export function MessageBox({ value, onChange, placeholder, audience, id, className, isFocusedFirst = false }: { readonly value: string; readonly onChange: (value: string) => void; readonly placeholder: string; readonly audience: Audience; readonly id?: string; readonly className?: string; readonly isFocusedFirst?: boolean }) {
+export function MessageBox({ value, onChange, placeholder, audience, id, className, isFocusedFirst = false, attached }: { readonly value: string; readonly onChange: (value: string) => void; readonly placeholder: string; readonly audience: Audience; readonly id?: string; readonly className?: string; readonly isFocusedFirst?: boolean; readonly attached?: Attachments }) {
   const known = useKnown()
   const listId = useId()
   const [menu, setMenu] = useState<Menu | null>(null)
@@ -270,7 +275,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     const named = skillsIn(pasted?.around ?? text)
     const people = pasted === undefined ? [] : known.names
     return docOf(text, (line) =>
-      partsOf(line, people, named, hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] })),
+      aroundPlaces(line).flatMap((piece): JSONContent[] => typeof piece !== 'string' ? [{ type: 'attachment', attrs: piece }] : partsOf(piece, people, named, hashtags).map((part) => (part.tag === undefined ? { type: 'text', text: part.text } : { type: 'text', text: labelOf(part.tag, part.text), marks: [{ type: 'tag', attrs: { ...part.tag, written: part.text, label: labelOf(part.tag, part.text) } }] }))),
     )
   }
   live.current = {
@@ -298,7 +303,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   change.current = onChange
 
   const editor = useEditor({
-    extensions: useMemo(() => [Document, Paragraph, Quote, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
+    extensions: useMemo(() => [Document, Paragraph, Quote, AttachmentNode, WrittenText, UndoRedo, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
@@ -338,6 +343,32 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
   })
+
+  useImperativeHandle(attached?.box, () => ({
+    put: (files, at) => {
+      const { state, view } = editor
+      const point = at === undefined ? undefined : view.posAtCoords(at)?.pos
+      const [from, to] = point === undefined ? [state.selection.from, state.selection.to] : [point, point]
+      const tr = closeHistory(state.tr)
+      tr.replaceWith(from, to, files.map(({ id, name }) => state.schema.nodes['attachment']!.create({ id, name })))
+      view.dispatch(tr.scrollIntoView())
+      view.focus()
+    },
+    takeOut: (id) => {
+      const tr = closeHistory(editor.state.tr)
+      const gone: { readonly from: number; readonly to: number }[] = []
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'attachment' && idOf(String(node.attrs['id'])) === idOf(id)) gone.push({ from: pos, to: pos + node.nodeSize })
+      })
+      for (const { from, to } of gone.toReversed()) tr.delete(from, to)
+      editor.view.dispatch(tr)
+      editor.view.focus()
+    },
+    rewrite: () => {
+      written.current = writtenIn(editor.state.doc)
+      change.current(written.current)
+    },
+  }), [editor])
 
   useEffect(() => {
     if (value === written.current) return

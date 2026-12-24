@@ -15,7 +15,8 @@ import { EditedMenu } from '../components/post-versions.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf, type Audience } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
-import { AttachedFiles, useAttachments } from '../components/attach.js'
+import { PostFiles } from '../lib/files.js'
+import { AttachedFiles, sendable, useAttachments } from '../components/attach.js'
 import { isDone, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } from '../components/label.js'
 import { CloseButton } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
@@ -169,7 +170,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
         ) : (
           <div data-quotable={message.id} className="quotable text-[15px] leading-[1.46668] text-foreground">
             <LinkOrigin value={{ session: message.author.handle }}>
-              <Markdown text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} />
+              <PostFiles value={message.attachments}><Markdown text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} /></PostFiles>
             </LinkOrigin>
           </div>
         )}
@@ -541,7 +542,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
     if (to !== undefined) form.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   const directory = useDirectory()
-  const attached = useAttachments(draftKey)
+  const attached = useAttachments(text)
   const names = useNames()
   const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : plainOf(names.find((each) => each.id === to.author.name)?.title ?? to.author.name, [])
   const typedAt = useRef(0)
@@ -559,7 +560,6 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
       setText(draft)
       onRefused?.()
     },
-    onSuccess: () => attached.clear(),
   })
   const answer = useMutation({ mutationFn: ({ text: words, post }: { readonly text: string; readonly post: BoardMessage }) => sendReply({ thread: id, channel, to: post.id === id ? null : post.id, body: { text: `@[${post.by.actor}] ${words}` } }) })
   const answers = useMemo((): readonly Answer[] => (asking === undefined ? [] : answersOf(asking)), [asking])
@@ -587,17 +587,17 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
       className={cn('group/box', to === undefined && 'shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8')}
       onSubmit={(event) => {
         event.preventDefault()
-        if (!attached.canSend(text)) return
+        if (!attached.canSend) return
         onSend()
         const isNext = (event.nativeEvent as SubmitEvent).submitter === null && isNextAsked.current
-        reply.mutate({ body: attached.body(encodeMentions(text, directory)), draft: text })
+        reply.mutate({ body: sendable(encodeMentions(text, directory)), draft: text })
         if (isNext) onNext?.()
       }}
     >
       <div data-message-card {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         {quick.list}
         <div className="flex flex-col gap-2 p-2">
-          <MessageBox value={text} onChange={type} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} />
+          <MessageBox value={text} onChange={type} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} attached={attached} />
           <AttachedFiles attached={attached} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground/70"><span className="invisible group-focus-within/box:visible pointer-coarse:hidden">{quick.hint}</span></span>
@@ -607,7 +607,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
               </Button>
             )}
             {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
-            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={!attached.canSend(text) || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={!attached.canSend || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
             </button>

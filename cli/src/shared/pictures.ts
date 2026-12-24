@@ -10,7 +10,7 @@ export const isAttachmentHref = (href: string) => href.startsWith(attachments)
 export const pictureSrc = (src: string): string => (src.startsWith(placed) ? attachmentHref(src.slice(placed.length)) : src)
 
 /** The attachments a post's text does not already place, so a picture draws once. */
-export const unplaced = <T extends { readonly id: string }>(text: string, attachments: readonly T[]): readonly T[] => attachments.filter((each) => !text.includes(`](${placed}${each.id}`))
+export const unplaced = <T extends { readonly id: string }>(text: string, attachments: readonly T[]): readonly T[] => attachments.filter((each) => !new RegExp(`!\\[[^\\]\\n]*\\]\\(${placed}${each.id}`).test(text))
 
 /** The attachments a post's text places. */
 export const placedIn = (text: string): readonly string[] => [...text.matchAll(/\]\(attachment:([\w-]+)/g)].map(([, id]) => id!)

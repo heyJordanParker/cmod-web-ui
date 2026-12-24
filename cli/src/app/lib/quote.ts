@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
 import { linesIn, textFrom, type Line } from '../../shared/quotes.js'
+import { writtenPlace } from '../components/pill.js'
 import { tagOf } from './tag.js'
 
 /** The text a message box holds, each tag as the message says it. */
@@ -9,7 +10,7 @@ export function writtenIn(doc: Node): string {
   doc.forEach((block) => {
     if (block.type.name === 'quote') return lines.push(...linesIn(String(block.attrs['written'])))
     let text = ''
-    block.forEach((node) => (text += String(tagOf(node)?.attrs['written'] ?? node.text ?? '')))
+    block.forEach((node) => (text += node.type.name === 'attachment' ? writtenPlace(node.attrs) : String(tagOf(node)?.attrs['written'] ?? node.text ?? '')))
     lines.push({ isQuoted: false, text })
   })
   return textFrom(lines)

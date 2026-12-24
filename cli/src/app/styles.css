@@ -674,6 +674,69 @@ body {
   background: var(--accent);
   box-shadow: 0 0 0 1.5px var(--accent);
 }
+.attachment-pill {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  margin-inline: 2px;
+  border-radius: 6px;
+  padding: 1px 7px 1px 3px;
+  font-size: 0.93em;
+  line-height: 1.35;
+  font-weight: 500;
+  vertical-align: -3px;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms, box-shadow 120ms, scale 120ms var(--ease-out-smooth);
+  animation: pill-in 140ms var(--ease-out-smooth);
+}
+.attachment-pill > :is(img, svg) {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  align-self: center;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.attachment-pill > svg {
+  padding: 2px;
+}
+.attachment-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-pill:hover {
+  background: color-mix(in oklab, var(--foreground) 15%, transparent);
+}
+.attachment-pill:active {
+  scale: 0.97;
+}
+.attachment-pill.is-selected {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.attachment-pill[data-status='failed'] {
+  color: var(--destructive);
+}
+.attached-file {
+  animation: pill-in 140ms var(--ease-out-smooth);
+}
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .attachment-pill,
+  .attached-file {
+    animation: none;
+  }
+}
 @keyframes tag-in {
   from {
     opacity: 0;
