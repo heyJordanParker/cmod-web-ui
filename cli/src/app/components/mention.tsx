@@ -7,6 +7,7 @@ import { nameOf, sessionOf, withParents, type Ref } from '../../shared/mentions.
 import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
 import { boardPlaceKey } from '../lib/board-place.js'
+import { AgentTile } from './agent-look.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { plainOf, titleOf, wholeOf } from '../lib/text.js'
@@ -141,6 +142,7 @@ export function Reference({ kind, id, label }: Ref) {
   if (session === undefined) return <span className={chip}>{label ?? nameOf(id, sessions)}</span>
   return (
     <Link to="/sessions/$id" params={{ id: session.id }} className={chip}>
+      <AgentTile id={id} size="chip" className="mr-0.5 self-center" />
       {plainOf(session.title, [])}
     </Link>
   )

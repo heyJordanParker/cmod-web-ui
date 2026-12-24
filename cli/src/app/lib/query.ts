@@ -48,6 +48,7 @@ export const queries = {
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
   file: (path: string, from: string | undefined) => queryOptions({ queryKey: ['file', path, from ?? ''], queryFn: () => read(api.files.$get({ query: { path, from } })), retry: untilAnswered }),
   versions: (id: string) => queryOptions({ queryKey: ['board', 'versions', id], queryFn: () => read(api.board.messages[':id'].versions.$get({ param: { id } })), staleTime: 0, retry: untilAnswered }),
+  looks: () => queryOptions({ queryKey: ['looks'], queryFn: () => read(api.looks.$get()), staleTime: Infinity }),
   skills: () => queryOptions({ queryKey: ['skills'], queryFn: () => read(api.skills.$get()) }),
   agentsAt: (machine: string, folder: string) => queryOptions({ queryKey: ['skills', 'agents', machine, folder], queryFn: () => read(api.skills.agents.$get({ query: { machine, folder } })), enabled: folder !== '' }),
   roles: () => queryOptions({ queryKey: ['role', 'all'], queryFn: () => read(api.roles.$get()) }),

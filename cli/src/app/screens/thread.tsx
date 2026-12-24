@@ -46,6 +46,8 @@ import { canTakeCursor, replyIn } from '../lib/thread-box.js'
 import { cn } from '../lib/utils.js'
 import { holdsStatuses } from '../lib/events.js'
 import { useTyping } from '../lib/typing.js'
+import { LookTile } from '../components/agent-look.js'
+import { useLook } from '../lib/looks.js'
 import { useNames } from '../lib/names.js'
 import { threadLevelsItem, ThreadNotifications, useThreadLevels } from '../components/notification-settings.js'
 import { useShown } from '../lib/pending.js'
@@ -86,11 +88,12 @@ function TaskState({ task }: { readonly task: Task }) {
 
 const typingEvery = 3000
 
-function WorkingRow({ name, isPerson, does }: { readonly name: string; readonly isPerson: boolean; readonly does: string }) {
+function WorkingRow({ id, name, isPerson, does }: { readonly id?: string; readonly name: string; readonly isPerson: boolean; readonly does: string }) {
+  const look = useLook(id)
   return (
     <div role="status" className="thinking-row flex items-center gap-2 px-4 py-2 md:px-5">
       <span className="w-9 shrink-0">
-        <Initial name={name} isPerson={isPerson} size="large" />
+        {look === undefined ? <Initial name={name} isPerson={isPerson} size="large" /> : <LookTile look={look} size="large" />}
       </span>
       <span className="min-w-0 truncate text-[15px] font-bold text-foreground">{name}</span>
       <span className="shrink-0 text-[15px] text-muted-foreground">is {does}…</span>
@@ -98,7 +101,7 @@ function WorkingRow({ name, isPerson, does }: { readonly name: string; readonly 
   )
 }
 
-const ThinkingRow = ({ agent }: { readonly agent: string }) => <WorkingRow name={nameOf(agent, useNames())} isPerson={false} does="thinking" />
+const ThinkingRow = ({ agent }: { readonly agent: string }) => <WorkingRow id={agent} name={nameOf(agent, useNames())} isPerson={false} does="thinking" />
 
 const TypingRows = ({ thread }: { readonly thread: string }) => useTyping(thread).map(({ actor, name }) => <WorkingRow key={actor} name={name} isPerson does="typing" />)
 

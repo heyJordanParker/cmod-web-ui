@@ -1,11 +1,14 @@
 import { MultiFileDiff } from '@pierre/diffs/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, GitCommitHorizontal, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, GitCommitHorizontal, Loader2, Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useKeptState } from '../lib/useKeptState.js'
 import { MarkdownEditor } from '../components/markdown-editor.js'
 import { OverList } from '../components/over-list.js'
+import type { AgentLook } from '../../shared/looks.js'
+import { LookDialog, LookTile } from '../components/agent-look.js'
+import { useAgentLooks } from '../lib/looks.js'
 import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
 import { SettingsPage } from './settings.js'
@@ -26,6 +29,8 @@ export function InstructionsScreen({ kind }: { readonly kind: Kind }) {
 function InstructionsList({ kind, onOpen }: { readonly kind: Kind; readonly onOpen: (name: string) => void }) {
   const list = useQuery(queries.instructions(kind))
   const page = pages[kind]
+  const looks = useAgentLooks()
+  if (kind === 'agents') return <AgentList agents={looks} onOpen={onOpen} />
   return (
     <SettingsPage title={page.title} description={page.description}>
       {list.isPending && <Loading rows={6} />}
@@ -33,7 +38,7 @@ function InstructionsList({ kind, onOpen }: { readonly kind: Kind; readonly onOp
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {list.data?.map((each) => (
           <li key={each.name}>
-            <Link to={kind === 'agents' ? '/settings/agents/$name' : '/settings/skills/$name'} params={{ name: each.name }} onClick={() => onOpen(each.name)} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
+            <Link to={(kind as Kind) === 'agents' ? '/settings/agents/$name' : '/settings/skills/$name'} params={{ name: each.name }} onClick={() => onOpen(each.name)} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{each.name}</span>
                 <span className="line-clamp-2 text-[13px] text-muted-foreground">{each.description}</span>
@@ -44,6 +49,54 @@ function InstructionsList({ kind, onOpen }: { readonly kind: Kind; readonly onOp
         ))}
       </ul>
     </SettingsPage>
+  )
+}
+
+function AgentList({ agents, onOpen }: { readonly agents: readonly AgentLook[]; readonly onOpen: (name: string) => void }) {
+  const projects = [...new Set(agents.map((each) => each.project))].toSorted((a, b) => Number(a !== null) - Number(b !== null) || (a ?? '').localeCompare(b ?? ''))
+  return (
+    <SettingsPage title="Agents" description="Every agent you have. Open one to change its icon and its instructions. A save commits the file in its own repository.">
+      {agents.length === 0 && <Loading rows={6} />}
+      {projects.map((project) => (
+        <section key={project} className="flex flex-col gap-2">
+          <h2 className="px-1 text-[13px] font-medium text-muted-foreground">{project === null ? 'Every project' : project.split('/')[1]}</h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {agents
+              .filter((each) => each.project === project)
+              .toSorted((a, b) => a.name.localeCompare(b.name))
+              .map((each) => (
+                <li key={each.key}>
+                  <Link to="/settings/agents/$name" params={{ name: each.name }} onClick={() => onOpen(each.name)} className="flex items-center gap-3 px-4 py-3 hover:bg-accent">
+                    <LookTile look={each} size="large" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="font-medium">{each.name}</span>
+                      <span className="line-clamp-1 text-[13px] text-muted-foreground">{each.description}</span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" />
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </SettingsPage>
+  )
+}
+
+function LookButton({ name }: { readonly name: string }) {
+  const agent = useAgentLooks().find((each) => each.name === name)
+  const [isOpen, setOpen] = useState(false)
+  if (agent === undefined) return null
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label="Change icon" title="Change icon" className="press group relative shrink-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <LookTile look={agent} size="large" />
+        <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-border bg-background text-muted-foreground group-hover:text-foreground">
+          <Pencil className="size-2.5" />
+        </span>
+      </button>
+      <LookDialog agent={agent} isOpen={isOpen} onClose={() => setOpen(false)} />
+    </>
   )
 }
 
@@ -74,6 +127,7 @@ function InstructionEditor({ kind, name, onClose }: { readonly kind: Kind; reado
         <Link to={kind === 'agents' ? '/settings/agents' : '/settings/skills'} onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`All ${pages[kind].title.toLowerCase()}`}>
           <ChevronLeft className="size-4" />
         </Link>
+        {kind === 'agents' && <LookButton name={name} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold">{name}</span>
           <span className="truncate font-mono text-xs text-muted-foreground/70">{file.data?.path ?? ''}</span>

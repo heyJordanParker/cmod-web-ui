@@ -6,6 +6,7 @@ import { readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { z } from 'zod'
+import { looksNow } from '../looks.js'
 
 const kinds = { agents: 'agent', skills: 'skill' } as const
 
@@ -48,7 +49,8 @@ export function instructionsOf(root = join(homedir(), '.agents')) {
   }
 
   async function read(of: Kind, name: string) {
-    const file = fileOf(of, name)
+    const shared = fileOf(of, name)
+    const file = existsSync(shared) || of === 'skills' ? shared : ((await looksNow()).agents.find((each) => each.name === name)?.path ?? shared)
     if (!existsSync(file)) throw new HTTPException(404, { message: `No ${kinds[of]} named ${name}.` })
     const path = await realpath(file)
     const repository = await git(dirname(path), 'rev-parse', '--show-toplevel')
@@ -68,6 +70,7 @@ export function instructionsOf(root = join(homedir(), '.agents')) {
     .put('/:kind/:name', zValidator('param', named), zValidator('json', z.object({ text: z.string(), base: z.string() })), async (c) => {
       const { kind: of, name } = c.req.valid('param')
       const { text, base } = c.req.valid('json')
+      if (process.env['CMOD_PROGRAM'] === 'cmod-web-ui-look') throw new HTTPException(403, { message: 'The prototype writes no agent file.' })
       const before = await read(of, name)
       if (before.text !== base) throw new HTTPException(409, { message: `${name} changed on disk since you opened it. Its newer text is loaded.` })
       if (text === before.text) return c.json({ ...before, before: before.text, commit: null })

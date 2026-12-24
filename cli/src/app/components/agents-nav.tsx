@@ -12,6 +12,7 @@ import { change, useShown } from '../lib/pending.js'
 import { queries } from '../lib/query.js'
 import { baseProjectSection, dropped, projectSections, type Drop, type Move, type ProjectSection } from '../../shared/project-sections.js'
 import { lengthSince } from '../lib/time.js'
+import { AgentTile } from './agent-look.js'
 import { cn } from '../lib/utils.js'
 import { useMentionables } from './mention.js'
 import { useSessionItems } from './session-items.js'
@@ -149,6 +150,7 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
         </span>
         <span className="flex h-5 items-center gap-2">
           <Harness harness={agent.harness} />
+          <AgentTile id={agent.id} size="chip" className="-ml-0.5 size-4" />
           <span className={cn('min-w-0 truncate', isFaded ? 'text-muted-foreground' : 'text-foreground', agent.isUnread ? 'font-semibold' : 'font-medium')}>{plainOf(agent.title, sessions)}</span>
           <span className="flex-1" />
           {children.length + agent.resting > 0 && (
