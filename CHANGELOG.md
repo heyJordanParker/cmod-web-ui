@@ -2,6 +2,18 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.66.0] - 2026-12-24
+
+### Added
+
+- A file you paste or drop stands in your text as a pill, at the words it belongs to, and in the list below. Point at it for a larger picture with its size, and press it to open it whole. One Backspace, or its cross in the list, takes out the pill and its file, and one ⌘Z brings both back.
+- The box of a session, and the box that starts one, take files too. The agent opens each file from its place in your sentence, on any computer.
+
+### Changed
+
+- A file stays on your device until you send its message. A draft opened on another device shows the pill in red there.
+- A press on a file in the list opens it.
+
 ## [1.65.0] - 2026-12-24
 
 ### Added
