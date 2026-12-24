@@ -81,7 +81,7 @@ export const usageRoute = createRoute({ getParentRoute: () => rootRoute, path: '
     void queryClient.prefetchQuery(queries.usageTable(deps))
   }, component: UsageScreen })
 
-export const changesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage/changes', validateSearch: z.object({ change: z.string().optional(), order: z.enum(['newest', 'effect']).default('newest') }), component: ChangesScreen })
+export const changesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/usage/changes', validateSearch: z.object({ change: z.string().optional(), period: z.enum(['day', 'days', 'week']).default('days'), hour: z.number().optional(), span: z.number().optional() }), component: ChangesScreen })
 
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsLayout })
 

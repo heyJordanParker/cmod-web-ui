@@ -487,7 +487,7 @@ export function UsageScreen() {
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
         <Link to="/usage" search={{}} className={tabLook(true)}>Usage</Link>
-        <Link to="/usage/changes" search={{ order: 'newest' }} className={tabLook(false)}>Changes</Link>
+        <Link to="/usage/changes" search={{ period: 'days' }} className={tabLook(false)}>Changes</Link>
         {pool !== undefined && <span className="hidden whitespace-nowrap text-muted-foreground/70 sm:inline">{pool.accounts} accounts</span>}
         <div className="ml-auto flex items-center gap-2">
           <PanelButton page="dashboard" label="Open dashboard" />
