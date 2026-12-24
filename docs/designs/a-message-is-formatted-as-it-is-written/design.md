@@ -4,77 +4,87 @@
 Jordan, 12-22:
 > we need fucking formatting here. I can't bold or italicize text or strikethrough or do anything.
 
-A bar over the selected text, keys, and typed Markdown signs do these. "Or do anything" is code, lists, quotes, headings, and links.
+Buttons, keys, and typed Markdown signs do these. "Or do anything" is code, lists, quotes, headings, and links.
 
 Jordan, 12-22:
 > I need a rich text editor here; I tried copying bullets & even that doesn't work
 
 The box draws the text as the sent post does, and pasted bullets stay a list.
 
+Jordan, 12-25, on the bar of the third revision:
+> that looks kind of ugly. how does Notion do this in 2026? they're a good precedent to copy for the uX?
+>
+> do that (pre-approved)
+
+The bar, its menu, its keys, and the phone's row are Notion's.
+
 ## Related requests
 Jordan, 12-23, on quoting a post:
 > Typing a quote in any message box
-> YES, I REQUESTED F*CKING RICH TEXT EDITING. Why the f*ck is this HERE? why the F*CK aren't you saying "no, agent, this is already planned f*cking separately"?
 
 It is planned here: `> ` opens a quote in all five boxes.
 
 ## Problem
-Jordan writes long corrections on the Board, and the box gives him plain text. A bulleted list he copied into a reply came in as loose lines, because the box reads only the clipboard's plain text. To make one word bold he has to know Markdown's signs, and sees it only once the post is sent.
+Jordan writes long corrections on the Board, and the box gives him plain text. A bulleted list he copied came in as loose lines. To make a word bold he has to know Markdown's signs, and sees it only once the post is sent.
 
 ## Why
-He can structure a long answer as he writes it, and sees what the agent will read before he sends it.
+He sees what the agent will read before he sends it.
 
 ## Goal
 none
 
 ## Current state
-The box draws tags, file pills, and quotes put in by Quote. Every other sign stays text until the post is sent.
+The box draws tags, file pills, and quotes put in by Quote. Every other sign stays text until sent.
 
 ## Solution
-The box draws bold, italic, struck through, code, code blocks, lists, quotes, headings, and links. All but the last two also have a key and a button in the bar. The message sent is the same Markdown as today.
+The box draws bold, italic, struck through, code, code blocks, lists, quotes, headings, and links. Each also has a key and a button. The message sent is the same Markdown as today.
 
 ## User's perspective
 - **New:** he selects words and presses B, types `- `, `> `, or `# `, or pastes a list from any app. A quote in the box can be corrected.
-- **Stays:** Return sends and Shift+Return starts a new line, in a list too. Tags and pills work as today, inside bold text and lists too, and so do drafts and Quote.
-- **Lost:** nothing.
+- **Stays:** Return sends and Shift+Return starts a new line, in a list too. Tags, pills, drafts, and Quote work as today.
+- **Lost:** with text selected in the box, ⌘K adds a link, as in Notion, and no longer opens the command picker.
 
 ## UX
-Jordan answers a post. He types "Three things:", starts a line with `- `, and the bullet appears. Shift+Return starts the next one, and Return does on the phone. He selects two words, the bar stands over them, and he presses B. On the phone the bar stands under them, clear of the phone's own menu.
+Jordan answers a post. He starts a line with `- `, and the bullet appears. Shift+Return starts the next one, and Return does on the phone. He selects two words, the bar stands over them, and he presses B. On the phone the buttons are in a row over the keyboard.
 
-The bar is Slack's. Its help page hides the buttons by default, and says to "highlight text in your message to automatically open the options". The bar holds Slack's buttons without Underline, which Markdown has none of, and Link, because an address pasted over the words makes one. Slack's Aa icon, which opens the buttons with nothing selected, is left out, because a sign starts a list or a quote on an empty line. On a phone Slack has the icon alone, and this bar stands there too.
-
-It looks like the bar with Quote over a post's selection.
-
-He asked for all of it but two details, which he has not seen: the buttons show over a selection and not in a fixed row, and a quote's words can be edited.
+Notion's menu over selected text, in a picture from early 2026, holds Turn into, Color, Bold, Italic, Underline, Link, Strikethrough, Code, Equation, and More, then Comment and its AI. The bar keeps that order and leaves out what a message can't say: Color, Underline, and Equation, and what the box has no use for. On the phone Notion's tools are above the keyboard. Here they stand inside the box, so Reply stays where it is.
 
 ```diff
  UX.md, Message box
-+## Select text in the box
-+Sees: a bar over it, with Bold, Italic, Strikethrough, Code, Quote, Code block, Numbered list, and Bulleted list. The ones the text has are lit. On a phone the bar stands under the selection. Pointing at a button shows its name and its key: ⌘B, ⌘I, ⇧⌘S, ⌘E, ⇧⌘B, ⌥⌘C, ⇧⌘7, ⇧⌘8
++## Select text in the box, on a Mac
++Sees: a bar over it, as in Notion, with Turn into, Bold, Italic, Link, Strikethrough, and Code. Turn into shows the icon of what the text is now. The formats the text has are blue. Pointing at a button shows its name and its key: ⌘B, ⌘I, ⌘K, ⇧⌘S, ⌘E
 +Goes to: stays
 +
-+## Press one, or its key
++## Write in the box, on a phone
++Sees: the same buttons in a row under the text, over the keyboard, where they cover nothing. With no text selected, a press on one formats what they type next. The row leaves with the cursor once the box is empty.
++Goes to: stays
++
++## Press a format, or its key
 +Sees: the text drawn that way, still selected. A second press takes it back.
 +Goes to: stays
 +
-+## Type **bold**, *italic*, ~~struck~~, or `code`
-+Sees: the word drawn that way once its last sign is typed. Backspace right after it brings the signs back.
++## Press Turn into
++Sees: Text, Heading 1 to 3, Bulleted list, Numbered list, Quote, and Code, each with its key, and a check on the one the text is. A press on one makes the selected lines that.
++Goes to: stays
++
++## Press Link, or ⌘K with text selected or the cursor in a link
++Sees: a field for the address in the place of the buttons, with the address a link has now. Return saves it, Esc leaves it as it was, and a button takes the link off. An address that is none turns red. With nothing selected, ⌘K opens the command picker.
++Goes to: stays
++
++## Type **bold**, *italic*, ~~struck~~, `code`, or [words](address)
++Sees: the words drawn that way once the last sign is typed. Backspace right after it brings the signs back.
 +Goes to: stays
 +
 +## Type "- ", "1. ", "> ", or "# " at the start of a line, or three backticks and a new line
 +Sees: a bullet, a number, a quote, a heading, or a code block, with the cursor in it. "## " and "### " make smaller headings. In a list or a quote, "# " stays text.
 +Goes to: stays
 +
-+## Paste an address over selected words, or type [words](address)
-+Sees: the words as a link, in the color the post gives it. Pointing at it shows the address, and another address pasted over it takes its place.
-+Goes to: stays
-+
 +## Start a new line, or press Tab or Shift+Tab, in a list
 +Sees: the next bullet or number, or the line one level deeper or up. A new line on an empty one leaves the list, and a quote too. With the suggestion list open, Tab picks from it.
 +Goes to: stays
 +
-+## Paste text with headings, lists, links, bold words, or code from any app
-+Sees: them as they were, with nested lists nested, and a link as its words. A table comes in as its plain text.
++## Paste formatted text from any app
++Sees: it as it was, and a table as its plain text. An address pasted over selected words makes them a link.
 +Goes to: stays
 +
  ## Press Backspace at the start of the line under a quote
@@ -93,7 +103,7 @@ draft (Markdown) ─────────┴─> draft.ts docOf ──> the b
 cli/src/app/lib/draft.ts                new      a draft as the box's document, and back
 cli/src/app/lib/quote.ts                deleted  draft.ts does what it did
 cli/src/app/lib/clipboard.ts            new      what was copied as Markdown, and what the box copies
-cli/src/app/components/format-bar.tsx   new      the eight buttons
+cli/src/app/components/format-bar.tsx   new      the six buttons, Turn into, and the link field
 cli/src/app/lib/named-link.ts           new      a link in the box, drawn as its words
 cli/src/app/components/selection-bar.tsx new     where a bar stands beside a selection, for this bar and Quote's
 cli/src/app/components/quote-bar.tsx    changed  only its buttons
@@ -103,19 +113,16 @@ cli/src/shared/quotes.ts                changed  words put after a list stand ap
 ```
 
 - **The draft stays Markdown.** No stored data changes, and an old draft opens.
-- **A text the box can't write back word for word stays plain.** `docOf` reads a list or a quote, writes it again, and compares. When a word is lost, it keeps the lines as typed. A table, a picture's address, and HTML stay their Markdown, as today. So does a link with a title.
+- **A text the box can't write back word for word stays plain.** `docOf` reads a list or a quote, writes it again, and compares. When a word is lost, it keeps the lines as typed. So do a table, HTML, and a link with a title.
 - **Nothing is escaped.** `snake_case`, `2 * 3`, and `_x_` are sent as typed, because an agent reads the raw text of a prompt.
-- **One parser.** `docOf` reads with `remark`, as the posts do.
 - **A quote with a table, a picture, a heading, or a callout is still one block that is not edited.**
 
 The five questions:
-1. **One Precedent?** T3 Code's message box, with three deviations. The bar is Slack's, which the Board copies already.
+1. **One Precedent?** Notion for how a message is formatted, as Jordan chose. T3 Code's message box for all else.
 2. **Does the Precedent hold?** Yes.
 3. **First principles?** One fact, the Markdown draft.
 4. **Does today's Architecture support it?** Yes. The box is a Tiptap document already.
 5. **One call for each action?** `docOf` reads and `writtenIn` writes.
-
-The app's main file grows by about 30 KB compressed, from 720 KB. Markdown draws no italic part of a word, so the box can't send one.
 
 ## cmod-web-ui, `.`
 
@@ -144,7 +151,8 @@ The app's main file grows by about 30 KB compressed, from 720 KB. Markdown draws
  - A person types # in a message to the Board to pick the hashtag that says what it is.
  - A person finds what they pick most and latest first in the @, /, and # menus, on every device.
  - A person can put a file at the words it belongs to, see every file of their text in a list below it, and delete one whole or bring it back.
-+- A person formats a message while they write it, with headings, bold, italic, struck through, code, lists, quotes, and links, and pastes it from any app as it was.
++- A person can format a message while they write it, with headings, bold, italic, struck through, code, lists, quotes, and links.
++- A person can paste text from any app with its formatting kept.
  - A person filters any channel for a moment.
  - A person closes any thread, as completed or as not planned, and opens it again.
  - A person reads a channel's open threads and its closed threads apart.
@@ -153,6 +161,7 @@ The app's main file grows by about 30 KB compressed, from 720 KB. Markdown draws
  - A person can see an artifact full screen, with what they set in it kept.
  - A person can answer with a button in an artifact, which writes the answer in their message box and sends nothing.
  - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
+ - A person opens any picture and zooms into it to read its details.
  - A person reads what an edited post said before, and what each edit changed.
  - A person reads one time the same way in every app, and opens its date and clock time from the label.
  - A person sees who is typing in a thread, and which agent is thinking in it.
@@ -182,9 +191,8 @@ The app's main file grows by about 30 KB compressed, from 720 KB. Markdown draws
 ### Precedent
 T3 Code's web app, whole, as `Precedent.md` says.
 ```diff
-+- Deviation: selected text in the message box shows a bar of formats, as in Slack, where T3 Code has keys and typed signs alone <- a person formats on the phone, and with no sign to know.
-+- Deviation: a link in the message box is its words, as in Slack, where T3 Code shows its address in the text <- a person reads what they write, and not the addresses in it.
-+- Deviation: a paste keeps its formats, as in Slack, where T3 Code pastes plain text <- a list copied from any app stays a list.
++- Deviation: a message is formatted as in Notion, by its bar, its Turn into menu, its keys, its links, its paste, and on a phone its row over the keyboard, where T3 Code has keys and typed signs alone <- Jordan chose it, and a person formats with no sign to know.
++- Deviation: `> ` starts a quote, where Notion starts a toggle with it <- a message is Markdown, and Jordan asked for it.
 ```
 
 ### API
@@ -209,15 +217,13 @@ none
 ## Plan
 1. `draft.ts` and `clipboard.ts` with their tests.
 2. The message box on them, in all five places.
-3. The bar over a selection, last.
+3. The bar and the phone's row, last.
 
 ## Verification
 - `bun test` in `cli/`: `tests/draft.test.ts` reads and writes 42 drafts word for word, such as nested lists, tables, code, and `snake_case`.
-- On the running app, at Mac and iPhone 15 size: every section of the UX diff, once.
-- A list copied from a web page, from Google Docs, and from an app that copies only "•" is a list in the box and in the sent post.
-- A tag picked in a bold word and in a bullet reaches its agent as a tag.
+- On the running app, at Mac and iPhone 15 size: every section of the UX diff, a list copied from three kinds of app, and a tag in a bold word and in a bullet.
 
-The prototype passed these in a headless browser, which has no iPhone keyboard or selection menu.
+A headless browser has no iPhone keyboard, so a real iPhone stays unproven.
 
 ## Done when
 - Jordan makes text bold, italic, and struck through while writing a post, and the post shows it that way.
@@ -225,6 +231,7 @@ The prototype passed these in a headless browser, which has no iPhone keyboard o
 - A picture he pastes between two lines still draws between them.
 
 ## Revisions
+4. The bar is Notion's, as Jordan ordered: Turn into, a link field, Notion's keys, and a row on the phone. Refused in 3: the bar was ugly, and on the phone it covered the text.
 3. What Slack's own bar holds is corrected. Nothing in the box changes.
 2. Headings and links are drawn, and the bar is Slack's and no longer Notion's. Refused in 1: headings stayed signs, links went unnamed, and Notion was a third app for one control.
 1. The first design.
