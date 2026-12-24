@@ -9,7 +9,7 @@ import recorded from './changes.json'
 
 /** One number for each finished task. */
 type Moved = { readonly before: number; readonly after: number }
-/** A cost also says how many of the moves before were as big, or `null` when there are too few to compare with. */
+/** A cost also says how many of the moves before rose as much, or fell as much after a fall, or `null` when there are too few to compare with. */
 type Cost = Moved & { readonly movesBefore: number; readonly asBig: number | null }
 type Spent = Readonly<Record<'turns' | 'tokens' | 'minutes', Moved>> & { readonly cost: Cost }
 type Start = Moved & { readonly name: string }
@@ -30,7 +30,8 @@ const longFor = (hours: number) => (hours < 1 ? `${Math.max(1, Math.round(hours 
 
 const rise = ({ before, after }: Moved) => after - before
 const size = (moved: Moved) => Math.abs(rise(moved))
-const countOf = ({ asBig, movesBefore }: Cost) => (asBig === null ? 'Too few hours before it to compare' : `${asBig} of ${movesBefore} moves before ${asBig === 1 ? 'was' : 'were'} as big`)
+const asMuch = (moved: Moved) => (rise(moved) < 0 ? 'fell as much' : 'rose as much')
+const countOf = (cost: Cost) => (cost.asBig === null ? 'Too few hours before it to compare' : `${cost.asBig} of ${cost.movesBefore} moves before ${asMuch(cost)}`)
 
 function Pair({ label, note, moved, show, scale }: { readonly label: string; readonly note?: string; readonly moved: Moved; readonly show: (value: number) => string; readonly scale?: number }) {
   const peak = scale ?? Math.max(moved.before, moved.after, 0.0001)
@@ -108,8 +109,8 @@ function summaryOf({ agents: [first], chance }: Compared): readonly string[] {
   const cause = start === undefined ? '' : ` ${dollars(size(start))} of that came from turns started by ${start.name.charAt(0).toLowerCase()}${start.name.slice(1)}.`
   const moved = `${first.name} cost ${dollars(size(cost))} ${isMore ? 'more' : 'less'} for each finished task, from ${dollars(cost.before)} to ${dollars(cost.after)}, the most of any agent.${cause}`
   if (cost.asBig === null) return [moved, 'It has too few hours before it to compare.']
-  if (cost.asBig > 0) return [moved, `${cost.asBig} of its ${cost.movesBefore} moves before ${cost.asBig === 1 ? 'was' : 'were'} as big, so it can be an ordinary move.`]
-  return [moved, `None of its ${cost.movesBefore} moves before was as big. About ${chance.atZero} agent${chance.atZero === 1 ? '' : 's'} of ${chance.of} ${chance.atZero === 1 ? 'does' : 'do'} that by chance, so look here first.`]
+  if (cost.asBig > 0) return [moved, `${cost.asBig} of its ${cost.movesBefore} moves before ${asMuch(cost)}, so it can be an ordinary move.`]
+  return [moved, `None of its ${cost.movesBefore} moves before ${asMuch(cost)}. About ${chance.atZero} agent${chance.atZero === 1 ? '' : 's'} of ${chance.of} ${chance.atZero === 1 ? 'does' : 'do'} that by chance${rise(cost) < 0 ? '' : ', so look here first'}.`]
 }
 
 function Comparison({ change }: { readonly change: Compared }) {
