@@ -7,7 +7,6 @@ export type Listed = BoardThreads['threads'][number]
 
 const activity = (each: Listed) => (each.last ?? each.message).createdAt
 
-
 export function useFilterThreads(rules: readonly Rule[], { showFinished = false, hideReminded = false }: { readonly showFinished?: boolean; readonly hideReminded?: boolean } = {}) {
   usePending()
   const marks = useShown({ ...queries.readMarks(), enabled: hideReminded })

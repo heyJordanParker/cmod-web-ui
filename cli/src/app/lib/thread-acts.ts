@@ -116,9 +116,9 @@ export const unblockTask = (id: string) => change({ lane: id, draws: onMessage(i
 
 export type CloseAs = 'completed' | 'canceled'
 
-export const closeThread = (id: string, as: CloseAs) => change({ lane: id, draws: onMessage(id, closedAs(as)), refused: 'Not closed', send: () => new Promise<never>(() => undefined) })
+export const closeThread = (id: string, as: CloseAs) => change({ lane: id, draws: onMessage(id, closedAs(as)), refused: 'Not closed', send: () => read(api.board.threads[':id'].close.$post({ param: { id }, json: { as } })) })
 
-export const reopenThread = (id: string) => change({ lane: `reopen ${id}`, draws: onMessage(id, closedAs(null)), refused: 'Not reopened', send: () => new Promise<never>(() => undefined) })
+export const reopenThread = (id: string) => change({ lane: id, draws: onMessage(id, closedAs(null)), refused: 'Not reopened', send: () => read(api.board.threads[':id'].reopen.$post({ param: { id } })) })
 
 /** Reads the posts just drawn. What the page counts as new changes with it. */
 export async function readPosts(id: string, posts: readonly string[]): Promise<void> {

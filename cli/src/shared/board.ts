@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Why } from './activity.js'
-import { blockerSchema } from './blockers.js'
+import { blockerSchema, ended } from './blockers.js'
 import { threadStatusSchema } from './statuses.js'
 
 const jsonSchema = z.json()
@@ -46,10 +46,8 @@ export type PostVersion = z.infer<typeof versionsSchema>[number]
 
 export type BoardMessage = z.infer<typeof boardMessageSchema>
 
-const ends: ReadonlySet<string> = new Set(['completed', 'canceled', 'failed'])
-
 /** How a thread ended, or undefined while it is open. */
-export const endOf = ({ task, closed }: Pick<BoardMessage, 'task' | 'closed'>): string | undefined => (task === undefined ? closed?.as : ends.has(task.state) ? task.state : undefined)
+export const endOf = ({ task, closed }: Pick<BoardMessage, 'task' | 'closed'>): string | undefined => (task === undefined ? closed?.as : ended.has(task.state) ? task.state : undefined)
 
 export const ownerOf = ({ by, task }: { readonly by: { readonly actor: string }; readonly task?: Pick<Task, 'for'> | undefined }): string | undefined => (task === undefined ? undefined : (task.for ?? by.actor).replace(/^person\+/, ''))
 

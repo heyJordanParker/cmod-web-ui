@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { ActivityItem, BoardMessage, ReadMark } from '../src/shared/board.js'
-import { answered, done, inThreads, labeled, marksRead, marksSnoozed, marksUnread, reacted, saved, snoozed, unread } from '../src/shared/early.js'
+import { endOf, type ActivityItem, type BoardMessage, type ReadMark, type Task } from '../src/shared/board.js'
+import { answered, closedAs, done, inThreads, labeled, marksRead, marksSnoozed, marksUnread, reacted, saved, snoozed, unread } from '../src/shared/early.js'
 
 const message = (id: string, more: Partial<BoardMessage> = {}) => ({ id, thread: id, channel: 'cmod', text: id, re: null, labels: {}, reactions: {}, createdAt: '2026-12-21T10:00:00Z', ...more }) as BoardMessage
 
@@ -53,6 +53,29 @@ describe('what a press sets in the read marks', () => {
     expect(marksUnread('b', 'dent', 'b-1', 3)(marks)).toHaveLength(2)
     expect(marksSnoozed('a', 'cmod', now)(marks)[0]?.snoozed).toBe(now)
     expect(marksSnoozed('a', 'cmod', null)(marksSnoozed('a', 'cmod', now)(marks))).toEqual([...marks])
+  })
+})
+
+describe('closing a thread', () => {
+  const task = (more: Partial<Task> = {}) => message('a', { labels: { stage: 'build' }, task: { state: 'claimed', for: 'person+ag_b', blockedBy: [], ...more } as unknown as Task })
+
+  test('a post closes and opens again, and never becomes a task', () => {
+    const closed = closedAs('completed')(message('a'))
+    expect(endOf(closed)).toBe('completed')
+    expect(endOf(closedAs('canceled')(message('a')))).toBe('canceled')
+    expect(endOf(closedAs(null)(closed))).toBeUndefined()
+    expect(closed.task).toBeUndefined()
+  })
+
+  test('a task closes, and opens again as ready with its stage and its agent', () => {
+    const closed = closedAs('canceled')(task())
+    expect(endOf(closed)).toBe('canceled')
+    expect(closedAs(null)(closed)).toMatchObject({ labels: { stage: 'build' }, task: { state: 'ready', for: 'person+ag_b' } })
+  })
+
+  test('a task that waits for something waits again once it opens', () => {
+    const waits = task({ state: 'waiting', blockedBy: [{ kind: 'person' }] as unknown as Task['blockedBy'] })
+    expect(closedAs(null)(closedAs('completed')(waits)).task?.state).toBe('waiting')
   })
 })
 

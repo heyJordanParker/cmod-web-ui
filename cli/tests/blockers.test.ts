@@ -23,6 +23,12 @@ describe('what a task waits on', () => {
     expect(isWaitingOnYou({ blockedBy: [{ kind: 'thread', thread: 'th_a', by, since }, you] })).toBe(true)
   })
 
+  test('a closed task waits on no one, and waits again once it opens', () => {
+    expect(isWaitingOnYou({ state: 'completed', blockedBy: [you] })).toBe(false)
+    expect(isBlocked({ state: 'canceled', blockedBy: [you] })).toBe(false)
+    expect(isWaitingOnYou({ state: 'waiting', blockedBy: [you] })).toBe(true)
+  })
+
   test('each blocker reads as the thing it waits on', () => {
     expect(blockersText({ blockedBy: [{ kind: 'agent', agent: 'person+ag_dent', by, since }, { kind: 'thread', thread: 'th_a', by, since }, { kind: 'reply', reply: 'th_a-1', by, since }, { kind: 'check', command: 'npm view x', by, since }] })).toBe('@[person+ag_dent]\n\n#th_a\n\n#th_a-1\n\n`npm view x`')
   })
