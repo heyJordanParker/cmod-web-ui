@@ -4,13 +4,10 @@
 Jordan, 12-24:
 > also, separately, I want our attachments to appear below in a list but also inline in the chat. like a modern looking version of what claude code does with images (last screenshow shows that); they should have a pill, with some context, and extra info on click/hover. It should behave like an object in chat so if I delete it, I delete the whole thing (with proper undo, microinteractions, polish, etc)
 
-- **"below in a list but also inline"**: a pasted or dropped file stands at the cursor as a pill, and in the list below the text.
-- **"what claude code does"**: his screenshot shows `[Image #15] some comment on the image`. The pill stands in that place.
-- **"a pill, with some context"**: the picture itself, small, and its name.
-- **"extra info on click/hover"**: hover shows the picture larger, with its whole name, size, and dimensions. A press opens it whole.
-- **"behave like an object", "I delete the whole thing"**: one Backspace takes out the pill and its file in the list.
-- **"proper undo"**: one ⌘Z brings both back.
-- **"microinteractions, polish"**: a pill and its file grow in within 140 ms, press down under the pointer, and turn while they are stored.
+- **"below in a list but also inline"**, as in **"claude code"**: a file stands at the cursor as a pill, where his screenshot shows `[Image #15]`, and in the list below the text.
+- **"a pill, with some context", "extra info on click/hover"**: the picture small, and its name. Hover shows it larger, with its size and dimensions, and a press opens it whole.
+- **"behave like an object", "proper undo"**: one Backspace takes out the pill and its file, and one ⌘Z brings both back.
+- **"microinteractions, polish"**: both grow in within 140 ms, and press down under the pointer.
 
 ## Related requests
 Jordan, 12-12:
@@ -18,8 +15,6 @@ Jordan, 12-12:
 
 Jordan, 12-22, on tags:
 > a tag inserts @tag & then a space bar
-
-> it's not an OBJECT in the chat like in Notion or like ANY system that supports tags.
 
 So a pill adds no space, as a tag adds none.
 
@@ -29,7 +24,7 @@ Jordan, 12-22, on posts:
 His newest words ask for both places at once, so this design gives both. A picture drawn large between two lines is part of the rich text editor, his separate request.
 
 ## Problem
-Jordan comments on several pictures in one message. The web app keeps each picture apart from his words, below them. Neither he nor the agent sees which words are about which picture.
+Jordan comments on several pictures in one message. The web app keeps them below his words, so neither he nor the agent sees which words are about which picture.
 
 ## Why
 He points at a picture where he talks about it, and the agent acts on the right one.
@@ -38,24 +33,24 @@ He points at a picture where he talks about it, and the agent acts on the right 
 none
 
 ## Current state
-A pasted file becomes a 64 px square under the text, with a cross on hover. The text says nothing of it. A removed file is gone, and ⌘Z does not bring it back. The square opens nothing. The files are kept in one tab, so his other devices get the text of a draft without them.
+In a box of the Board, a pasted file is a square under the text, with a cross. The text says nothing of it, and no ⌘Z brings it back. A session's box takes no file. Each file goes to the Board as he pastes it, and one he never sends stays there for good.
 
 ## Solution
-A file is one object in the text. The list below is read from the text, so the two never differ.
+A file is one object in the text, in every message box: a thread, a channel, a new message, a session, and a new session. The list is read from the text, so the two never differ. A file leaves his device only with its message.
 
 ## User's perspective
 - **New:** the pill, its preview, undo for a file, and a file in the list that opens on a press.
-- **New:** a draft carries its files to his other devices, because they stand in its text.
-- **Changed:** a file goes where the cursor is. A dropped one goes where he drops it.
-- **Stays:** the list, its cross, pasting, dropping, the 4 MB limit, and each picture drawn whole under the sent post.
+- **New:** both boxes for sessions take files, and a message can be sent before its files are stored.
+- **Stays:** the list, its cross, the 4 MB limit, and each picture whole under the sent post. A draft's files stay on their device.
 
 ## UX
-Jordan writes "The price is missing on ", pastes a screenshot, and goes on with ", and the button is cut off in ", then pastes the next one. Each picture stands small in his sentence. He points at the first to check that it is the right one. The second is wrong, so he presses Backspace once and pastes another. He sends. The agent reads `The price is missing on [Pasted image 2026-12-24 14.28.26.png](attachment:<id>), and ...`, with the files listed under it.
+Jordan writes "The price is missing on ", pastes a screenshot, writes ", and the button is cut off in ", and pastes the next. He points at each to check it. The second is wrong, so he presses Backspace once and pastes another. He sends. The agent reads `The price is missing on [Pasted image 2026-12-24 14.28.26.png](attachment:<id>), and ...`.
 
 | Change | Asked, approved, or neither |
 | --- | --- |
 | The pill, in the box and in the post, its preview, delete, and undo | Asked |
 | The list below | Asked, and he has it today |
+| Files in both boxes for sessions | Asked: his example is a session's prompt |
 | A press on a file in the list opens it | Neither. It is the same object as the pill |
 
 | Control | Taken from |
@@ -63,12 +58,11 @@ Jordan writes "The price is missing on ", pastes a screenshot, and goes on with 
 | Pill: icon, name cut in its middle, press opens it | T3 Code's image and file chips in its composer |
 | Its preview on hover | T3 Code's chip tooltip, with the picture in it |
 | The small picture in place of T3 Code's icon | Pasted screenshots have nearly the same names, so an icon tells none apart |
-| List of files, with a cross | The web app today |
 
 Changes to `UX.md`, under "Message box":
 ```diff
 +## Paste a file, or drop one on the box
-+Sees: a pill at the cursor, or where they drop it, with the picture small and its name, and the file in the list below the text. The cursor is right after the pill, with no space added. A ring turns on both until the file is stored, and the message can be sent then. A session's box takes no files.
++Sees: a pill at the cursor, or where they drop it, with the picture small and its name, and the file in the list below the text. The cursor is right after the pill, with no space added. The message can be sent at once.
 +Goes to: stays
 +
 +## Point at a pill
@@ -87,8 +81,8 @@ Changes to `UX.md`, under "Message box":
 +Sees: the pill back at its place, and its file back in the list
 +Goes to: stays
 +
-+## Add a file that can't be stored
-+Sees: its pill in red, and the reason under the list. The message can be sent once the pill is deleted.
++## Open a draft with a file on another device
++Sees: the pill in red, and "This file is on the device you added it on." under the list. The message can be sent once the pill is deleted.
 +Goes to: stays
 ```
 Under "Thread":
@@ -103,32 +97,33 @@ Under "Thread":
 before   text and files are two stores, joined when he sends
 
 after    text  "... on [name](attachment:<id>), and ..."
-           |-> message box, one object per file
-           |-> list below, read from the text
-           '-> send: the text, and the ids in it
-                 '-> post: the pill in the text, the file whole below
+           |-> message box: one object per file, and the list below
+           '-> Send: stores its files, then sends the text to the Board or the session
 ```
 ```text title="cli/src"
 shared/attachments.ts            the places of files in a text, and what a post sends
-app/lib/files.ts            new  stores each file on the Board, and keeps a deleted one for undo
+app/lib/files.ts            new  keeps each file on the device, and stores it as its message is sent
 app/components/pill.tsx     new  the pill, in the box and in a post alike
 app/components/message-box.tsx   holds each place as one Tiptap object, as it holds a quote
 app/components/attach.tsx        draws the list from the text
 ```
 
-The fault today: that second store knows no place in the text, and no undo.
-
 1. **One Precedent?** Yes, T3 Code's composer. There too a file is one object in the text, written as a Markdown link.
 2. **Do the Modules' Precedents hold?** Yes, with one deviation added below.
-3. **First principles?** A message is its text, and a file has a place in it. The list, the ids to send, and what undo restores are worked out from the text.
+3. **First principles?** A message is its text. The list, the ids to send, and what undo restores are all read from it.
 4. **Does today's Architecture support it?** Yes. The Board stores the text as it is, and cmod reads `[name](attachment:<id>)` already. Tiptap's own undo restores an object.
 5. **One simple call?** Yes. Posting is as today.
 
-**A link is a pill, and `![name](attachment:<id>)` stays a picture drawn whole at its place.** Agents write the second one, and nothing changes for it.
+**A link is a pill, and `![name](attachment:<id>)` stays a picture drawn whole at its place.** Agents write the second one, and nothing changes for it. A linked file also draws under its post, which hides it today.
 
-**Side effect, and a gain:** a post that links a file in its text hides that file today, because the page counts it as drawn. It then draws under the post. A page still on an older version hides such a file until it is refreshed, and its sidebar offers that.
+**A session reads the same link**, and nothing in cmod changes. A new session with no instructions opened a picture from the link alone, with `cmod board download <id>`.
 
-**Cost:** none measured. A file is stored by the same request as today. A draft from another device reads each file's type and size once.
+**The end of a file.** Until Send, it stands in the browser's storage on its device, as in T3 Code. A deleted one is kept there for ⌘Z, and is gone the next time the page opens, as is every file no draft holds. So a wrong picture never reaches the Board, his other computers, or the backup. A sent file lives as long as its message, as today. One case leaves a file on the Board: he deletes a message that was refused after its files were stored.
+
+**The other apps** draw this at the file's place, and each has a task with its owner:
+- Claude Code, a Board post: the name, with the file named again under it. Its owner draws the picture.
+- Claude Code, a prompt to a session: the raw link. Its owner draws the name and the picture, and this ships after that.
+- Herdr's Inbox: the name as a link. Its owner draws the picture, and opens the file on a press.
 
 Decisions: none.
 
@@ -213,28 +208,27 @@ T3 Code's web app, with the deviations its `Precedent.md` lists, and:
 ## Related work
 - `docs/designs/a-reply-quotes-a-post/design.md`: a quote is one object in the same box, and its text is the draft.
 - `docs/designs/an-agent-shows-a-live-page/design.md`: an artifact at its place in a post.
-- Decisions: none touches this.
 
 ## Overlaps
-- The rich text editor will let him place a picture that draws whole between two lines. It adds that kind beside the pill.
-- Zooming into a picture is its own request. A pill opens the same view as every picture, so it gets the zoom too.
-- A session's box takes no files, because cmod's `cmod/Sessions` sends a session text alone. Files there are a new Capability, which this request does not name.
+- The rich text editor will place a picture that draws whole between two lines, beside the pill.
+- Zooming into a picture is its own request, and a pill's picture gets it too.
 
 ## Plan
 1. The place of a file in a text, the store of files, and what a post sends.
 2. The pill in the box and in posts, and the list read from the text. Pushed last, after Jordan's answer.
 
 ## Verification
-- `bun test tests/attachments.test.ts tests/pictures.test.ts`: a post carries each file of its text once and none that was deleted, and waits for one not stored yet.
+- `bun test tests/attachments.test.ts tests/pictures.test.ts`: a post carries each file of its text once and none that was deleted, and names the Board's id.
 - `bun run check` in `cli/` passes.
-- On a test Board, in a headless browser at Mac and iPhone 15 size: paste two pictures and a text file into one sentence, Backspace, ⌘Z, the cross, ⌘Z, refresh, open, and send. `cmod board read` of that reply shows each link at its words. The prototype passes this.
-- The same with a file dropped between two words, a file the server refuses, and a message the server refuses.
+- On a test Board, in a headless browser at Mac and iPhone 15 size: paste two pictures and a text file into one sentence, Backspace, ⌘Z, the cross, ⌘Z, refresh, open, and send. `cmod board read` shows each link at its words, and no file is on the Board before Send. The prototype passes this.
+- The same in both boxes for sessions, with a drop between two words, a refused message, and a draft of another device.
 
 ## Done when
-- In the released app, a pasted picture stands as a pill at the cursor and in the list below.
-- Pointing at the pill shows the picture, its name, size, and dimensions, and a press opens it.
-- One Backspace takes out the pill and its file, and one ⌘Z brings both back.
-- `cmod board read` of the sent post shows each attachment's link at the words it belongs to.
+In the released app, in a box of the Board and in a session's box:
+- A pasted picture stands as a pill at the cursor and in the list below, with its preview and its whole view.
+- One Backspace takes out both, and one ⌘Z brings both back.
+- The agent that gets the message reads each file's link at the words it belongs to, and opens the picture.
 
 ## Revisions
 1. First design.
+2. Files in every message box, a file stays on its device until its message is sent, and what the other apps show.
