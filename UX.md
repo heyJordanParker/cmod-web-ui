@@ -50,6 +50,30 @@ Goes to: stays
 Sees: its agents, channels, threads, Skills, and hashtags as chips
 Goes to: stays
 
+## Paste a file, or drop one on the box
+Sees: a pill at the cursor, or where they drop it, with the picture small and its name, and the file in the list below the text. The cursor is right after the pill, with no space added. The message can be sent at once.
+Goes to: stays
+
+## Point at a pill
+Sees: the picture larger, its whole name, its size, and its dimensions
+Goes to: stays
+
+## Press a pill, or a file in the list
+Sees: the picture or the page whole, over the screen. Any other file opens in a new tab.
+Goes to: stays
+
+## Press Backspace right after a pill, or the cross on its file
+Sees: the pill and its file gone, both at once. Esc and typing do nothing to a pill.
+Goes to: stays
+
+## Press ⌘Z after that
+Sees: the pill back at its place, and its file back in the list
+Goes to: stays
+
+## Open a draft with a file on another device
+Sees: the pill in red, and "This file is on the device you added it on." under the list. The message can be sent once the pill is deleted.
+Goes to: stays
+
 ## Send a session a prompt it refuses
 Sees: the reason in red above the box, and the text back in the box. With new text already there, that text stays, and the reason carries "Copy message" for the refused one until it is dismissed.
 Goes to: stays
@@ -178,6 +202,10 @@ Goes to: stays
 
 ## Read a message
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
+Goes to: stays
+
+## Read a post with a file in its text
+Sees: the pill at its place, with the same preview, and the file whole under the text, as before
 Goes to: stays
 
 ## Read a tag or a link to a thread, a channel, or a project in a post

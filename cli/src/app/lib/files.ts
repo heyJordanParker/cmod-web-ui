@@ -83,9 +83,10 @@ export function useFile(id: string, name: string): AttachedFile {
         if (file === undefined) throw new Error('This file is on the device you added it on.')
         return hold(id, file, file.name)
       }
-      const answer = await fetch(attachmentHref(id), { method: 'HEAD' })
+      const answer = await fetch(attachmentHref(id))
       if (!answer.ok) throw new Error('The Board has no such file.')
-      return { type: answer.headers.get('content-type') ?? '', size: Number(answer.headers.get('content-length') ?? 0) }
+      const { type, size } = await answer.blob()
+      return { type, size }
     },
   })
   if (held !== undefined) return held
