@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { attachedIn, attachmentBytesMax, canSend, nameFor, placeOf, sendable, triage } from '../src/shared/attachments.js'
+import { attachedIn, attachmentBytesMax, nameFor, placeOf, sendable, triage } from '../src/shared/attachments.js'
 
 const at = new Date('2026-12-19T16:40:12Z')
 
@@ -20,15 +20,6 @@ describe('pasting and dropping files into a message', () => {
     ])
     expect(taken.map((file) => file.name)).toEqual(['a.png'])
     expect(refused).toEqual(['huge.png is 4.0 MB; the Board takes files up to 4 MB'])
-  })
-
-  test('a message sends once its files are uploaded, and a picture alone is a message', () => {
-    const statusOf = (id: string) => ({ f1: 'ready', f2: 'uploading', f3: 'failed' } as const)[id] ?? 'ready'
-    expect(canSend('[a.png](attachment:f1)', statusOf)).toBe(true)
-    expect(canSend('look [a.png](attachment:f1) [b.png](attachment:f2)', statusOf)).toBe(false)
-    expect(canSend('look [c.png](attachment:f3)', statusOf)).toBe(false)
-    expect(canSend(' ', statusOf)).toBe(false)
-    expect(canSend('look', statusOf)).toBe(true)
   })
 
   test('a post carries each file its text holds once, and no file that was deleted from it', () => {

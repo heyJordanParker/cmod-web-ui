@@ -25,7 +25,6 @@ import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
 import { titleOf } from '../lib/text.js'
 import { AgentTile } from './agent-look.js'
 import { aroundPlaces } from '../../shared/attachments.js'
-import { idOf } from '../lib/files.js'
 import { cn } from '../lib/utils.js'
 import type { Attachments } from './attach.js'
 import { AttachmentNode } from './pill.js'
@@ -358,15 +357,11 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       const tr = closeHistory(editor.state.tr)
       const gone: { readonly from: number; readonly to: number }[] = []
       editor.state.doc.descendants((node, pos) => {
-        if (node.type.name === 'attachment' && idOf(String(node.attrs['id'])) === idOf(id)) gone.push({ from: pos, to: pos + node.nodeSize })
+        if (node.type.name === 'attachment' && node.attrs['id'] === id) gone.push({ from: pos, to: pos + node.nodeSize })
       })
       for (const { from, to } of gone.toReversed()) tr.delete(from, to)
       editor.view.dispatch(tr)
       editor.view.focus()
-    },
-    rewrite: () => {
-      written.current = writtenIn(editor.state.doc)
-      change.current(written.current)
     },
   }), [editor])
 

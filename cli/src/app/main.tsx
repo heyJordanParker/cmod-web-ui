@@ -5,7 +5,8 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { noticeTooOld } from './components/notice.js'
-import { pullDrafts } from './lib/drafts.js'
+import { pullDrafts, useDrafts } from './lib/drafts.js'
+import { forgetFiles } from './lib/files.js'
 import { followCopies } from './lib/copied.js'
 import { followEvents } from './lib/events.js'
 import { keptVersion } from './lib/kept.js'
@@ -17,6 +18,7 @@ import './styles.css'
 followEvents()
 followCopies()
 followMissingFiles(noticeTooOld)
+void forgetFiles(Object.values(useDrafts.getState().drafts).map(({ text }) => text))
 pullDrafts()
 
 const kept = 24 * 3_600_000

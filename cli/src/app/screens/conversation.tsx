@@ -19,6 +19,8 @@ import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { useDirectory } from '../components/mention.js'
+import { AttachedFiles, useAttachments } from '../components/attach.js'
+import { storedIn } from '../lib/files.js'
 import { MessageBox } from '../components/message-box.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient, untilAnswered } from '../lib/query.js'
@@ -302,7 +304,7 @@ function Composer({ session }: { readonly session: Session }) {
     if (held !== text) setText(held)
   }, [mail, sent, text])
   const send = useMutation({
-    mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: encodeMentions(prompt, directory) } })),
+    mutationFn: async (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: await storedIn(encodeMentions(prompt, directory)) } })),
     onMutate: (prompt) => {
       setText('')
       setRefused((before) => stillRefused(before, prompt))
@@ -318,6 +320,7 @@ function Composer({ session }: { readonly session: Session }) {
     },
   })
   const stop = useMutation({ mutationFn: () => read(api.sessions[':id'].stop.$post({ param: { id: session.id } })) })
+  const attached = useAttachments(text)
   const submit = () => {
     if (text.trim() !== '' && !send.isPending) send.mutate(text)
   }
@@ -347,8 +350,9 @@ function Composer({ session }: { readonly session: Session }) {
         </div>
       ))}
       {send.isSuccess && refused.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {plainOf(session.title, [])} when its turn ends.</p>}
-      <div data-message-card className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" />
+      <div data-message-card {...attached.zone} className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
+        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" attached={attached} />
+        <AttachedFiles attached={attached} />
         <div className="flex items-center gap-2">
           <span className="ml-auto" />
           {isWorking(session) && (

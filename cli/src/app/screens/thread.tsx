@@ -16,7 +16,7 @@ import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf, type Audience } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
 import { PostFiles } from '../lib/files.js'
-import { AttachedFiles, sendable, useAttachments } from '../components/attach.js'
+import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { isDone, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } from '../components/label.js'
 import { CloseButton } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
@@ -587,10 +587,10 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
       className={cn('group/box', to === undefined && 'shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8')}
       onSubmit={(event) => {
         event.preventDefault()
-        if (!attached.canSend) return
+        if (text.trim() === '') return
         onSend()
         const isNext = (event.nativeEvent as SubmitEvent).submitter === null && isNextAsked.current
-        reply.mutate({ body: sendable(encodeMentions(text, directory)), draft: text })
+        reply.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
         if (isNext) onNext?.()
       }}
     >
@@ -607,7 +607,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
               </Button>
             )}
             {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
-            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={!attached.canSend || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={text.trim() === '' || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
             </button>

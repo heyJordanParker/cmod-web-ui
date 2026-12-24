@@ -3,8 +3,6 @@ export const attachmentBytesMax = 4 * 1024 * 1024
 
 export type Picked = { readonly name: string; readonly type: string; readonly size: number }
 
-export type Status = 'uploading' | 'ready' | 'failed'
-
 const extensions: Readonly<Record<string, string>> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/heic': 'heic' }
 
 const two = (n: number) => String(n).padStart(2, '0')
@@ -42,8 +40,6 @@ export const aroundPlaces = (line: string): readonly (string | Placed)[] => {
 
 /** The attachments a text holds, each once, in the order they stand. */
 export const attachedIn = (text: string): readonly Placed[] => [...new Map([...text.matchAll(place)].map(([, name, id]) => [id!, { id: id!, name: name! }])).values()]
-
-export const canSend = (text: string, statusOf: (id: string) => Status): boolean => text.trim() !== '' && attachedIn(text).every(({ id }) => statusOf(id) === 'ready')
 
 /** What a post or reply sends: its words, and the ids of the files in them. */
 export const sendable = (text: string): { text: string; attachments?: string[] } => {

@@ -2,11 +2,16 @@ import { answered, repliedIn, repliedInList, startedIn, type Posting } from '../
 import type { ActivityView } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage, BoardThread } from '../../shared/board.js'
 import type { ServerEvent } from '../../shared/schemas.js'
+import { sendable } from '../../shared/attachments.js'
 import { api, read } from './api.js'
+import { storedIn } from './files.js'
 import { change, redraw, type Draw } from './pending.js'
 import { queryClient } from './query.js'
 
-export type Body = { readonly text: string; readonly attachments?: string[] }
+export type Body = { readonly text: string }
+
+/** What the Board is sent: the words, and the ids of the files in them. */
+const written = async ({ text }: Body) => sendable(await storedIn(text))
 
 const postings = new Map<string, Posting>()
 
@@ -59,12 +64,12 @@ export function sendReply({ thread, channel, to = null, body }: { readonly threa
     { key: ['board', 'threads'], draw: repliedInList(posting) },
     { key: ['board', 'inbox', 'activity'], draw: (rows: readonly ActivityItem[], queryKey) => answered(thread, posting.message.createdAt)(rows, (queryKey[3] ?? 'unread') as ActivityView) },
   ]
-  return send(thread, key, draws, () => read(api.board.threads[':id'].replies.$post({ param: { id: to ?? thread }, json: { ...body, key } })))
+  return send(thread, key, draws, async () => read(api.board.threads[':id'].replies.$post({ param: { id: to ?? thread }, json: { ...(await written(body)), key } })))
 }
 
 /** Starts a thread, which stands in the lists of its channel at once. */
 export function startThread(channel: string, body: Body): Promise<BoardMessage> {
   const { key, posting } = postingOf(channel, null, body.text, null)
   const draws: Draw[] = [{ key: ['board', 'threads'], draw: (list, [, , channels, labels]) => startedIn(posting, channels as string[], labels as string[])(list) }]
-  return send(`channel ${channel}`, key, draws, () => read(api.board.threads.$post({ json: { channel, ...body, key } })))
+  return send(`channel ${channel}`, key, draws, async () => read(api.board.threads.$post({ json: { channel, ...(await written(body)), key } })))
 }
