@@ -27,9 +27,9 @@ const policy = `default-src ${publicNames} data: blob: 'unsafe-inline' 'unsafe-e
 
 const script = `for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('blur',()=>parent.postMessage({type:'artifact.left'},'*'));addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true)`
 
-const added = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{overflow-y:hidden}</style><script>${script}</script>`
+const added = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{overflow-y:hidden}html>body{background:none}</style><script>${script}</script>`
 
-/** A page as its frame loads it: in the app's colors, as tall as its content, with its links in a new tab. */
+/** A page as its frame loads it: in the app's colors, on the color of the post it stands in, as tall as its content, with its links in a new tab. */
 export const framedPage = (html: string, theme: ArtifactTheme): string => artifactPage(html, theme).replace(/^\s*(?:<!doctype[^>]*>)?/i, () => added)
 
 export const isDeleted = (message: string): boolean => message.startsWith('artifact not found')

@@ -40,7 +40,8 @@ function useIsReached(isAtOnce: boolean) {
 /** A page fills the message box only after the person pressed something in it, never by itself. Browsers let a press count for as long. */
 const pressLasts = 5_000
 
-type Page = { readonly key: string; readonly html: string }
+/** The frame takes its page's appearance, because a browser puts an opaque color behind a frame of the other one. */
+type Page = { readonly key: string; readonly html: string; readonly appearance: ArtifactTheme['appearance'] }
 
 function Frame({ page, title, isShown, height: held, onHeight, onEscape, onUse, onLeave }: { readonly page: Page; readonly title: string; readonly isShown: boolean; readonly height: number | undefined; readonly onHeight: (height: number) => void; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null)
@@ -70,7 +71,7 @@ function Frame({ page, title, isShown, height: held, onHeight, onEscape, onUse, 
     window.addEventListener('message', hear)
     return () => window.removeEventListener('message', hear)
   }, [fill, onHeight, onEscape, onUse, onLeave])
-  return <iframe ref={frame} srcDoc={page.html} title={title} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" style={{ height }} className={cn('artifact-page', !isShown && 'pointer-events-none absolute inset-x-0 top-0 opacity-0')} />
+  return <iframe ref={frame} srcDoc={page.html} title={title} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" style={{ height, colorScheme: page.appearance }} className={cn('artifact-page', !isShown && 'pointer-events-none absolute inset-x-0 top-0 opacity-0')} />
 }
 
 const spinner = (
@@ -82,7 +83,7 @@ const spinner = (
 /** The page of the newest version. An earlier one stays until the next has drawn, so a new version changes it in place, and stays while the person works in it. */
 function LivePage({ artifact, isUsed, onEscape, onUse, onLeave }: { readonly artifact: Artifact; readonly isUsed: boolean; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
   const appearance = useAppearance()
-  const page = useMemo((): Page => ({ key: `${artifact.version} ${appearance}`, html: framedPage(artifact.text, themeNow(appearance)) }), [artifact.version, artifact.text, appearance])
+  const page = useMemo((): Page => ({ key: `${artifact.version} ${appearance}`, html: framedPage(artifact.text, themeNow(appearance)), appearance }), [artifact.version, artifact.text, appearance])
   const [drawn, setDrawn] = useState<Page>()
   const pages = drawn === undefined || drawn.key === page.key ? [page] : isUsed ? [drawn] : [drawn, page]
   const held = pageHeight(artifact.id)

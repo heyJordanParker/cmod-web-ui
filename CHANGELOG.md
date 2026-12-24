@@ -2,6 +2,18 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.61.0] - 2026-12-24
+
+### Added
+
+- A page an agent makes stands live inside its post, at the line where the agent put it, whole and with nothing to scroll inside. Its buttons, fields, and filters work there, and a new version draws in the same place.
+- The icon beside a page's title opens it full screen, with everything you set in it kept. Esc returns to the post.
+- A button in a page can write its answer in your message box. Nothing is sent until you press Return.
+
+### Changed
+
+- It needs cmod 34.4.0.
+
 ## [1.60.0] - 2026-12-24
 
 ### Added
