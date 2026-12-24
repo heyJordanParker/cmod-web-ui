@@ -65,7 +65,7 @@ Sees: the words in its message box, because the cursor is there already. On a ph
 Goes to: stays
 
 ## Press Esc in the message box of a thread
-Sees: the cursor out of the box, with the text kept. J, K, and the other keys of the list work again, Return goes back to the box, and Esc closes the thread.
+Sees: the cursor out of the box, with the text kept. The arrow keys and the other keys of the list work again, Return goes back to the box, and Esc closes the thread.
 Goes to: stays
 
 ## Open a thread on a slow connection
@@ -280,15 +280,19 @@ Goes to: Activity
 Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. The browser tab and the app's icon show the same number. With an empty Unread, no number. It is the only red badge in the app.
 Goes to: stays
 
-## Point at a row
-Sees: Done and its menu button at the end of the title. The age and the unread dot stay, so the age still opens its card.
+## Point at a row, on a Mac
+Sees: the row marked with the blue line, with its check and its menu button. Every key acts on the marked row, and the arrow keys go on from it. Off the list, the open thread's row is marked. The age and the unread dot stay, so the age still opens its card.
+Goes to: stays
+
+## Point at the check on a row, or above a thread opened from Activity
+Sees: "Done (E)", or "Done" while the cursor is in a box, where E is a letter
 Goes to: stays
 
 ## Press All, Saved, Snoozed, or Done
 Sees: those threads in one list, the newest first. A snoozed row says when it comes back.
 Goes to: stays
 
-## Press a row, or move with J, K, or an arrow key and press Return
+## Press a row, or move with an arrow key and press Return
 Sees: the thread at the post that put the row there, highlighted, with the reply box under it. The row stays, however often it opens, until you mark it Done or snooze it.
 Goes to: the thread
 
@@ -304,7 +308,7 @@ Goes to: stays
 Sees: the row they opened, marked with a blue line at its left and a blue tint. The list is where they left it, and moves only when news took that row off the screen. After an answer the row is still in its place. After a link to a thread with no row, the row they came from is marked. The mark stays until they open another row or leave Activity.
 Goes to: Activity
 
-## Move with J, K, or an arrow key while a thread is open
+## Move with an arrow key while a thread is open
 Sees: the next row's thread, with the cursor out of its message box, so the same keys go on. Return puts it in the box.
 Goes to: the next thread
 
@@ -325,7 +329,7 @@ Sees: the row back in Unread with its dot, after you answered it or marked it Do
 Goes to: stays
 
 ## Press "Catch up"
-Sees: the first thread you have not answered. J and K open the next and the previous row. Its number counts the rows you have not answered.
+Sees: the first thread you have not answered. The down and up arrows open the next and the previous row. Its number counts the rows you have not answered.
 Goes to: the thread
 
 ## Press Undo, or ⌘Z outside a text box
@@ -359,6 +363,10 @@ Sees: its thread beside the columns. On a phone it covers them.
 Goes to: the thread
 
 # Every screen
+
+## Open a menu with an action that has a key
+Sees: the key at the right of the action. A letter does the action while the menu is open. A phone shows no keys.
+Goes to: stays
 
 ## Look at a page that lost its server for more than 10 seconds
 Sees: a notice, "cmod is reconnecting", with "This page is not updating", "Retry now", and a cross that dismisses it until the next cut. It stands at the top right on a Mac, and at the bottom on a phone, above the message box. What was on the page stays, and no line says the server failed. A list the page does not hold yet shows its outline. It leaves by itself once the page updates again.
