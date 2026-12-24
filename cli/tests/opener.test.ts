@@ -13,6 +13,10 @@ describe('the browser app as the opener of references', () => {
     expect(await hrefOf('http://127.0.0.1:5', 'artifact', 'ar_abcdefghijkl')).toBe('http://127.0.0.1:5/board?artifact=ar_abcdefghijkl')
   })
 
+  test('an artifact of a session opens over that session, so its buttons have a message box', async () => {
+    expect(await hrefOf('http://127.0.0.1:5', 'artifact', 'ar_abcdefghijkl', 'd784a290')).toBe('http://127.0.0.1:5/sessions/d784a290?artifact=ar_abcdefghijkl')
+  })
+
   test('a tag opens on the tailnet address while Tailscale serves the app, and on 127.0.0.1 without it', () => {
     expect(baseOf('computer.example.ts.net', 47380)).toBe('https://computer.example.ts.net')
     expect(baseOf(undefined, 47380)).toBe('http://127.0.0.1:47380')

@@ -5,13 +5,13 @@ import { call, connection } from './cmod.js'
 
 export const openedKinds = ['thread', 'channel', 'project', 'artifact']
 
-export async function hrefOf(base: string, kind: string, id: string): Promise<string | null> {
+export async function hrefOf(base: string, kind: string, id: string, session?: string | undefined): Promise<string | null> {
   if (kind === 'channel') return `${base}/board?channel=${encodeURIComponent(id)}`
   if (kind === 'project') {
     const [owner, name] = id.split('/')
     return owner === undefined || name === undefined ? null : `${base}/projects/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`
   }
-  if (kind === 'artifact') return `${base}/board?artifact=${encodeURIComponent(id)}`
+  if (kind === 'artifact') return `${base}/${session === undefined ? 'board' : `sessions/${encodeURIComponent(session)}`}?artifact=${encodeURIComponent(id)}`
   if (kind !== 'thread') return null
   const channel = await call(threadSchema, 'cmod/Board', 'thread', [null, id]).then(
     (thread) => thread.message.channel,
@@ -20,7 +20,7 @@ export async function hrefOf(base: string, kind: string, id: string): Promise<st
   return `${base}${threadPath(id, { channel })}`
 }
 
-type Opener = { readonly kinds: () => string[]; readonly open: (reference: { readonly kind: string; readonly id: string }) => Promise<{ href: string } | null> }
+type Opener = { readonly kinds: () => string[]; readonly open: (reference: { readonly kind: string; readonly id: string; readonly session?: string }) => Promise<{ href: string } | null> }
 
 const provideTyped = provide as unknown as (name: 'cmod/Opener', methods: Opener) => unknown
 
@@ -36,7 +36,7 @@ export async function provideOpener(): Promise<void> {
   provideTyped('cmod/Opener', {
     kinds: () => openedKinds,
     open: async (reference) => {
-      const href = await hrefOf(base, reference.kind, reference.id)
+      const href = await hrefOf(base, reference.kind, reference.id, reference.session)
       return href === null ? null : { href }
     },
   })

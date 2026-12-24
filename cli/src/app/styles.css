@@ -260,6 +260,9 @@ body {
 .artifact {
   margin-block: 0.75em;
 }
+.paragraph:last-child > .artifact:last-child {
+  margin-bottom: 0;
+}
 .artifact-dialog {
   position: static;
   width: 100%;
@@ -270,6 +273,7 @@ body {
   border: 0;
   background: none;
   color: inherit;
+  outline: none;
 }
 .artifact-dialog.is-text {
   border: 1px solid var(--border);

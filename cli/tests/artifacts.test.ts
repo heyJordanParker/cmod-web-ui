@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { artifactIn, framedPage, pageMessageSchema, shortReason } from '../src/shared/artifacts.js'
+import { artifactIn, framedPage, isDeleted, pageMessageSchema, shortReason } from '../src/shared/artifacts.js'
 import { withWords } from '../src/shared/quotes.js'
 import { plainOf, saidIn, titleOf } from '../src/app/lib/text.js'
 
@@ -22,13 +22,15 @@ describe('an artifact in a text', () => {
 })
 
 describe('the page of an artifact', () => {
-  test('has the colors of the app and reaches only addresses with a certificate, before any script of its own', () => {
+  test('has the colors of the app and reaches public names only, before any script of its own', () => {
     const page = framedPage('<!DOCTYPE html><html><head><script>one()</script></head><body>hi</body></html>', theme)
     expect(page.match(/<!doctype/gi)).toHaveLength(1)
     expect(page).toContain('--chart-1:oklch(0.571 0.21 264)')
     expect(page.indexOf('Content-Security-Policy')).toBeLessThan(page.indexOf('one()'))
-    expect(page).toContain("default-src https: data: blob:")
-    expect(page).not.toContain('default-src http:')
+    const allowed = /default-src ([^;]*)/.exec(page)?.[1]?.split(' ') ?? []
+    expect(allowed).toContain('https://*.com')
+    expect(allowed).toContain('https://*.jsdelivr.net')
+    for (const open of ['https:', 'http:', '*', 'https://*.net']) expect(allowed).not.toContain(open)
   })
 
   test('is heard only in the messages cmod gives a page', () => {
@@ -41,6 +43,8 @@ describe('the page of an artifact', () => {
 test('an artifact that is not read says why in one short line', () => {
   expect(shortReason('Mac Studio is off, and it holds version 2 of ar_abcdefghijkl. Read it again once Mac Studio is on.')).toBe('Mac Studio is off')
   expect(shortReason('artifact not found: ar_abcdefghijkl')).toBe('This was deleted')
+  expect(isDeleted('artifact not found: ar_abcdefghijkl')).toBe(true)
+  expect(isDeleted('Mac Studio is off, and it holds version 2 of ar_abcdefghijkl.')).toBe(false)
 })
 
 describe('the words of a pressed button', () => {

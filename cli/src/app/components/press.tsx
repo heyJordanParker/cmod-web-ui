@@ -1,4 +1,6 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, type ReactNode } from 'react'
+import { withWords } from '../../shared/quotes.js'
+import { useDrafts } from '../lib/drafts.js'
 import { Button } from './ui/button.js'
 
 export type Press = { readonly answer: (text: string) => void; readonly isPending: boolean }
@@ -13,6 +15,15 @@ const FillContext = createContext<((words: string) => void) | null>(null)
 export const FillProvider = FillContext.Provider
 
 export const useFill = () => useContext(FillContext)
+
+/** Puts words in a session's message box, under what is written there. */
+export const useSessionFill = (session: string | undefined) =>
+  useCallback((words: string) => {
+    const { drafts, write } = useDrafts.getState()
+    const key = `session:${session}`
+    write(key, withWords(drafts[key]?.text ?? '', words))
+    document.querySelector<HTMLElement>('[data-message-card] [contenteditable]')?.focus({ preventScroll: true })
+  }, [session])
 
 export function PostButton({ value, className, children }: { readonly value?: string | undefined; readonly className?: string | undefined; readonly children?: ReactNode }) {
   const press = useContext(PressContext)

@@ -11,23 +11,28 @@ const placed = 'artifact:'
 /** The artifact a picture in a text places, by its address, as in `![title](artifact:<id>)`. */
 export const artifactIn = (src: string): string | undefined => (src.startsWith(placed) && src.length > placed.length ? src.slice(placed.length) : undefined)
 
-/** What a page in its frame tells the app: its height, the words of a button, or that the person pressed something or Esc in it. */
+/** What a page in its frame tells the app: its height, the words of a button, or that the person pressed something in it, left it, or pressed Esc. */
 export const pageMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('artifact.size'), height: z.number().positive() }),
   z.object({ type: z.literal('artifact.reply'), text: z.string() }),
   z.object({ type: z.literal('artifact.pressed') }),
+  z.object({ type: z.literal('artifact.left') }),
   z.object({ type: z.literal('artifact.escape') }),
 ])
 
-/** Public addresses all have a certificate, and a private one, such as 127.0.0.1, has none. */
-const policy = "default-src https: data: blob: 'unsafe-inline' 'unsafe-eval'; frame-src 'none'; form-action 'none'"
+// A policy can only name what it allows. A private address is a number or ends in none of these, and `.net` stands out because Tailscale's names end in `ts.net`.
+const publicNames = ['ai', 'app', 'co', 'com', 'dev', 'edu', 'gov', 'info', 'io', 'jsdelivr.net', 'cloudfront.net', 'ly', 'me', 'org', 'sh'].map((name) => `https://*.${name}`).join(' ')
 
-const script = `for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true)`
+const policy = `default-src ${publicNames} data: blob: 'unsafe-inline' 'unsafe-eval'; frame-src 'none'; form-action 'none'`
+
+const script = `for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('blur',()=>parent.postMessage({type:'artifact.left'},'*'));addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true)`
 
 const added = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{overflow-y:hidden}</style><script>${script}</script>`
 
 /** A page as its frame loads it: in the app's colors, as tall as its content, with its links in a new tab. */
 export const framedPage = (html: string, theme: ArtifactTheme): string => artifactPage(html, theme).replace(/^\s*(?:<!doctype[^>]*>)?/i, () => added)
 
+export const isDeleted = (message: string): boolean => message.startsWith('artifact not found')
+
 /** Why an artifact is not shown, in one short line. cmod says `Mac Studio is off, and it holds version 2 of ...`. */
-export const shortReason = (message: string): string => /^[^,.\n]+/.exec(message.startsWith('artifact not found') ? 'This was deleted' : message)?.[0] ?? message
+export const shortReason = (message: string): string => (isDeleted(message) ? 'This was deleted' : (/^[^,.\n]+/.exec(message)?.[0] ?? message))

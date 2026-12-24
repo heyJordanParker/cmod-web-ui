@@ -2,15 +2,14 @@ import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQueries } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
-import { withWords } from '../../shared/quotes.js'
-import { useDraft, useDrafts } from '../lib/drafts.js'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useDraft } from '../lib/drafts.js'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
 import { sessionPath } from '../../shared/links.js'
 import { giveBack, stillRefused, type Refused, type Sent } from '../../shared/refused.js'
 import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
-import { FillProvider, PressProvider } from '../components/press.js'
+import { FillProvider, PressProvider, useSessionFill } from '../components/press.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { Markdown } from '../components/markdown.js'
@@ -167,12 +166,7 @@ export function Conversation({ session }: { readonly session: Session }) {
   const isPinned = useRef(at === undefined ? [null, 'end'].includes(keptScroll(place)) : keptScroll(place) === 'end')
   const hasEarlier = (messages.data?.length ?? 0) >= last && last < mostMessages
   const send = useMutation({ mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: prompt } })) })
-  const fill = useCallback((words: string) => {
-    const { drafts, write } = useDrafts.getState()
-    const key = `session:${session.id}`
-    write(key, withWords(drafts[key]?.text ?? '', words))
-    document.querySelector<HTMLElement>('[data-message-card] [contenteditable]')?.focus({ preventScroll: true })
-  }, [session.id])
+  const fill = useSessionFill(session.id)
   const press = useMemo(() => ({ answer: (label: string) => send.mutate(label), isPending: send.isPending }), [send])
 
   useKeptScroll(scroller, place, {

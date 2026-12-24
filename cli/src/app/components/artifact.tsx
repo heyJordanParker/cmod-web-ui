@@ -1,13 +1,13 @@
 import { artifactColors, type ArtifactTheme } from '@cmodjs/core/artifacts.js'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Loader2, Maximize2, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { framedPage, pageMessageSchema, shortReason, type Artifact } from '../../shared/artifacts.js'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { framedPage, isDeleted, pageMessageSchema, shortReason, type Artifact } from '../../shared/artifacts.js'
 import { keepPageHeight, pageHeight, queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { Markdown } from './markdown.js'
-import { useFill } from './press.js'
+import { FillProvider, useFill, useSessionFill } from './press.js'
 
 const light = matchMedia('(prefers-color-scheme: light)')
 
@@ -42,7 +42,7 @@ const pressLasts = 5_000
 
 type Page = { readonly key: string; readonly html: string }
 
-function Frame({ page, title, isShown, height: held, onHeight, onEscape }: { readonly page: Page; readonly title: string; readonly isShown: boolean; readonly height: number | undefined; readonly onHeight: (height: number) => void; readonly onEscape: () => void }) {
+function Frame({ page, title, isShown, height: held, onHeight, onEscape, onUse, onLeave }: { readonly page: Page; readonly title: string; readonly isShown: boolean; readonly height: number | undefined; readonly onHeight: (height: number) => void; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(held)
   const pressedAt = useRef(-Infinity)
@@ -57,7 +57,11 @@ function Frame({ page, title, isShown, height: held, onHeight, onEscape }: { rea
         onHeight(said.height)
       }
       if (said?.type === 'artifact.escape') onEscape()
-      if (said?.type === 'artifact.pressed') pressedAt.current = event.timeStamp
+      if (said?.type === 'artifact.pressed') {
+        pressedAt.current = event.timeStamp
+        onUse()
+      }
+      if (said?.type === 'artifact.left') onLeave()
       if (said?.type === 'artifact.reply' && said.text.trim() !== '' && event.timeStamp - pressedAt.current < pressLasts && fill !== null) {
         onEscape()
         fill(said.text.trim())
@@ -65,7 +69,7 @@ function Frame({ page, title, isShown, height: held, onHeight, onEscape }: { rea
     }
     window.addEventListener('message', hear)
     return () => window.removeEventListener('message', hear)
-  }, [fill, onHeight, onEscape])
+  }, [fill, onHeight, onEscape, onUse, onLeave])
   return <iframe ref={frame} srcDoc={page.html} title={title} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" style={{ height }} className={cn('artifact-page', !isShown && 'pointer-events-none absolute inset-x-0 top-0 opacity-0')} />
 }
 
@@ -75,12 +79,12 @@ const spinner = (
   </div>
 )
 
-/** The page of the newest version. An earlier one stays until the next has drawn, so a new version changes it in place. */
-function LivePage({ artifact, onEscape }: { readonly artifact: Artifact; readonly onEscape: () => void }) {
+/** The page of the newest version. An earlier one stays until the next has drawn, so a new version changes it in place, and stays while the person works in it. */
+function LivePage({ artifact, isUsed, onEscape, onUse, onLeave }: { readonly artifact: Artifact; readonly isUsed: boolean; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
   const appearance = useAppearance()
   const page = useMemo((): Page => ({ key: `${artifact.version} ${appearance}`, html: framedPage(artifact.text, themeNow(appearance)) }), [artifact.version, artifact.text, appearance])
   const [drawn, setDrawn] = useState<Page>()
-  const pages = drawn === undefined || drawn.key === page.key ? [page] : [drawn, page]
+  const pages = drawn === undefined || drawn.key === page.key ? [page] : isUsed ? [drawn] : [drawn, page]
   const held = pageHeight(artifact.id)
   return (
     <div className="artifact-body" style={drawn === undefined ? { height: held ?? 160 } : undefined}>
@@ -92,6 +96,8 @@ function LivePage({ artifact, onEscape }: { readonly artifact: Artifact; readonl
           isShown={each.key === drawn?.key}
           height={held}
           onEscape={onEscape}
+          onUse={onUse}
+          onLeave={onLeave}
           onHeight={(height) => {
             if (each.key !== page.key) return
             keepPageHeight(artifact.id, height)
@@ -118,6 +124,10 @@ function Placed({ id, given, onClose }: { readonly id: string; readonly given: s
   const read = useQuery({ ...queries.artifact(id), enabled: isReached })
   const dialog = useRef<HTMLDialogElement>(null)
   const [isWide, setWide] = useState(false)
+  const [isUsed, setUsed] = useState(false)
+  const use = useCallback(() => setUsed(true), [])
+  // The focus is on its new place only once the event that moves it is over.
+  const leave = useCallback(() => void setTimeout(() => setUsed((before) => before && dialog.current?.contains(document.activeElement) === true)), [])
   const artifact = isReached ? read.data : undefined
   const title = read.data?.title ?? given
   const isText = artifact?.type === 'text/markdown'
@@ -139,9 +149,9 @@ function Placed({ id, given, onClose }: { readonly id: string; readonly given: s
   }
   return (
     <div ref={box} className="artifact" data-artifact={id}>
-      <dialog ref={dialog} open role={isWide ? 'dialog' : 'group'} aria-label={title} onClose={closed} onClick={(event) => event.target === event.currentTarget && close()} className={cn('artifact-dialog', isText && 'is-text')}>
-        {read.data === undefined && read.isError ? (
-          <Unread reason={shortReason(read.error.message)} onRetry={() => void read.refetch()} onClose={isWide ? close : undefined} />
+      <dialog ref={dialog} open tabIndex={-1} onBlur={leave} role={isWide ? 'dialog' : 'group'} aria-label={title} onClose={closed} onClick={(event) => event.target === event.currentTarget && close()} className={cn('artifact-dialog', isText && 'is-text')}>
+        {read.isError && (read.data === undefined || isDeleted(read.error.message)) ? (
+          <Unread reason={shortReason(read.error.message)} onRetry={isDeleted(read.error.message) ? undefined : () => void read.refetch()} onClose={isWide ? close : undefined} />
         ) : (
           <>
             <div className="artifact-title select-none">
@@ -150,7 +160,7 @@ function Placed({ id, given, onClose }: { readonly id: string; readonly given: s
                 {isWide ? <X className="size-4" /> : <Maximize2 className="size-3.5" />}
               </button>
             </div>
-            <div className="artifact-scroll">{artifact === undefined ? <div className="artifact-body" style={{ height: pageHeight(id) ?? 160 }}>{spinner}</div> : isText ? <Text>{artifact.text}</Text> : <LivePage artifact={artifact} onEscape={close} />}</div>
+            <div className="artifact-scroll">{artifact === undefined ? <div className="artifact-body" style={{ height: pageHeight(id) ?? 160 }}>{spinner}</div> : isText ? <Text>{artifact.text}</Text> : <LivePage artifact={artifact} isUsed={isUsed} onEscape={close} onUse={use} onLeave={leave} />}</div>
           </>
         )}
       </dialog>
@@ -166,13 +176,15 @@ const Text = ({ children }: { readonly children: string }): ReactNode => (
   </IsInside>
 )
 
-function Unread({ reason, onRetry, onClose }: { readonly reason: string; readonly onRetry: () => void; readonly onClose: (() => void) | undefined }) {
+function Unread({ reason, onRetry, onClose }: { readonly reason: string; readonly onRetry: (() => void) | undefined; readonly onClose: (() => void) | undefined }) {
   return (
     <div role="alert" className="artifact-unread">
       <span className="min-w-0 flex-1 truncate">{reason}</span>
-      <button type="button" onClick={onRetry} className="shrink-0 rounded-md px-2 py-1 font-medium hover:bg-accent hover:text-foreground">
-        Retry
-      </button>
+      {onRetry !== undefined && (
+        <button type="button" onClick={onRetry} className="shrink-0 rounded-md px-2 py-1 font-medium hover:bg-accent hover:text-foreground">
+          Retry
+        </button>
+      )}
       {onClose !== undefined && (
         <button type="button" onClick={onClose} aria-label="Close" className="shrink-0 rounded-md p-1.5 hover:bg-accent hover:text-foreground">
           <X className="size-4" />
@@ -182,10 +194,16 @@ function Unread({ reason, onRetry, onClose }: { readonly reason: string; readonl
   )
 }
 
-/** The artifact a link opens full screen, over the page the person was on. */
+/** The artifact a link opens full screen, over the page the person was on. Over a session, its buttons write in that session's box. */
 export function OpenArtifact() {
   const { artifact } = useSearch({ strict: false })
+  const { id: session } = useParams({ strict: false })
   const navigate = useNavigate()
+  const fill = useSessionFill(session)
   if (artifact === undefined) return null
-  return <Placed key={artifact} id={artifact} given="" onClose={() => void navigate({ to: '.', search: (before) => ({ ...before, artifact: undefined }) })} />
+  return (
+    <FillProvider value={session === undefined ? null : fill}>
+      <Placed key={artifact} id={artifact} given="" onClose={() => void navigate({ to: '.', search: (before) => ({ ...before, artifact: undefined }) })} />
+    </FillProvider>
+  )
 }

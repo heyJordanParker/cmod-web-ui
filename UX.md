@@ -193,7 +193,11 @@ Sees: the page answer at once. When it gets taller, what they read stays in plac
 Goes to: stays
 
 ## Have an agent publish a new version of an artifact they look at
-Sees: the page change in its place, with no blank between the two and no notification
+Sees: the page change in its place, with no blank between the two and no notification. While they work in it, it stays as they set it, also in full screen. It changes once they press or write anywhere else, and starts anew.
+Goes to: stays
+
+## Look at a post in a channel whose fold falls in an artifact
+Sees: the artifact whole, and "Show more" under it for the rest of the post
 Goes to: stays
 
 ## Wait for an artifact
@@ -202,6 +206,10 @@ Goes to: stays
 
 ## Reach an artifact that can't be read
 Sees: one short line in its place, such as "Mac Studio is off", with Retry
+Goes to: stays
+
+## Have an agent delete an artifact they look at
+Sees: "This was deleted" in its place, with nothing to press
 Goes to: stays
 
 ## Press the full screen icon of an artifact
@@ -213,8 +221,8 @@ Sees: its words in the box a quote from that post goes to, under what they had w
 Goes to: stays, or the thread
 
 ## Press the full screen icon of an artifact in a terminal
-Sees: the web app with the artifact full screen, from its start. The cross closes it, and the Board is under it.
-Goes to: the Board
+Sees: the web app with the artifact full screen, from its start, over the conversation it is in. A button that answers closes it and writes in that session's box.
+Goes to: the session
 
 ## Copy a text that holds a chip
 Sees: the chip again where they paste it, in any message box. Part of a chip's name pastes as plain words.
