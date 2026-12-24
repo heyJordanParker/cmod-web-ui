@@ -11,7 +11,8 @@ Jordan, 12-22, on roles:
 > ROLES is something that defines agent behavior & capabilities. They are fixed for the agent. There can be multiple active roles at the same time.
 
 - **"defines agent behavior"**: a role opens to the instructions it gives.
-- **"multiple active roles at the same time"**: a session stands under each role it holds.
+- **"They are fixed for the agent"**: under a role stand the agents that hold it, whether or not a session of theirs runs.
+- **"multiple active roles at the same time"**: an agent stands under each role it holds.
 
 ## Related requests
 Jordan, 12-23, on starting to use roles:
@@ -27,17 +28,17 @@ Jordan, 12-24, on role labels in Herdr:
 Role labels on rows and posts are not in this design. The web app gets them as he picks them for Herdr.
 
 ## Problem
-Jordan writes a rule for builders into one role, and can't see which sessions hold that role. On 12-23 he was told that the builders of three projects held it, and an hour later that two sessions did.
+Jordan writes a rule for builders into one role, and can't see which agents hold that role, or in which projects they work. On 12-23 he was told that the builders of three projects held it, and an hour later that two sessions did. He then asked for the role in Dent, and had no place to see whether Dent had it.
 
 `/api/roles` asks `roles/Roles`, which no program answers since Roles 5.0.0. So Settings shows no Roles, and the switcher never shows.
 
 ### Cause
 The app hides the section when `roles/Roles` has no provider.
-With it taken away: the build that reads `cmod/Agents` lists 4 roles and 43 places held.
+With it taken away: the build that reads `cmod/Agents` lists 4 roles, with 18 agents.
 With it back: the live 1.62.0 lists no `roles` in the sections of `/api/meta`.
 
 ## Why
-He sees which agents a rule in a role reaches.
+He sees which agents and projects a rule in a role reaches.
 
 ## Goal
 none
@@ -46,28 +47,32 @@ none
 Settings shows Mods, Agents, Skills, Machines, and Log. He reads the roles as files, and learns who holds one by asking an agent.
 
 ## Solution
-Settings, Roles is back. It lists each role once, with what it tells an agent and the running sessions that hold it.
+Settings, Roles is back. It lists each role once, with what it tells an agent, the agents that hold it, and the running sessions of each.
 
 ## User's perspective
 - **Back:** each role with its color, its description, and its running sessions, of every machine. A press on a session opens it.
-- **Changed:** a role every project shares stands once, under "Every project". The old page repeated it under each project.
+- **New:** the agents that hold a role, also those with no session now. The old page showed sessions alone.
+- **Changed:** a role every project shares stands once, under "Every project". The old page repeated it under each project. The project of a session still shows: an orchestrator's or a project's own builder carries it in the agent's name, and a session of a shared agent has it written beside its title.
 - **Changed:** a role opens to its whole instructions. The old page opened to its facts and Hooks, which roles no longer have.
 - **Gone:** the role switcher, which has shown nothing since Roles 5.0.0.
 
 ## UX
-Jordan adds a line to the builder role and wants to know whom it reaches. He opens Settings, Roles. Under builder stand the 14 sessions that hold it. He presses the role to read its text, and presses a session to open it.
+Jordan adds a line to the builder role and wants to know whom it reaches. He opens Settings, Roles. Under builder stand three agents: designer, not running, engineer, with sessions in cmod, constructor, and Dent, and php-sharp-builder, with eight. So Dent has the role. The line at the top of the page tells him that a running session gets his new line when it restarts. He presses the role to read its text.
 
 | Change | Asked, approved, or neither |
 | --- | --- |
 | The page with roles and sessions | He had it until Roles 5.0.0 |
 | Shared roles once, under "Every project" | Neither. It is the layout of the Agents tab he uses |
+| The agents under a role | Neither. His words: "They are fixed for the agent" |
 | A role opens to its instructions | Neither |
 | The switcher goes | His words, 12-22 |
 
 | Control | Taken from |
 | --- | --- |
 | Groups, rows, and the arrow of a row | The app's own Agents tab, which copies T3 Code's Settings |
+| An agent's picture and name | The app's own Agents tab |
 | A session's chip | The old Roles page |
+| "Not running" | The app's own @ list |
 
 The instructions are read here and not edited, because nobody asked to edit them here.
 
@@ -75,11 +80,14 @@ Changes to `UX.md`:
 ```diff
 +# Roles
 +## Open Roles in Settings
-+Sees: the roles every project shares, then each project's own. Each has its color, what it is for, and the running sessions that hold it. A session with two roles stands under both.
++Sees: the roles every project shares, then each project's own. Each has its color, what it is for, and the agents that hold it, with the running sessions of each. An agent with no session says "Not running". A session of an agent every project shares names its project. An agent with two roles stands under both.
 +Goes to: Roles
 +## Press a role
 +Sees: its instructions open under it, and a press again closes them
 +Goes to: stays
++## Press an agent under a role
++Sees: its instructions, on the Agents tab
++Goes to: the agent
 +## Press a session under a role
 +Sees: that session
 +Goes to: the session
@@ -96,21 +104,21 @@ Changes to `UX.md`:
  server/looks.ts           keeps the roles beside the agents
         |
         v
- GET /api/roles            each role once, with its project or none
+ GET /api/roles            each role once, with its project or none, and its agents
         |
         v
- screens/roles.tsx  <----- the sessions the page holds, each with its roles
+ screens/roles.tsx  <----- the sessions the page holds, each with its agent
 ```
 
 1. **One Precedent?** T3 Code's Settings, as the Agents tab.
 2. **Do the Modules' Precedents hold?** Yes.
-3. **First principles?** Two facts: a role's file, and the roles a session started with. cmod owns both. The page works out who holds a role.
-4. **Does today's Architecture support it?** Yes. The app already lists `cmod/Agents` in every project's main checkout, and every session carries its roles.
+3. **First principles?** Three facts: a role's file, the roles an agent's file lists, and the agent a session runs as. cmod owns all three. Who holds a role is worked out from them.
+4. **Does today's Architecture support it?** Yes. The app already lists `cmod/Agents` in every project's main checkout, and every session names its agent.
 5. **One simple call?** Yes, `GET /api/roles`.
 
 **A role is shared when the home folder lists it too.** A project's list repeats the shared ones, and its own are those whose name or text differs.
 
-**A session shows the roles it started with.** That is what it works by. A role's text on the page is the file as it is now.
+**The page never says that a running session works by the text shown.** A session reads its roles when it starts, and cmod lists its roles from the files as they are now, so no record holds which text a session has. The page says when a change reaches a session: at its restart.
 
 **Cost:** one more `cmod/Agents` call in the read of the looks. The page's read takes 1 ms. The old page took 25 s, because it asked every session.
 
@@ -184,7 +192,7 @@ T3 Code's web app, with the deviations its `Precedent.md` lists. None is added.
 ```
 The page's own calls on roles:
 ```diff
- GET /api/roles                each role once, with its project, color, description, and instructions
+ GET /api/roles                each role once, with its project, color, description, instructions, and agents
 -GET /api/sessions/:id/role
 -POST /api/sessions/:id/role
 ```
@@ -208,14 +216,15 @@ none
 2. The page. Pushed last, after Jordan's answer.
 
 ## Verification
-- `bun test tests/roles.test.ts`: a shared role stands once, a project's own stands under it, and a session with two roles stands under both.
+- `bun test tests/roles.test.ts`: a shared role stands once, a project's own stands under it, and an agent stands under each role it lists, whether or not a session of it runs.
 - `bun run check` in `cli/` passes.
 - `grep -rn "roles/Roles" cli/src` finds nothing.
-- In a headless browser at Mac and iPhone size, Settings, Roles shows every role with its sessions.
+- In a headless browser at Mac and iPhone size, Settings, Roles shows every role with its agents and their sessions.
 
 ## Done when
-- Settings, Roles of the released app lists every role that `cmod roles` lists, with the sessions that hold each.
+- Settings, Roles of the released app lists every role that `cmod roles` lists, with every agent whose file lists it.
 - `roles/Roles` stands nowhere in the code or `Module.md`.
 
 ## Revisions
+2. A role shows its agents, also those with no session, and the project of each session. Revision 1 showed sessions alone, with no project, and implied that each works by the newest text.
 1. First design.
