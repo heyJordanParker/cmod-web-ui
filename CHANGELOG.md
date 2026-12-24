@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.61.1] - 2026-12-24
+
+### Fixed
+
+- A live page that names no font draws in the system's font, as the text around it, and not in Times.
+
 ## [1.61.0] - 2026-12-24
 
 ### Added

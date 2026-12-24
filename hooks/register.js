@@ -403,7 +403,7 @@ function readAgentSettings(declared) {
   }
   return { agentSettings: declared };
 }
-var coreVersion = "34.3.0";
+var coreVersion = "34.4.0";
 var oldestCmodVersion = "20.13.0";
 function hotkeyCommand(mod, hotkey) {
   return `${mod}--${hotkey}`;
@@ -8789,7 +8789,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-QjpBf7/release/src/mod.ts
+// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-foiCCm/release/src/mod.ts
 var cmodWebUi = defineMod({
   name: "cmod-web-ui",
   setup(mod) {
@@ -8797,7 +8797,7 @@ var cmodWebUi = defineMod({
   }
 });
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-QjpBf7/release/hooks/register.ts
+// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-foiCCm/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, cmodWebUi, options);
 }
