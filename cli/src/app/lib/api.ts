@@ -28,3 +28,19 @@ export async function read<Response extends ClientResponse<unknown>>(request: Pr
     throw new Unanswered(navigator.onLine === false ? 'This device has no network.' : 'The server did not answer. Check the network of this device.')
   }
 }
+
+const longestWaitMs = 16_000
+
+const inMs = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
+
+/** Asks until the server takes or refuses it. No answer says neither: the server may have it, and answers the same key with the same post. */
+export async function untilTaken<Answer>(ask: () => Promise<Answer>, { wait = inMs, isAsked = (error) => error instanceof Unanswered }: { readonly wait?: (ms: number) => Promise<void>; /** Whether it is asked again after this error. */ readonly isAsked?: (error: unknown) => boolean } = {}): Promise<Answer> {
+  for (let waitMs = 1000; ; waitMs = Math.min(waitMs * 2, longestWaitMs)) {
+    try {
+      return await ask()
+    } catch (error) {
+      if (!isAsked(error)) throw error
+      await wait(waitMs)
+    }
+  }
+}

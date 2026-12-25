@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, GitCommitHorizontal, Loader2, Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useKeptState } from '../lib/useKeptState.js'
+import { useDrafts, useEdit } from '../lib/drafts.js'
 import { MarkdownEditor } from '../components/markdown-editor.js'
 import { OverList } from '../components/over-list.js'
 import { LookDialog, LookTile } from '../components/agent-look.js'
@@ -111,22 +111,25 @@ type Saved = { readonly before: string; readonly text: string; readonly commit: 
 
 function InstructionEditor({ kind, name, project, onClose }: { readonly kind: Kind; readonly name: string; readonly project: string | undefined; readonly onClose: () => void }) {
   const file = useQuery(queries.instruction(kind, name, project))
-  const [draft, setDraft] = useKeptState<string>(`${kind} ${rowOf(name, project)}`)
+  const box = `${kind} ${rowOf(name, project)}`
+  const { text: draft, setText: setDraft, close } = useEdit(box)
+  const begunFrom = useDrafts((state) => state.drafts[box]?.base)
   const [saved, setSaved] = useState<Saved | undefined>(undefined)
   useEffect(() => setSaved(undefined), [kind, name, project])
   const base = file.data?.text
   const text = draft ?? base ?? ''
   const isChanged = base !== undefined && text !== base
   const save = useMutation({
-    mutationFn: () => read(api.instructions[':kind'][':name'].$put({ param: { kind, name }, query: { project }, json: { text, base: base ?? '' } })),
+    mutationFn: () => read(api.instructions[':kind'][':name'].$put({ param: { kind, name }, query: { project }, json: { text, base: begunFrom ?? base ?? '' } })),
     onSuccess: (answer) => {
       setSaved(answer)
-      setDraft(null)
+      close()
       queryClient.setQueryData(queries.instruction(kind, name, project).queryKey, (before) => (before === undefined ? before : { ...before, text: answer.text }))
       void queryClient.invalidateQueries({ queryKey: ['instructions', kind] })
       if (kind === 'agents') void queryClient.invalidateQueries({ queryKey: ['looks'] })
     },
-    onError: () => void file.refetch(),
+    /** The person sees that the file changed. The next save writes over it. */
+    onError: () => void file.refetch().then(({ data }) => data !== undefined && useDrafts.getState().change(box, (before) => (before.isOpen === true ? { ...before, base: data.text, at: Date.now() } : before))),
   })
   const onSave = () => isChanged && !save.isPending && save.mutate()
   return (
@@ -157,7 +160,7 @@ function InstructionEditor({ kind, name, project, onClose }: { readonly kind: Ki
       {file.isError && <p className="px-5 py-4 text-destructive">{file.error.message}</p>}
       {base !== undefined && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <MarkdownEditor key={`${kind}/${rowOf(name, project)}`} value={text} onChange={setDraft} onSave={onSave} />
+          <MarkdownEditor key={`${kind}/${rowOf(name, project)}`} value={text} onChange={(value) => setDraft(value, base)} onSave={onSave} />
           {saved !== undefined && saved.before !== saved.text && !isChanged && (
             <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-border" aria-label="Saved change">
               <MultiFileDiff oldFile={{ name: `${name}.md`, contents: saved.before }} newFile={{ name: `${name}.md`, contents: saved.text }} options={{ theme: 'github-dark-default', themeType: 'dark', diffStyle: 'unified' }} disableWorkerPool />

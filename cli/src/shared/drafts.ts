@@ -9,6 +9,10 @@ export const draftSchema = z.object({
   done: z.array(z.number()).optional(),
   /** Why a message left the box and reached no one, with its text while the box holds another. */
   unsent: z.object({ reason: z.string(), text: z.string().optional() }).optional(),
+  /** An edit a person has not saved or canceled, which stands open with no text left too. */
+  isOpen: z.literal(true).optional(),
+  /** The text an edit was begun from, so saving it never writes over a change made since. */
+  base: z.string().optional(),
 })
 
 export type Draft = z.infer<typeof draftSchema>
@@ -16,6 +20,16 @@ export type Draft = z.infer<typeof draftSchema>
 export type Drafts = Readonly<Record<string, Draft>>
 
 export const withDraft = (drafts: Drafts, key: string, draft: Draft): Drafts => ({ ...drafts, [key]: draft })
+
+export const edited = (draft: Draft | undefined, text: string, at: number, base?: string): Draft => {
+  const from = draft?.isOpen === true ? draft.base : base
+  return { text, at, isOpen: true, ...(from === undefined ? {} : { base: from }) }
+}
+
+/** An edit once it is saved or canceled. */
+export const closed = (at: number): Draft => ({ text: '', at })
+
+export const openText = (draft: Draft | undefined): string | null => (draft?.isOpen === true ? draft.text : null)
 
 /** The later of two copies of a draft. What either device is done with stays done. */
 export function later(one: Draft, other: Draft): Draft {
@@ -53,3 +67,14 @@ export const draftsIn = (storage: () => Pick<Storage, 'getItem' | 'setItem'>) =>
     if (draft.at >= (stored?.at ?? 0)) storage().setItem(keptUnder + key, JSON.stringify(stored === undefined ? draft : later(draft, stored)))
   },
 })
+
+const inTab = 'cmod-web-ui kept '
+
+/** Takes the edits out of a tab, where they stood until version 1.71.6. */
+export const keptInTab = (tab: Pick<Storage, 'getItem' | 'removeItem'>, keys: readonly string[], at: number): Drafts =>
+  Object.fromEntries(keys.flatMap((key) => {
+    const text: unknown = key.startsWith(inTab) ? JSON.parse(tab.getItem(key) ?? 'null') : null
+    if (typeof text !== 'string') return []
+    tab.removeItem(key)
+    return [[key.slice(inTab.length), edited(undefined, text, at)]]
+  }))

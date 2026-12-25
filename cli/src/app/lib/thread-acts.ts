@@ -3,8 +3,8 @@ import type { ActivityItem, BoardThread, InboxSettings, Level, ThreadLevel, Read
 import { newIn } from '../../shared/tree.js'
 import { allMarksRead, answered, done, eachRow, edited, inItems, inPost, inThread, inThreads, inWork, labeled, marksRead, marksSnoozed, marksUnread, newFrom, reacted, saved, snoozed, unread, withFields, withTask, closedAs, type OnMessage } from '../../shared/early.js'
 import { noticeUndo } from '../components/notice.js'
-import { api, read } from './api.js'
-import { change, type Draw } from './pending.js'
+import { api, read, untilTaken } from './api.js'
+import { change, drawn, type Draw } from './pending.js'
 import { listedOf, queries, queryClient } from './query.js'
 
 export type InboxAct = 'read' | 'unread' | 'done' | 'save' | 'unsave'
@@ -120,13 +120,15 @@ export const closeThread = (id: string, as: CloseAs) => change({ lane: id, draws
 
 export const reopenThread = (id: string) => change({ lane: id, draws: onMessage(id, closedAs(null)), refused: 'Not reopened', send: () => read(api.board.threads[':id'].reopen.$post({ param: { id } })) })
 
-/** Reads the posts just drawn. What the page counts as new changes with it. */
-export async function readPosts(id: string, posts: readonly string[]): Promise<void> {
-  const drawnThread = heldThread(id)
-  const left = drawnThread === undefined ? [] : newIn({ ...drawnThread, unread: drawnThread.unread.filter((each) => !posts.includes(each)) })
-  const draws = [inMarks(left[0] === undefined ? marksRead(id) : (marks: readonly ReadMark[]) => eachRow(marks, (mark) => (mark.thread === id ? withFields(mark, { unread: left.length, unreadFrom: left[0]! }) : mark)))]
-  await change({ lane: `read ${id}`, draws, send: () => read(api.board.threads[':id'].read.$post({ param: { id }, json: { posts: [...posts] } })) })
+/** Reads the posts just drawn. What the page counts as new changes with it. Nobody pressed for it, so it is asked until the server takes it. */
+export function readPosts(id: string, posts: readonly string[]): Promise<unknown> {
   const { queryKey } = queries.thread(id)
-  const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt
-  queryClient.setQueryData(queryKey, (held) => (held === undefined ? undefined : { ...held, unread: held.unread.filter((each) => !posts.includes(each)) }), updatedAt === undefined ? {} : { updatedAt })
+  const raw = heldThread(id)
+  const held = raw === undefined ? undefined : drawn(queryKey, raw)
+  const left = held === undefined ? [] : newIn({ ...held, unread: held.unread.filter((each) => !posts.includes(each)) })
+  const draws: Draw[] = [
+    { key: queryKey, isExact: true, isWhole: true, draw: (thread: BoardThread) => withFields(thread, { unread: thread.unread.filter((each) => !posts.includes(each)) }) },
+    inMarks(left[0] === undefined ? marksRead(id) : (marks: readonly ReadMark[]) => eachRow(marks, (mark) => (mark.thread === id ? withFields(mark, { unread: left.length, unreadFrom: left[0]! }) : mark))),
+  ]
+  return change({ lane: `read ${id}`, draws, send: () => untilTaken(() => read(api.board.threads[':id'].read.$post({ param: { id }, json: { posts: [...posts] } })), { isAsked: () => true }) })
 }

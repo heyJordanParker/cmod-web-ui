@@ -32,13 +32,13 @@ export const unreadRows = <Each extends Row>(rows: readonly Each[]): Each[] => {
 export const newestFirst = <Each extends Row>(rows: readonly Each[]): Each[] => rows.toSorted((a, b) => b.at.localeCompare(a.at))
 
 /** Keeps the open thread's row in its place while an answer sorts it lower, until another one opens. A row that left the list is gone. */
-export function withOpen<Each extends Row>(rows: readonly Each[], before: readonly Each[], open: string | undefined): readonly Each[] {
+export function withOpen<Each extends Row>(rows: readonly Each[], before: readonly string[], open: string | undefined): readonly Each[] {
   const row = rows.find((each) => each.thread === open)
-  const at = before.findIndex((each) => each.thread === open)
+  const at = open === undefined ? -1 : before.indexOf(open)
   if (row === undefined || at === -1 || isUnanswered(row)) return rows
   const rest = rows.filter((each) => each !== row)
-  const above = before.slice(0, at).findLast((each) => rest.some(({ thread }) => thread === each.thread))
-  const index = above === undefined ? 0 : rest.findIndex((each) => each.thread === above.thread) + 1
+  const above = before.slice(0, at).findLast((each) => rest.some(({ thread }) => thread === each))
+  const index = above === undefined ? 0 : rest.findIndex((each) => each.thread === above) + 1
   return [...rest.slice(0, index), row, ...rest.slice(index)]
 }
 

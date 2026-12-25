@@ -147,4 +147,18 @@ describe('an answer no stream keeps current', () => {
     expect(queryClient.getQueryData<Row[]>(saved)).toEqual(rows('b'))
     expect(queryClient.getQueryState(saved)?.isInvalidated).toBe(true)
   })
+
+  test('one whose drawing is the whole change takes it, and is not asked again', async () => {
+    let asked = 0
+    const observer = new QueryObserver(queryClient, { queryKey: saved, queryFn: async () => ((asked += 1), numbered(rows('a', 'b'), 5)), retry: false })
+    const stop = observer.subscribe(() => undefined)
+    await settled()
+    const sent = write()
+    void change({ lane: 'a', draws: [{ ...gone('a'), key: saved, isWhole: true }], send: sent.send })
+    expect(rowsNow(saved)).toEqual(['b'])
+    sent.accept(6)
+    await settled()
+    expect([rowsNow(saved), queryClient.getQueryData<Row[]>(saved)?.length, pendingCount(), asked]).toEqual([['b'], 1, 0, 1])
+    stop()
+  })
 })

@@ -369,7 +369,7 @@ Sees: React, Reply, Mark unread, Snooze, Save for later, Done, Notifications, Co
 Goes to: stays
 
 ## Pick Edit message
-Sees: their post as text in a box. Saving shows "edited" on the post, and a press on that lists each version.
+Sees: their post as text in a box, with the same edit on every device until they save or cancel it. Saving shows "edited" on the post, and a press on that lists each version.
 Goes to: stays
 
 ## Pick a reaction

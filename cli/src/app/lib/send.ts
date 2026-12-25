@@ -6,7 +6,7 @@ import { sendable } from '../../shared/attachments.js'
 import { create } from 'zustand'
 import { givenBack, outboxIn, startsIn, type Outgoing, type Start } from '../../shared/outbox.js'
 import { sentFrom, withUnsent, withUnstarted } from '../../shared/refused.js'
-import { api, read, Unanswered } from './api.js'
+import { api, read, untilTaken } from './api.js'
 import { useDrafts } from './drafts.js'
 import { storedIn } from './files.js'
 import { change, redraw, type Draw } from './pending.js'
@@ -60,20 +60,6 @@ const drawsOf = ({ channel, thread }: Outgoing, posting: Posting): Draw[] =>
 async function post({ key, channel, thread, to, text }: Outgoing): Promise<BoardMessage> {
   const json = { ...(await written({ text })), key }
   return thread === null ? read(api.board.threads.$post({ json: { channel, ...json } })) : read(api.board.threads[':id'].replies.$post({ param: { id: to ?? thread }, json }))
-}
-
-const longestWaitMs = 16_000
-
-/** Sends a message until the server takes or refuses it. No answer says neither: the server may have it, and answers the same key with the same post. */
-export async function untilTaken<Answer>(ask: () => Promise<Answer>, wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))): Promise<Answer> {
-  for (let waitMs = 1000; ; waitMs = Math.min(waitMs * 2, longestWaitMs)) {
-    try {
-      return await ask()
-    } catch (error) {
-      if (!(error instanceof Unanswered)) throw error
-      await wait(waitMs)
-    }
-  }
 }
 
 /** T3 Code's outbox: a message leaves its box into a list on this device, and stays there until the server took it. Only a refusal puts it back in the box. */
