@@ -6,7 +6,8 @@ export type Look = { readonly color: string | null; readonly icon: string | null
 /** An agent, with the look its file holds. Its picture is the address the server gives it at. */
 export type AgentLook = Look & { readonly name: string; readonly description: string; readonly project: string | null; readonly roles?: readonly string[] | undefined }
 
-export type Looks = { readonly agents: readonly AgentLook[]; readonly authors: Readonly<Record<string, number>> }
+/** `checkouts` holds the main checkout of each repository on the app's computer. */
+export type Looks = { readonly agents: readonly AgentLook[]; readonly authors: Readonly<Record<string, number>>; readonly checkouts?: Readonly<Record<string, string>> | undefined }
 
 type Named = Pick<AgentLook, 'name' | 'project'>
 

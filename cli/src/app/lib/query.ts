@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
 import { threadsList } from '../../shared/changes.js'
+import type { AskedThread } from '../../shared/files.js'
 import { attachmentHref, type PictureSize } from '../../shared/pictures.js'
 import { api, read, Unanswered } from './api.js'
 import { heldOptions, wholeList } from './lists.js'
@@ -50,6 +51,9 @@ export const queries = {
   mail: (id: string, mail: number) => queryOptions({ queryKey: ['mail', id, mail], queryFn: () => read(api.sessions[':id'].mail[':mail'].$get({ param: { id, mail: String(mail) } })) }),
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
   file: (path: string, from: string | undefined) => queryOptions({ queryKey: ['file', path, from ?? ''], queryFn: () => read(api.files.$get({ query: { path, from } })), retry: untilAnswered }),
+  tree: (on: string, root: string) => queryOptions({ queryKey: ['file', 'tree', on, root], queryFn: () => read(api.files.tree.$get({ query: { on, root } })), staleTime: 0 }),
+  changes: (on: string, root: string, inside: string, thread: AskedThread | undefined) => queryOptions({ queryKey: ['file', 'changes', on, root, inside, thread?.id ?? ''], queryFn: () => read(api.files.changes.$get({ query: { on, root, inside, thread: thread?.id, since: thread?.since } })), staleTime: 0 }),
+  diff: (on: string, root: string, what: string, thread: AskedThread | undefined, isEverySpace: boolean) => queryOptions({ queryKey: ['file', 'diff', on, root, what, what === 'thread' ? (thread?.id ?? '') : '', isEverySpace], queryFn: () => read(api.files.diff.$get({ query: { on, root, what, thread: thread?.id, since: thread?.since, space: isEverySpace ? 'all' : undefined } })), staleTime: 0 }),
   versions: (id: string) => queryOptions({ queryKey: ['board', 'versions', id], queryFn: () => read(api.board.messages[':id'].versions.$get({ param: { id } })), staleTime: 0, retry: untilAnswered }),
   looks: () => queryOptions({ queryKey: ['looks'], queryFn: () => read(api.instructions.agents.$get()), staleTime: 60_000 }),
   skills: () => queryOptions({ queryKey: ['skills'], queryFn: () => read(api.skills.$get()) }),

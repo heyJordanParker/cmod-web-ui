@@ -113,7 +113,7 @@ async function readWorkers() {
   return { own, every: [...own, ...others.flat()].toSorted((a, b) => a.lastAt.localeCompare(b.lastAt)) }
 }
 
-type Read = { readonly agents: readonly AgentFile[]; readonly authors: Record<string, number>; readonly roles: readonly Role[]; readonly projects: ReadonlySet<string>; readonly changedAt: string }
+type Read = { readonly agents: readonly AgentFile[]; readonly authors: Record<string, number>; readonly roles: readonly Role[]; readonly checkouts: ReadonlyMap<string, string>; readonly projects: ReadonlySet<string>; readonly changedAt: string }
 
 const changedAt = (agents: readonly AgentFile[]) => agents.map(({ header }) => statSync(header, { throwIfNoEntry: false })?.mtimeMs ?? 0).join()
 
@@ -126,7 +126,7 @@ async function read(): Promise<Read> {
   const [shared, answers] = await Promise.all([listOf(homedir()), Promise.all([...checkouts].map(async ([repository, folder]) => ({ repository, folder, answer: await listOf(folder) })))])
   const lists = await Promise.all(answers.map(({ repository, folder, answer }) => agentsIn(repository, folder, answer)))
   for (const agent of lists.flat()) if (!agents.some((each) => each.header === agent.header)) agents.push(agent)
-  return { agents, authors: authorsOf(agents, every), roles: rolesIn(shared, answers.map(({ repository, answer }) => ({ project: projectOf(repository), answer })), agents), projects: new Set([...checkouts.keys()].map(projectOf)), changedAt: changedAt(agents) }
+  return { agents, authors: authorsOf(agents, every), roles: rolesIn(shared, answers.map(({ repository, answer }) => ({ project: projectOf(repository), answer })), agents), checkouts, projects: new Set([...checkouts.keys()].map(projectOf)), changedAt: changedAt(agents) }
 }
 
 let held: Read | undefined
@@ -138,7 +138,7 @@ let isLate = false
 
 let onChanged: () => void = () => undefined
 
-const shownOf = ({ agents, authors, roles }: Read) => JSON.stringify([agents, authors, roles])
+const shownOf = ({ agents, authors, roles, checkouts }: Read) => JSON.stringify([agents, authors, roles, [...checkouts]])
 
 async function readUntilCurrent(): Promise<Read> {
   let next: Read
@@ -197,8 +197,8 @@ export function shownLook(agent: AgentFile): Look {
 
 export async function looksNow(): Promise<Looks> {
   if (held !== undefined && isBehind(held) && reading === undefined) readLooksAgain()
-  const { agents, authors } = held ?? (await refresh())
-  return { agents: agents.map((agent) => ({ name: agent.name, description: agent.description, project: agent.project, roles: agent.roles, ...shownLook(agent) })), authors }
+  const { agents, authors, checkouts } = held ?? (await refresh())
+  return { agents: agents.map((agent) => ({ name: agent.name, description: agent.description, project: agent.project, roles: agent.roles, ...shownLook(agent) })), authors, checkouts: Object.fromEntries(checkouts) }
 }
 
 /** Every role, each once: the ones every project shares, then each project's own. */

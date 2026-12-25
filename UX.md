@@ -750,6 +750,34 @@ It covers the sidebar and the channel, beside the open thread. On a phone it cov
 Sees: the file's name, where it is and when it changed, Markdown drawn with its headings and code in its colors
 Goes to: the file preview
 
+## Press a folder a post or a reply links
+Sees: the files of its repository as a tree, with that folder open and marked
+Goes to: the file preview
+
+## Press a file in the tree
+Sees: it at the right of the tree: Markdown and code as a linked file, a picture whole, a PDF in its viewer. On a phone it covers the tree.
+Goes to: stays
+
+## Type in "Search files" over the tree
+Sees: the files whose path holds it, in their folders. With none: "No matching files". Esc clears it.
+Goes to: stays
+
+## Press "Show file explorer" over a file
+Sees: the tree at the left of the file, open at it. The next file opens the same way. A second press hides it. On a phone the tree covers the file.
+Goes to: stays
+
+## Press Diff
+Sees: the commits of the open thread, the newest on top, each with its title and its changed files. With none: what is uncommitted in the open file or folder, or else its newest commit. Changed lines are colored and changed words marked. The tree at the left lists the changed files, and a press on one scrolls to it. A phone shows no tree. Files too large to draw are named under the rest.
+Goes to: stays
+
+## Press the name of the diff
+Sees: "This thread", "Changes", which is the branch against the main one, "Uncommitted", and the newest 100 commits of the open file or folder, each with its age. Changes and Uncommitted hold every agent's files, so all but the open one are folded.
+Goes to: stays
+
+## Press a commit a post or a reply links
+Sees: its diff in the same pane. Its short hash opens GitHub. A commit of a repository this computer does not have opens on GitHub.
+Goes to: the file preview
+
 ## Press an earlier version in the "edited" menu of a post
 Sees: that version, and what its edit changed
 Goes to: the file preview

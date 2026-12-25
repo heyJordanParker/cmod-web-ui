@@ -33,7 +33,7 @@ export function EditedMenu({ id }: { readonly id: string }) {
           <DropdownMenuLabel>{versions.isPending ? <Loading rows={2} /> : versions.isError ? versions.error.message : `Edited ${edits} ${edits === 1 ? 'time' : 'times'}`}</DropdownMenuLabel>
           {(versions.data ?? [])
             .map((version, index) => (
-              <DropdownMenuItem key={version.at} onClick={() => void navigate({ to: '.', search: (before) => ({ ...before, version: versionPlace(id, index + 1), file: undefined, from: undefined }) })}>
+              <DropdownMenuItem key={version.at} onClick={() => void navigate({ to: '.', search: (before) => ({ ...before, version: versionPlace(id, index + 1), file: undefined, from: undefined, diff: undefined }) })}>
                 <MenuItemLabel>{authorOf(version)}</MenuItemLabel>
                 <MenuItemDetail>{index === edits ? 'now' : <Age at={version.at} />}</MenuItemDetail>
               </DropdownMenuItem>
