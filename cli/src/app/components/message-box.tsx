@@ -358,10 +358,12 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
   const change = useRef(onChange)
   change.current = onChange
 
+  /** The text is read into blocks once, as the box opens. From then on the editor holds it. */
+  const [first] = useState(() => parse(value))
   const editorNow = useRef<Editor>(null)
   const editor = useEditor({
     extensions: useMemo(() => [Styling, BlockKeys, LineHeading, LinkMark, StarBold, StarItalic, Quote, QuoteOut, CodeOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
-    content: parse(value),
+    content: first,
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
     editorProps: {

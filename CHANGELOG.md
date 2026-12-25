@@ -7,6 +7,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 ### Fixed
 
 - The page no longer freezes while you type a sentence after an @. A letter is drawn first, and the list of names follows it.
+- An address in brackets, such as [me@example.com], no longer takes the page down while you type it.
+- A long reply no longer slows each letter down, because the box reads its text into blocks once, as it opens.
 
 ## [1.71.5] - 2026-12-25
 
