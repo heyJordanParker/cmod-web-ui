@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { rowsOf } from '../src/shared/rows.js'
+import { askedIn, rowsOf } from '../src/shared/rows.js'
 import type { Session } from '../src/shared/schemas.js'
 
 const session = (id: string, fields: Partial<Session>): Session => ({
@@ -31,6 +31,17 @@ test('sessions group as Needs you, Replied, Working, Idle, as cmod web groups th
     { id: 'working', group: 'working', reason: 'Bash: bun test', isUnread: false },
     { id: 'idle', group: 'idle', reason: 'Done.', isUnread: false },
   ])
+})
+
+test('a session that wants to run a tool names it, also when cmod gives the question of its permission', () => {
+  const waitingFor = { dialog: 'permission prompt', tool: 'Bash', input: { command: 'rm build' }, question: 'Bash command\nDelete the build\n\nrm build\n\nDo you want to proceed?', choices: ['Yes', 'No'] }
+  expect(rowsOf([session('asks', { process: { pid: 4, status: 'waiting' }, waitingFor })])[0]?.reason).toBe('Wants to run Bash')
+})
+
+test('a question shows the line that asks, wherever its dialog says it', () => {
+  expect(askedIn('Bash command\nrm build\n\nDo you want to proceed?')).toBe('Do you want to proceed?')
+  expect(askedIn('Allow external imports?\n\nOnly allow files you trust.')).toBe('Allow external imports?')
+  expect(askedIn('WARNING: running in Bypass Permissions mode\n\nBy proceeding, you accept all responsibility.')).toBe('WARNING: running in Bypass Permissions mode')
 })
 
 test('a session shows the repository it works in, and its folder when it is in none', () => {

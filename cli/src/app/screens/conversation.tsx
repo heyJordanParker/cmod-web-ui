@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQueries } from '@tanstack/react-query
 import { ArrowUp, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
 import { useDraft } from '../lib/drafts.js'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { isWorking } from '../../shared/rows.js'
+import { askedIn, isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
 import { sessionPath } from '../../shared/links.js'
 import { giveBack, stillRefused, type Refused, type Sent } from '../../shared/refused.js'
@@ -23,7 +23,7 @@ import { AttachedFiles, useAttachments } from '../components/attach.js'
 import { storedIn } from '../lib/files.js'
 import { MessageBox } from '../components/message-box.js'
 import { useShown } from '../lib/pending.js'
-import { queries, queryClient, untilAnswered } from '../lib/query.js'
+import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
 import { TimeLabel } from '../components/time.js'
@@ -241,33 +241,31 @@ export function Conversation({ session }: { readonly session: Session }) {
 }
 
 function WaitingCard({ session }: { readonly session: Session }) {
-  const isWaiting = session.process?.status === 'waiting' && session.waitingFor !== undefined
-  const waiting = useShown({ ...queries.waiting(session.id), enabled: isWaiting, retry: untilAnswered })
   const answer = useMutation({
-    mutationFn: (choice: number) => read(api.sessions[':id'].answer.$post({ param: { id: session.id }, json: { choice } })),
-    onSettled: () => Promise.all([readAgain(['sessions']), queryClient.invalidateQueries({ queryKey: ['waiting', session.id] })]),
+    mutationFn: (picked: { readonly question: string; readonly choice: number }) => read(api.sessions[':id'].answer.$post({ param: { id: session.id }, json: picked })),
+    onSettled: () => readAgain(['sessions']),
   })
-  if (!isWaiting) return null
-  const wanted = session.waitingFor?.tool
+  if (session.process?.status !== 'waiting' || session.waitingFor === undefined) return null
+  const { tool: wanted, input, question = '', choices = [] } = session.waitingFor
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-needs/30 bg-needs/5 p-4">
       <div className="flex items-start gap-2.5">
         <ShieldQuestion className="mt-0.5 size-4 shrink-0 text-needs" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium">{waiting.data?.question || (wanted === undefined ? `${plainOf(session.title, [])} asks you` : `${plainOf(session.title, [])} wants to run ${wanted}`)}</span>
-          {wanted !== undefined && summaryOf({ input: session.waitingFor?.input } as Message) !== '' && <span className="truncate text-[13px] text-muted-foreground">{summaryOf({ input: session.waitingFor?.input } as Message)}</span>}
+          <span className="font-medium">{askedIn(question) || (wanted === undefined ? `${plainOf(session.title, [])} asks you` : `${plainOf(session.title, [])} wants to run ${wanted}`)}</span>
+          {wanted !== undefined && summaryOf({ input } as Message) !== '' && <span className="truncate text-[13px] text-muted-foreground">{summaryOf({ input } as Message)}</span>}
         </div>
       </div>
-      {waiting.isError && <p className="text-[13px] text-muted-foreground">{waiting.error.message} Answer it in its terminal.</p>}
+      {choices.length === 0 && <p className="text-[13px] text-muted-foreground">Answer it in its terminal.</p>}
       {answer.isError && <p className="text-[13px] text-destructive">{answer.error.message}</p>}
-      {waiting.data !== undefined && (
+      {choices.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {waiting.data.choices.map((choice, index) => (
+          {choices.map((choice, index) => (
             <button
               key={choice}
               type="button"
               disabled={answer.isPending}
-              onClick={() => answer.mutate(index)}
+              onClick={() => answer.mutate({ question, choice: index })}
               className={cn('rounded-control px-3 py-1.5 text-[13px] disabled:opacity-50', index === 0 ? 'bg-primary text-primary-foreground hover:brightness-110' : 'border border-border bg-background hover:bg-accent')}
             >
               {choice}

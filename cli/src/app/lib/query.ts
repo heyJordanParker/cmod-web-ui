@@ -48,7 +48,6 @@ export const queries = {
   session: (id: string) => queryOptions({ queryKey: ['session', id], queryFn: () => read(api.sessions[':id'].$get({ param: { id } })) }),
   messages: (id: string, last: number, holding?: string) => queryOptions({ queryKey: ['messages', id, last, ...(holding === undefined ? [] : [holding])], queryFn: () => read(api.sessions[':id'].messages.$get({ param: { id }, query: { last: String(last), ...(holding === undefined ? {} : { holding }) } })) }),
   mail: (id: string, mail: number) => queryOptions({ queryKey: ['mail', id, mail], queryFn: () => read(api.sessions[':id'].mail[':mail'].$get({ param: { id, mail: String(mail) } })) }),
-  waiting: (id: string) => queryOptions({ queryKey: ['waiting', id], queryFn: () => read(api.sessions[':id'].waiting.$get({ param: { id } })) }),
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
   file: (path: string, from: string | undefined) => queryOptions({ queryKey: ['file', path, from ?? ''], queryFn: () => read(api.files.$get({ query: { path, from } })), retry: untilAnswered }),
   versions: (id: string) => queryOptions({ queryKey: ['board', 'versions', id], queryFn: () => read(api.board.messages[':id'].versions.$get({ param: { id } })), staleTime: 0, retry: untilAnswered }),

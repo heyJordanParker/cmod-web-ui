@@ -89,7 +89,7 @@ export async function providerOn(name: string, mod: string, session: string): Pr
   return (await providersOf(name)).find((provider) => provider.mod === mod && provider.device.id === device)
 }
 
-export async function callSession<Schema extends z.ZodType>(schema: Schema, name: 'cmod/Sessions' | 'cmod/Terminal', method: string, session: string, params: readonly unknown[]): Promise<z.infer<Schema>> {
+export async function callSession<Schema extends z.ZodType>(schema: Schema, name: 'cmod/Sessions', method: string, session: string, params: readonly unknown[]): Promise<z.infer<Schema>> {
   if (holderOf(session) === undefined) return call(schema, name, method, params)
   const provider = await providerOn(name, 'cmod', session)
   if (provider === undefined) throw new Error(`The machine that runs session ${session} provides no ${name}.`)

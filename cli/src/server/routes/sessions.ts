@@ -7,7 +7,6 @@ import { messagesHolding } from '../messages.js'
 import { HTTPException } from 'hono/http-exception'
 import { call } from '../cmod.js'
 import { callSession, heldSession, noteDeviceVisit } from '../devices.js'
-import { keysFor, waitingOf } from '../waiting.js'
 import { liveSessions, noteVisit } from '../live.js'
 import { noteAgentVisit } from '../agents.js'
 
@@ -16,12 +15,6 @@ const mailSchema = z.looseObject({ deliveredAt: z.string().optional(), failure: 
 const caller = { caller: 'cmod-web-ui' }
 
 const sessionOf = async (id: string) => heldSession(id) ?? (await call(sessionSchema, 'cmod/Sessions', 'session', [id]))
-
-async function waitingNow(id: string) {
-  const waiting = waitingOf(await callSession(z.string(), 'cmod/Terminal', 'screen', id, [id]))
-  if (waiting === null) throw new HTTPException(409, { message: `Session ${id} shows no choices in its terminal now.` })
-  return waiting
-}
 
 export const sessions = new Hono()
   .get('/', async (c) => c.json(await answer('sessions', liveSessions)))
@@ -46,13 +39,9 @@ export const sessions = new Hono()
     if (sent === undefined) throw new HTTPException(404, { message: `Session ${id} has no message ${mail}.` })
     return c.json(sent)
   })
-  .get('/:id/waiting', async (c) => c.json(await waitingNow(c.req.param('id'))))
-  .post('/:id/answer', zValidator('json', z.object({ choice: z.number().int().min(0) })), async (c) => {
+  .post('/:id/answer', zValidator('json', z.object({ question: z.string(), choice: z.number().int().min(0) })), async (c) => {
     const id = c.req.param('id')
-    const waiting = await waitingNow(id)
-    const { choice } = c.req.valid('json')
-    if (choice >= waiting.choices.length) throw new HTTPException(409, { message: `The dialog in session ${id} has ${waiting.choices.length} choices now.` })
-    await callSession(z.unknown(), 'cmod/Terminal', 'press', id, [id, keysFor(waiting, choice)])
+    await callSession(z.unknown(), 'cmod/Sessions', 'answer', id, [id, c.req.valid('json')])
     return c.json({ ok: true })
   })
   .post('/:id/stop', async (c) => {

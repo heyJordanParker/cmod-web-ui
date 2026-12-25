@@ -24,7 +24,7 @@ export const sessionSchema = z.looseObject({
   visitedAt: z.string().optional(),
   device: z.object({ id: z.string(), name: z.string() }).optional(),
   process: z.looseObject({ pid: z.number(), status: z.string().optional(), statusSince: z.string().optional(), hasBackgroundWork: z.boolean().optional() }).optional(),
-  waitingFor: z.looseObject({ dialog: z.string(), tool: z.string().optional(), question: z.string().optional() }).optional(),
+  waitingFor: z.looseObject({ dialog: z.string(), tool: z.string().optional(), question: z.string().optional(), choices: z.array(z.string()).optional() }).optional(),
   contextPercent: z.number().optional(),
   lastTurn: z.looseObject({ reason: z.enum(['answered', 'stopped', 'failed']), at: z.string(), failure: z.string().optional(), reply: z.string().optional() }).optional(),
   openCall: z.looseObject({ tool: z.string(), summary: z.string() }).optional(),

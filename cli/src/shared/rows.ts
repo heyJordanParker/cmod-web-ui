@@ -21,13 +21,19 @@ export const folderNameOf = (path: string) => path.split('/').filter((part) => p
 /** The repository a session works in, which its sidebar row stands under, or its folder when it is in none. */
 export const projectNameOf = ({ repository, cwd }: { readonly repository?: string | undefined; readonly cwd: string }) => keyOf(repository)?.split('/').at(-1) ?? folderNameOf(cwd)
 
+/** The line that asks, of a question cmod gives with everything its dialog says. */
+export function askedIn(question: string): string {
+  const lines = question.split('\n').map((line) => line.trim()).filter((line) => line !== '')
+  return lines.findLast((line) => line.endsWith('?')) ?? lines[0] ?? ''
+}
+
 const stoppedRunning = 'Stopped, and a command still runs in its terminal'
 
 export function waitOf(session: Session): string | undefined {
   if (session.process?.status !== 'waiting') return undefined
   const waiting = session.waitingFor
-  if (waiting?.question !== undefined) return `Asks: ${waiting.question}`
   if (waiting?.tool !== undefined) return `Wants to run ${waiting.tool}`
+  if (waiting?.question !== undefined) return `Asks: ${askedIn(waiting.question)}`
   const dialog = waiting?.dialog
   return dialog === 'permission prompt' ? 'Wants permission to run a tool' : dialog === 'input needed' ? 'Asks you a question' : `Waits on ${dialog ?? 'you'} in its terminal`
 }
