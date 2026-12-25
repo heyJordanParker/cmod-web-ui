@@ -122,6 +122,10 @@ Goes to: stays
 Sees: the reason in red above the box, and the text back in the box, on every device, also after they left the session or refreshed the page, until they send it or dismiss the reason. With new text already there, that text stays, and the reason carries "Copy message" for the refused one until it is dismissed.
 Goes to: stays
 
+## Write the same draft on another device while its box is open here
+Sees: the change where it was made, and the cursor where it was
+Goes to: stays
+
 # Thread
 
 ## Press a thread in a channel or in Activity
@@ -663,6 +667,14 @@ Sees: its thread beside the columns. On a phone it covers them.
 Goes to: the thread
 
 # Every screen
+
+## Reach a part of a screen the app can't draw
+Sees: everything it holds as plain text, in its place: a post as its writer sent it, a channel as the title of each thread, a list as one line for each row. A line opens what its row opened. The parts around it work as always. Nothing says that something went wrong, and no part looks empty while it holds something.
+Goes to: stays
+
+## Open a message box the app can't draw
+Sees: the text in a plain text box, with no formats and no lists. Return sends it.
+Goes to: stays
 
 ## Open a menu with an action that has a key
 Sees: the key at the right of the action. A letter does the action while the menu is open. A phone shows no keys.
