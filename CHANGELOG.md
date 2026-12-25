@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.69.0] - 2026-12-25
+
+### Added
+
+- Another app can open a file or a picture of a Board post in your browser. Herdr's Inbox will use it.
+
 ## [1.68.3] - 2026-12-25
 
 ### Changed
