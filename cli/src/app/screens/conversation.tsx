@@ -1,3 +1,4 @@
+import { Part, PlainComposer, PlainText } from '../components/part.js'
 import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
@@ -124,6 +125,8 @@ const copyItems = (session: string, message: Message, text: string): Action[] =>
   { label: 'Copy text', icon: <Copy />, onSelect: () => void navigator.clipboard.writeText(text) },
 ]
 
+const plainItem = (item: Item): string => (item.kind === 'calls' ? item.calls.map(({ call, result }) => `${call.name}\n${summaryOf(call)}\n${outputOf(result)}`).join('\n\n') : item.kind === 'prompt' ? item.text : (item.message.text ?? ''))
+
 const ItemView = memo(function ItemView({ item, session }: { readonly item: Item; readonly session: string }) {
   switch (item.kind) {
     case 'prompt':
@@ -218,7 +221,7 @@ export function Conversation({ session }: { readonly session: Session }) {
           <LinkOrigin value={{ session: session.id }}>
           <SkillNames value={skillNames}>
             {items.map((item) => (
-              <ItemView key={item.kind === 'calls' ? item.id : item.message.id} item={item} session={session.id} />
+              <Part key={item.kind === 'calls' ? item.id : item.message.id} name="a message of a session" of={item} plain={() => <PlainText text={plainItem(item)} />}><ItemView item={item} session={session.id} /></Part>
             ))}
           </SkillNames>
           </LinkOrigin>
@@ -233,7 +236,9 @@ export function Conversation({ session }: { readonly session: Session }) {
       <div className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6">
         <div className="mx-auto flex max-w-3xl flex-col gap-2">
           <WaitingCard session={session} />
-          <Composer session={session} />
+          <Part name="the message box of a session" of={session.id} plain={() => <PlainComposer draft={`session:${session.id}`} label="Message this session" action="Send" onSend={(text) => void sendPrompt(session.id, text, text)} />}>
+            <Composer session={session} />
+          </Part>
         </div>
       </div>
     </div>

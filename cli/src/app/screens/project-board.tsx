@@ -1,3 +1,5 @@
+import { Part, PlainLines } from '../components/part.js'
+import { plainThreads } from '../../shared/plain.js'
 import { AgentTile } from '../components/agent-look.js'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CircleCheck, CircleDashed, CircleDot, CircleSlash, Hand } from 'lucide-react'
@@ -167,7 +169,7 @@ export function ProjectBoardScreen() {
                   <span className="font-normal text-muted-foreground tabular-nums">{cards.length}</span>
                 </h2>
                 <CardList order={cards.map(({ message }) => message.id).join(' ')}>
-                  {cards.map(({ message, done: finish }) => <Card key={message.id} message={message} done={finish} isOpen={thread === message.id} onOpen={() => open(message.id)} />)}
+                  {cards.map(({ message, done: finish }) => <Part key={message.id} name="a card" of={message} plain={() => <PlainLines lines={plainThreads({ threads: [{ message }] })} />}><Card message={message} done={finish} isOpen={thread === message.id} onOpen={() => open(message.id)} /></Part>)}
                   {cards.length === 0 && <p className="py-10 text-center text-[13px] text-muted-foreground md:hidden">Nothing in {nameOfStage(stage)}</p>}
                 </CardList>
               </section>
