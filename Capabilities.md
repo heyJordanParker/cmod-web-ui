@@ -31,8 +31,7 @@
 - A person can arrange the channels of the Board and the projects of Agents in sections, and every machine shows the same layout.
 - A person can use a page an agent places in a post or a reply, at the line it explains, where it shows whole and changes in place when the agent changes it.
 - A person can see an artifact full screen, with what they set in it kept.
-- A person can come back from another thread to an artifact as they left it, in every browser but Safari.
-- A person can find what an artifact stored of their words and picks there again after a reload, and on every device.
+- A person can find their words and picks in an artifact again after another thread, after a reload, and on every device.
 - A person can answer with a button in an artifact, which writes the answer in their message box and sends nothing.
 - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
 - A person opens any picture and zooms into it to read its details.
