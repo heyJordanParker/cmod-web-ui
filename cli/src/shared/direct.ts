@@ -12,6 +12,8 @@ export const channelLabel = (channel: string): string => (agentIn(channel) === u
 
 type Row = { readonly channel: string; readonly at: string }
 
+const isEmpty = ({ at }: Row) => Date.parse(at) === 0
+
 /** The direct messages in the list of channels, the newest first, as Slack sorts them. One with no message yet was just added, so it is on top. */
 export const directsIn = <Each extends Row>(channels: readonly Each[], newest: ReadonlyMap<string, string>): (Each & { readonly agent: string })[] =>
   channels
@@ -20,8 +22,6 @@ export const directsIn = <Each extends Row>(channels: readonly Each[], newest: R
       return agent === undefined ? [] : [{ ...each, agent, at: [each.at, newest.get(each.channel) ?? ''].sort().at(-1)! }]
     })
     .toSorted((a, b) => Number(isEmpty(b)) - Number(isEmpty(a)) || b.at.localeCompare(a.at) || a.channel.localeCompare(b.channel))
-
-const isEmpty = ({ at }: Row) => Date.parse(at) === 0
 
 const together = 5 * 60_000
 

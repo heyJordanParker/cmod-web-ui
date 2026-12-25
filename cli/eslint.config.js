@@ -15,7 +15,7 @@ const noSelfCall = {
 }
 
 /** The code that reads a text a person typed or an agent wrote. A search in it goes once through a list it was given, so it always ends. */
-const shared = ['known', 'walk', 'mentions', 'answers', 'fence-diff', 'attachments', 'quotes', 'labels', 'picks', 'project', 'rows', 'artifacts', 'typed', 'skills']
+const shared = ['known', 'walk', 'mentions', 'answers', 'fence-diff', 'attachments', 'quotes', 'labels', 'picks', 'project', 'rows', 'artifacts', 'typed', 'skills', 'direct']
 const app = ['box', 'draft', 'text', 'selected', 'tag', 'leave-block', 'named-link', 'clipboard', 'reading']
 
 /** What a reader may import besides another one: the shapes of what the server sends. */

@@ -6,7 +6,7 @@ import type { BoardMessage, ReadMark } from '../../shared/board.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { thinkingIn } from '../../shared/statuses.js'
 import { useAgentName } from '../lib/directs.js'
-import { useDraft, useDrafts } from '../lib/drafts.js'
+import { draftText, useDrafts } from '../lib/drafts.js'
 import type { Listed } from '../lib/filters.js'
 import { useNames } from '../lib/names.js'
 import { useShown } from '../lib/pending.js'
@@ -22,6 +22,7 @@ import { AttachedFiles, useAttachments } from './attach.js'
 import { isPickingAgent } from './direct-messages.js'
 import { useDirectory } from './mention.js'
 import { MessageBox } from './message-box.js'
+import { SendButton } from './part.js'
 import { RoleBadges } from './role-badges.js'
 
 /** The start of a conversation, as Slack draws it. */
@@ -87,16 +88,16 @@ export function useAsked(channel: string | undefined): Asked {
 /** The box of a conversation. Each message names the question it answers, or none. */
 export function DirectComposer({ channel, agent, asked: { asking, takeOff }, onSent }: { readonly channel: string; readonly agent: string; readonly asked: Asked; readonly onSent: () => void }) {
   const box = `channel:${channel}`
-  const { text, setText } = useDraft(box)
+  const isEmpty = useDrafts((state) => (state.drafts[box]?.text ?? '') === '')
   const directory = useDirectory()
-  const attached = useAttachments(text)
+  const attached = useAttachments(box)
   const name = useAgentName(agent)
   const answers = useMemo(() => (asking === undefined ? [] : answersOf(asking)), [asking])
   const send = (words: string, draft: string | null) => {
     onSent()
     startThread(channel, { text: words }, draft === null ? null : { box, draft }, asking === undefined ? [] : [asking.id]).catch(() => undefined)
   }
-  const quick = useQuickAnswers(answers, text === '', (picked) => send(picked.text, null))
+  const quick = useQuickAnswers(answers, isEmpty, (picked) => send(picked.text, null))
   return (
     <form
       className="group/box shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
@@ -105,6 +106,7 @@ export function DirectComposer({ channel, agent, asked: { asking, takeOff }, onS
       onBlur={quick.onBlur}
       onSubmit={(event) => {
         event.preventDefault()
+        const text = draftText(box)
         if (text.trim() !== '') send(encodeMentions(text, directory), text)
       }}
       data-draft={box}
@@ -113,13 +115,13 @@ export function DirectComposer({ channel, agent, asked: { asking, takeOff }, onS
         {asking !== undefined && <Answered question={asking} onTakeOff={takeOff} />}
         {quick.list}
         <div className="flex flex-col gap-2 p-2">
-          <MessageBox value={text} onChange={setText} placeholder={asking === undefined ? `Message ${name}` : 'Answer the question'} audience={{ channel, agent }} isFocusedFirst={canTakeCursor() && !isPickingAgent()} attached={attached} />
+          <MessageBox draft={box} placeholder={asking === undefined ? `Message ${name}` : 'Answer the question'} audience={{ channel, agent }} isFocusedFirst={canTakeCursor() && !isPickingAgent()} attached={attached} />
           <AttachedFiles attached={attached} />
           <div className="flex items-center justify-end gap-2">
             <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">{quick.hint}</span>
-            <button type="submit" disabled={text.trim() === ''} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            <SendButton draft={box} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               Send
-            </button>
+            </SendButton>
           </div>
         </div>
       </div>
