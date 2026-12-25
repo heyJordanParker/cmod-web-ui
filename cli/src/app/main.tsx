@@ -21,7 +21,7 @@ followMissingFiles(noticeTooOld)
 openDrafts()
 void forgetFiles([...Object.values(useDrafts.getState().drafts).map(({ text }) => text), ...outgoingTexts()])
 sendLeft()
-pullDrafts()
+void pullDrafts()
 
 const kept = 24 * 3_600_000
 

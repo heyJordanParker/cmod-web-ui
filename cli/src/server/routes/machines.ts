@@ -21,8 +21,8 @@ export const machinesRoute = new Hono()
     await callHere(z.unknown(), machines, 'remove', [c.req.param('machine')])
     return c.json({ ok: true })
   })
-  .post('/:machine/sessions', zValidator('json', z.object({ folder: z.string().min(1), prompt: z.string().optional(), agent: z.string().min(1).optional() })), async (c) => {
-    const { folder, prompt, agent } = c.req.valid('json')
-    return c.json(await callHere(z.looseObject({ session: z.string(), machine: z.string() }), machines, 'start', [c.req.param('machine'), folder, ...(prompt === undefined || prompt === '' ? (agent === undefined ? [] : [undefined]) : [prompt]), ...(agent === undefined ? [] : [{ agentType: agent }])]))
+  .post('/:machine/sessions', zValidator('json', z.object({ folder: z.string().min(1), prompt: z.string().optional(), agent: z.string().min(1).optional(), id: z.uuid().optional() })), async (c) => {
+    const { folder, prompt, agent, id } = c.req.valid('json')
+    return c.json(await callHere(z.looseObject({ session: z.string(), machine: z.string() }), machines, 'start', [c.req.param('machine'), folder, prompt === '' ? undefined : prompt, { ...(agent === undefined ? {} : { agentType: agent }), ...(id === undefined ? {} : { id }) }]))
   })
   .post('/:machine/move', zValidator('json', z.object({ session: z.string() })), async (c) => c.json(await callHere(movedSchema, machines, 'move', [c.req.valid('json').session, c.req.param('machine')])))
