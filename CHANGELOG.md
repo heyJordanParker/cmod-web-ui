@@ -2,10 +2,11 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
-## [1.72.0]
+## [1.72.0] - 2026-12-25
 
 ### Added
 
+- An artifact keeps what you typed and picked in it: when you open another thread, after a reload, in a new version, and on your other devices.
 - An edit of a post, an agent, or a Skill stands open on every device until you save or cancel it.
 
 ### Fixed

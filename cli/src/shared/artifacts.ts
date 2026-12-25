@@ -1,4 +1,4 @@
-import { artifactPage, type ArtifactTheme } from '@cmodjs/core/artifacts.js'
+import { artifactPage, type ArtifactTheme, type ArtifactThemeMessage } from '@cmodjs/core/artifacts.js'
 import { z } from 'zod'
 
 /** An artifact's newest version, whole. */
@@ -11,10 +11,13 @@ const placed = 'artifact:'
 /** The artifact a picture in a text places, by its address, as in `![title](artifact:<id>)`. */
 export const artifactIn = (src: string): string | undefined => (src.startsWith(placed) && src.length > placed.length ? src.slice(placed.length) : undefined)
 
-/** What a page in its frame tells the app: its height, the words of a button, or that the person pressed something in it, left it, or pressed Esc. */
+const storedItems = z.record(z.string(), z.string())
+
+/** What a page in its frame tells the app: its height, all it stored, the words of a button, or that the person pressed something in it, left it, or pressed Esc. */
 export const pageMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('artifact.size'), height: z.number().positive() }),
   z.object({ type: z.literal('artifact.reply'), text: z.string() }),
+  z.object({ type: z.literal('artifact.stored'), items: storedItems }),
   z.object({ type: z.literal('artifact.pressed') }),
   z.object({ type: z.literal('artifact.left') }),
   z.object({ type: z.literal('artifact.escape') }),
@@ -25,12 +28,18 @@ const publicNames = ['ai', 'app', 'co', 'com', 'dev', 'edu', 'gov', 'info', 'io'
 
 const policy = `default-src ${publicNames} data: blob: 'unsafe-inline' 'unsafe-eval'; frame-src 'none'; form-action 'none'`
 
+/** Gives a drawn page the app's other colors, so a switch between light and dark never loads it again. */
+export const themeMessage = (theme: ArtifactTheme): ArtifactThemeMessage => ({ type: 'artifact.theme', theme })
+
 const script = `for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('blur',()=>parent.postMessage({type:'artifact.left'},'*'));addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true)`
 
 const added = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{overflow-y:hidden}html>body{background:none}</style><script>${script}</script>`
 
-/** A page as its frame loads it: in the app's colors, on the color of the post it stands in, as tall as its content, with its links in a new tab. */
-export const framedPage = (html: string, theme: ArtifactTheme): string => artifactPage(html, theme).replace(/^\s*(?:<!doctype[^>]*>)?/i, () => added)
+/** The draft that holds what a page stored, among those of the message boxes, so it reaches every device as they do. */
+export const pageDraft = (id: string): string => `page:${id}`
+
+/** A page as its frame loads it: with what it stored before, in the app's colors, on the color of the post it stands in, as tall as its content, and with its links in a new tab. */
+export const framedPage = (html: string, theme: ArtifactTheme, stored = ''): string => artifactPage(html, theme, storedItems.parse(JSON.parse(stored === '' ? '{}' : stored))).replace(/^\s*(?:<!doctype[^>]*>)?/i, () => added)
 
 export const isDeleted = (message: string): boolean => message.startsWith('artifact not found')
 

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { ahead, closed, draftsIn, edited, keptAs, keptInTab, openText, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
+import { ahead, bothAnswers, closed, draftsIn, edited, isPageDraft, keptAs, keptInTab, openText, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
+import { withChanged } from '../../shared/page-answers.js'
 import { api, read } from './api.js'
 
 type DraftStore = {
@@ -14,13 +15,21 @@ const browser = draftsIn(() => localStorage)
 
 const mirrors = new Map<string, ReturnType<typeof setTimeout>>()
 
-function mirror(key: string, draft: Draft): void {
+/** What the server last held of each page's answers. */
+const served = new Map<string, string>()
+
+function mirror(key: string): void {
   clearTimeout(mirrors.get(key))
   mirrors.set(
     key,
     setTimeout(() => {
       mirrors.delete(key)
-      read(api.drafts.$put({ json: { key, ...draft } })).catch((error: unknown) => console.error(`cmod-web-ui kept the draft ${key} on this device only: ${error instanceof Error ? error.message : String(error)}`))
+      const draft = useDrafts.getState().drafts[key]
+      if (draft === undefined) return
+      const isPage = isPageDraft(key)
+      read(api.drafts.$put({ json: { key, ...draft, ...(isPage && { before: served.get(key) ?? '' }) } }))
+        .then((held) => isPage && useDrafts.getState().take({ [key]: held }))
+        .catch((error: unknown) => console.error(`cmod-web-ui kept the draft ${key} on this device only: ${error instanceof Error ? error.message : String(error)}`))
     }, 1000),
   )
 }
@@ -29,22 +38,30 @@ export const useDrafts = create<DraftStore>()((set, get) => ({
   drafts: {},
   write: (key, text) => get().change(key, (draft) => ({ ...draft, text, at: Date.now() })),
   change: (key, next) => {
-    get().take(browser.read([keptAs(key)]))
-    const before = get().drafts[key] ?? { text: '', at: 0 }
+    const mine = get().drafts[key]
+    const before = taken(mine === undefined ? {} : { [key]: mine }, browser.read([keptAs(key)]))[key] ?? { text: '', at: 0 }
     const draft = next(before)
-    if (draft === before) return
-    browser.keep(key, draft)
-    set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
-    mirror(key, draft)
+    if (draft !== before) browser.keep(key, draft)
+    if (draft !== mine) set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
+    if (draft !== before) mirror(key)
   },
   take: (remote) => {
     const before = get().drafts
-    const drafts = taken(before, remote)
+    const news = Object.entries(remote).map(([key, theirs]) => {
+      const mine = before[key]
+      const next = !isPageDraft(key) || mine === undefined ? theirs : bothAnswers(mine, theirs, served.get(key))
+      if (isPageDraft(key)) served.set(key, theirs.text)
+      return [key, next] as const
+    })
+    const drafts = taken(before, Object.fromEntries(news))
     if (drafts === before) return
     for (const [key, draft] of Object.entries(drafts)) if (draft !== before[key]) browser.keep(key, draft)
     set({ drafts })
   },
 }))
+
+/** Puts the answers a page changed into its draft, which can hold newer ones of another tab or device. */
+export const answerInPage = (key: string, before: string, after: string): void => useDrafts.getState().change(key, (draft) => ({ text: withChanged(before, after, draft.text), at: Date.now() }))
 
 /** Where every draft stood in one value until version 1.71.0. */
 const together = 'cmod-web-ui:drafts'
@@ -62,7 +79,7 @@ export function pullDrafts(): Promise<void> {
   return read(api.drafts.$get())
     .then((remote) => {
       useDrafts.getState().take(remote)
-      for (const [key, draft] of Object.entries(ahead(useDrafts.getState().drafts, remote))) if (!mirrors.has(key)) mirror(key, draft)
+      for (const key of Object.keys(ahead(useDrafts.getState().drafts, remote))) if (!mirrors.has(key)) mirror(key)
     })
     .catch((error: unknown) => console.error(`cmod-web-ui read no drafts from your other devices: ${error instanceof Error ? error.message : String(error)}`))
 }

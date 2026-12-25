@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { withChanged } from './page-answers.js'
 
 export const draftSchema = z.object({
   text: z.string(),
@@ -18,6 +19,26 @@ export const draftSchema = z.object({
 export type Draft = z.infer<typeof draftSchema>
 
 export type Drafts = Readonly<Record<string, Draft>>
+
+/** A draft on its way to the server. A page's carries what this device last had from there, so the server changes only the answers it changes. */
+export const sentDraftSchema = draftSchema.extend({ key: z.string().min(1), before: z.string().optional() })
+
+/** The draft the server holds once one arrives. A page's that gained another device's answers is newer than the one sent, so its sender takes it too. */
+export function arrived(held: Draft | undefined, { before, ...sent }: Omit<z.infer<typeof sentDraftSchema>, 'key'>): Draft {
+  if (before === undefined || held === undefined) return sent
+  const text = withChanged(before, sent.text, held.text)
+  return { ...sent, text, at: text === sent.text ? sent.at : Math.max(sent.at, held.at) + 1 }
+}
+
+export const isPageDraft = (key: string): boolean => key.startsWith('page:')
+
+/** This device's copy of a page's answers and the server's, put together answer by answer. `base` is what the server last had here. With none, as after a reload, both stay, and the later one counts where they differ. */
+export function bothAnswers(mine: Draft, theirs: Draft, base: string | undefined): Draft {
+  if (mine.text === theirs.text) return theirs
+  const [older, newer] = mine.at > theirs.at ? [theirs, mine] : [mine, theirs]
+  const text = base === undefined ? withChanged('', newer.text, older.text) : withChanged(base, mine.text, theirs.text)
+  return text === theirs.text ? theirs : { text, at: Math.max(mine.at, theirs.at + 1) }
+}
 
 export const withDraft = (drafts: Drafts, key: string, draft: Draft): Drafts => ({ ...drafts, [key]: draft })
 

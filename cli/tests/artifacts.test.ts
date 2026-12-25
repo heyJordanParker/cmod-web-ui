@@ -40,6 +40,10 @@ describe('the page of an artifact', () => {
   })
 })
 
+test('a page opens with what it stored before', () => {
+  expect(framedPage('<body></body>', theme, '{"note":"Too long"}')).toContain('{"note":"Too long"}')
+})
+
 test('an artifact that is not read says why in one short line', () => {
   expect(shortReason('Mac Studio is off, and it holds version 2 of ar_abcdefghijkl. Read it again once Mac Studio is on.')).toBe('Mac Studio is off')
   expect(shortReason('artifact not found: ar_abcdefghijkl')).toBe('This was deleted')
