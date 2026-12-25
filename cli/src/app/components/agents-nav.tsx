@@ -1,3 +1,4 @@
+import { Part, PlainLines } from './part.js'
 import { RoleBadges } from './role-badges.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
@@ -395,8 +396,8 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                 <ShelfHead shelf={shelf} count={agents.length} isOpen={isOpen} onToggle={() => setOpened(opened.includes(shelf) ? opened.filter((each) => each !== shelf) : [...opened, shelf])} />
                 {isOpen !== false &&
                   agents.map((agent) => (
+                    <Part key={agent.id} name="a session in the sidebar" of={agent} plain={() => <PlainLines className="px-2.5 py-1" lines={[{ text: agent.title, to: `/sessions/${agent.id}` }]} />}>
                     <AgentCard
-                      key={agent.id}
                       agent={agent}
                       projectName={model.names.get(agent.project) ?? agent.project}
                       hasCheckouts={(projects.find((project) => project.key === agent.project)?.checkouts.length ?? 0) > 1}
@@ -406,6 +407,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                       isSelected={agent.id === params.id}
                       onNavigate={onNavigate}
                     />
+                    </Part>
                   ))}
               </section>
             )

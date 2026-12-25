@@ -1,3 +1,6 @@
+import { Part, PlainComposer, PlainText } from '../components/part.js'
+import { PlainThread } from '../components/plain-screen.js'
+import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
@@ -118,7 +121,16 @@ const noActions: readonly Action[] = []
 /** How far in a post stands: a main reply at the edge, and each level under it at the text of the post it answers. */
 const indents = ['pl-4 md:pl-5', 'pl-[3.75rem] md:pl-16', 'pl-[5.75rem] md:pl-24', 'pl-[7.75rem] md:pl-32', 'pl-[9.75rem] md:pl-40'] as const
 
-const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, level, taskItems = noActions, about, depth = 0, to, onReply, onQuote, onFill }: { readonly onFill: (post: string, words: string) => void; readonly onQuote: (post: string, text: string) => void; /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly level?: ThreadLevel; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
+const MessageView = memo(function MessageView(props: Parameters<typeof PostView>[0]) {
+  const { message, depth = 0 } = props
+  return (
+    <Part name="a post" of={message} plain={() => <div data-message-id={message.id} className={cn('py-2 pr-4 md:pr-5', indents[depth])}><PlainText text={plainPost(message).text} /></div>}>
+      <PostView {...props} />
+    </Part>
+  )
+})
+
+function PostView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, level, taskItems = noActions, about, depth = 0, to, onReply, onQuote, onFill }: { readonly onFill: (post: string, words: string) => void; readonly onQuote: (post: string, text: string) => void; /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly level?: ThreadLevel; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
   const { text: editing, setText: setEditing, close: closeEdit } = useEdit(`edit ${message.id}`)
   const edit = useMutation({
     mutationFn: (text: string) => editPost(message.id, text),
@@ -197,7 +209,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
     </PressProvider>
     </SkillNames>
   )
-})
+}
 
 const AnswerTo = ({ post }: { readonly post: BoardMessage }) => <span className="min-w-0 truncate text-xs text-muted-foreground">to {useAuthor(post)}</span>
 
@@ -519,7 +531,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                 case 'reply':
                   return (
                     <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', indents[line.depth + 1])}>
-                      <ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} />
+                      <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`reply:${line.under.id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: line.under.id, body: { text }, from: { box: `reply:${line.under.id}`, draft: text } }), answer(undefined))} />}><ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} /></Part>
                     </div>
                   )
               }
@@ -531,7 +543,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
         </div>
         {!isReady && <AwaitedPosts id={id} error={thread.error} className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
       </div>
-      <ThreadComposer id={id} closes={message} channel={message.channel} task={task} audience={audience} asking={asking} isQuestion={needing?.why === 'question'} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} />
+      <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`thread:${id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: null, answers: needing?.why === 'question' && asking !== undefined && answersOf(asking).length > 0 ? [asking.id] : undefined, body: { text }, from: { box: `thread:${id}`, draft: text } }), toEnd())} />}><ThreadComposer id={id} closes={message} channel={message.channel} task={task} audience={audience} asking={asking} isQuestion={needing?.why === 'question'} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} /></Part>
     </div>
   )
 }
@@ -698,7 +710,9 @@ function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly i
 export function OpenThread({ id, onClose, inbox, move, isWriting = true }: { /** False when the keys that walk a list opened it, so they go on walking. */ readonly isWriting?: boolean; readonly move?: Move; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
   return (
     <ThreadPanel move={move}>
-      <ThreadPane key={id} id={id} onClose={onClose} inbox={inbox} isWriting={isWriting} />
+      <Part key={id} name="a thread" of={id} plain={() => <PlainThread id={id} onClose={onClose} />}>
+        <ThreadPane id={id} onClose={onClose} inbox={inbox} isWriting={isWriting} />
+      </Part>
     </ThreadPanel>
   )
 }

@@ -10,7 +10,7 @@ const person: ReadonlySet<string> = new Set(['activity', 'marks'])
 const live: ReadonlySet<string> = new Set(['sessions', 'agents'])
 
 /** What a page writes for itself, which no answer it draws early waits for. */
-const own = /^\/api\/(?:drafts|picks|board\/attachments|board\/threads\/[^/]+\/typing)(?:\/|$)/
+const own = /^\/api\/(?:drafts|picks|faults|board\/attachments|board\/threads\/[^/]+\/typing)(?:\/|$)/
 
 /** Whether a write to this thread can change this list: it holds the thread, or it filters by more than its channel. */
 function mayHold(list: string, now: unknown, thread: string | undefined): boolean {
