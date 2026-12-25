@@ -5,11 +5,11 @@ The sections [the design](design.md) adds to `UX.md`. No section is changed or r
 ```diff
  UX.md, Every screen
 +## Reach a part of a screen the app can't draw
-+Sees: its plain form in its place: a post as the text its writer sent, a row as its title, a channel or an agent as its name. Links and the parts around it work as always, and nothing says that something went wrong.
++Sees: everything it holds as plain text, in its place: a post as its writer sent it, a channel as the title of each thread, a list as one line for each row. A line opens what its row opened. The parts around it work as always. Nothing says that something went wrong, and no part looks empty while it holds something.
 +Goes to: stays
 +
 +## Open a message box the app can't draw
-+Sees: the draft in a plain text box, with no formats and no lists. Return sends it.
++Sees: the text in a plain text box, with no formats and no lists. Return sends it.
 +Goes to: stays
  UX.md, Message box
 +## Write the same draft on another device while its box is open here

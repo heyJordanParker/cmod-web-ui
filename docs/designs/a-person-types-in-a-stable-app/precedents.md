@@ -2,24 +2,21 @@
 
 For [the design](design.md).
 
-## The box: Signal Desktop
+## The box, what reads for it, and how both fail: VS Code
 
-Its box is `ts/components/CompositionInput.dom.tsx`, built on the editor Quill as ours is on ProseMirror.
-- **The editor alone holds the open text.** The draft is read once, as the box opens. The code says that later changes come "through mutating the quill state directly instead of through props".
-- **A letter goes out by one call,** and the draft is saved 100 ms later.
-- **A change from outside comes in by a call:** `setContents` for an edit begun, `reset` after a send.
-- **An error in one message stays there.** `Timeline.dom.tsx` puts an error boundary around each, which says "Couldn't display this message."
+Read in `microsoft/vscode` on 12-25:
+- **The editor alone holds the open text,** as a model with a version. Nothing around it holds a copy.
+- **What reads a text runs elsewhere.** Extensions run in a host of their own, so that "misbehaving extensions should not impact the user experience", and word suggestions in a worker.
+- **An answer counts for one version.** `suggestModel.ts` drops one for an older text.
+- **A slow answer is left behind.** `editorWorkerService.ts` races its worker against one second.
+- **A crashed host starts again by itself,** in `nativeExtensionService.ts`, and the editor stays.
 
-These parts differ:
-- **A draft from another device enters the open box** as one edit, because Signal syncs no drafts <- Jordan approved drafts on every device.
-- **What can't be drawn shows as plain text,** as T3 Code's code blocks do <- he can still read it, and answer.
-
-A third part differs: **the search for names runs in a worker,** as VS Code's language services do, where Signal searches on the page <- "categorically impossible".
+One part differs: VS Code says that its host crashed, and the plain form says nothing <- "I don't want 'something went wrong'".
 
 What stays our own in the box, each through an option Tiptap gives for it:
-- **Names with spaces, and a cursor inside a name,** in the worker <- "put the cursor here @ja|r and press tab"
+- **Names with spaces, and a cursor inside a name,** in the reader <- "put the cursor here @ja|r and press tab"
 - **A chip edited letter by letter,** as a mark <- "IF I deleted any of the tag's actual symbols"
-- **The order of the list,** in the worker <- "AGENTS which should be the most common & highest weight tag"
+- **The order of the list,** in the reader <- "AGENTS which should be the most common & highest weight tag"
 - **The place of the list,** in `render` <- "completely hide the input"
 
 ## The app around it: T3 Code
