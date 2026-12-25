@@ -1,4 +1,5 @@
 import { threadSchema, type BoardMessage, type BoardThread } from '../shared/board.js'
+import { app } from './callers.js'
 import { call } from './cmod.js'
 
 /** A post by its id, and the thread it stands in. */
@@ -25,7 +26,7 @@ export async function postsOf(ids: readonly string[]): Promise<Record<string, Po
     [...missing.values()].map(async (asked) => {
       for (const id of asked) {
         if (kept.has(id)) continue
-        const thread = await call(threadSchema, 'cmod/Board', 'thread', [null, id]).catch((error: unknown) => {
+        const thread = await call(threadSchema, 'cmod/Board', 'thread', [app, id]).catch((error: unknown) => {
           if (error instanceof Error && error.message.includes('not found')) return undefined
           throw error
         })

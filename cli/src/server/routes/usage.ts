@@ -2,7 +2,8 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { poolViewSchema, usageTableSchema } from '../../shared/schemas.js'
-import { callHere, person, providerHere } from '../cmod.js'
+import { pressed } from '../callers.js'
+import { callHere, providerHere } from '../cmod.js'
 import { callSession } from '../devices.js'
 
 const pool = 'oneclaude/Pool'
@@ -19,6 +20,6 @@ export const usageRoute = new Hono()
   })
   .post('/optimize', zValidator('json', z.object({ session: z.string().min(1) })), async (c) => {
     const { text } = await callHere(z.object({ text: z.string() }), pool, 'optimizePrompt', [])
-    return c.json(await callSession(z.looseObject({ state: z.string() }), 'cmod/Sessions', 'send', c.req.valid('json').session, [c.req.valid('json').session, { type: 'prompt', text, as: person }, { caller: 'cmod-web-ui' }]))
+    return c.json(await callSession(z.looseObject({ state: z.string() }), 'cmod/Sessions', 'send', c.req.valid('json').session, [c.req.valid('json').session, { type: 'prompt', text, as: pressed }, { caller: 'cmod-web-ui' }]))
   })
   .post('/reset', zValidator('json', account), async (c) => (await callHere(z.unknown(), pool, 'reset', [c.req.valid('json')]), c.json({ ok: true })))

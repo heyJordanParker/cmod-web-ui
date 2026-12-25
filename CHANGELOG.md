@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.72.1] - 2026-12-25
+
+### Fixed
+
+- A thread an agent closes keeps its new replies unread until you read them.
+
 ## [1.72.0] - 2026-12-25
 
 ### Added
