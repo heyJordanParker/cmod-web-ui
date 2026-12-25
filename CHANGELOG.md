@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.72.2] - 2026-12-25
+
+### Changed
+
+- Starting a session, answering its question, and marking it as read keep working once cmod refuses a change that names nobody.
+
 ## [1.72.1] - 2026-12-25
 
 ### Fixed
