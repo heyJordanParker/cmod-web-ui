@@ -22,6 +22,6 @@ What stays our own in the box, each through an option Tiptap gives for it:
 
 ## The app around it: T3 Code
 
-- **The React Compiler.** T3 Code builds with `react({ compiler: true })`, so its source keeps no value by hand. Ours has its `sidebar.tsx` without that build. So each change makes a new shared value at the top of the page, and React walks all of it, 86,000 parts in the measured thread.
-- **`content-visibility`.** T3 Code sets it on the rows of its long lists, so the browser leaves out the layout of those off the screen. Our thread has it on no post.
 - **`RenderErrorBoundary`,** and the error screen of its root route, with "Something went wrong.", "Try again", and "Reload app".
+
+Two parts of T3 Code stay out. Its React Compiler changes when every screen draws, and no slow letter came from that. Its conversation draws only the rows near the screen, and ours draws all of them, so a link and the browser's own search reach every one. [measured.md](measured.md) holds both runs.

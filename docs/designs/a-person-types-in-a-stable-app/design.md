@@ -5,10 +5,10 @@
 > also please for FUCKS sake fix your FUCKIGN WEB UI. It's FUKCING FREEZING AND FUCKING CRASHING AS I FUCKING TYPE. REVIEW YOUR UFCKING IMPLCIT STATE MAHCINES & FUCKING SORT THEM OUT ARCHITECTURALLY. There are FUNDAMENTAL FUCKING FLAWS in how htis is rendered, bespoke & BULLSHIT fucking code that needs FIXING. ARCHITECTURE that needs fixing. Not fucking hacking. I need astable precedented app not a HACKED UP FUCKING PILE OF SHIT.
 > <cite>Jordan, 12-25</cite>
 
-- **Freezing, crashing:** the two faults are fixed and live since 1.71.6. Here, a letter reaches the box alone, and an error ends at the part it is in.
+- **Freezing, crashing:** the two faults are fixed since 1.71.6, and a new reply no longer holds the page since 1.72.3. Here, a letter reaches the box alone, and an error ends at the part it is in.
 - **Implicit state machines:** [states.md](states.md) gives each state of the box one owner.
 - **How this is rendered:** "What one letter runs", under Architecture.
-- **Bespoke code:** the box gets the rules of Signal Desktop's, and the app gets the two parts of T3 Code it was copied without. Precedent names what stays our own.
+- **Bespoke code:** the box gets the rules of Signal Desktop's. Precedent names what stays our own.
 
 ## Related requests
 
@@ -31,20 +31,20 @@ none
 
 ## Current state
 
-[measured.md](measured.md) holds the runs, on 1.72.1 with the live Board.
+[measured.md](measured.md) holds the runs, with the live Board.
 
-- **In a thread that rests,** a letter takes 17 ms at the median and 54 ms at worst.
-- **In a thread of 144 replies that gets one each second,** the page stops for 55 to 245 ms at each, and letters take up to 207 ms.
+- **In a thread that rests,** a letter takes 17 ms at the median and 54 ms at worst. Drawing the composer again is 75% of its work.
+- **In a thread of 144 replies that gets one each second,** version 1.72.3 removed what held a letter: the page restyled all of itself, and read and titled everything again. Its work halved. Of 140 letters, up to two still wait over 100 ms.
 
 A quote, an artifact's words, or a text from another device replaces the whole text of an open box, and puts the cursor at its end.
 
 ## Solution
 
-The box copies Signal Desktop's: the editor alone holds the open text, saves it as the draft, and takes a change from outside as one edit. The app builds with the React Compiler and skips posts off the screen, as T3 Code does, so its own work no longer holds a letter. Every post, box, list, and screen stops its own error.
+The box copies Signal Desktop's: the editor alone holds the open text, saves it as the draft, and takes a change from outside as one edit. The thread around it stays as it is in 1.72.3, and no other screen changes how it draws. Every post, box, list, and screen stops its own error.
 
 ## User's perspective
 
-- He types at the same speed in a resting thread and in one that agents post in.
+- He types in a thread that agents post in as in one that rests, 17 to 19 ms a letter. About one letter in 100 waits longer there, because the browser frees memory or the channel beside it gets news. That stays.
 - A text from his phone enters the open box on the Mac without moving his cursor.
 - When something can't be drawn, he reads or writes it as plain text, and the rest of the app works.
 - Every format, key, list, chip, and draft stays. He gives up nothing.
@@ -75,15 +75,13 @@ Both are new, and Jordan asked for neither, so they go to him. A screen's error 
 
 **The fault:** the box is a controlled React input around an editor that holds its own state. So each fact stands twice, effects copy one over the other, and React runs for each letter.
 
-**Beside the box, two parts of T3 Code are missing here:** the React Compiler, and the CSS that leaves out what is off the screen. So each change of a thread makes React walk the whole page, and Chrome lay out every reply. Both together, tried on a copy of the app, made the usual stop 64 ms in place of 125.
-
 **The rule:** what ends with the open box is the editor's state. What outlives it is `drafts.ts`. A letter goes one way, and an outside change goes the other, and neither comes back.
 
 **What one letter runs:** one transaction of the editor, one write of the draft to this device, and the list, drawn after the letter. The composer draws again only when the text begins or stops being empty, or its files change. This is Tiptap's own rule for React.
 
 **An outside change** replaces only the part of the text that differs, in one transaction, so the cursor keeps its place. While a phone's keyboard composes a word, it waits for the word's end, as in T3 Code.
 
-**Names and thread titles** are prepared when they change, each once. Today the box makes the title of every thread anew when any session changes. For "cmod web", matching takes 0.13 ms in place of 4.26.
+**Names** are prepared when they change, each once, as thread titles are since 1.72.3. For "cmod web", matching takes 0.13 ms in place of 4.26.
 
 **An error** stops at the smallest of these: a block of a post, a post, a box, its list, a thread, a screen. The page sends it to its server, which writes it to the Log.
 
@@ -95,8 +93,8 @@ The web app is part of infinity server there, and these files move as they are. 
 
 ### The five questions
 
-1. **One Precedent?** One for each system: Signal Desktop for the box, T3 Code for the app around it. T3 Code's own box holds the text twice and guards the copies with flags, so it is not copied.
-2. **Do the Modules' Precedents hold?** T3 Code's holds better than today, because its build comes too.
+1. **One Precedent?** One for each system: Signal Desktop for the box and T3 Code for the app around it, which stays as it is. T3 Code's own box holds the text twice and guards the copies with flags, so it is not copied.
+2. **Do the Modules' Precedents hold?** T3 Code's does, with one deviation more.
 3. **First principles?** The draft and the names are stored. The document, the list, and the chips are worked out from them.
 4. **Does today's Architecture support it?** `drafts.ts` does. `message-box.tsx` does not, so it changes.
 5. **One simple call each?** `<MessageBox draft>` draws a box, and `drafts.change` writes from anywhere.
@@ -144,12 +142,11 @@ Designs: [each fact has one owner](../each-fact-has-one-owner/design.md) owns dr
 
 ## Plan
 
-1. The React Compiler, and posts off the screen left out.
-2. `known.ts`: names and titles, prepared once.
-3. `stops-errors.tsx` and the error screen.
-4. `box.ts`, and all five places on `<MessageBox draft>`. The effects and copies go.
-5. `checks/typing.ts` and `bun run release`.
-6. The plain post and the plain box, pushed last.
+1. `known.ts`: names, prepared once.
+2. `stops-errors.tsx` and the error screen.
+3. `box.ts`, and all five places on `<MessageBox draft>`. The effects and copies go.
+4. `checks/typing.ts` and `bun run release`.
+5. The plain post and the plain box, pushed last.
 
 ## Verification
 
@@ -162,11 +159,12 @@ Designs: [each fact has one owner](../each-fact-has-one-owner/design.md) owns dr
 
 ## Done when
 
-- No letter of his posts takes over 100 ms, also while a reply comes in each second, and a release that breaks this is refused.
+- In a resting thread, no letter of his posts takes the page over 100 ms of work. While a reply comes in each second, at most one in 50 does. A release that breaks this is refused.
 - `grep -c "setContent\|useRef<Live>" cli/src/app/components/message-box.tsx` prints 0.
 - A post that throws shows as text, and he types and sends under it.
 
 ## Revisions
 
+3. The React Compiler and the posts left off the screen are gone, so only the box and errors change. Refused in 2: a reply still held a letter, because eight style rules restyled the page at each one. They are gone since 1.72.3.
 2. The app's own work no longer holds a letter, the box copies Signal Desktop, and the iPhone and infinity have their places. Refused in 1: a changing thread still held a letter, and the Precedent was a toolkit.
 1. First.

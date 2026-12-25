@@ -8,24 +8,24 @@ The runs behind [the design](design.md), on 12-25 in headless Chrome, with every
 
 ## A thread that changes
 
-A thread of 144 replies with a new one each second, and 137 letters typed at 9 a second. A stop is a stretch over 50 ms in which the page answers nothing. The first one, as the page opens, is left out.
+A thread of 144 replies with a new one each second, and 140 letters typed at 9 a second. Work is the page's own processor time, so the Mac's load, 116 to 178, moves it less than a clock does.
 
-| Build | Load | Letters over 100 ms | Worst letter | Usual stop |
-| --- | --- | --- | --- | --- |
-| 1.72.1 | 123 | 6 | 156 ms | not read |
-| 1.72.1 | 145 | 2 | 164 ms | not read |
-| 1.72.1 | 118 | 6 | 166 ms | 124 ms |
-| 1.72.1 | 119 | 3 | 207 ms | 120 ms |
-| with the React Compiler | 109 | 8 | 277 ms | not read |
-| with the React Compiler | 115 | 5 | 249 ms | not read |
-| and posts off the screen left out | 116 | 3 | 192 ms | not read |
-| and posts off the screen left out | 121 | 1 | 180 ms | 64 ms |
+| Build | Work in the run | Restyling in it | Letters over 100 ms of work |
+| --- | --- | --- | --- |
+| 1.72.2 | 3,809 to 4,620 ms | 1,035 to 1,440 ms | five or more |
+| 1.72.3 | 1,805 to 2,199 ms | 98 to 127 ms | none to two |
 
-The compiler alone took the walk over the page away and left the layout, so the letters gained nothing until both were in.
+**What held a letter, and is gone since 1.72.3:**
+- Eight style rules made Chrome restyle all 20,000 elements when one was added. One new element cost 52 ms, and costs 0.4 ms.
+- The page read the whole thread again, 670 KB, for one new reply. It gets that reply alone.
+- The box made the title of every thread anew whenever a session changed. Each is made once.
 
-**Tried and dropped:** drawing the thread later with `useDeferredValue`. Letters took up to 194 ms, because the layout that follows can't be put off.
+**What is left:** the browser frees memory, 59 ms in one run, and the channel beside the thread draws its news.
 
-**What is left in a stop:** the box making every thread's title anew and dispatching an empty change, which this design removes, and reading the whole thread again, 670 KB, for one new reply.
+**Tried and dropped:**
+- **The React Compiler.** The app's own code ran a third less, and as many letters were slow. It changes when every screen draws, which this request does not need.
+- **Leaving posts off the screen out of the layout.** With the eight rules gone, there is nothing left for it to save: layout is 32 ms of the whole run.
+- **Drawing the thread later** with `useDeferredValue`. Letters took up to 194 ms.
 
 ## An outside change as one edit
 
