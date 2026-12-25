@@ -47,19 +47,33 @@ const icons: Readonly<Record<TagKind, ReactNode>> = {
   label: <TagIcon className="size-4" />,
 }
 
+type Titled = Parameters<typeof titleOf>
+
+/** A thread's title, made once for each version of its post and for the names in use, because every session's news comes with the same ones. */
+const titles = new WeakMap<object, { readonly named: string; readonly title: string }>()
+
+function titleIn(message: { readonly text: string; readonly references?: Titled[2] }, sessions: Titled[1], named: string): string {
+  const kept = titles.get(message)
+  if (kept?.named === named) return kept.title
+  const title = titleOf(message.text, sessions, message.references)
+  titles.set(message, { named, title })
+  return title
+}
+
 function useKnown(): Known {
   const names = useDirectory()
   const sessions = useMentionables()
   const channels = useQuery(queries.channels()).data
   const threads = useQuery(queries.threads([], [])).data
+  const named = useMemo(() => JSON.stringify(sessions.map(({ id, agent, title }) => [id, agent, title])), [sessions])
   return useMemo(
     () => ({
       names,
       sessions,
       channels: (channels ?? []).map((each) => each.channel),
-      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: titleOf(each.message.text, sessions, each.message.references), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
+      threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: titleIn(each.message, sessions, named), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
     }),
-    [names, sessions, channels, threads],
+    [names, sessions, named, channels, threads],
   )
 }
 

@@ -1,5 +1,6 @@
 import type { Query, QueryKey } from '@tanstack/react-query'
-import { filterOf, isThreadsList, threadsList, withChange } from '../../shared/changes.js'
+import { filterOf, isThreadList, isThreadsList, threadList, threadsList, withChange } from '../../shared/changes.js'
+import { attachmentHref, type PictureSize } from '../../shared/pictures.js'
 import type { ServerEvent } from '../../shared/schemas.js'
 import { numbered, numberOf } from './number.js'
 import { queryClient } from './query.js'
@@ -18,12 +19,14 @@ const mostRecent = 200
 export const listKeys = { sessions: ['sessions'], agents: ['sessions', 'agents'], marks: ['board', 'inbox'], activity: ['board', 'inbox', 'activity'] } as const
 
 const keyOf = (list: string): QueryKey => {
+  if (isThreadList(list)) return ['board', 'thread', list.slice('thread '.length)]
   if (!isThreadsList(list)) return listKeys[list as keyof typeof listKeys]
   const { channels, labels } = filterOf(list)
   return ['board', 'threads', channels, labels]
 }
 
 const nameOf = (queryKey: QueryKey): string | undefined => {
+  if (queryKey[0] === 'board' && queryKey[1] === 'thread' && queryKey.length === 3) return threadList(queryKey[2] as string)
   if (queryKey[0] === 'board' && queryKey[1] === 'threads') return threadsList(queryKey[2] as string[], queryKey[3] as string[])
   const key = JSON.stringify(queryKey)
   return Object.entries(listKeys).find(([, each]) => JSON.stringify(each) === key)?.[0]
@@ -53,6 +56,12 @@ export const wholeList = (list: string, ask: () => Promise<{ readonly at: number
 /** How a list kept current by its changes is asked for: whole when this page has no number for it, and never because time went by. */
 export const heldOptions = (list: string) => ({ staleTime: Infinity, refetchOnMount: () => (heldAt.has(list) ? true : ('always' as const)) })
 
+/** Keeps the posts a thread links and the sizes of its pictures, so its chips and pictures hold their place as they are drawn. */
+export function keepBeside(linked: Readonly<Record<string, unknown>> = {}, sizes: Readonly<Record<string, PictureSize>> = {}): void {
+  for (const [id, post] of Object.entries(linked)) queryClient.setQueryData(['post', id], post)
+  for (const [id, size] of Object.entries(sizes)) if (queryClient.getQueryData(['picture', attachmentHref(id)]) === undefined) queryClient.setQueryData(['picture', attachmentHref(id)], size)
+}
+
 const readWhole = (list: string): void => {
   heldAt.delete(list)
   void queryClient.invalidateQueries({ queryKey: keyOf(list), exact: true })
@@ -69,6 +78,7 @@ export function takeChange(change: Change): void {
   if (known === undefined || at <= known) return
   if (at !== known + 1) return readWhole(list)
   heldAt.set(list, at)
+  if (isThreadList(list)) keepBeside(change.linked, change.rest?.['sizes'] as Record<string, PictureSize> | undefined)
   queryClient.setQueryData(keyOf(list), (value: unknown) => (value === undefined ? undefined : numbered(withChange(list, value, change), change.number ?? 0)))
 }
 

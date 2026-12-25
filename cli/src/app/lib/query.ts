@@ -1,10 +1,11 @@
 import { QueryClient, queryOptions } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
-import { threadsList } from '../../shared/changes.js'
+import { threadList, threadsList } from '../../shared/changes.js'
 import type { AskedThread } from '../../shared/files.js'
-import { attachmentHref, type PictureSize } from '../../shared/pictures.js'
+import type { BoardThread } from '../../shared/board.js'
+import type { PictureSize } from '../../shared/pictures.js'
 import { api, read, Unanswered } from './api.js'
-import { heldOptions, wholeList } from './lists.js'
+import { heldOptions, keepBeside, wholeList } from './lists.js'
 import { numbered, numberOf, shared } from './number.js'
 import { postIn, readPost } from './posts.js'
 
@@ -19,13 +20,12 @@ const readThreads = (channels: readonly string[], labels: readonly string[]): Pr
 
 type Threads = Awaited<ReturnType<typeof readThreads>>
 
-const readThread = async (id: string) => {
-  const answer = await read(api.board.threads[':id'].$get({ param: { id } }))
-  const { thread, linked, sizes } = answer
-  for (const [post, found] of Object.entries(linked)) queryClient.setQueryData(['post', post], found)
-  for (const [picture, size] of Object.entries(sizes)) queryClient.setQueryData(['picture', attachmentHref(picture)], size)
-  return numbered(thread, numberOf(answer))
-}
+const readThread = (id: string): Promise<BoardThread> =>
+  wholeList(threadList(id), async () => {
+    const { at, number, thread, linked } = await read(api.board.threads[':id'].$get({ param: { id } }))
+    keepBeside(linked, thread.sizes)
+    return { at, number, list: thread }
+  })()
 
 export const pictureSize = (href: string): PictureSize | undefined => queryClient.getQueryData(['picture', href])
 
@@ -100,6 +100,7 @@ export const queries = {
     queryOptions({
       queryKey: ['board', 'thread', id],
       queryFn: () => readThread(id),
+      ...heldOptions(threadList(id)),
       placeholderData: () => {
         const listed = listedOf(id)
         return listed === undefined ? undefined : { message: listed.message, replies: [], unread: [], statuses: [] }

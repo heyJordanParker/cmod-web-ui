@@ -1,5 +1,5 @@
-/** What changed in a list between two looks at it. `order` is there only when the rows moved. */
-export type RowChange = { readonly rows: readonly unknown[]; readonly gone: readonly string[]; readonly order?: readonly string[] | undefined; readonly rest?: Readonly<Record<string, unknown>> | undefined }
+/** What changed in a list between two looks at it. `order` is there only when the rows moved, and `linked` holds the posts a thread links since. */
+export type RowChange = { readonly rows: readonly unknown[]; readonly gone: readonly string[]; readonly order?: readonly string[] | undefined; readonly rest?: Readonly<Record<string, unknown>> | undefined; readonly linked?: Readonly<Record<string, unknown>> | undefined }
 
 type Shape = { readonly under?: string; readonly id: (row: any) => string }
 
@@ -8,12 +8,17 @@ const listShapes = {
   sessions: { id: (row: { id: string }) => row.id },
   activity: { id: (row: { thread: string }) => row.thread },
   marks: { id: (row: { thread: string }) => row.thread },
+  thread: { under: 'replies', id: (row: { id: string }) => row.id },
   threads: { under: 'threads', id: (row: { message: { id: string } }) => row.message.id },
 } satisfies Readonly<Record<string, Shape>>
 
 const shapeOf = (list: string): Shape => listShapes[(list.split(' ')[0] ?? '') as keyof typeof listShapes]
 
 export const threadsList = (channels: readonly string[], labels: readonly string[]): string => `threads ${JSON.stringify([channels, labels])}`
+
+export const threadList = (id: string): string => `thread ${id}`
+
+export const isThreadList = (list: string): boolean => list.startsWith('thread ')
 
 export const isThreadsList = (list: string): boolean => list.startsWith('threads ')
 
@@ -22,10 +27,10 @@ export const filterOf = (list: string): { readonly channels: readonly string[]; 
   return { channels, labels }
 }
 
-const split = (value: any, { under }: Shape): { readonly rows: readonly unknown[]; readonly rest: Readonly<Record<string, unknown>> } => {
-  if (under === undefined) return { rows: value, rest: {} }
-  const { [under]: rows, ...rest } = value
-  return { rows, rest }
+const split = (value: any, { under }: Shape): { readonly rows: readonly unknown[]; readonly rest: Readonly<Record<string, unknown>>; readonly linked: Readonly<Record<string, unknown>> } => {
+  if (under === undefined) return { rows: value, rest: {}, linked: {} }
+  const { [under]: rows, linked = {}, ...rest } = value
+  return { rows, rest, linked }
 }
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
@@ -41,7 +46,9 @@ export function changeOf(list: string, before: unknown, after: unknown): RowChan
   const left = [...[...known.keys()].filter((id) => kept.has(id)), ...ids.filter((id) => !known.has(id))]
   const order = left.every((id, index) => id === ids[index]) ? undefined : ids
   const rest = same(was.rest, is.rest) ? undefined : is.rest
-  return rows.length === 0 && gone.length === 0 && order === undefined && rest === undefined ? undefined : { rows, gone, order, rest }
+  const added = Object.entries(is.linked).filter(([id]) => was.linked[id] === undefined)
+  const linked = added.length === 0 ? undefined : Object.fromEntries(added)
+  return rows.length === 0 && gone.length === 0 && order === undefined && rest === undefined && linked === undefined ? undefined : { rows, gone, order, rest, linked }
 }
 
 export function withChange<List>(list: string, value: List, { rows, gone, order, rest }: RowChange): List {

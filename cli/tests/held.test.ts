@@ -34,6 +34,23 @@ describe('what changed in a list', () => {
   })
 })
 
+describe('a thread that is open', () => {
+  const post = (id: string) => ({ id, text: id })
+  const thread = (replies: readonly object[], linked: object = {}) => ({ message: post('t1'), replies, unread: [], statuses: [], sizes: {}, linked })
+
+  test('one new reply is sent as that reply alone, with the posts it links and no other', () => {
+    const change = changeOf('thread t1', thread([post('r1')], { x: 1 }), thread([post('r1'), post('r2')], { x: 1, y: 2 }))
+    expect(change).toEqual({ rows: [post('r2')], gone: [], order: undefined, rest: undefined, linked: { y: 2 } })
+  })
+
+  test('a reply already there stays the same object, so it is not drawn again', () => {
+    const { linked: _, ...open } = thread([post('r1')])
+    const after = withChange('thread t1', open, { rows: [post('r2')], gone: [] })
+    expect(after).toEqual({ ...open, replies: [post('r1'), post('r2')] })
+    expect(after.replies[0]).toBe(open.replies[0]!)
+  })
+})
+
 const message = (id: string, version: number, more: Partial<BoardMessage> = {}) => ({ id, thread: id, channel: 'cmod', text: id, re: null, version, deleted: false, ...more }) as BoardMessage
 
 const reply = (id: string, thread: string, version: number, more: Partial<BoardMessage> = {}) => message(id, version, { re: thread, thread, ...more })

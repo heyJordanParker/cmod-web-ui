@@ -1,4 +1,4 @@
-import { isThreadsList, filterOf } from '../shared/changes.js'
+import { isThreadList, isThreadsList, filterOf, threadList } from '../shared/changes.js'
 import type { BoardThreads } from '../shared/board.js'
 import { isDynamic } from './channels.js'
 import { readAfter } from './held.js'
@@ -14,6 +14,7 @@ const own = /^\/api\/(?:drafts|picks|board\/attachments|board\/threads\/[^/]+\/t
 
 /** Whether a write to this thread can change this list: it holds the thread, or it filters by more than its channel. */
 function mayHold(list: string, now: unknown, thread: string | undefined): boolean {
+  if (isThreadList(list)) return thread === undefined || list === threadList(thread)
   if (!isThreadsList(list)) return person.has(list)
   const { channels, labels } = filterOf(list)
   return thread === undefined || labels.length > 0 || channels.some(isDynamic) || (now as BoardThreads | undefined)?.threads.some(({ message }) => message.id === thread) !== false
@@ -27,8 +28,8 @@ export function accepted(path: string): number | undefined {
   else {
     const thread = /th_[^/-]+/.exec(path)?.[0]
     forgetMarks(thread)
-    if (path.endsWith('/read') && path.startsWith('/api/board/threads/')) readAfter(number, (list) => list === 'marks')
-    else if (path.startsWith('/api/board/inbox/')) readAfter(number, (list) => person.has(list))
+    if (path.endsWith('/read') && path.startsWith('/api/board/threads/')) readAfter(number, (list) => list === 'marks' || (thread !== undefined && list === threadList(thread)))
+    else if (path.startsWith('/api/board/inbox/')) readAfter(number, (list) => person.has(list) || (thread !== undefined && list === threadList(thread)))
     else if (path === '/api/board/sidebar') readAfter(number, () => false)
     else readAfter(number, (list, now) => mayHold(list, now, thread))
   }
