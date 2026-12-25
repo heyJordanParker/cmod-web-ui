@@ -5,7 +5,8 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { noticeTooOld } from './components/notice.js'
 import { ownName } from './lib/account.js'
-import { openDrafts, pullDrafts, useDrafts } from './lib/drafts.js'
+import { askBeforeLoss, openDrafts, pullDrafts, useDrafts } from './lib/drafts.js'
+import { openReading } from './lib/reading.js'
 import { forgetFiles } from './lib/files.js'
 import { followCopies } from './lib/copied.js'
 import { followEvents } from './lib/events.js'
@@ -19,7 +20,9 @@ import './styles.css'
 followEvents()
 followCopies()
 followMissingFiles(noticeTooOld)
+openReading(__APP_VERSION__)
 openDrafts()
+askBeforeLoss()
 void forgetFiles([...Object.values(useDrafts.getState().drafts).map(({ text }) => text), ...outgoingTexts()])
 sendLeft()
 void pullDrafts()

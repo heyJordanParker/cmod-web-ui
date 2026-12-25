@@ -1,7 +1,6 @@
 import { Mark, mergeAttributes } from '@tiptap/core'
 import type { Mark as MarkOf, Node } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Part, Tag } from '../../shared/mentions.js'
 
 /** A tag is its name as text, so it is typed in and deleted letter by letter. `written` is what the message says for it. */
@@ -88,14 +87,6 @@ export const typedIn = (doc: Node, partsOf: (text: string) => readonly Part[]): 
   }
   return found
 }
-
-/** Draws a whole typed name as the chip its post will show. It stays text, so it is typed on and deleted as text. */
-export const typedTags = (partsOf: (text: string) => readonly Part[]) =>
-  new Plugin({
-    props: {
-      decorations: ({ doc }) => DecorationSet.create(doc, typedIn(doc, partsOf).map(({ from, to, tag }) => Decoration.inline(from, to, { 'data-tag': tag.kind, role: 'mark', class: 'message-tag' }))),
-    },
-  })
 
 export const TagMark = Mark.create({
   name: 'tag',
