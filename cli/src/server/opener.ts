@@ -1,9 +1,10 @@
 import { provide } from '@cmodjs/core/mod.js'
 import { threadSchema } from '../shared/board.js'
 import { threadPath } from '../shared/links.js'
+import { attachmentHref } from '../shared/pictures.js'
 import { call, connection } from './cmod.js'
 
-export const openedKinds = ['thread', 'channel', 'project', 'artifact']
+export const openedKinds = ['thread', 'channel', 'project', 'artifact', 'attachment']
 
 export async function hrefOf(base: string, kind: string, id: string, session?: string | undefined): Promise<string | null> {
   if (kind === 'channel') return `${base}/board?channel=${encodeURIComponent(id)}`
@@ -12,6 +13,7 @@ export async function hrefOf(base: string, kind: string, id: string, session?: s
     return owner === undefined || name === undefined ? null : `${base}/projects/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`
   }
   if (kind === 'artifact') return `${base}/${session === undefined ? 'board' : `sessions/${encodeURIComponent(session)}`}?artifact=${encodeURIComponent(id)}`
+  if (kind === 'attachment') return `${base}${attachmentHref(id)}`
   if (kind !== 'thread') return null
   const channel = await call(threadSchema, 'cmod/Board', 'thread', [null, id]).then(
     (thread) => thread.message.channel,
