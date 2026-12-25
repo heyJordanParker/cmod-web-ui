@@ -45,11 +45,16 @@ const base64Of = (file: Blob) =>
     reader.readAsDataURL(file)
   })
 
+const fromDevice = async (id: string): Promise<Held | undefined> => {
+  const file = await get<File>(id, store)
+  return file === undefined ? undefined : hold(id, file, file.name)
+}
+
 /** Stores the files of a message as it is sent, each once, and names them in its text by their ids on the Board. */
 export async function storedIn(text: string): Promise<string> {
   const ids = await Promise.all(
     attachedIn(text).filter(({ id }) => isOwn(id)).map(async ({ id, name }) => {
-      const held = useFiles.getState()[id]
+      const held = useFiles.getState()[id] ?? (await fromDevice(id))
       if (held === undefined) throw new Error(`${name} is on the device you added it on.`)
       if (held.stored !== undefined) return [id, held.stored] as const
       const { id: stored } = await read(api.board.attachments.$post({ json: { data: await base64Of(held.file), name, ...(held.type === '' ? {} : { type: held.type }) } }))
@@ -60,9 +65,9 @@ export async function storedIn(text: string): Promise<string> {
   return ids.reduce((now, [id, stored]) => now.replaceAll(`(attachment:${id})`, `(attachment:${stored})`), text)
 }
 
-/** Forgets each file no draft holds: a deleted one, and one that was sent. */
-export async function forgetFiles(drafts: readonly string[]): Promise<void> {
-  const kept = new Set(drafts.flatMap(attachedIn).map(({ id }) => id))
+/** Forgets each file no draft and no message on its way holds: a deleted one, and one that was sent. */
+export async function forgetFiles(texts: readonly string[]): Promise<void> {
+  const kept = new Set(texts.flatMap(attachedIn).map(({ id }) => id))
   await delMany((await keys<string>(store)).filter((id) => !kept.has(id)), store)
 }
 
@@ -79,9 +84,9 @@ export function useFile(id: string, name: string): AttachedFile {
     retry: false,
     queryFn: async () => {
       if (isOwn(id)) {
-        const file = await get<File>(id, store)
+        const file = await fromDevice(id)
         if (file === undefined) throw new Error('This file is on the device you added it on.')
-        return hold(id, file, file.name)
+        return file
       }
       const answer = await fetch(attachmentHref(id))
       if (!answer.ok) throw new Error('The Board has no such file.')

@@ -10,6 +10,7 @@ import { followCopies } from './lib/copied.js'
 import { followEvents } from './lib/events.js'
 import { keepAnswers } from './lib/kept.js'
 import { queries, queryClient } from './lib/query.js'
+import { outgoingTexts, sendLeft } from './lib/send.js'
 import { followMissingFiles } from './lib/version.js'
 import { router } from './router.js'
 import './styles.css'
@@ -18,7 +19,8 @@ followEvents()
 followCopies()
 followMissingFiles(noticeTooOld)
 openDrafts()
-void forgetFiles(Object.values(useDrafts.getState().drafts).map(({ text }) => text))
+void forgetFiles([...Object.values(useDrafts.getState().drafts).map(({ text }) => text), ...outgoingTexts()])
+sendLeft()
 pullDrafts()
 
 const kept = 24 * 3_600_000

@@ -540,7 +540,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
 /** The message box of a thread, at its end or under the post it answers. */
 function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** The thread this box can close. */ readonly closes?: BoardMessage; /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const draftKey = to === undefined ? `thread:${id}` : `reply:${to.id}`
-  const { text, setText, clear } = useDraft(draftKey)
+  const { text, setText } = useDraft(draftKey)
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     if (to !== undefined) form.current?.scrollIntoView({ block: 'nearest' })
@@ -558,12 +558,8 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
     read(api.board.threads[':id'].typing.$post({ param: { id } })).catch((error: unknown) => console.error(`cmod-web-ui could not tell the Board you type in ${id}: ${error instanceof Error ? error.message : String(error)}`))
   }
   const reply = useMutation({
-    mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => sendReply({ thread: id, channel, to: to?.id ?? null, body }),
-    onMutate: () => clear(),
-    onError: (_error, { draft }) => {
-      setText(draft)
-      onRefused?.()
-    },
+    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => sendReply({ thread: id, channel, to: to?.id ?? null, body, from: { box: draftKey, draft } }),
+    onError: () => onRefused?.(),
   })
   const answer = useMutation({ mutationFn: ({ text: words, post }: { readonly text: string; readonly post: BoardMessage }) => sendReply({ thread: id, channel, to: post.id === id ? null : post.id, body: { text: `@[${post.by.actor}] ${words}` } }) })
   const answers = useMemo((): readonly Answer[] => (asking === undefined ? [] : answersOf(asking)), [asking])
@@ -612,7 +608,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
               </Button>
             )}
             {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
-            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={text.trim() === '' || reply.isPending} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={text.trim() === ''} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
             </button>

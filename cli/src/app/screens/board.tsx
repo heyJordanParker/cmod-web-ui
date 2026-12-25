@@ -188,13 +188,11 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
 })
 
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
-  const { text, setText, clear } = useDraft(`channel:${channel}`)
+  const { text, setText } = useDraft(`channel:${channel}`)
   const directory = useDirectory()
   const attached = useAttachments(text)
   const post = useMutation({
-    mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
-    onMutate: () => clear(),
-    onError: (_error, { draft }) => setText(draft),
+    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => startThread(channel, body, { box: `channel:${channel}`, draft }),
     onSuccess: (saved) => {
       onPosted(saved.id)
     },
@@ -213,7 +211,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-          <button type="submit" disabled={text.trim() === '' || post.isPending} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+          <button type="submit" disabled={text.trim() === ''} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             Post
           </button>
         </div>
@@ -230,13 +228,11 @@ function BoardHome() {
   const postable = postableChannels(channels.data ?? [])
   const [picked, setPicked] = useState(() => localStorage.getItem(homeChannelKey))
   const channel = homeChannel(postable, picked)
-  const { text, setText, clear } = useDraft('home')
+  const { text, setText } = useDraft('home')
   const directory = useDirectory()
   const attached = useAttachments(text)
   const post = useMutation({
-    mutationFn: ({ body }: { readonly body: Body; readonly draft: string }) => startThread(channel, body),
-    onMutate: () => clear(),
-    onError: (_error, { draft }) => setText(draft),
+    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => startThread(channel, body, { box: 'home', draft }),
     onSuccess: (message) => {
       localStorage.setItem(homeChannelKey, channel)
       void navigate({ search: { channel, thread: message.id } })
