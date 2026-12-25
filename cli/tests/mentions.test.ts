@@ -172,9 +172,10 @@ describe('the @ menu', () => {
   })
 
   test('a sentence after a lone @ is searched at once in a name of many words', () => {
-    // Jordan typed this on 2026-12-25, and the page stopped for good. A name that holds every first letter of it many times is the worst one.
+    // Jordan typed this on 2026-12-25, and the page stopped for good. A session nobody named has its whole first prompt as its name, and one of 3,248 letters held the start of his sentence in millions of ways.
     const typed = ' cmod, I should be able to press backspace'
-    const long = { ...known, names: [{ id: 'ag_long', name: 'c m o d i s h o u l d b e a b l e t o p r e s s b a c k s p a c '.repeat(3) }], sessions: [] }
+    const prompt = 'can my old draft in some house of us like do be a big life each to old places read each side so be a clean nice so put a card '
+    const long = { ...known, names: [{ id: 'ag_long', name: prompt.repeat(25) }], sessions: [] }
     const started = performance.now()
     expect(choicesFor(typed, long, now).map(({ label }) => label)).toEqual([])
     expect(performance.now() - started).toBeLessThan(1000)
