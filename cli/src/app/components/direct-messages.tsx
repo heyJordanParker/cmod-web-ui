@@ -3,8 +3,10 @@ import { useNavigate, Link } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { Bell, BellOff, Check, CheckCheck, Ellipsis, Plus, Search, X } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { choicesFor, mentionIdOf } from '../../shared/mentions.js'
 import { closeDirect, markSeen, muteDirect, openDirect, unreadDirects, useDms } from '../lib/dms.js'
+import { useDrafts } from '../lib/drafts.js'
 import { useShown } from '../lib/pending.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
@@ -78,7 +80,6 @@ export function DirectMessages({ openChannel, isAdding, setAdding, onNavigate }:
             onCloseAutoFocus={(event) => {
               if (picked.current === null) return
               event.preventDefault()
-              writeInDirect(picked.current)
               picked.current = null
             }}
             className="command-menu fixed top-[12vh] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-popover shadow-2xl"
@@ -88,9 +89,17 @@ export function DirectMessages({ openChannel, isAdding, setAdding, onNavigate }:
               onPick={(agent) => {
                 const channel = openDirect(agent)
                 picked.current = channel
-                setAdding(false)
-                onNavigate()
                 void navigate({ to: '/board', search: { channel } })
+                whenDrawn(channel, (box) => {
+                  const typed = document.querySelector<HTMLInputElement>('[data-agent-picker] input')?.value ?? ''
+                  const { drafts, write } = useDrafts.getState()
+                  flushSync(() => {
+                    if (typed !== '') write(`channel:${channel}`, (drafts[`channel:${channel}`]?.text ?? '') + typed)
+                    setAdding(false)
+                    onNavigate()
+                  })
+                  if (box !== null) takeCursor(box)
+                })
               }}
             />
           </Dialog.Content>
@@ -101,15 +110,26 @@ export function DirectMessages({ openChannel, isAdding, setAdding, onNavigate }:
 }
 
 /** Puts the cursor in the box of a conversation once it is drawn, except on a phone, whose keyboard would cover it. */
-function writeInDirect(channel: string, tries = 30): void {
+const writeInDirect = (channel: string) => whenDrawn(channel, (box) => box !== null && takeCursor(box))
+
+function takeCursor(box: HTMLElement): void {
   if (!matchMedia('(pointer: fine)').matches) return
+  box.focus({ preventScroll: true })
+  window.getSelection()?.selectAllChildren(box)
+  window.getSelection()?.collapseToEnd()
+}
+
+function whenDrawn(channel: string, does: (box: HTMLElement | null) => void, tries = 60): void {
   const box = document.querySelector<HTMLElement>(`[data-draft="channel:${channel}"] .message-box[contenteditable]`)
-  if (box !== null) return box.focus({ preventScroll: true })
-  if (tries > 0) requestAnimationFrame(() => writeInDirect(channel, tries - 1))
+  if (box !== null || tries === 0) return does(box)
+  requestAnimationFrame(() => whenDrawn(channel, does, tries - 1))
 }
 
 function AgentPicker({ onPick }: { readonly onPick: (agent: { readonly id: string; readonly name: string }) => void }) {
   const [query, setQuery] = useState('')
+  // After a pick, the field holds what the person types on, until the box of the conversation is there to take it.
+  const [isPicked, setPicked] = useState(false)
+  const pick = (agent: { readonly id: string; readonly name: string }) => (flushSync(() => (setPicked(true), setQuery(''))), onPick(agent))
   const names = useDirectory()
   const sessions = useMentionables()
   const picks = useShown(queries.picks()).data ?? {}
@@ -118,7 +138,7 @@ function AgentPicker({ onPick }: { readonly onPick: (agent: { readonly id: strin
   const agents = choicesFor(query, { names, sessions, channels: [], threads: [] } as never, new Date(), picks).filter((each) => each.kind === 'agent')
   const idle = (looks?.agents ?? []).filter((each, index) => !running.has(index) && each.name.toLowerCase().includes(query.trim().toLowerCase()) && !agents.some(({ label }) => label === each.name))
   return (
-    <Command loop shouldFilter={false} label="Message an agent">
+    <Command loop shouldFilter={false} label="Message an agent" data-agent-picker onKeyDownCapture={(event) => isPicked && event.key === 'Enter' && event.stopPropagation()}>
       <div className="flex items-center gap-1.5 border-b border-border px-3.5 py-2.5">
         <Search className="size-4 shrink-0 text-muted-foreground/70" />
         <Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="Message an agent" className="min-w-40 flex-1 bg-transparent py-1 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
@@ -127,14 +147,14 @@ function AgentPicker({ onPick }: { readonly onPick: (agent: { readonly id: strin
         <div className="p-1.5">
           <Command.Empty className="px-3 py-6 text-center text-[13px] text-muted-foreground">Nothing matches.</Command.Empty>
           {agents.map((each) => (
-            <Command.Item key={each.id} value={each.id} onSelect={() => (countPick({ kind: 'agent', id: each.id }), onPick({ id: each.id, name: each.label }))} className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11">
+            <Command.Item key={each.id} value={each.id} onSelect={() => (countPick({ kind: 'agent', id: each.id }), pick({ id: each.id, name: each.label }))} className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11">
               <AgentTile id={each.id} size="row" />
               <span className="min-w-0 truncate"><Underlined label={each.label} query={query} /></span>
               <span className="ml-auto min-w-0 shrink-0 truncate text-xs text-muted-foreground">{each.detail}</span>
             </Command.Item>
           ))}
           {idle.map((each) => (
-            <Command.Item key={`new ${each.project ?? ''} ${each.name}`} value={`new ${each.project ?? ''} ${each.name}`} onSelect={() => onPick({ id: `new_${each.name}`, name: each.name })} className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11">
+            <Command.Item key={`new ${each.project ?? ''} ${each.name}`} value={`new ${each.project ?? ''} ${each.name}`} onSelect={() => pick({ id: `new_${each.name}`, name: each.name })} className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11">
               <NamedTile name={each.name} project={each.project} />
               <span className="min-w-0 truncate"><Underlined label={each.name} query={query} /></span>
               <span className="ml-auto min-w-0 shrink-0 truncate text-xs text-muted-foreground">{each.project === null || each.project === undefined ? 'Not running' : `${each.project} · Not running`}</span>

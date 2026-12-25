@@ -5,15 +5,17 @@ import { numbered } from './number.js'
 import { queryClient } from './query.js'
 
 type Direct = { readonly channel: string; readonly agent: string; readonly name: string; readonly isClosed: boolean; readonly isMuted?: boolean; readonly seen: string }
-type State = { readonly directs: readonly Direct[]; readonly posts: readonly BoardMessage[]; readonly order: readonly string[]; readonly done: readonly string[] }
+type State = { readonly directs: readonly Direct[]; readonly posts: readonly BoardMessage[]; readonly order: readonly string[]; readonly done: readonly string[]; /** The questions whose agent said that a later message answered them. */ readonly answered: readonly string[] }
 
-const key = 'cmod-web-ui:prototype-dms-3'
+const key = 'cmod-web-ui:prototype-dms-4'
 const self = 'ag_bf5ng32m3ghm'
 export const isDirect = (channel: string | undefined): channel is string => channel?.startsWith('dm/') === true
 export const channelOf = (agent: string) => `dm/${agent}`
 
+type Label = 'answer' | 'report' | 'question'
+
 let count = 0
-const post = (channel: string, text: string, from: { readonly id: string; readonly name: string } | null, at: string, replyTo: BoardMessage | null = null, label: 'answer' | 'report' | null = null): BoardMessage => {
+const post = (channel: string, text: string, from: { readonly id: string; readonly name: string } | null, at: string, replyTo: BoardMessage | null = null, label: Label | null = null): BoardMessage => {
   const root = replyTo === null ? null : (replyTo.re ?? replyTo.id)
   const id = root === null ? `th_dm${Date.now().toString(36)}${(count += 1)}` : `${root}-${Date.now().toString(36)}${(count += 1)}`
   const tagged = label === null ? { text } : { text: `@[person]\n\n${text}`, references: [{ kind: 'person', id: 'person', start: 0, end: 9, label: 'Jordan' }] }
@@ -22,14 +24,17 @@ const post = (channel: string, text: string, from: { readonly id: string; readon
 
 const me = { id: self, name: 'cmod-web-ui' }
 const seed = (): State => ({
-  directs: [{ channel: channelOf(self), agent: self, name: me.name, isClosed: false, seen: '2026-12-23T10:00:00.000Z' }],
+  directs: [{ channel: channelOf(self), agent: self, name: me.name, isClosed: false, seen: '2026-12-25T13:58:30.000Z' }],
   posts: [
     post(channelOf(self), 'the fukcing activity number is even wrong', null, '2026-12-23T09:24:21.945Z'),
     post(channelOf(self), 'You are right: it still counts threads you just answered. I work on it in @th_kqaymgvhgj27, and I answer here once it is fixed.', me, '2026-12-23T09:31:10.000Z'),
     post(channelOf(self), '> the fukcing activity number is even wrong\n\nIt is fixed in 1.53.1, which is live now. It goes down by one the moment you answer.', me, '2026-12-23T10:33:27.406Z', null, 'report'),
+    post(channelOf(self), 'the same number is wrong in another place too', null, '2026-12-25T13:58:02.000Z'),
+    post(channelOf(self), 'Where do you see the wrong number?\n\n**Replies**\n1. On the browser tab\n2. On the app icon', me, '2026-12-25T13:59:10.000Z', null, 'question'),
   ],
   order: [],
   done: [],
+  answered: [],
 })
 
 const held = localStorage.getItem(key)
@@ -67,15 +72,15 @@ export const setOrder = (order: readonly string[]) => set({ order })
 export const muteDirect = (channel: string, isMuted: boolean) => set({ directs: state.directs.map((each) => (each.channel === channel ? { ...each, isMuted } : each)) })
 export const setDone = (id: string, isDone: boolean) => set({ done: isDone ? [...state.done, id] : state.done.filter((each) => each !== id) })
 
-/** The rows of Activity: each message that tags the person. Their next message answers what stands before it. */
+/** The rows of Activity: each message that tags the person. A reply under it answers it, and so does the agent that asked, once it read the answer in a later message. */
 export const directRows = (now: State): ActivityItem[] =>
   now.posts.flatMap((each) => {
     const label = Object.keys(each.labels)[0]
     if (label === undefined) return []
-    const isAnswered = now.posts.some((other) => other.channel === each.channel && other.by.actor === 'person' && other.createdAt > each.createdAt)
+    const isAnswered = now.answered.includes(each.id) || now.posts.some((other) => other.thread === each.thread && other.by.actor === 'person' && other.createdAt > each.createdAt)
     const isDone = now.done.includes(each.thread)
     const first = now.posts.find((other) => other.id === each.thread) ?? each
-    return [{ thread: each.thread, first, post: each, why: 'tag', label, since: null, isUnread: !isDone, isAnswered, snoozed: null, saved: null, cleared: isDone ? each.createdAt : null, at: each.createdAt } as ActivityItem]
+    return [{ thread: each.thread, first, post: each, why: label === 'question' && !isAnswered && !isDone ? 'question' : 'tag', label, since: label === 'question' && !isAnswered ? each.createdAt : null, isUnread: !isDone, isAnswered, snoozed: null, saved: null, cleared: isDone ? each.createdAt : null, at: each.createdAt } as ActivityItem]
   })
 export const startOver = () => (localStorage.removeItem(key), location.assign('/board'))
 
@@ -101,9 +106,19 @@ export function sendDirect(channel: string, text: string, to: string | null = nu
   const sent = post(channel, text, null, new Date().toISOString(), under)
   set({ posts: [...state.posts, sent] })
   const from = { id: direct.agent, name: direct.name }
-  const answer = (words: string, label: 'answer' | 'report' | null) =>
+  const answer = (words: string, label: Label | null) =>
     set({ posts: [...state.posts, post(channel, words, from, new Date().toISOString(), under, label)], directs: state.directs.map((each) => (each.channel === channel ? { ...each, isClosed: false } : each)) })
   setTimeout(() => think(channel, true), 700)
+  const open = state.posts.find((each) => each.channel === channel && each.labels['question'] !== undefined && directRows(state).some((row) => row.post.id === each.id && row.why === 'question'))
+  if (under?.labels['question'] !== undefined) {
+    setTimeout(() => (think(channel, false), answer('Thank you. I look at the number there.', null)), 4000)
+    return sent
+  }
+  // An agent reads which message answers its question. The prototype has none, so it looks for the words of the two answers.
+  if (open !== undefined && under === null && /\b(tab|icon)\b/i.test(text)) {
+    setTimeout(() => (think(channel, false), set({ answered: [...state.answered, open.id] }), answer('Thank you. I look at the number there.', null)), 4000)
+    return sent
+  }
   if (text.trim().endsWith('?')) {
     setTimeout(() => (think(channel, false), answer(`This is the prototype, so nothing reached ${direct.name}. Its answer to your question will stand here.`, 'answer')), 4000)
   } else {

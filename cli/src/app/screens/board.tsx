@@ -3,7 +3,7 @@ import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, press
 import { OpenThread, WorkingRow } from './thread.js'
 import { AgentTile } from '../components/agent-look.js'
 import { useDirectItems } from '../components/direct-messages.js'
-import { isDirect, markSeen, useDms, useThinking } from '../lib/dms.js'
+import { isDirect, markSeen, openDirect, useDms, useThinking } from '../lib/dms.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
@@ -457,6 +457,12 @@ function BoardStream() {
   const dms = useDms()
   const thinking = useThinking()
   const direct = isDirect(search.channel) ? dms.directs.find((each) => each.channel === search.channel) : undefined
+  const directory = useDirectory()
+  const linked = isDirect(search.channel) && direct === undefined ? search.channel.slice(3) : undefined
+  const linkedName = linked === undefined ? undefined : linked.startsWith('new_') ? linked.slice(4) : directory.find((each) => each.id === linked)?.name
+  useEffect(() => {
+    if (linked !== undefined && linkedName !== undefined) openDirect({ id: linked, name: linkedName })
+  }, [linked, linkedName])
   const directItems = useDirectItems(direct?.channel, () => void navigate({ search: { view: 'activity' } }))
   const listing = useFilterThreads(rules, { showFinished: search.finished === true, hideReminded: isDynamic })
   const marks = useReadMarks()

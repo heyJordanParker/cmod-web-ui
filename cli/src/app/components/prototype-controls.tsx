@@ -21,7 +21,7 @@ export function PrototypeControls() {
     <div className="fixed right-3 bottom-40 z-40 flex flex-col items-end gap-2">
       {isOpen && (
         <div className="flex w-72 flex-col gap-3 rounded-xl border border-border bg-popover p-3 text-[13px] shadow-2xl">
-          <p className="text-muted-foreground">Direct messages here stay in this browser. No agent gets them. A message that ends with a question mark gets an answer, and any other gets a thread and then a report.</p>
+          <p className="text-muted-foreground">Direct messages here stay in this browser. No agent gets them. A message that ends with a question mark gets an answer, and any other gets a thread and then a report. cmod-web-ui asks you something here. A message with the word tab or icon answers it, and any other leaves it open.</p>
           <button type="button" onClick={startOver} className="rounded-md border border-border px-2 py-1.5">Start over</button>
         </div>
       )}
