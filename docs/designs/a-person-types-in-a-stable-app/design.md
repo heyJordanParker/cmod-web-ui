@@ -8,19 +8,13 @@
 - **Freezing, crashing:** the two faults are fixed and live since 1.71.6. Here, a letter reaches the box alone, and an error ends at the part it is in.
 - **Implicit state machines:** [states.md](states.md) gives each state of the box one owner.
 - **How this is rendered:** "What one letter runs", under Architecture.
-- **Bespoke code:** ProseMirror's own way takes its place. Precedent names each part that stays our own, with Jordan's words for it.
+- **Bespoke code:** the box gets the rules of Signal Desktop's, and the app gets the two parts of T3 Code it was copied without. Precedent names what stays our own.
 
 ## Related requests
 
-[related.md](related.md) quotes them. Three decide this design:
+[related.md](related.md) quotes them. This one decides the Precedent:
 
-> we want to have a SYSTEM precednet
-> <cite>Jordan, 12-21</cite>
-
-> rendering should be independent from the sync taking time if it does
-> <cite>Jordan, 12-21</cite>
-
-> I need to be able to type in the web chat normally
+> it follows a *SYSTEM* precedent (not a cherry-picked one)
 > <cite>Jordan, 12-21</cite>
 
 ## Problem
@@ -37,17 +31,20 @@ none
 
 ## Current state
 
-A letter takes 17 ms at the median and 54 ms at worst, on 1.72.1, over the 2,915 names of the live Board, at a load of 66. 75% of that work is React drawing the composer again. The editor's own change is 10%.
+[measured.md](measured.md) holds the runs, on 1.72.1 with the live Board.
+
+- **In a thread that rests,** a letter takes 17 ms at the median and 54 ms at worst.
+- **In a thread of 144 replies that gets one each second,** the page stops for 55 to 245 ms at each, and letters take up to 207 ms.
 
 A quote, an artifact's words, or a text from another device replaces the whole text of an open box, and puts the cursor at its end.
 
 ## Solution
 
-The open box is one ProseMirror editor, and its state is the only place its text, its list, and its chips are held. Everything outside enters as one change of that state. Every post, box, list, and screen stops its own error.
+The box copies Signal Desktop's: the editor alone holds the open text, saves it as the draft, and takes a change from outside as one edit. The app builds with the React Compiler and skips posts off the screen, as T3 Code does, so its own work no longer holds a letter. Every post, box, list, and screen stops its own error.
 
 ## User's perspective
 
-- A letter never waits for the thread, the names, or the network.
+- He types at the same speed in a resting thread and in one that agents post in.
 - A text from his phone enters the open box on the Mac without moving his cursor.
 - When something can't be drawn, he reads or writes it as plain text, and the rest of the app works.
 - Every format, key, list, chip, and draft stays. He gives up nothing.
@@ -58,53 +55,55 @@ He types a reply, and a post in the thread can't be drawn. It shows as its plain
 
 He opens a box whose draft the editor can't read. The draft stands in a plain text box, and Return sends it.
 
-Both are new, and Jordan asked for neither, so they go to him. The screen's error is T3 Code's: the same title and its two buttons, "Try again" and "Reload app".
+Both are new, and Jordan asked for neither, so they go to him. A screen's error is T3 Code's, with its two buttons.
 
 [ux.md](ux.md) holds the four new sections of `UX.md`. Every other section stays.
 
 ## Architecture
 
 ```diff
- today                                         after
- lib/drafts.ts   every draft, stored           the same
--  value ─> message-box.tsx ─> value           lib/box.ts   the editor of one draft
--  4 effects write into the editor               letter ─> editor ─> drafts.ts
--  6 useState, 7 refs                            drafts.ts, changed elsewhere ─> one change
-                                               lib/known.ts   the names, prepared once
--  ranked(): squashes 2,915 names a letter       names changed ─> one change
-                                               components/suggestion-list.tsx
--  inside message-box.tsx                        draws the list the editor's state holds
-                                               components/message-box.tsx
-                                                 the editor on the page, and its keys
-+                                              components/stops-errors.tsx
-+                                              cli/checks/typing.ts
+ lib/drafts.ts                      stores every draft, as today
+-  value ─> message-box.tsx ─> value   4 effects, 6 useState, 7 refs
++  lib/box.ts                       the editor of one draft: a letter goes out to
++                                   drafts.ts, an outside change comes in once
++  lib/known.ts                     the names, prepared once, and read by box.ts
++  components/suggestion-list.tsx   draws the list box.ts holds
+~  components/message-box.tsx       the editor on the page, and its keys
++  components/stops-errors.tsx      around each part of a screen
++  checks/typing.ts                 types before a release
 ```
 
-**The fault:** the box is built as a controlled React input around an editor that holds its own state. So each fact stands twice, and effects copy one over the other. React also runs for each letter, because the text is a prop.
+**The fault:** the box is a controlled React input around an editor that holds its own state. So each fact stands twice, effects copy one over the other, and React runs for each letter.
+
+**Beside the box, two parts of T3 Code are missing here:** the React Compiler, and the CSS that leaves out what is off the screen. So each change of a thread makes React walk the whole page, and Chrome lay out every reply. Both together, tried on a copy of the app, made the usual stop 64 ms in place of 125.
 
 **The rule:** what ends with the open box is the editor's state. What outlives it is `drafts.ts`. A letter goes one way, and an outside change goes the other, and neither comes back.
 
-**What one letter runs:** one ProseMirror transaction, one write of the draft to this device, and the list, drawn after the letter. The composer draws again only when the text becomes empty or stops being empty, or its files change. This is Tiptap's own rule: isolate the editor, and read its state with `useEditorState`.
+**What one letter runs:** one transaction of the editor, one write of the draft to this device, and the list, drawn after the letter. The composer draws again only when the text begins or stops being empty, or its files change. This is Tiptap's own rule for React.
 
-**An outside change** is the new text read into a document, and the part that differs replaced in one transaction. Five cases ran on the installed packages: the text came out the same, and the cursor kept its place. While a phone's keyboard composes a word, the change waits for the word's end, as T3 Code does.
+**An outside change** replaces only the part of the text that differs, in one transaction, so the cursor keeps its place. While a phone's keyboard composes a word, it waits for the word's end, as in T3 Code.
 
-**Names** are prepared when the directory changes. For "cmod web", matching takes 0.13 ms in place of 4.26.
+**Names and thread titles** are prepared when they change, each once. Today the box makes the title of every thread anew when any session changes. For "cmod web", matching takes 0.13 ms in place of 4.26.
 
-**An error** stops at the smallest of these: a block of a post, a post, a box, its list, a thread, a screen. `stops-errors.tsx` is T3 Code's `RenderErrorBoundary`, and the router's `defaultErrorComponent` is its error screen. The page sends each error to its server, which writes it to the Log.
+**An error** stops at the smallest of these: a block of a post, a post, a box, its list, a thread, a screen. The page sends it to its server, which writes it to the Log.
 
-**The check before a release:** `bun run release` in `cli/` runs `checks/typing.ts`, then `cmod publish`. The check reads Jordan's posts and the names from the live Board, and writes nothing there. It runs each letter of each post through the box's own steps, then types the longest and the strangest ones in one headless browser. In one minute, it refuses a release whose letter takes over 100 ms or throws. Jordan met both on 1.71.5.
+**A check before each release** types Jordan's posts into the app and refuses a slow or a broken one. [typing-check.md](typing-check.md) holds it.
+
+### In infinity
+
+The web app is part of infinity server there, and these files move as they are. `drafts.ts` writes to `workspace`, `known.ts` reads the Board's module, and every module's screens share the error screen. The check becomes a step of infinity's own release. Only the line that starts it is written twice.
 
 ### The five questions
 
-1. **One Precedent?** Yes, ProseMirror, through Tiptap. T3 Code's composer uses it too, but holds the text twice and guards the copies with flags, so its state is not copied.
-2. **Do the Modules' Precedents hold?** Yes. T3 Code stays the app's.
+1. **One Precedent?** One for each system: Signal Desktop for the box, T3 Code for the app around it. T3 Code's own box holds the text twice and guards the copies with flags, so it is not copied.
+2. **Do the Modules' Precedents hold?** T3 Code's holds better than today, because its build comes too.
 3. **First principles?** The draft and the names are stored. The document, the list, and the chips are worked out from them.
 4. **Does today's Architecture support it?** `drafts.ts` does. `message-box.tsx` does not, so it changes.
 5. **One simple call each?** `<MessageBox draft>` draws a box, and `drafts.change` writes from anywhere.
 
 ### Decision
 
-`0007-the-editor-owns-an-open-text.md`: "A message box held its text in React and in its editor, and effects between them froze the page. The editor's state is the only owner of an open text, and everything outside enters it as one transaction. This rejects a controlled text, which T3 Code has, because each letter then draws the page around the box."
+`0007-the-editor-owns-an-open-text.md`: "A message box held its text in React and in its editor, and effects between them froze the page. The editor's state is the only owner of an open text, and everything outside enters it as one transaction. The box copies Signal Desktop. This rejects a controlled text, which T3 Code has, because each letter then draws the page around the box."
 
 ## cmod-web-ui, `~/Developer/cmod-web-ui`
 
@@ -117,13 +116,9 @@ Every line stays. One is added:
 ### Precedent
 T3 Code, and every deviation in `Precedent.md`, stay. One is added:
 ```diff
-+- Deviation: the message box holds its text as ProseMirror's guide says, where T3 Code holds it in React too <- a letter reaches the box alone.
++- Deviation: the message box copies Signal Desktop's: its editor alone holds the open text, and everything outside reaches it by a call <- a letter reaches the box alone, where T3 Code holds the text in React too.
 ```
-What stays our own in the box, each through an option Tiptap gives for it:
-- **Names with spaces, and a cursor inside a name,** in `findSuggestionMatch` <- "put the cursor here @ja|r and press tab"
-- **A chip edited letter by letter,** as a mark <- "IF I deleted any of the tag's actual symbols"
-- **The order of the list,** in `items` <- "AGENTS which should be the most common & highest weight tag"
-- **The place of the list,** in `render` <- "completely hide the input"
+[precedents.md](precedents.md) holds what each app does, where this one differs, and the parts that stay our own, each with Jordan's words for it.
 
 ### API
 Every call of `Module.md` stays: `cmod-web-ui serve`, `cmod/Opener`, `cmod-web-ui/Files`, `cmod-web-ui/Address`.
@@ -149,11 +144,12 @@ Designs: [each fact has one owner](../each-fact-has-one-owner/design.md) owns dr
 
 ## Plan
 
-1. `known.ts`: the names, prepared once.
-2. `stops-errors.tsx` and the error screen.
-3. `box.ts`, and all five places on `<MessageBox draft>`. The effects and copies go.
-4. `checks/typing.ts` and `bun run release`.
-5. The plain post and the plain box, pushed last.
+1. The React Compiler, and posts off the screen left out.
+2. `known.ts`: names and titles, prepared once.
+3. `stops-errors.tsx` and the error screen.
+4. `box.ts`, and all five places on `<MessageBox draft>`. The effects and copies go.
+5. `checks/typing.ts` and `bun run release`.
+6. The plain post and the plain box, pushed last.
 
 ## Verification
 
@@ -162,14 +158,15 @@ Designs: [each fact has one owner](../each-fact-has-one-owner/design.md) owns dr
 - In a headless browser at Mac and iPhone size: every section of "Message box" in UX.md, in one of the five places, and one draft in each other.
 - A post, a box, and a list made to throw: the rest is typed in and sent.
 
-A headless browser has no iPhone keyboard, so a swiped word is tried on a real iPhone.
+**The iPhone:** Jordan swipes one reply at the prototype's address before the release, because no agent has one. The builder replays an iPhone's input before that.
 
 ## Done when
 
-- No letter of his posts takes over 100 ms, and a release that breaks this is refused.
+- No letter of his posts takes over 100 ms, also while a reply comes in each second, and a release that breaks this is refused.
 - `grep -c "setContent\|useRef<Live>" cli/src/app/components/message-box.tsx` prints 0.
 - A post that throws shows as text, and he types and sends under it.
 
 ## Revisions
 
+2. The app's own work no longer holds a letter, the box copies Signal Desktop, and the iPhone and infinity have their places. Refused in 1: a changing thread still held a letter, and the Precedent was a toolkit.
 1. First.
