@@ -16,6 +16,9 @@ import { withFields } from '../../shared/early.js'
 import type { Sidebar as SidebarLayout } from '../../shared/board.js'
 import { change, useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
+import { DirectMessages } from './direct-messages.js'
+import { PrototypeControls } from './prototype-controls.js'
+import { useDms } from '../lib/dms.js'
 import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
@@ -247,6 +250,7 @@ function useMentionsBadge(): void {
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
+  const place = useDms().settings.place
   const channels = useShown(queries.channels())
   useEffect(() => void queryClient.prefetchQuery(queries.threads([], [])), [])
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
@@ -278,6 +282,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
     <ContextMenu items={[...creating, null, reload]}>
     <div className="flex-1">
       <ActivityLink isHere={isActivity} onNavigate={onNavigate} />
+      {place === 'under Activity' && <DirectMessages openChannel={openChannel} onNavigate={onNavigate} />}
       {channels.isPending && <Loading rows={8} className="px-2.5 py-1" />}
       {(error ?? actions.error) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{(error ?? actions.error)?.message}</p>}
       {sections.map((section) => {
@@ -316,6 +321,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
           </section>
         )
       })}
+      {place === 'under the channels' && <DirectMessages openChannel={openChannel} onNavigate={onNavigate} />}
       <Asking>{acting?.does === 'create' && <ChannelNameDialog title="Create a channel" description="Agents and people post threads in it, on every machine." initial="" action="Create" onDone={(path) => (setActing(null), path !== null && actions.create.mutate({ path }, { onSuccess: () => (onNavigate(), void navigate({ to: '/board', search: { channel: path } })) }))} />}</Asking>
       <Asking>{acting?.does === 'rename' && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={acting.channel} action="Rename" onDone={(to) => (setActing(null), to !== null && to !== acting.channel && actions.rename.mutate({ path: acting.channel, to }, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: { channel: to } }) }))} />}</Asking>
       <Asking>{acting?.does === 'delete' && <ConfirmDialog title={`Delete #${acting.channel}?`} description={dynamic.has(acting.channel) ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setActing(null), isConfirmed && actions.remove.mutate(acting.channel, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: {} }) }))} />}</Asking>
@@ -442,6 +448,7 @@ export function Shell() {
       <FilePreview />
       <OpenArtifact />
       <CommandMenu />
+      <PrototypeControls />
       <CustomTimeHost />
       <AppContextMenu />
     </SidebarProvider>

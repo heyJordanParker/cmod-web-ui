@@ -1,6 +1,8 @@
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
-import { OpenThread } from './thread.js'
+import { OpenThread, WorkingRow } from './thread.js'
+import { AgentTile } from '../components/agent-look.js'
+import { closeDirect, isDirect, markSeen, useDms, useThinking } from '../lib/dms.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
@@ -114,7 +116,7 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
   )
 }
 
-const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, level, isArriving, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly level: ThreadLevel; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
+const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, level, isArriving, openThread, showChannel, isTalk = false }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly level: ThreadLevel; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean; readonly isTalk?: boolean }) {
   const onOpen = () => openThread(each.message.id)
   const fill = (words: string) => {
     const { drafts, write } = useDrafts.getState()
@@ -140,10 +142,10 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
       data-thread={message.id}
       {...press.handlers}
       onClick={(event) => {
-        if (press.wasPressed()) return
+        if (press.wasPressed() || isTalk) return
         if ((event.target as HTMLElement).closest('a, button, input, summary, [role=menu]') === null) onOpen()
       }}
-      className={cn('group relative flex cursor-pointer gap-2 px-4 py-2 md:px-5', pressable, isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
+      className={cn('group relative flex gap-2', !isTalk && 'cursor-pointer', ' px-4 py-2 md:px-5', pressable, isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
     >
       <span className="mt-1 size-9 shrink-0 self-start">
         <Avatar message={message} name={author} size="large" />
@@ -187,7 +189,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
   )
 })
 
-function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
+function ChannelComposer({ channel, onPosted, to }: { readonly to?: string | undefined; readonly channel: string; readonly onPosted: (id: string) => void }) {
   const { text, setText } = useDraft(`channel:${channel}`)
   const directory = useDirectory()
   const attached = useAttachments(text)
@@ -207,12 +209,12 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       data-draft={`channel:${channel}`}
     >
       <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} attached={attached} />
+        <MessageBox value={text} onChange={setText} placeholder={to === undefined ? `New thread in #${channel}. The first line is its title.` : `Message ${to}`} audience={{ channel }} attached={attached} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
+          <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">{to === undefined ? '↵ posts' : '↵ sends'} · ⇧↵ new line</span>
           <button type="submit" disabled={text.trim() === ''} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-            Post
+            {to === undefined ? 'Post' : 'Send'}
           </button>
         </div>
       </div>
@@ -424,6 +426,19 @@ function ChannelMenu({ menu, isDynamic, isChanged, isSaved }: { readonly menu: R
   )
 }
 
+function DirectMenu({ channel, onClose }: { readonly channel: string; readonly onClose: () => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Direct message actions" />}>
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <MenuActions items={[{ label: 'Close conversation', icon: <X />, onSelect: () => (closeDirect(channel), onClose()) }]} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function BoardScreen() {
   const search = boardRoute.useSearch()
   return isBoardHome(search) ? <BoardHome /> : <BoardStream />
@@ -438,6 +453,9 @@ function BoardStream() {
   const base: readonly Rule[] = search.channel === undefined ? blankRules : (current?.rules ?? [{ channels: [search.channel], labels: [] }])
   const rules = search.rules ?? (search.channel === undefined ? blankRules : [{ channels: [search.channel], labels: [] }])
   const isChanged = search.rules !== undefined && !sameRules(search.rules, base)
+  const dms = useDms()
+  const thinking = useThinking()
+  const direct = isDirect(search.channel) ? dms.directs.find((each) => each.channel === search.channel) : undefined
   const listing = useFilterThreads(rules, { showFinished: search.finished === true, hideReminded: isDynamic })
   const marks = useReadMarks()
   const levelOf = useThreadLevels()
@@ -472,6 +490,12 @@ function BoardStream() {
   const [walkedTo, setWalkedTo] = useState<string>()
   const open = useCallback((thread: string | undefined, isWalking = false) => (start(thread), setWalkedTo(isWalking ? thread : undefined), void navigate({ search: (before) => ({ ...before, thread, at: undefined, under: undefined }) }), thread !== undefined && !isWalking && writeIn(thread)), [navigate, start])
   const isArriving = useArrived(place, listing.isPending || listing.isPlaceholder ? undefined : listing.threads.map((each) => each.message))
+  const newest = direct === undefined ? undefined : dms.posts.filter((each) => each.channel === direct.channel).at(-1)?.id
+  useEffect(() => {
+    if (direct === undefined) return
+    markSeen(direct.channel)
+    requestAnimationFrame(() => streamRef.current !== null && (streamRef.current.scrollTop = streamRef.current.scrollHeight))
+  }, [direct?.channel, newest, thinking])
   const channelMenu = useChannelMenu({ channel: search.channel, isDynamic, rules: editing, onGone: () => void navigate({ search: {} }), onSaved: (path) => (setEditing(false), void navigate({ search: { channel: path } })) })
 
   useEffect(() => setEditing(false), [search.channel])
@@ -539,18 +563,19 @@ function BoardStream() {
                 </button>
               )}
             </label>
-            <button type="button" onClick={() => setEditing(isFolded)} title={ruleText} aria-pressed={!isFolded} className={cn('flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] hover:bg-accent hover:text-foreground', isFolded ? 'text-muted-foreground' : 'bg-accent text-foreground')}>
+            {direct === undefined && <button type="button" onClick={() => setEditing(isFolded)} title={ruleText} aria-pressed={!isFolded} className={cn('flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] hover:bg-accent hover:text-foreground', isFolded ? 'text-muted-foreground' : 'bg-accent text-foreground')}>
               <ListFilter className="size-3.5" />
               <span className="max-sm:hidden">Filter</span>
-            </button>
-            <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} />
+            </button>}
+            {direct !== undefined ? <DirectMenu channel={direct.channel} onClose={() => void navigate({ search: { view: 'activity' } })} /> : <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} />}
           </div>
         }
       >
         <ContextMenu items={channelMenu.items}>
         <h1 className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
           {isDynamic && <ListFilter className="size-4 shrink-0 text-muted-foreground" />}
-          <span className="truncate">{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span>
+          {direct !== undefined && <><AgentTile id={direct.agent} size="row" /><span className="truncate">{direct.name}</span><RoleBadges id={direct.agent} /></>}
+          <span className={direct === undefined ? 'truncate' : 'hidden'}>{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span>
         </h1>
         </ContextMenu>
       </Header>
@@ -569,7 +594,7 @@ function BoardStream() {
               </button>
             </div>
           )}
-          <div role="tablist" className="flex shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
+          <div role="tablist" className={cn('flex shrink-0 items-center gap-1 border-b border-border px-2 md:px-3', direct !== undefined && 'hidden')}>
             {([false, true] as const).map((isClosed) => (
               <button key={String(isClosed)} type="button" role="tab" data-closed={isClosed} aria-selected={(search.finished === true) === isClosed} onClick={() => void navigate({ search: (before) => ({ ...before, finished: isClosed ? true : undefined }), replace: true })} className={tabLook((search.finished === true) === isClosed)}>
                 {isClosed ? 'Closed' : 'Open'}
@@ -608,6 +633,7 @@ function BoardStream() {
                   <StreamMessage
                     key={each.message.id}
                     showChannel={onlyChannel === undefined}
+                    isTalk={direct !== undefined}
                     each={each}
                     isSelected={each.message.id === search.thread}
                     isUnread={(marks.get(each.message.id)?.unread ?? 0) > 0}
@@ -618,9 +644,11 @@ function BoardStream() {
                 ))}
               </section>
             ))}
-            {!listing.isPending && !listing.isPlaceholder && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{words === '' && search.rules === undefined ? (search.finished === true ? 'No closed threads.' : 'No open threads.') : 'No thread matches this filter.'}</p>}
+            {direct !== undefined && thinking.includes(direct.channel) && <WorkingRow agent={direct.agent} name={direct.name} does="thinking" />}
+            {direct !== undefined && shown.length === 0 && words === '' && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">This conversation is between you and {direct.name}.</p>}
+            {(direct === undefined || words !== '') && !listing.isPending && !listing.isPlaceholder && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{words === '' && search.rules === undefined ? (search.finished === true ? 'No closed threads.' : 'No open threads.') : 'No thread matches this filter.'}</p>}
           </div>
-          {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
+          {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer key={search.channel} channel={search.channel} to={direct?.name} onPosted={(id) => direct === undefined && open(id)} />}
         </div>
         {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== walkedTo} onClose={() => open(undefined)} move={screens.move} />}
       </div>

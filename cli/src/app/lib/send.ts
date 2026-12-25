@@ -5,6 +5,7 @@ import type { ServerEvent } from '../../shared/schemas.js'
 import { sendable } from '../../shared/attachments.js'
 import { givenBack, outboxIn, type Outgoing } from '../../shared/outbox.js'
 import { api, read, Unanswered } from './api.js'
+import { isDirect, sendDirect } from './dms.js'
 import { useDrafts } from './drafts.js'
 import { storedIn } from './files.js'
 import { change, redraw, type Draw } from './pending.js'
@@ -102,6 +103,10 @@ async function send(outgoing: Outgoing): Promise<BoardMessage> {
 }
 
 function sendNew(message: Omit<Outgoing, 'key' | 'at'>): Promise<BoardMessage> {
+  if (isDirect(message.channel)) {
+    if (message.from !== null) useDrafts.getState().write(message.from.box, '')
+    return Promise.resolve(sendDirect(message.channel, message.text, message.thread === null ? null : (message.to ?? message.thread)))
+  }
   const outgoing = { ...message, key: crypto.randomUUID(), at: new Date().toISOString() }
   outbox.put(outgoing)
   if (message.from !== null) useDrafts.getState().write(message.from.box, '')

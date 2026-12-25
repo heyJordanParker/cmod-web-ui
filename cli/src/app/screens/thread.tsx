@@ -90,7 +90,7 @@ function TaskState({ task }: { readonly task: Task }) {
 
 const typingEvery = 3000
 
-function WorkingRow({ agent, name, does }: { readonly agent?: string; readonly name: string; readonly does: string }) {
+export function WorkingRow({ agent, name, does }: { readonly agent?: string; readonly name: string; readonly does: string }) {
   return (
     <div role="status" className="thinking-row flex items-center gap-2 px-4 py-2 md:px-5">
       <span className="w-9 shrink-0">

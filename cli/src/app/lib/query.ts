@@ -6,6 +6,7 @@ import { attachmentHref, type PictureSize } from '../../shared/pictures.js'
 import { api, read, Unanswered } from './api.js'
 import { heldOptions, wholeList } from './lists.js'
 import { numbered, numberOf, shared } from './number.js'
+import { directThread, directThreads, isDirect, isDirectThread } from './dms.js'
 import { postIn, readPost } from './posts.js'
 
 /** A read the server did not answer is asked again until it does, so no screen draws that as an error. The notice of a lost connection says it once. */
@@ -19,7 +20,7 @@ const readThreads = (channels: readonly string[], labels: readonly string[]): Pr
 
 type Threads = Awaited<ReturnType<typeof readThreads>>
 
-const readThread = async (id: string) => {
+const readBoardThread = async (id: string) => {
   const answer = await read(api.board.threads[':id'].$get({ param: { id } }))
   const { thread, linked, sizes } = answer
   for (const [post, found] of Object.entries(linked)) queryClient.setQueryData(['post', post], found)
@@ -34,7 +35,9 @@ export const pageHeight = (id: string): number | undefined => queryClient.getQue
 
 export const keepPageHeight = (id: string, height: number): void => void queryClient.setQueryData(['page height', id], height)
 
-type Thread = Awaited<ReturnType<typeof readThread>>
+type Thread = Awaited<ReturnType<typeof readBoardThread>>
+
+const readThread = (id: string): Promise<Thread> => (isDirectThread(id) ? Promise.resolve(directThread(id) as unknown as Thread) : readBoardThread(id))
 
 /** A thread as a list already on this machine shows it. */
 export const listedOf = (id: string): Threads['threads'][number] | undefined =>
@@ -73,7 +76,7 @@ export const queries = {
   threads: (channels: readonly string[], labels: readonly string[]) =>
     queryOptions({
       queryKey: ['board', 'threads', channels, labels],
-      queryFn: () => readThreads(channels, labels),
+      queryFn: () => (isDirect(channels[0]) ? Promise.resolve(directThreads(channels[0]) as unknown as Threads) : readThreads(channels, labels)),
       placeholderData: () => {
         if (channels.length === 0 || labels.length > 0) return undefined
         const every = queryClient.getQueryData<Threads>(['board', 'threads', [], []])
