@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { ahead, closed, draftsIn, edited, keptInTab, openText, taken, withDraft } from '../src/shared/drafts.js'
+import { ahead, arrived, bothAnswers, closed, draftsIn, edited, keptInTab, openText, taken, withDraft } from '../src/shared/drafts.js'
 
 describe('drafts', () => {
   test('keeps two keys apart', () => {
@@ -50,5 +50,24 @@ describe('drafts', () => {
     const storage = { getItem: (key: string) => tab.get(key) ?? null, removeItem: (key: string) => void tab.delete(key) }
     expect(keptInTab(storage, [...tab.keys()], 10)).toEqual({ 'edit th_a': { text: 'half an edit', at: 10, isOpen: true } })
     expect([...tab.keys()]).toEqual(['cmod-web-ui:scroll:th_a'])
+  })
+
+  test('a page that missed another device gets its answers back with its own', () => {
+    const page = (mac: string, phone: string) => JSON.stringify({ mac, phone })
+    const sent = { text: page('typed', ''), at: 30, before: page('', '') }
+    expect(arrived({ text: page('', 'written there'), at: 20 }, sent)).toEqual({ text: page('typed', 'written there'), at: 31 })
+    expect(bothAnswers({ text: page('typed', ''), at: 30 }, { text: page('', 'written there'), at: 40 }, page('', ''))).toEqual({ text: page('typed', 'written there'), at: 41 })
+  })
+
+  test('a page closed before it told the server keeps its answers and the ones of another device', () => {
+    const [mac, phone] = [{ text: '{"a":"mine","b":"old"}', at: 30 }, { text: '{"b":"new","c":"theirs"}', at: 40 }]
+    const both = bothAnswers(mac, phone, undefined)
+    expect(JSON.parse(both.text)).toEqual({ a: 'mine', b: 'new', c: 'theirs' })
+    expect(both.at).toBeGreaterThan(phone.at)
+    expect(bothAnswers(phone, phone, undefined)).toBe(phone)
+  })
+
+  test('a draft of a box arrives whole, with its marks', () => {
+    expect(arrived({ text: 'half written', at: 20 }, { text: '', at: 30, done: [7] })).toEqual({ text: '', at: 30, done: [7] })
   })
 })

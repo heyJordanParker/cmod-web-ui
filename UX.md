@@ -296,8 +296,20 @@ Goes to: stays
 Sees: the page answer at once. When it gets taller, what they read stays in place. A link in it opens a new tab.
 Goes to: stays
 
+## Come back to an artifact, from another thread, after a reload, or on another device
+Sees: their words and picks. From another thread on the Mac, also the open tab and the place in it. What they entered on two devices is there on both, answer by answer, and the last change counts where they changed the same one. It never changes under them until they have touched nothing in it for 5 seconds.
+Goes to: stays
+
+## Send what a button of an artifact wrote in the message box
+Sees: the artifact still holding their words and picks, so they can change one and answer again
+Goes to: stays
+
+## Switch between light and dark with an artifact in view
+Sees: it in the other colors, with what they set in it
+Goes to: stays
+
 ## Have an agent publish a new version of an artifact they look at
-Sees: the page change in its place, with no blank between the two and no notification. While they work in it, it stays as they set it, also in full screen. It changes once they press or write anywhere else, and starts anew.
+Sees: the page change in its place, with no blank between the two and no notification. While they work in it, it stays as they set it, also in full screen. It changes once they press or write anywhere else, and holds their words and picks.
 Goes to: stays
 
 ## Look at a post in a channel whose fold falls in an artifact
