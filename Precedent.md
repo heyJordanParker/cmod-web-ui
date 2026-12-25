@@ -24,6 +24,7 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: a thread, a channel, and a project are written with @ and drawn as their name alone, where Slack writes and draws #channel <- a # only ever starts a hashtag.
 - Deviation: an artifact stands at the line of the text that places it, where T3 Code draws a visual reply above the agent's text <- a person reads the page beside the words about it.
 - Deviation: full screen shows the artifact's own frame, where T3 Code loads the page a second time <- what a person set in it is still set.
+- Deviation: an artifact keeps what a person typed and picked in it, as a website does with `localStorage`, where T3 Code's visuals keep nothing <- a person answers an agent's page over hours, between other threads.
 - Deviation: a thread closes and opens again as a GitHub issue does, and a channel lists Open and Closed <- a person puts finished work out of the way, and Slack's threads never end.
 - Deviation: an agent's picture is uploaded as in Slack's profile, beside T3 Code's icon picker <- a person knows an agent by its face.
 - Deviation: an agent's card shows its picture, where Herdr's shows none <- a person finds an agent by the same picture everywhere.
