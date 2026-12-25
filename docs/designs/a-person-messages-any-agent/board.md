@@ -11,13 +11,15 @@ The agent gets each post because it is a member, and the Board stores no follow 
 
 ## A tagged message
 A question, an answer to theirs, and a report tag the person, because the Board adds a row only for a tagged post.
-Today `isAnsweredSince` in `cli/src/board/asks.ts` and `isAnswer` in `cli/src/board/blockers.ts` look for the answer inside the question's own thread. In a direct message each message starts a thread, so an answer written as the next message leaves the question waiting.
-A conversation holds several topics, so the next message can be about another one, and the Board can't tell. Only the agent that asked can. So a question there ends in one of two ways:
-- The person replies under it, or presses one of its answers. This is today's rule, and it ends the question at once.
-- The person writes the answer as a message of its own. The agent that asked reads it and calls `markAnswer(as, question, message)`, as GitHub Discussions marks a comment as the answer.
+A question there ends by the one rule cmod's accepted design [one answer, one question](/Users/jordan/Developer/cmod/docs/designs/one-answer-one-question/design.md) gives every channel. This design adds no rule to it:
+- The person's message names the question it answers, in the field `answers` of `post` and `reply`. That question ends at once, in Activity too, and its agent is woken.
+- The app always sends the field from the box of a conversation: the question the box showed, or an empty list, which answers none.
+- A reply under a question ends that one.
 
-`markAnswer` ends that one question, counts its row as answered, and ends a task's wait on it. The Board refuses it from any agent but the one that asked, and for a message that is not the person's or is older than the question. Any other message leaves every question open, and so does an agent that forgets the call. The question then still waits in Activity, where a reply or Done ends it.
-A message of the person reaches the agent with each question it still has open in that conversation, and the command that marks one, so no agent has to remember them.
+No agent marks an answer, so Activity never waits on an agent that remembers a call.
+Today the Board looks for an answer only inside the question's own thread. In a direct message each message starts a thread, so `answers` may name a question of the same conversation.
+
+**A message about something else, sent without a look at the question over the box,** ends that question. Three things keep it from being lost. The box says what is being answered, before Return. The message shows it afterwards. And the agent's turn holds both the question and the message, so it asks again when it got no answer.
 An answer to theirs and a report ask nothing. Their rows behave as in a channel.
 
 ## In the one app
@@ -30,4 +32,4 @@ Closed is the Board's archive mark, and a post takes it off a direct message.
 It is 1 of today's 26 agent files. The call takes its type and folder, and writes the session's record before its first message.
 
 ## Verification
-On a Board of its own: a post by each member reaches the other with no tag, a third agent's `channels` leaves it out, and a post opens a closed one. A tagged question there adds an Inbox item. With two open, a message about something else ends neither, `markAnswer` ends the one it names, and a reply under the other ends that one. A third agent's `markAnswer` is refused.
+On a Board of its own: a post by each member reaches the other with no tag, a third agent's `channels` leaves it out, and a post opens a closed one. A tagged question there adds an Inbox item. With two open, a message with an empty `answers` ends neither, one that names the first ends it alone, and a reply under the second ends that one.

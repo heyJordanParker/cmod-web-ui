@@ -23,8 +23,14 @@
 + ## Get a question, an answer to yours, or a report in a direct message
 + Sees: it in the conversation, and as a row in Activity that says "Direct message" where a channel's name stands. A press on the row opens it as any row. A question waits there until they answer it.
 + Goes to: stays
++ ## Open a conversation that asks them something
++ Sees: the question joined to the top of the message box, with its agent's name, a cross, and its answers as a list, as in a thread. The box says "Answer the question". A question that comes in while they write waits for their next message.
++ Goes to: stays
++ ## Press the cross on the question
++ Sees: it gone from the box, which says "Message dent". What they send is about something else. The question still waits in Activity, and stands on the box again when they come back.
++ Goes to: stays
 + ## Answer a question in a direct message
-+ Sees: its label turn grey at once, after a reply under it or a press on one of its answers. After an answer written as the next message, it turns grey once the agent has read it. A message about something else leaves the question waiting.
++ Sees: their message with the question over it, and the question's row in Activity answered at once. The next open question then stands on the box.
 + Goes to: stays
 + ## Right click an agent under Direct messages, or press its three dots
 + Sees: Mark as read, Notifications, and Close conversation. Closing takes it off the list and deletes nothing. The next message, from either side, brings it back.

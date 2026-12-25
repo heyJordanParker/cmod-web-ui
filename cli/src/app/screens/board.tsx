@@ -3,11 +3,13 @@ import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, press
 import { OpenThread, WorkingRow } from './thread.js'
 import { AgentTile } from '../components/agent-look.js'
 import { useDirectItems } from '../components/direct-messages.js'
-import { isDirect, markSeen, openDirect, useDms, useThinking } from '../lib/dms.js'
+import { askedIn, isDirect, markSeen, openDirect, sendDirect, useDms, useThinking } from '../lib/dms.js'
+import { useQuickAnswers } from '../components/answers.js'
+import { answersOf, withoutAnswers } from '../../shared/answers.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { memo, useCallback, useLayoutEffect, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import { type BoardMessage, type BoardThreads, type Rule, type ThreadLevel } from '../../shared/board.js'
 import { isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
@@ -44,7 +46,7 @@ import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { Age, TimeLabel } from '../components/time.js'
-import { withoutFrontMatter } from '../lib/text.js'
+import { plainOf, withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
 import { homeChannel, isBoardHome, postableChannels } from '../../shared/home.js'
 import { Loading } from '../components/loading.js'
@@ -126,6 +128,10 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
     onOpen()
   }
   const { message, replies, last } = each
+  const dms = useDms()
+  const { answers, posts } = dms
+  const answered = isTalk ? posts.find((other) => other.id === answers[message.id]) : undefined
+  const isAsking = isTalk && askedIn(dms, message.channel)?.id === message.id
   const author = useAuthor(message)
   const waiting = isWaitingOnYou(message.task) ? (message.task?.blocked?.reason ?? '') : undefined
   const [isSheetOpen, setSheetOpen] = useState(false)
@@ -161,8 +167,9 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
           <TimeLabel at={message.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums" />
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>
+        {answered !== undefined && <Answered question={answered} />}
         <FillProvider value={fill}>
-          <PostFiles value={message.attachments}><Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} /></PostFiles>
+          <PostFiles value={message.attachments}><Folded text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} isSelected={isSelected} /></PostFiles>
         </FillProvider>
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
@@ -190,33 +197,66 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
   )
 })
 
+/** The question a message answers, over the box while it is written and over the message once it is sent. */
+function Answered({ question, onTakeOff }: { readonly question: BoardMessage; readonly onTakeOff?: () => void }) {
+  return (
+    <div data-answers={question.id} className={cn('flex min-w-0 items-center gap-2 border-l-2 border-primary pl-2 text-[13px]', onTakeOff !== undefined && 'mx-2 mt-2')}>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-xs font-semibold text-primary">{question.author.name}</span>
+        <span className="truncate text-muted-foreground">{plainOf(withoutAnswers(question.text).replace(/^@\[person\]\s*/, ''), [])}</span>
+      </span>
+      {onTakeOff !== undefined && (
+        <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={onTakeOff} aria-label="Write about something else" title="Write about something else" className="press flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/8 hover:text-foreground">
+          <X className="size-4" />
+        </button>
+      )}
+    </div>
+  )
+}
+
 function ChannelComposer({ channel, onPosted, to }: { readonly to?: string | undefined; readonly channel: string; readonly onPosted: (id: string) => void }) {
   const { text, setText } = useDraft(`channel:${channel}`)
   const directory = useDirectory()
   const attached = useAttachments(text)
+  const dms = useDms()
+  const asked = to === undefined ? undefined : askedIn(dms, channel)
+  const [takenOff, setTakenOff] = useState<string>()
+  // The question that stood there when he began to write. One that comes in meanwhile waits for his next message.
+  const begun = useRef<BoardMessage | undefined>(asked)
+  if (text === '') begun.current = asked
+  const asking = begun.current?.id === takenOff || begun.current?.id !== asked?.id ? undefined : begun.current
+  const answers = useMemo(() => (asking === undefined ? [] : answersOf(asking)), [asking])
+  const quick = useQuickAnswers(answers, text === '', (picked) => void (asking !== undefined && sendDirect(channel, picked.text, null, asking.id)))
   const post = useMutation({
-    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => startThread(channel, body, { box: `channel:${channel}`, draft }),
+    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => (to === undefined ? startThread(channel, body, { box: `channel:${channel}`, draft }) : (setText(''), Promise.resolve(sendDirect(channel, body.text, null, asking?.id ?? null)))),
     onSuccess: (saved) => {
       onPosted(saved.id)
     },
   })
   return (
     <form
-      className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
+      className="group/box shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
+      onKeyDownCapture={quick.onKeys}
+      onFocus={quick.onFocus}
+      onBlur={quick.onBlur}
       onSubmit={(event) => {
         event.preventDefault()
         if (text.trim() !== '') post.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
       }}
       data-draft={`channel:${channel}`}
     >
-      <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={setText} placeholder={to === undefined ? `New thread in #${channel}. The first line is its title.` : `Message ${to}`} audience={{ channel }} attached={attached} />
+      <div data-message-card {...attached.zone} className={cn('flex flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+        {asking !== undefined && <Answered question={asking} onTakeOff={() => setTakenOff(asking.id)} />}
+        {quick.list}
+        <div className="flex flex-col gap-2 p-2">
+        <MessageBox value={text} onChange={setText} placeholder={to === undefined ? `New thread in #${channel}. The first line is its title.` : asking !== undefined ? 'Answer the question' : `Message ${to}`} audience={{ channel }} attached={attached} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">{to === undefined ? '↵ posts' : '↵ sends'} · ⇧↵ new line</span>
+          <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">{to === undefined ? '↵ posts · ⇧↵ new line' : quick.hint}</span>
           <button type="submit" disabled={text.trim() === ''} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             {to === undefined ? 'Post' : 'Send'}
           </button>
+        </div>
         </div>
       </div>
     </form>

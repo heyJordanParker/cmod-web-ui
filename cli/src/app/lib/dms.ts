@@ -5,9 +5,9 @@ import { numbered } from './number.js'
 import { queryClient } from './query.js'
 
 type Direct = { readonly channel: string; readonly agent: string; readonly name: string; readonly isClosed: boolean; readonly isMuted?: boolean; readonly seen: string }
-type State = { readonly directs: readonly Direct[]; readonly posts: readonly BoardMessage[]; readonly order: readonly string[]; readonly done: readonly string[]; /** The questions whose agent said that a later message answered them. */ readonly answered: readonly string[] }
+type State = { readonly directs: readonly Direct[]; readonly posts: readonly BoardMessage[]; readonly order: readonly string[]; readonly done: readonly string[]; /** The questions each message of the person answers, by the message. */ readonly answers: Readonly<Record<string, string>> }
 
-const key = 'cmod-web-ui:prototype-dms-4'
+const key = 'cmod-web-ui:prototype-dms-5'
 const self = 'ag_bf5ng32m3ghm'
 export const isDirect = (channel: string | undefined): channel is string => channel?.startsWith('dm/') === true
 export const channelOf = (agent: string) => `dm/${agent}`
@@ -34,7 +34,7 @@ const seed = (): State => ({
   ],
   order: [],
   done: [],
-  answered: [],
+  answers: {},
 })
 
 const held = localStorage.getItem(key)
@@ -72,12 +72,12 @@ export const setOrder = (order: readonly string[]) => set({ order })
 export const muteDirect = (channel: string, isMuted: boolean) => set({ directs: state.directs.map((each) => (each.channel === channel ? { ...each, isMuted } : each)) })
 export const setDone = (id: string, isDone: boolean) => set({ done: isDone ? [...state.done, id] : state.done.filter((each) => each !== id) })
 
-/** The rows of Activity: each message that tags the person. A reply under it answers it, and so does the agent that asked, once it read the answer in a later message. */
+/** The rows of Activity: each message that tags the person. A message that names it answers it, and so does a reply under it. */
 export const directRows = (now: State): ActivityItem[] =>
   now.posts.flatMap((each) => {
     const label = Object.keys(each.labels)[0]
     if (label === undefined) return []
-    const isAnswered = now.answered.includes(each.id) || now.posts.some((other) => other.thread === each.thread && other.by.actor === 'person' && other.createdAt > each.createdAt)
+    const isAnswered = Object.values(now.answers).includes(each.id) || now.posts.some((other) => other.thread === each.thread && other.by.actor === 'person' && other.createdAt > each.createdAt)
     const isDone = now.done.includes(each.thread)
     const first = now.posts.find((other) => other.id === each.thread) ?? each
     return [{ thread: each.thread, first, post: each, why: label === 'question' && !isAnswered && !isDone ? 'question' : 'tag', label, since: label === 'question' && !isAnswered ? each.createdAt : null, isUnread: !isDone, isAnswered, snoozed: null, saved: null, cleared: isDone ? each.createdAt : null, at: each.createdAt } as ActivityItem]
@@ -100,23 +100,20 @@ const think = (channel: string, on: boolean) => {
   thinking = on ? [...thinking, channel] : thinking.filter((each) => each !== channel)
   for (const listener of [...listeners]) listener()
 }
-export function sendDirect(channel: string, text: string, to: string | null = null): BoardMessage {
+/** The question that stands on the box of a conversation: the one its row in Activity names. */
+export const askedIn = (now: State, channel: string): BoardMessage | undefined => directRows(now).find((row) => row.post.channel === channel && row.why === 'question' && row.post.re === null)?.post
+
+export function sendDirect(channel: string, text: string, to: string | null = null, question: string | null = null): BoardMessage {
   const direct = state.directs.find((each) => each.channel === channel)!
   const under = to === null ? null : (state.posts.find((each) => each.id === to) ?? null)
   const sent = post(channel, text, null, new Date().toISOString(), under)
-  set({ posts: [...state.posts, sent] })
+  set({ posts: [...state.posts, sent], ...(question === null ? {} : { answers: { ...state.answers, [sent.id]: question } }) })
   const from = { id: direct.agent, name: direct.name }
   const answer = (words: string, label: Label | null) =>
     set({ posts: [...state.posts, post(channel, words, from, new Date().toISOString(), under, label)], directs: state.directs.map((each) => (each.channel === channel ? { ...each, isClosed: false } : each)) })
   setTimeout(() => think(channel, true), 700)
-  const open = state.posts.find((each) => each.channel === channel && each.labels['question'] !== undefined && directRows(state).some((row) => row.post.id === each.id && row.why === 'question'))
-  if (under?.labels['question'] !== undefined) {
+  if (question !== null || under?.labels['question'] !== undefined) {
     setTimeout(() => (think(channel, false), answer('Thank you. I look at the number there.', null)), 4000)
-    return sent
-  }
-  // An agent reads which message answers its question. The prototype has none, so it looks for the words of the two answers.
-  if (open !== undefined && under === null && /\b(tab|icon)\b/i.test(text)) {
-    setTimeout(() => (think(channel, false), set({ answered: [...state.answered, open.id] }), answer('Thank you. I look at the number there.', null)), 4000)
     return sent
   }
   if (text.trim().endsWith('?')) {

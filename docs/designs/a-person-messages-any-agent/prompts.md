@@ -2,7 +2,7 @@
 
 For the Agent that writes the shared Prompts and rules of [the design](design.md).
 
-- /board says: answer a direct message with a message there. Tag the person as in any channel: for a question, the answer to theirs, and finished work. A message there stays open when its work is done. When a message of his answers your question, mark it with the command the message came with, before you act on it. When it is about something else, leave the question open and don't ask it again.
+- /board says: answer a direct message with a message there. Tag the person as in any channel: for a question, the answer to theirs, and finished work. A message there stays open when its work is done. His message says which question it answers. When it names yours and says nothing about it, ask again.
 - /triage says: file the work it asks for, with the message as its Source. The answer links the thread. The agent he wrote to follows that thread, also when another project's orchestrator does the work, and its #report in the direct message says when it is finished, in place of one in the thread.
 - A Proposal and its answer stay in the work's thread, because the rule that lets a design go to build reads his posts there.
 - An agent opens no direct message, and writes there only to answer.
