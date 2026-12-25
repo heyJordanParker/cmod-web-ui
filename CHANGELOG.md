@@ -2,6 +2,16 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.68.1] - 2026-12-25
+
+### Changed
+
+- A tag in a post looks as it does in the message box: @ and the name of an agent or a person, and no icon on any tag.
+
+### Fixed
+
+- A post that waits for your answer shows your name again, where it showed `@[person]`.
+
 ## [1.68.0] - 2026-12-25
 
 ### Added
