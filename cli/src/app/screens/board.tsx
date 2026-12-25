@@ -1,3 +1,4 @@
+import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
 import { OpenThread } from './thread.js'
 import { useMutation } from '@tanstack/react-query'
@@ -149,7 +150,10 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline gap-2">
-          <span className="truncate text-[15px] font-bold text-foreground">{author}</span>
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="max-w-full truncate text-[15px] font-bold text-foreground">{author}</span>
+            <RoleBadges id={message.author.handle} />
+          </span>
           {showChannel && <span className="truncate text-xs text-muted-foreground">#{message.channel}</span>}
           <TimeLabel at={message.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums" />
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}

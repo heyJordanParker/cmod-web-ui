@@ -236,6 +236,10 @@ Goes to: stays
 Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 10 seconds
 Goes to: stays
 
+## Look at who wrote a post
+Sees: the writer's roles after the name, drawn as on its row, in a thread and in a channel
+Goes to: stays
+
 ## Read a message
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it. Its text holds no icon: a tag, a linked file, and a file's pill are their name, a picture's pill holds that picture small, and an icon its writer placed is left out.
 Goes to: stays
@@ -481,6 +485,10 @@ Goes to: the page
 ## Press "cmod" at the top left
 Sees: the box to write a post, while the sidebar is on Board, or the box to start a session, while it is on Agents
 Goes to: a new message, or a new session
+
+## Look at an agent's row
+Sees: its roles after its name, each a small word on its role's color, in the order of the agent's file. A long name is cut before a role is. The sidebar starts wide enough for both, and keeps the width they drag it to. Where the line can't hold a readable name and its roles, they stand under the name.
+Goes to: stays
 
 ## Look at the foot of the sidebar when a new version is out
 Sees: "Update ready" with "Refresh". It covers nothing, and it stays until they press it. On a phone, it is in the sidebar the menu button opens.

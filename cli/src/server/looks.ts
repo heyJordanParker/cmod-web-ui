@@ -198,7 +198,7 @@ export function shownLook(agent: AgentFile): Look {
 export async function looksNow(): Promise<Looks> {
   if (held !== undefined && isBehind(held) && reading === undefined) readLooksAgain()
   const { agents, authors } = held ?? (await refresh())
-  return { agents: agents.map((agent) => ({ name: agent.name, description: agent.description, project: agent.project, ...shownLook(agent) })), authors }
+  return { agents: agents.map((agent) => ({ name: agent.name, description: agent.description, project: agent.project, roles: agent.roles, ...shownLook(agent) })), authors }
 }
 
 /** Every role, each once: the ones every project shares, then each project's own. */

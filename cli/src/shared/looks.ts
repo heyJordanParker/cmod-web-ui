@@ -4,7 +4,7 @@ export const colorNames = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', '
 export type Look = { readonly color: string | null; readonly icon: string | null; readonly picture: string | null }
 
 /** An agent, with the look its file holds. Its picture is the address the server gives it at. */
-export type AgentLook = Look & { readonly name: string; readonly description: string; readonly project: string | null }
+export type AgentLook = Look & { readonly name: string; readonly description: string; readonly project: string | null; readonly roles?: readonly string[] | undefined }
 
 export type Looks = { readonly agents: readonly AgentLook[]; readonly authors: Readonly<Record<string, number>> }
 
