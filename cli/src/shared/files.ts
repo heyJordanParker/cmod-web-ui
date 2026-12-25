@@ -34,9 +34,6 @@ export const changesSchema = z.object({ repository: z.string().nullable(), base:
 /** A diff as git writes it, one part for each commit, without the files it leaves out because they are too large. */
 export const diffSchema = z.object({ parts: z.array(z.object({ commit: commitSchema.nullable(), patch: z.string() })), leftOut: z.array(z.string()) })
 
-/** The diffs that are not one commit's. */
-export const scopes = ['thread', 'branch', 'uncommitted'] as const
-
 /** The repository and the commit a GitHub address names. */
 export function linkedCommit(href: string | undefined): { readonly repository: string; readonly hash: string } | undefined {
   const found = /^https:\/\/(github\.com\/[^/]+\/[^/]+)\/commit\/([0-9a-f]{7,40})$/.exec(href ?? '')

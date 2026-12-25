@@ -1,6 +1,6 @@
 import { $ } from 'bun'
 import { provide } from '@cmodjs/core/mod.js'
-import { realpath, stat } from 'node:fs/promises'
+import { lstat, readlink, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join } from 'node:path'
 import { changesSchema, diffSchema, fileAnswerSchema, firstHolding, isMarkdown, treeSchema, type AskedThread, type Commit, type FileAnswer } from '../shared/files.js'
@@ -127,9 +127,12 @@ export function fitted(patch: string, room = mostDiff): { readonly patch: string
 /** A new file as git would write its diff, read without a change to the checkout's index. */
 async function newFile(root: string, name: string): Promise<string> {
   const head = `diff --git a/${name} b/${name}\nnew file mode 100644\n`
-  const file = Bun.file(join(root, name))
-  if (file.size > mostOfOneFile) return head + ' '.repeat(mostOfOneFile)
-  const text = await file.text().catch(() => '')
+  const path = join(root, name)
+  // Git holds a symlink as the path it points to, which can be outside the checkout.
+  const link = (await lstat(path)).isSymbolicLink() ? await readlink(path) : undefined
+  const file = Bun.file(path)
+  if (link === undefined && file.size > mostOfOneFile) return head + ' '.repeat(mostOfOneFile)
+  const text = link ?? (await file.text().catch(() => ''))
   if (text === '') return head
   if (text.includes('\u0000')) return `${head}Binary files /dev/null and b/${name} differ\n`
   const lines = text.replace(/\n$/, '').split('\n')

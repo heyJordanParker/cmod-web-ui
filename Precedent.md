@@ -31,3 +31,7 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: a pinch on a phone zooms the open picture alone, where T3 Code lets the browser zoom the page <- a person closes the picture and finds the thread at the size it had.
 - Deviation: a message is formatted as in Notion, by its bar, its Turn into menu, its keys, its links, its paste, and on a phone its row over the keyboard, where T3 Code has keys and typed signs alone <- Jordan chose it, and a person formats with no sign to know.
 - Deviation: `> ` starts a quote, where Notion starts a toggle with it <- a message is Markdown, and Jordan asked for it.
+- Deviation: the files stand at the left of the file or the diff they open, where T3 Code has them at the right <- Jordan chose it.
+- Deviation: Diff opens on the commits that name the open thread, where T3 Code shows an agent's turns <- agents share one folder, and a Board thread has no folder of its own.
+- Deviation: the menu of diffs lists the commits of the open file or folder, where T3 Code lists the branch's <- a person sees what changed in the file they read.
+- Deviation: a linked commit opens beside its thread, where T3 Code opens GitHub <- a person judges a change where they read about it.

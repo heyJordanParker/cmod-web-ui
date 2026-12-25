@@ -128,6 +128,14 @@ describe('what changed in a checkout', () => {
     expect((await treeHere(shop)).files.toSorted()).toEqual(['cart.ts', 'new file.ts', 'price.ts'])
   })
 
+  test('a new symlink shows the path it holds, and never the file outside the checkout', async () => {
+    await symlink(join(folder, 'outside.md'), join(shop, 'escape.md'))
+    const { parts } = await diffHere(shop, 'uncommitted')
+    await rm(join(shop, 'escape.md'))
+    expect(parts[0]?.patch).toContain(`+${join(folder, 'outside.md')}`)
+    expect(parts[0]?.patch).not.toContain('# Outside')
+  })
+
   test('a commit no checkout holds says so', async () => {
     expect(diffHere(shop, 'abcdef1')).rejects.toThrow('orders on this machine does not hold the commit abcdef1.')
   })

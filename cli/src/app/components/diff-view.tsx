@@ -139,21 +139,7 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
       {problem === null && (diff.isPending ? <Loading rows={8} className="px-5 py-6 md:px-8" /> : isEmpty && <p className={`${line} text-muted-foreground`}>Nothing changed.</p>)}
       {diff.data !== undefined && !isEmpty && (
         <div className="flex min-h-0 flex-1">
-          <div ref={list} className="min-w-0 flex-1 space-y-3 overflow-y-auto p-3">
-            {parts.map(({ commit, files }, index) => (
-              <div key={commit?.hash ?? index} className="space-y-3">
-                {commit !== null && parts.length > 1 && (
-                  <div className="flex items-baseline gap-3 px-1 pt-2">
-                    <h3 className="min-w-0 text-[13px] font-semibold">{commit.title}</h3>
-                    <CommitLine commit={commit} repository={repository} />
-                  </div>
-                )}
-                {files.map(card)}
-              </div>
-            ))}
-            {diff.data.leftOut.length > 0 && <p className="px-2 text-[13px] text-muted-foreground">Too large to show: {diff.data.leftOut.slice(0, 10).join(', ')}{diff.data.leftOut.length > 10 && ` and ${diff.data.leftOut.length - 10} more`}</p>}
-          </div>
-          <aside aria-label="Changed files" className="hidden w-64 shrink-0 flex-col border-l border-border p-2 @2xl:flex @4xl:w-80">
+          <aside aria-label="Changed files" className="hidden w-64 shrink-0 flex-col border-r border-border p-2 @2xl:flex @4xl:w-80">
             <FileTree
               key={`${which} ${names.length}`}
               files={names.map(([name]) => name)}
@@ -168,6 +154,20 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
               }}
             />
           </aside>
+          <div ref={list} className="min-w-0 flex-1 space-y-3 overflow-y-auto p-3">
+            {parts.map(({ commit, files }, index) => (
+              <div key={commit?.hash ?? index} className="space-y-3">
+                {commit !== null && parts.length > 1 && (
+                  <div className="flex items-baseline gap-3 px-1 pt-2">
+                    <h3 className="min-w-0 text-[13px] font-semibold">{commit.title}</h3>
+                    <CommitLine commit={commit} repository={repository} />
+                  </div>
+                )}
+                {files.map(card)}
+              </div>
+            ))}
+            {diff.data.leftOut.length > 0 && <p className="px-2 text-[13px] text-muted-foreground">Too large to show: {diff.data.leftOut.slice(0, 10).join(', ')}{diff.data.leftOut.length > 10 && ` and ${diff.data.leftOut.length - 10} more`}</p>}
+          </div>
         </div>
       )}
     </div>

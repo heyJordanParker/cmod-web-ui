@@ -164,9 +164,8 @@ function OpenFile({ path, from, diff }: { readonly path: string; readonly from: 
       {isDiff && <DiffView key={`${file.path} ${file.on}`} on={file.on} root={file.root} inside={file.inside} shown={diff} onShow={(next) => go({ diff: next })} />}
       {file !== undefined && !isDiff && (
         <div className="flex h-full">
-          {!isFolder && <div key={file.path} className={isTreeShown ? '@container hidden min-w-0 flex-1 overflow-y-auto @2xl:block' : '@container min-w-0 flex-1 overflow-y-auto'}>{isNext ? <Loading rows={8} className="px-5 py-6 md:px-8" /> : <Content file={file} from={from} />}</div>}
           {isTreeShown && (
-            <aside aria-label="File explorer" className={isFolder ? 'flex min-w-0 flex-1 flex-col p-2' : 'flex min-w-0 flex-1 flex-col p-2 @2xl:w-64 @2xl:flex-none @4xl:w-80 @2xl:border-l @2xl:border-border'}>
+            <aside aria-label="File explorer" className={isFolder ? 'flex min-w-0 flex-1 flex-col p-2' : 'flex min-w-0 flex-1 flex-col p-2 @2xl:w-64 @2xl:flex-none @4xl:w-80 @2xl:border-r @2xl:border-border'}>
               {tree.isPending && <Loading rows={8} className="px-3 py-3" />}
               {tree.isError && <p className="px-3 py-3 text-[13px] text-destructive">{tree.error.message}</p>}
               {tree.data !== undefined && (
@@ -185,6 +184,7 @@ function OpenFile({ path, from, diff }: { readonly path: string; readonly from: 
               )}
             </aside>
           )}
+          {!isFolder && <div key={file.path} className={isTreeShown ? '@container hidden min-w-0 flex-1 overflow-y-auto @2xl:block' : '@container min-w-0 flex-1 overflow-y-auto'}>{isNext ? <Loading rows={8} className="px-5 py-6 md:px-8" /> : <Content file={file} from={from} />}</div>}
         </div>
       )}
     </Preview>
