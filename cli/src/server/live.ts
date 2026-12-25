@@ -160,6 +160,8 @@ export async function follow(): Promise<void> {
       else if (typed.data.actor.id !== reader) tell({ type: 'typing', thread: typed.data.payload.thread, actor: typed.data.actor.id, name: typed.data.actor.name })
       return
     }
+    // An agent that reads its own inbox changes nothing this app shows, and agents do so all day.
+    if (type === 'inbox.changed' && woke?.reader !== undefined && woke.reader !== reader) return
     const thread = message?.thread ?? woke?.thread
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
     if (changedMessage !== undefined) {

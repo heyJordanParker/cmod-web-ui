@@ -95,6 +95,11 @@ function apply(event: ServerEvent) {
     case 'board': {
       const { channel, thread } = event
       if (event.event === 'item.woke' && event.reader === 'person' && thread !== undefined) for (const listener of wokenListeners) listener(thread)
+      if (event.event === 'inbox.changed' && thread !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: ['board', 'thread', thread] })
+        void readAgain(['board', 'inbox'])
+        return
+      }
       if (channel === undefined || thread === undefined) {
         if (event.event !== 'label.changed') void readAgain(event.event.startsWith('item.') ? ['board', 'inbox'] : ['board'])
         return

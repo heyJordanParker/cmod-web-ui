@@ -98,6 +98,7 @@ export function useShown<Data, Key extends QueryKey>(options: UseQueryOptions<Da
   return useQuery(withPending(options) as unknown as UseQueryOptions<Data, Error, Data, Key>)
 }
 
-queryClient.getQueryCache().subscribe(({ type, ...event }) => {
-  if (changes.length > 0 && type === 'updated' && 'action' in event && event.action.type === 'success') redraw()
+/** An answer no change draws on leaves all of them as they are, and one read can bring hundreds of those. */
+queryClient.getQueryCache().subscribe(({ type, query, ...event }) => {
+  if (type === 'updated' && 'action' in event && event.action.type === 'success' && changes.some(({ draws }) => draws.some((each) => matches(each, query.queryKey)))) redraw()
 })
