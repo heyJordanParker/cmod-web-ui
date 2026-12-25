@@ -2,6 +2,13 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.71.5] - 2026-12-25
+
+### Fixed
+
+- A prompt a session refuses after you left its screen stands in the message box again when you come back, with the reason, also after a refresh and on another device.
+- A new session starts once, also when the server's answer is lost, as in a restart. Before, a second Return started a second session.
+
 ## [1.71.4] - 2026-12-25
 
 ### Fixed
