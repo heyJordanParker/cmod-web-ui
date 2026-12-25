@@ -9,7 +9,7 @@ import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
 import { followAgents } from './agents.js'
 import { forgetNames } from './names.js'
-import { forgetMarks, readThread } from './marks.js'
+import { forgetMarks } from './marks.js'
 import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
 import { filterOf, isThreadsList } from '../shared/changes.js'
 import { changePost } from './posts.js'
@@ -49,8 +49,6 @@ const typingSchema = z.object({ payload: z.object({ thread: z.string() }), actor
 const reader = 'person'
 
 const readChannels = () => channels().catch((error: unknown) => console.error(`cmod-web-ui read no channels: ${error instanceof Error ? error.message : String(error)}`))
-
-const closing: ReadonlySet<string> = new Set(['task.completed', 'task.canceled', 'task.failed'])
 
 const inboxOnly = /^(?:item|inbox|label|channel\.level|channel\.followed)\b/
 
@@ -174,7 +172,6 @@ export async function follow(): Promise<void> {
       if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })
     }
     if (thread !== undefined) forgetMarks(thread)
-    if (closing.has(type) && thread !== undefined) void readThread(thread).catch((error: unknown) => console.error(`cmod-web-ui left the closed thread ${thread} unread: ${error instanceof Error ? error.message : String(error)}`))
     changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })
   })

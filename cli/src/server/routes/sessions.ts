@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { messageSchema, mostMessages, sessionSchema } from '../../shared/schemas.js'
 import { messagesHolding } from '../messages.js'
 import type { RefusedPrompt } from '../../shared/refused.js'
+import { pressed, typed } from '../callers.js'
 import { call } from '../cmod.js'
 import { callSession, heldSession, noteDeviceVisit } from '../devices.js'
 import { liveSessions, noteVisit } from '../live.js'
@@ -34,7 +35,7 @@ export const sessions = new Hono()
   })
   .post('/:id/prompt', zValidator('json', z.object({ text: z.string().trim().min(1) })), async (c) => {
     const { text } = c.req.valid('json')
-    return c.json(await callSession(z.looseObject({ id: z.number(), state: z.string() }), 'cmod/Sessions', 'send', c.req.param('id'), [c.req.param('id'), { type: 'prompt', text, as: 'person' }, caller]))
+    return c.json(await callSession(z.looseObject({ id: z.number(), state: z.string() }), 'cmod/Sessions', 'send', c.req.param('id'), [c.req.param('id'), { type: 'prompt', text, as: typed }, caller]))
   })
   .get('/:id/refused', async (c) => {
     const id = c.req.param('id')
@@ -47,7 +48,7 @@ export const sessions = new Hono()
     return c.json({ ok: true })
   })
   .post('/:id/stop', async (c) => {
-    await callSession(z.unknown(), 'cmod/Sessions', 'abort', c.req.param('id'), [c.req.param('id'), null, caller])
+    await callSession(z.unknown(), 'cmod/Sessions', 'abort', c.req.param('id'), [c.req.param('id'), null, { ...caller, as: pressed }])
     return c.json({ ok: true })
   })
   .post('/:id/visit', zValidator('json', z.object({ at: z.iso.datetime().optional() })), async (c) => {

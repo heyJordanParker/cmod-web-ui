@@ -1,6 +1,7 @@
 import { imageSize } from 'image-size'
 import { downloadSchema, type BoardThread } from '../shared/board.js'
 import { placedIn, type PictureSize } from '../shared/pictures.js'
+import { app } from './callers.js'
 import { call } from './cmod.js'
 
 /** An attachment never changes, so its size is read once. A file that is no picture has none. */
@@ -18,7 +19,7 @@ export function sizeIn(bytes: Uint8Array): PictureSize | undefined {
 const sizeOf = (id: string): Promise<PictureSize | undefined> => {
   const size =
     known.get(id) ??
-    call(downloadSchema, 'cmod/Board', 'download', [null, id]).then(
+    call(downloadSchema, 'cmod/Board', 'download', [app, id]).then(
       ({ data }) => sizeIn(Buffer.from(data, 'base64')),
       () => void known.delete(id),
     )

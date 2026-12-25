@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { inboxPageSchema, threadSchema, threadsSchema, type BoardThreads, type ReadMark } from '../shared/board.js'
 import { newIn } from '../shared/tree.js'
+import { app, viewed } from './callers.js'
 import { call } from './cmod.js'
 
 const board = 'cmod/Board'
@@ -17,7 +18,7 @@ export const forgetMarks = (thread?: string): void => (thread === undefined ? kn
 function newOf(thread: string): Promise<readonly string[]> {
   const before = known.get(thread)
   if (before !== undefined) return before
-  const reading = call(threadSchema, board, 'thread', [null, thread]).then(newIn)
+  const reading = call(threadSchema, board, 'thread', [app, thread]).then(newIn)
   known.set(thread, reading)
   reading.catch(() => known.get(thread) === reading && known.delete(thread))
   return reading
@@ -26,7 +27,7 @@ function newOf(thread: string): Promise<readonly string[]> {
 async function unreadThreads(): Promise<BoardThreads['threads']> {
   const threads: BoardThreads['threads'] = []
   for (let before: string | undefined; ; ) {
-    const page = await call(threadsSchema, board, 'threads', [null, { unread: true, limit: 500, ...(before === undefined ? {} : { before }) }])
+    const page = await call(threadsSchema, board, 'threads', [app, { unread: true, limit: 500, ...(before === undefined ? {} : { before }) }])
     threads.push(...page.threads)
     if (page.older === null) return threads
     before = page.older
@@ -36,7 +37,7 @@ async function unreadThreads(): Promise<BoardThreads['threads']> {
 async function snoozedThreads(): Promise<z.infer<typeof inboxPageSchema>['items']> {
   const items: z.infer<typeof inboxPageSchema>['items'] = []
   for (let before: string | undefined; ; ) {
-    const page = await call(inboxPageSchema, board, 'inboxItems', [null, { limit: 500, snoozed: true, ...(before === undefined ? {} : { before }) }])
+    const page = await call(inboxPageSchema, board, 'inboxItems', [app, { limit: 500, snoozed: true, ...(before === undefined ? {} : { before }) }])
     items.push(...page.items)
     if (page.older === null) return items
     before = page.older
@@ -58,7 +59,7 @@ export async function readMarks(): Promise<ReadMark[]> {
 }
 
 /** Reads exactly these posts. The thread's row in Activity stays as it is. */
-export const readPosts = (posts: readonly string[]): Promise<unknown> => call(z.unknown(), board, 'inboxMarkPosts', [null, posts])
+export const readPosts = (posts: readonly string[]): Promise<unknown> => call(z.unknown(), board, 'inboxMarkPosts', [viewed, posts])
 
 /** Reads a whole thread, its folded replies too. */
-export const readThread = (thread: string): Promise<unknown> => call(z.unknown(), board, 'inboxMark', [null, thread])
+export const readThread = (thread: string): Promise<unknown> => call(z.unknown(), board, 'inboxMark', [viewed, thread])

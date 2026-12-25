@@ -8,8 +8,6 @@ export const cmodStore = `${process.env['XDG_DATA_HOME'] || `${homedir()}/.local
 
 export const cmodProgram = `${cmodStore}/programs/cmod`
 
-export const person = 'person'
-
 let connecting: Promise<Connection> | undefined
 
 export const connection = (): Promise<Connection> => (connecting ??= connect())

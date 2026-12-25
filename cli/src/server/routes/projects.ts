@@ -7,6 +7,7 @@ import { tasksSchema, threadsSchema } from '../../shared/board.js'
 import { checkoutsOf, commitCount, commitsOf, isIn, keyOf, summed, type AgentRow } from '../../shared/project.js'
 import { doneSince } from '../../shared/project-board.js'
 import { usageTableSchema } from '../../shared/schemas.js'
+import { app } from '../callers.js'
 import { call, callHere } from '../cmod.js'
 import { unreachedDevices } from '../devices.js'
 import { liveSessions } from '../live.js'
@@ -107,7 +108,7 @@ const param = zValidator('param', z.object({ owner: z.string().min(1), name: z.s
 async function openTasks(channel: string): Promise<z.infer<typeof tasksSchema>> {
   const tasks: z.infer<typeof tasksSchema>['tasks'] = []
   for (let cursor: string | undefined; ; ) {
-    const page = await call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, limit: tasksPage, ...(cursor === undefined ? {} : { cursor }) }])
+    const page = await call(tasksSchema, 'cmod/Board', 'tasksList', [app, { channel, limit: tasksPage, ...(cursor === undefined ? {} : { cursor }) }])
     tasks.push(...page.tasks)
     if (page.cursor === null || page.tasks.length < tasksPage) return { ...page, tasks }
     cursor = page.cursor
@@ -117,7 +118,7 @@ async function openTasks(channel: string): Promise<z.infer<typeof tasksSchema>> 
 const finishedPage = 500
 
 /** A channel's tasks finished in the past day. A task finished today was active today, so the latest page holds them all. */
-const finishedIn = async (channel: string) => doneSince((await call(tasksSchema, 'cmod/Board', 'tasksList', [null, { channel, state: 'completed', latest: true, limit: finishedPage }])).tasks, Date.now())
+const finishedIn = async (channel: string) => doneSince((await call(tasksSchema, 'cmod/Board', 'tasksList', [app, { channel, state: 'completed', latest: true, limit: finishedPage }])).tasks, Date.now())
 
 export const projectsRoute = new Hono()
   .get('/:owner/:name', param, async (c) => c.json(await projectOf(c.req.valid('param').owner, c.req.valid('param').name)))
@@ -152,7 +153,7 @@ export const projectsRoute = new Hono()
   })
   .get('/:owner/:name/work', param, async (c) => {
     const { key, channel } = await projectOf(c.req.valid('param').owner, c.req.valid('param').name)
-    const read = Promise.all([openTasks(channel), call(threadsSchema, 'cmod/Board', 'threads', [null, { channel, label: 'status', limit: 20 }])] as const)
+    const read = Promise.all([openTasks(channel), call(threadsSchema, 'cmod/Board', 'threads', [app, { channel, label: 'status', limit: 20 }])] as const)
     return c.json(await workWithin(key, read, waitMs))
   })
   .get('/:owner/:name/finished', param, async (c) => c.json(await finishedIn((await projectOf(c.req.valid('param').owner, c.req.valid('param').name)).channel)))
