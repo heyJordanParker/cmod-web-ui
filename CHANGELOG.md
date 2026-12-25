@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.71.4] - 2026-12-25
+
+### Fixed
+
+- Backspace on a new line under a code block leaves the block, as it does in a quote, so you write on as plain text. This holds for pasted code too.
+
 ## [1.71.3] - 2026-12-25
 
 ### Fixed
