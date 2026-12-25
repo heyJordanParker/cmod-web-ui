@@ -1,5 +1,6 @@
 /** Types Jordan's own posts into this build before a release, over the live Board, and writes nothing there. It refuses the release when a letter throws or holds the page. */
 import { loadavg } from 'node:os'
+import { accountCookie, person } from '../src/shared/account.js'
 import type { Known } from '../src/shared/known.js'
 import type { ReadGiven, ReadResult } from './letters.js'
 
@@ -37,7 +38,7 @@ const readEachLetter = (given: ReadGiven): Promise<ReadResult> => {
   })
 }
 
-/** The app with a long thread that can get a new reply each second. Drafts stay here, and every other write is refused. */
+/** The app with a long thread that can get a new reply each second, signed in as Jordan. Drafts stay here, and every other write is refused. */
 function serveBusy(thread: string, channel: string) {
   const state = { isBusy: false, count: 0 }
   const drafts: Record<string, unknown> = {}
@@ -62,6 +63,7 @@ function serveBusy(thread: string, channel: string) {
         return Response.json({ ...answer, at: state.count, number: 0, thread: { ...answer.thread, replies: [...answer.thread.replies, ...made] } })
       }
       const got = await fetch(live + pathname + search, { headers: request.headers, decompress: false } as RequestInit)
+      if (!pathname.startsWith('/api/')) got.headers.append('set-cookie', `${accountCookie}=${person}; Path=/`)
       if (pathname !== '/api/events') return new Response(got.body, { status: got.status, headers: got.headers })
       const encoder = new TextEncoder()
       let timer: Timer | undefined
