@@ -1,4 +1,4 @@
-import { Part, PlainComposer, PlainLines } from '../components/part.js'
+import { Part, PlainComposer, PlainLines, SendButton } from '../components/part.js'
 import { threadPath } from '../../shared/links.js'
 import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
@@ -37,7 +37,7 @@ import { ContextMenu, MenuActions, type Action } from '../components/ui/context-
 import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { useLevelItems, useThreadLevels } from '../components/notification-settings.js'
 import { read } from '../lib/api.js'
-import { useDraft, useDrafts } from '../lib/drafts.js'
+import { draftText, useDrafts } from '../lib/drafts.js'
 import { withWords } from '../../shared/quotes.js'
 import { useArrived } from '../lib/arrived.js'
 import { Asking } from '../components/asked.js'
@@ -206,11 +206,11 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
 })
 
 function ChannelComposer({ channel, onPosted }: { readonly channel: string; readonly onPosted: (id: string) => void }) {
-  const { text, setText } = useDraft(`channel:${channel}`)
+  const box = `channel:${channel}`
   const directory = useDirectory()
-  const attached = useAttachments(text)
+  const attached = useAttachments(box)
   const post = useMutation({
-    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => startThread(channel, body, { box: `channel:${channel}`, draft }),
+    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => startThread(channel, body, { box, draft }),
     onSuccess: (saved) => {
       onPosted(saved.id)
     },
@@ -220,18 +220,19 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5"
       onSubmit={(event) => {
         event.preventDefault()
+        const text = draftText(box)
         if (text.trim() !== '') post.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
       }}
-      data-draft={`channel:${channel}`}
+      data-draft={box}
     >
       <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox value={text} onChange={setText} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} attached={attached} />
+        <MessageBox draft={box} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} attached={attached} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-          <button type="submit" disabled={text.trim() === ''} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+          <SendButton draft={box} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
             Post
-          </button>
+          </SendButton>
         </div>
       </div>
     </form>
@@ -246,9 +247,8 @@ function BoardHome() {
   const postable = postableChannels(channels.data ?? [])
   const [picked, setPicked] = useState(() => localStorage.getItem(homeChannelKey))
   const channel = homeChannel(postable, picked)
-  const { text, setText } = useDraft('home')
   const directory = useDirectory()
-  const attached = useAttachments(text)
+  const attached = useAttachments('home')
   const post = useMutation({
     mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => startThread(channel, body, { box: 'home', draft }),
     onSuccess: (message) => {
@@ -256,7 +256,7 @@ function BoardHome() {
       void navigate({ search: { channel, thread: message.id } })
     },
   })
-  const canPost = text.trim() !== '' && channel !== '' && !post.isPending
+  const canPost = channel !== '' && !post.isPending
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Header>
@@ -268,12 +268,13 @@ function BoardHome() {
           className="flex w-full max-w-2xl flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (canPost) post.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
+            const text = draftText('home')
+            if (canPost && text.trim() !== '') post.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
           <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-            <MessageBox value={text} onChange={setText} placeholder="Write a message. The first line is its title." audience={{ channel }} attached={attached} />
+            <MessageBox draft="home" placeholder="Write a message. The first line is its title." audience={{ channel }} attached={attached} />
             <AttachedFiles attached={attached} />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-1 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
@@ -288,9 +289,9 @@ function BoardHome() {
                 </NativeSelect>
               </label>
               <span className="ml-auto text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-              <button type="submit" disabled={!canPost} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+              <SendButton draft="home" isReady={canPost} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
                 Post
-              </button>
+              </SendButton>
             </div>
           </div>
         </form>

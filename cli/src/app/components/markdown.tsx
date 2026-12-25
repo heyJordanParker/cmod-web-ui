@@ -9,6 +9,7 @@ import { pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
 import { toneOf } from '../lib/constructs.js'
 import { checkVersion } from '../lib/version.js'
+import { reads } from '../lib/reading.js'
 import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/text.js'
 import { Reference } from './mention.js'
 import { noticeTooOld } from './notice.js'
@@ -128,7 +129,7 @@ function drawnOf(text: string, references: readonly FoundRef[] | undefined, skil
   const key = markdownOf(text, references, skills)
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
-  const element = ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => ((name === 'href' && url.startsWith('attachment:')) || name === 'src' && artifactIn(url) !== undefined ? url : defaultUrlTransform(name === 'src' ? pictureSrc(url) : url)), children: key })
+  const element = reads(key, () => ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => ((name === 'href' && url.startsWith('attachment:')) || name === 'src' && artifactIn(url) !== undefined ? url : defaultUrlTransform(name === 'src' ? pictureSrc(url) : url)), children: key }), () => <PlainText text={text} />)
   if (drawn.size >= keptMost) drawn.delete(drawn.keys().next().value ?? '')
   drawn.set(key, element)
   return element

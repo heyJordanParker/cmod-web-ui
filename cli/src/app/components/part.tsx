@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import type { PlainLine } from '../../shared/plain.js'
-import { useDraft } from '../lib/drafts.js'
+import { useDraft, useIsBlank } from '../lib/drafts.js'
 import { tellFault } from '../lib/faults.js'
 import { cn } from '../lib/utils.js'
 
@@ -59,10 +59,16 @@ export function PlainLines({ lines, className }: { readonly lines: readonly Plai
 }
 
 /** A draft in a plain text box. Return sends the form around it, as in the message box. */
-export function PlainBox({ draft, label }: { readonly draft: string; readonly label: string }) {
+export function PlainBox({ draft, label, isFocusedFirst = false }: { readonly draft: string; readonly label: string; readonly isFocusedFirst?: boolean }) {
   const { text, setText } = useDraft(draft)
   return (
     <textarea
+      ref={(box) => {
+        if (box === null || !isFocusedFirst || box.dataset['wasOpened'] === 'true') return
+        box.dataset['wasOpened'] = 'true'
+        box.focus()
+        box.setSelectionRange(box.value.length, box.value.length)
+      }}
       value={text}
       aria-label={label}
       placeholder={label}
@@ -96,5 +102,15 @@ export function PlainComposer({ draft, label, action, onSend }: { readonly draft
         </button>
       </div>
     </form>
+  )
+}
+
+/** The button that sends a draft. It is drawn when the draft starts or stops holding words, and not at each letter. */
+export function SendButton({ draft, isReady = true, className, title, children }: { readonly draft: string; readonly isReady?: boolean; readonly className: string; readonly title?: string | undefined; readonly children: ReactNode }) {
+  const isBlank = useIsBlank(draft)
+  return (
+    <button type="submit" title={title} disabled={isBlank || !isReady} className={className}>
+      {children}
+    </button>
   )
 }

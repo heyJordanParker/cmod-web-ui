@@ -10,14 +10,6 @@ type Known = { readonly names: ReadonlyMap<string, readonly Reader[]>; readonly 
 
 const none: Known = { names: new Map(), readers: [], skills: undefined }
 
-/** The Skills a text's readers can run, worked out for each text it is asked. */
-export function useSkillsIn({ session, place, agent, channel }: Audience): (text: string) => ReadonlyMap<string, unknown> {
-  const skills = useQuery(queries.skills()).data
-  const sessions = useNames()
-  const directory = useDirectory()
-  return (text) => (skills === undefined || !text.includes('/') ? none.names : skillsFor(readersOf(text, { session, place, agent, channel }, skills, sessions, directory), { session, place }, skills))
-}
-
 /** The Skills the readers of a text can run. A text with no slash reads none. */
 export function useSkillsOf(text: string, { session, place, agent, channel }: Audience): Known {
   const skills = useQuery(queries.skills()).data
