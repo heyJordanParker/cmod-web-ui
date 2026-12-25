@@ -8,11 +8,10 @@ Read in `microsoft/vscode` on 12-25:
 - **The editor alone holds the open text,** as a model with a version. Nothing around it holds a copy.
 - **What can be suggested is gathered apart, once.** `completionModel.ts` then matches and ranks it on the page's own thread, at each letter.
 - **Each match stops at a length.** `filters.ts` reads at most 128 letters of a word.
-- **So does each text it draws.** `markdownRenderer.ts` cuts one at 100,000 letters.
 - **An error in a listener ends there,** in `errors.ts`, and the editor stays.
 
 Two parts differ:
-- A longer text is drawn whole and plain, where VS Code cuts it <- he can still read all of it.
+- A text of any length is drawn with its look, where `markdownRenderer.ts` cuts a small text, such as the box over a word, at 100,000 letters <- a post and a linked file are read whole.
 - Nothing says that a part failed, where VS Code shows a notice <- "I don't want 'something went wrong'".
 
 What stays our own in the box, each through an option Tiptap gives for it:

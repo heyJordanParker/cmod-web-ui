@@ -45,3 +45,17 @@ On 12-25 in headless Chrome, with the installed React and Tiptap: a page of one 
 - The one that finds the space at a line's end, in `draft.ts`: 7 ms on 2,000, 769 ms on 4,000.
 - The one that finds a link, in `mentions.ts`: 1 ms on 2,000 brackets, 4 ms on 4,000.
 On 80,000 letters the run did not end within a minute. Nobody has hit one of them yet.
+
+## The search that froze him, against the rule
+
+The search of 12-25, `startsWords` in `mentions.ts` before 1.71.6, over words of one letter repeated:
+
+| Letters typed | Steps before | Steps today |
+| --- | --- | --- |
+| 8 | 270 | 67 |
+| 16 | 176,230 | 327 |
+| 24 | over 50,000,000 | 779 |
+
+So VS Code's 128 letters would not have ended it.
+
+The check ran over that old file, over two functions that call each other, and over today's `draft.ts`, `text.ts`, `selected.ts`, and `mentions.ts`. It refused the old search in both places where it calls itself, and one of the two functions. Today's four files hold 37 places it refuses: 6 calls of a function by itself, 14 of one written further down, 5 loops, and 12 patterns.

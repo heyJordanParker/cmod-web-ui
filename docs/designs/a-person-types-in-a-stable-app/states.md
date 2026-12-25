@@ -53,7 +53,7 @@ Return takes the row of the letters typed by then, also when the list still draw
 
 ## A text that ends its page
 
-The app notes which text it reads before it reads it, and takes the note away after. A page that opens and finds a note left behind draws that text as it was written, until the text changes or a new version is out. So a text that never ends freezes one page once, and not each page that opens it.
+The app notes which text it reads before it reads it, and takes the note away after. A page that opens and finds a note left behind draws that text as it was written, until the text changes or a new version is out. So a text that never ends freezes one page once, and not each page that opens it. Only a library can still do that, because `bun run check` refuses such a search in our own code.
 
 ## A change from outside
 
