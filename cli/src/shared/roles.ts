@@ -12,13 +12,16 @@ type Lister = Named & { readonly roles: readonly string[] }
 
 const isSame = (a: Role, b: Role) => a.name === b.name && a.instructions === b.instructions
 
+/** The role an agent means by a name: its project's own, and else the one every project shares. */
+export const roleOf = <T extends Named>(roles: readonly T[], { project }: Pick<Named, 'project'>, name: string): T | undefined =>
+  roles.find((role) => role.name === name && role.project === project) ?? roles.find((role) => role.name === name && role.project === null)
+
 /** Every role once, with its agents. A project lists the shared roles too, so its own are those that differ from them, and its agents work in its own first. */
 export function rolesIn(shared: unknown, projects: readonly { readonly project: string; readonly answer: unknown }[], agents: readonly Lister[]): Role[] {
   const listed = (answer: unknown, project: string | null): Role[] => answerSchema.parse(answer).roles.map(({ name, description, color, instructions }) => ({ name, description, color: color ?? null, instructions, project, agents: [] }))
   const everywhere = listed(shared, null)
   const roles = [...everywhere, ...projects.flatMap(({ project, answer }) => listed(answer, project).filter((role) => !everywhere.some((each) => isSame(each, role))))]
-  const roleOf = (agent: Lister, name: string) => roles.find((role) => role.name === name && role.project === agent.project) ?? roles.find((role) => role.name === name && role.project === null)
-  return roles.map((role) => ({ ...role, agents: agents.filter((agent) => agent.roles.some((name) => roleOf(agent, name) === role)).map(({ name, project }) => ({ name, project })).toSorted((a, b) => a.name.localeCompare(b.name)) }))
+  return roles.map((role) => ({ ...role, agents: agents.filter((agent) => agent.roles.some((name) => roleOf(roles, agent, name) === role)).map(({ name, project }) => ({ name, project })).toSorted((a, b) => a.name.localeCompare(b.name)) }))
 }
 
 type Worker = { readonly agentType?: string | undefined; readonly repository?: string | undefined }

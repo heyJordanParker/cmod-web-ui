@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { rolesIn, sessionsOf } from '../src/shared/roles.js'
+import { roleOf, rolesIn, sessionsOf } from '../src/shared/roles.js'
 
 const builder = { name: 'builder', description: 'Builds one thread.', color: 'green', instructions: 'Build.' }
 const writer = { name: 'writer', description: 'Writes the instructions.', color: 'purple', instructions: 'Write.' }
@@ -22,6 +22,12 @@ describe('a person sees each role once, with the agents that hold it', () => {
       { ...own, project: 'me/shop', agents: [{ name: 'shop-builder', project: 'me/shop' }] },
     ])
   })
+})
+
+test("a badge takes the color of the project's own role, and else of the shared one", () => {
+  const roles = [{ ...builder, project: null }, { ...builder, project: 'me/shop', color: 'red' }]
+  const colorOf = (project: string | null, name = 'builder') => roleOf(roles, { project }, name)?.color
+  expect([colorOf('me/shop'), colorOf('me/blog'), colorOf(null), colorOf('me/shop', 'writer')]).toEqual(['red', 'green', 'green', undefined])
 })
 
 test("a person sees an agent's running sessions, and a project's agent has those of its project alone", () => {

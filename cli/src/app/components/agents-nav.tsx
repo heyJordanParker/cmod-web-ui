@@ -1,3 +1,4 @@
+import { RoleBadges } from './role-badges.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { AlarmClock, ChevronRight, Ellipsis, FolderInput, Pencil, Plus, SquareArrowOutUpRight, Trash2, Circle, CircleCheck, CircleDashed, CircleHelp, Folder, GitBranch, Layers, SquareStack, type LucideIcon } from 'lucide-react'
@@ -148,11 +149,15 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
           <span className="flex-1" />
           <StateChip agent={agent} />
         </span>
-        <span className="flex h-5 items-center gap-2">
-          <Harness harness={agent.harness} />
-          <AgentTile id={agent.id} size="chip" className="-ml-0.5 size-4" />
-          <span className={cn('min-w-0 truncate', isFaded ? 'text-muted-foreground' : 'text-foreground', agent.isUnread ? 'font-semibold' : 'font-medium')}>{plainOf(agent.title, sessions)}</span>
-          <span className="flex-1" />
+        <span className="flex items-start gap-2 *:min-h-5">
+          <span className="flex shrink-0 items-center gap-2">
+            <Harness harness={agent.harness} />
+            <AgentTile id={agent.id} size="chip" className="-ml-0.5 size-4" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+            <span className={cn('max-w-max grow basis-12 truncate', isFaded ? 'text-muted-foreground' : 'text-foreground', agent.isUnread ? 'font-semibold' : 'font-medium')}>{plainOf(agent.title, sessions)}</span>
+            <RoleBadges id={agent.id} />
+          </span>
           {children.length + agent.resting > 0 && (
             <button
               type="button"
