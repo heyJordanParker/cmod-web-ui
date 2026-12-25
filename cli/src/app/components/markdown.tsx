@@ -1,3 +1,4 @@
+import { Part, PlainText } from './part.js'
 import { Children, isValidElement, memo, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { TextLink } from './file-preview.js'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
@@ -137,5 +138,11 @@ type Source = { readonly text: string; readonly references?: readonly FoundRef[]
 
 export const Markdown = memo(function Markdown({ text, from }: { readonly text: string; readonly from?: Source | undefined }) {
   const references = from?.references === undefined ? undefined : referencesIn(from.text, from.references, text)
-  return <div className="prose-cmod">{drawnOf(text, references, useSkillNames())}</div>
+  return (
+    <Part name="a text" of={text} plain={() => <PlainText text={text} />}>
+      <Drawn text={text} references={references} />
+    </Part>
+  )
 })
+
+const Drawn = ({ text, references }: Source) => <div className="prose-cmod">{drawnOf(text, references, useSkillNames())}</div>

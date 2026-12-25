@@ -12,7 +12,7 @@ const ask = (method: string, path: string, account?: string) =>
   served.request(`http://127.0.0.1${path}`, { method, headers: { host: '127.0.0.1', 'content-type': 'application/json', ...(account === undefined ? {} : { cookie: `cmod-web-ui-account=${encodeURIComponent(account)}` }) }, ...(method === 'GET' ? {} : { body: '{}' }) })
 
 /** Each route the app has that changes something, with a value in the place of each parameter. */
-const writes = served.routes.filter(({ method, path }) => !['GET', 'ALL'].includes(method) && path.startsWith('/api/') && path !== '/api/account').map(({ method, path }) => [method, path.replace(/:\w+/g, 'x')] as const)
+const writes = served.routes.filter(({ method, path }) => !['GET', 'ALL'].includes(method) && path.startsWith('/api/') && !['/api/account', '/api/faults'].includes(path)).map(({ method, path }) => [method, path.replace(/:\w+/g, 'x')] as const)
 
 describe('who a browser is', () => {
   test('a guest is refused every write there is', async () => {

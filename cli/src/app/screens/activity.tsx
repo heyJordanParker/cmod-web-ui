@@ -1,4 +1,6 @@
 import { agentIn, channelLabel } from '../../shared/direct.js'
+import { Part, PlainLines } from '../components/part.js'
+import { plainActivity } from '../../shared/plain.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
@@ -288,7 +290,7 @@ export function ActivityScreen() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   })
-  const drawn = (row: ActivityItem) => <ActivityRow key={row.thread} row={row} isOpen={row.thread === search.thread} isLastOpen={row.thread === place.last} isFocused={row.thread === place.marked} isSelected={selected.has(row.thread)} isSelecting={selected.size > 0} isSnoozing={snoozing === row.thread && search.thread !== row.thread} acts={acts} />
+  const drawn = (row: ActivityItem) => <Part key={row.thread} name="a row of Activity" of={row} plain={() => <PlainLines lines={plainActivity([row])} />}><ActivityRow row={row} isOpen={row.thread === search.thread} isLastOpen={row.thread === place.last} isFocused={row.thread === place.marked} isSelected={selected.has(row.thread)} isSelecting={selected.size > 0} isSnoozing={snoozing === row.thread && search.thread !== row.thread} acts={acts} /></Part>
   const buttons = openRow !== undefined && snoozing === openRow.thread && <SnoozeMenu thread={openRow.thread} onClose={() => setSnoozing(null)} onSnoozed={() => leaveByKey(openRow.thread)} />
   return (
     <div className="flex min-h-0 flex-1 flex-col">

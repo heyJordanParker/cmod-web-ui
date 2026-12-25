@@ -1,9 +1,11 @@
+import { Part, PlainLines } from './part.js'
+import { PlainFile, PlainPlaces } from './plain-screen.js'
 import { Notices } from './notice.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
 import { useIsGuest } from '../lib/account.js'
@@ -273,7 +275,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
     ...moving(id),
     ...(isBase ? [] : [{ label: 'Rename section', onSelect: () => setNaming({ id, name }) }, null, { label: 'Delete section', isDestructive: true, onSelect: () => save(sections.filter((each) => each.id !== id)) }]),
   ]
-  const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel) || forYou.has(channel)} forYou={forYou.get(channel) ?? 0} onNavigate={onNavigate} isDynamic={dynamic.has(channel)} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} onAct={(does) => (does === 'archive' ? actions.archive.mutate(channel, { onSuccess: () => openChannel === channel && void navigate({ to: '/board', search: {} }) }) : setActing({ does, channel }))} />
+  const row = (channel: string, section: string) => <Part key={channel} name="a channel in the sidebar" of={channel} plain={() => <PlainLines className="px-2.5 py-1" lines={[{ text: channel, to: `/board?channel=${encodeURIComponent(channel)}` }]} />}><ChannelLink channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel) || forYou.has(channel)} forYou={forYou.get(channel) ?? 0} onNavigate={onNavigate} isDynamic={dynamic.has(channel)} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} onAct={(does) => (does === 'archive' ? actions.archive.mutate(channel, { onSuccess: () => openChannel === channel && void navigate({ to: '/board', search: {} }) }) : setActing({ does, channel }))} /></Part>
   return (
     <ContextMenu items={[...creating, null, reload]}>
     <div className="flex-1">
@@ -436,6 +438,19 @@ function useSessionKeys() {
   }, [sessions.data, params.id, navigate, isBoard])
 }
 
+/** A menu or a notice over the screen holds nothing of its own. */
+const nothing = () => null
+
+/** A part that stands over the screen. It is drawn again at the next place. */
+function Over({ name, plain, children }: Pick<ComponentProps<typeof Part>, 'name' | 'plain' | 'children'>) {
+  const at = useRouterState({ select: ({ location }) => location.href })
+  return (
+    <Part name={name} of={at} plain={plain}>
+      {children}
+    </Part>
+  )
+}
+
 export function Shell() {
   const isGuest = useIsGuest()
   useNotifications()
@@ -443,20 +458,36 @@ export function Shell() {
   return (
     <SidebarProvider storageKey="cmod-web-ui:sidebar-open" className="h-dvh overflow-hidden bg-background">
       <SidebarFrame collapsible="offcanvas" resizable={{ minWidth: 220, maxWidth: 480, storageKey: 'cmod-web-ui:sidebar-width' }} className="border-r border-sidebar-border">
-        <Sidebar />
+        <Part name="the sidebar" plain={() => <PlainPlaces />}>
+          <Sidebar />
+        </Part>
         <SidebarRail />
       </SidebarFrame>
       <SidebarInset className={cn('h-dvh min-h-0 overflow-hidden', isGuest && '[--safe-top:0px]')}>
         <GuestBar />
         <Outlet />
-        <Notices />
+        <Part name="the notices" plain={nothing}>
+          <Notices />
+        </Part>
       </SidebarInset>
-      <FilePreview />
-      <OpenArtifact />
-      <CommandMenu />
-      <CustomTimeHost />
-      <SignInHost />
-      <AppContextMenu />
+      <Over name="the file preview" plain={() => <PlainFile />}>
+        <FilePreview />
+      </Over>
+      <Over name="an artifact in full screen" plain={nothing}>
+        <OpenArtifact />
+      </Over>
+      <Over name="the command menu" plain={nothing}>
+        <CommandMenu />
+      </Over>
+      <Over name="the time picker" plain={nothing}>
+        <CustomTimeHost />
+      </Over>
+      <Over name="the question to sign in" plain={nothing}>
+        <SignInHost />
+      </Over>
+      <Over name="the menu of a right click" plain={nothing}>
+        <AppContextMenu />
+      </Over>
     </SidebarProvider>
   )
 }

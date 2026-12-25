@@ -24,9 +24,12 @@ export function perAccount<Value>(make: () => Value): { readonly now: () => Valu
 /** The writes that change only what is an account's own. A test user makes no other, so a new route is refused until it stands here. */
 const own = /^\/api\/(?:account|board|drafts|picks|agents\/sections)(?:\/|$)/
 
+/** Signing in, and what a page says went wrong in it. */
+const anyones: ReadonlySet<string> = new Set(['/api/account', '/api/faults'])
+
 /** Refuses a write that this account can't make. */
 export function checkWrite(account: string | undefined, path: string): void {
-  if (path === '/api/account') return
+  if (anyones.has(path)) return
   if (account === undefined) throw new HTTPException(401, { message: 'You are reading as a guest. Refresh this page, and sign in as Jordan.' })
   if (isTestUser(account) && !own.test(path)) throw new HTTPException(403, { message: 'A test user changes nothing real.' })
 }

@@ -1,3 +1,4 @@
+import { PlainApp, PlainScreen } from './components/plain-screen.js'
 import { createRootRoute, createRoute, createRouter, redirect, stripSearchParams } from '@tanstack/react-router'
 import { z } from 'zod'
 import { ruleSchema } from '../shared/board.js'
@@ -18,7 +19,7 @@ import { ModsScreen, SettingsLayout } from './screens/settings.js'
 import { InstructionsScreen } from './screens/instructions.js'
 import { UsageScreen } from './screens/usage.js'
 
-const rootRoute = createRootRoute({ component: Shell, validateSearch: z.object({ artifact: z.string().optional(), file: z.string().optional(), from: z.string().optional(), diff: z.string().optional(), version: z.string().optional() }) })
+const rootRoute = createRootRoute({ component: Shell, errorComponent: PlainApp, validateSearch: z.object({ artifact: z.string().optional(), file: z.string().optional(), from: z.string().optional(), diff: z.string().optional(), version: z.string().optional() }) })
 
 const newRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewSessionScreen })
 
@@ -104,7 +105,7 @@ export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path:
 
 const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute.addChildren([modSettingsRoute]), agentsRoute.addChildren([agentRoute]), skillsRoute.addChildren([skillRoute]), machinesRoute, rolesRoute, logRoute])])
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' })
+export const router = createRouter({ routeTree, defaultPreload: 'intent', defaultErrorComponent: PlainScreen })
 
 declare module '@tanstack/react-router' {
   interface Register {
