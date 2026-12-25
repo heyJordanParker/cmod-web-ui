@@ -4,16 +4,12 @@ The sections [the design](design.md) adds to `UX.md`. No section is changed or r
 
 ```diff
  UX.md, Every screen
-+## Reach a post the app can't draw
-+Sees: its text as it was written, in its place. The posts around it are as always.
++## Reach a part of a screen the app can't draw
++Sees: its plain form in its place: a post as the text its writer sent, a row as its title, a channel or an agent as its name. Links and the parts around it work as always, and nothing says that something went wrong.
 +Goes to: stays
 +
 +## Open a message box the app can't draw
 +Sees: the draft in a plain text box, with no formats and no lists. Return sends it.
-+Goes to: stays
-+
-+## Reach a screen or a thread the app can't draw
-+Sees: "Something went wrong." with the reason, "Try again", and "Reload app", in its place. The sidebar and the rest work.
 +Goes to: stays
  UX.md, Message box
 +## Write the same draft on another device while its box is open here

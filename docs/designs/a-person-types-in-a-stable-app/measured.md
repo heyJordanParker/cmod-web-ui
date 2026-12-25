@@ -30,3 +30,10 @@ A thread of 144 replies with a new one each second, and 140 letters typed at 9 a
 ## An outside change as one edit
 
 On the installed `prosemirror-model`, by `findDiffStart` and `findDiffEnd`: a line added at the end, a word changed before the cursor, letters repeated, an item added to a list, and a text emptied. The text came out the same each time, and the cursor kept its place.
+
+## Whether a letter can take the app down or hold it
+
+On 12-25 in headless Chrome, with the installed React and Tiptap: a page of one React app, and an editor made with `new Editor` inside it.
+- **An error thrown by a letter's own code:** the app stayed, the letter stayed, and the next words were typed.
+- **A worker in an endless loop, started by a letter:** the four letters typed meanwhile were drawn, and the page's longest pause was 12 ms.
+- **An error thrown while React draws, with nothing around it:** the whole page was empty. That is what `Part` is for.
