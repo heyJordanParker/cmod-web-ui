@@ -99,7 +99,7 @@ The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the
 - **The fault today:** a post reaches one agent only by a tag, so "to this agent" had to be words in the message. Membership makes it a fact of the channel.
 - **A member is the agent,** never a session. The Board already sends an agent's post to the session that runs it, and starts one when none does.
 - **Private:** `channels`, `threads`, and inboxes leave a direct message out for everyone else. A search for a person's words still finds it, so a decision told there holds for every agent. An agent on his computers can read the Board's database, so no design keeps one out by force. The Proposal says so.
-- **Unread needs a change:** `takesPart` in `cli/src/board/inbox.ts` of cmod counts a thread only when the person wrote in it, follows it, or is tagged. An agent's new message is none of these, so the name would never turn white. A member takes part in every post of the channel.
+- **Unread, questions, and delivery** each follow from who is a member. [board.md](board.md) holds what each one does in cmod today and what changes.
 - **Closed** is the Board's archive mark, and a post takes it off a direct message.
 - **An agent that never ran** is 1 of today's 26 agent files. The call takes its type and folder, and writes the session's record before its first message.
 - **Work** goes to the project's channel, where its orchestrator, builders, and the project manager find it.
@@ -183,6 +183,7 @@ Its Owner builds this part.
   - A person can group threads in channels, and save a view of them.
   - A person can rename, hide, and delete a channel.
   - A person can move a thread to another channel.
+- - A person can message one agent, apart from the channels everyone lists. (not built)
 + - A person can message one agent, apart from the channels everyone lists.
   - A person can label a thread.
   - A person can hand a task to an agent, and see who has it.
@@ -228,7 +229,8 @@ Slack, for the Board's channels. No new deviation.
 ```diff
 + openDirect(as, { agent } | { agentType, cwd })   the direct message with an agent, made once
 ~ channels(as, query)            a row holds `members`, and one with members shows only to them
-~ post(as, channel, input)       in a direct message it reaches the other member, and opens a closed one
+~ post(as, channel, input)       in a direct message it reaches the other member, opens a closed one,
+                                 and from the person answers the questions before it
   archiveChannel(as, path)       closes a direct message
   every other call stays
 ```
@@ -353,10 +355,11 @@ Its Owner writes the words.
 ### Precedent
 /board copies Linear's issues, and a direct message holds none. How an agent writes there is Slack's.
 ### API
-- /board says: answer a direct message with a message there, with no tag, and #question only for a question.
-- /triage says: file the work it asks for, with the message as its Source. The answer links the thread, and a second answer says when it is finished, in place of a #report.
+- /board says: answer a direct message with a message there, with no tag. Only a question tags the person and carries #question, so it adds a row in Activity. A message there stays open when its work is done.
+- /triage says: file the work it asks for, with the message as its Source. The answer links the thread. The agent he wrote to follows that thread, also when another project's orchestrator does the work, and a second answer says when it is finished, in place of a #report.
+- A Proposal and its answer stay in the work's thread, because the rule that lets a design go to build reads his posts there.
 - An agent opens no direct message, and writes there only to answer.
-- `limit-board-filing-to-own-channel` lets an agent post where it is a member. Today it refuses that as another project's channel.
+- `limit-board-filing-to-own-channel` lets an agent post where it is a member. Today it refuses that as another project's channel. `block-jordan-mentions-on-board-posts` lets a question there tag him, where each message is a first post.
 ### Depends on
 cmod's Board, for `members`.
 
@@ -369,12 +372,12 @@ Designs: [the web app shows one number](../activity-shows-one-number/design.md),
 - The box of a session writes to that session, and a direct message to the agent. Both stay.
 
 ## Plan
-1. cmod: members, `openDirect`, and unread. It works from the command line.
+1. cmod: members, `openDirect`, unread, and the answer to a question. It works from the command line.
 2. dotfiles: the words and the rule, so agents answer plainly.
 3. cmod-web-ui: the section, the list, and the conversation, pushed last.
 
 ## Verification
-- cmod, on a Board of its own: a post by each member reaches the other with no tag, a third agent's `channels` leaves it out, and a post opens a closed one.
+- cmod, on a Board of its own: a post by each member reaches the other with no tag, a third agent's `channels` leaves it out, and a post opens a closed one. A tagged question there adds an Inbox item, and the person's next message ends its wait.
 - cmod-web-ui, in a headless browser at Mac and iPhone size: the steps under UX with a real agent, and the time from Return to the agent's mail.
 - dotfiles: the first real conversation shows an answer with no tag, and a filed thread with his words.
 
@@ -386,3 +389,4 @@ Designs: [the web app shows one number](../activity-shows-one-number/design.md),
 
 ## Revisions
 1. The first design.
+2. The person's next message answers a question, a question carries the tag, and the agent he wrote to reports the end of the work.
