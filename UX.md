@@ -879,7 +879,7 @@ Sees: the folders of their sessions, the latest first, narrowed as they type
 Goes to: stays
 
 ## Press Return
-Sees: "Starting the session…", then its conversation. A refused start says why, and the text stays.
+Sees: "Starting the session…", then its conversation. A refused start says why, and the text stays. One that fails later says why in that session, with the text in its box, on every device, and Return starts it again.
 Goes to: the session
 
 # Usage
