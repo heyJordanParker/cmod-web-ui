@@ -33,7 +33,8 @@ This is the state behind [the design](design.md). The draft itself, and a messag
 | open | the names change | open. Each chip shows its new name, and the draft is not saved, because nobody wrote |
 | open | code of a letter throws | plain: a text box with the text that stood on the screen, stored as the draft at once |
 | open or plain | the draft can't be stored on this device | the same. It goes to the server as always, and each letter tries again. Until one copy is stored, the browser asks before the page closes |
-| plain | the box opens again later | open, with the draft's text |
+| plain | the box opens again, and the text changed since or a new version is out | open, with the draft's text. Until then it stays plain |
+| closed | the box opens with a text the editor can't read, or one a page ended in | plain, with the draft's text |
 | open or plain | the box closes | closed. The draft holds the text |
 
 ## The list
@@ -48,15 +49,12 @@ This is the state behind [the design](design.md). The draft itself, and a messag
 | open | Esc | closed, and it stays closed for this name until the cursor leaves it |
 | open | the cursor leaves the name, or the box | closed |
 
-## Return before the reader has answered
+Return takes the row of the letters typed by then, also when the list still draws the letter before, because the match is made in the same step as the letter.
 
-The box asks the reader for the newest letters alone. One question runs, and one waits. The list keeps the rows it has until the answer for those letters is there.
+## A text that ends its page
 
-| The answer for the letters at the cursor | Return |
-| --- | --- |
-| is there, with rows | takes the picked row |
-| is there, with none, or no name stands at the cursor | sends |
-| is on its way | waits for it, then does one of the two above. A letter typed meanwhile takes the Return back |
-| never came, and the reader was ended | sends nothing, and the text stays. The next Return sends it as it is written |
+The app notes which text it reads before it reads it, and takes the note away after. A page that opens and finds a note left behind draws that text as it was written, until the text changes or a new version is out. So a text that never ends freezes one page once, and not each page that opens it.
 
-So half a name goes out only when he presses Return again on it.
+## A change from outside
+
+A quote, an artifact's words, a refused text, and an edit on another device each replace only the part of the text that differs, in one transaction, so the cursor keeps its place. While a phone's keyboard composes a word, the change waits for the word's end.

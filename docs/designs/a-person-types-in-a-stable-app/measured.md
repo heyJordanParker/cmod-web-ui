@@ -37,3 +37,11 @@ On 12-25 in headless Chrome, with the installed React and Tiptap: a page of one 
 - **An error thrown by a letter's own code:** the app stayed, the letter stayed, and the next words were typed.
 - **A worker in an endless loop, started by a letter:** the four letters typed meanwhile were drawn, and the page's longest pause was 12 ms.
 - **An error thrown while React draws, with nothing around it:** the whole page was empty. That is what `Part` is for.
+
+## The patterns that can go back over a text
+
+`eslint-plugin-regexp`, with `no-super-linear-backtracking` and `no-super-linear-move`, finds 25 in `cli/src` of 1.73.0, in 15 files. Run in Bun, whose engine is Safari's:
+- The one that takes the spaces off a selected text, in `selected.ts`: 9 ms on 2,000 spaces, 540 ms on 4,000.
+- The one that finds the space at a line's end, in `draft.ts`: 7 ms on 2,000, 769 ms on 4,000.
+- The one that finds a link, in `mentions.ts`: 1 ms on 2,000 brackets, 4 ms on 4,000.
+On 80,000 letters the run did not end within a minute. Nobody has hit one of them yet.

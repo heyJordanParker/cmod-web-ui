@@ -12,10 +12,7 @@
 > Shape it, plan it with Jarvis & build it
 > <cite>Jordan, 12-25</cite>
 
-- **"doesn't change my UX":** while nothing fails, every pixel and key stays.
-- **"I don't want 'something went wrong'":** no such screen is left.
-- **"categorically impossible":** Architecture says why.
-- **Implicit state machines:** [states.md](states.md).
+While nothing fails, every pixel and key stays. No "something went wrong" is left. Architecture says why the faults can't come back, and [states.md](states.md) holds the states.
 
 ## Related requests
 
@@ -40,11 +37,11 @@ none
 
 The two faults are fixed since 1.71.6, and since 1.72.3 a new reply no longer makes the page restyle and read itself again. A letter takes 17 ms at the median in a resting thread. Under a new reply each second, up to two of 140 letters wait over 100 ms. [measured.md](measured.md) holds the runs.
 
-A quote, an artifact's words, or a text from another device replaces the whole text of an open box, and puts the cursor at its end. Any error while React draws replaces the whole app. The box is a controlled React input around an editor with its own state, so each fact stands twice and React runs for each letter.
+A change from outside replaces the whole text of an open box, and puts the cursor at its end. Any error while React draws replaces the whole app. The box is a controlled React input around an editor with its own state, so each fact stands twice and React runs for each letter.
 
 ## Solution
 
-The page's own thread holds the editors and draws ready answers. Every reading of a text and every search runs in a worker, which the page ends when it takes over a second. A letter draws nothing of React. Each part of a screen has a plain form that shows everything it holds.
+The editor alone holds the open text, outside React, so an error in a letter can't unmount the app. Every pattern and search over a text has a time that grows with its length alone, and a length it stops at, and `bun run check` refuses one that has not. Each part of a screen has a plain form that shows everything it holds.
 
 ## User's perspective
 
@@ -64,35 +61,31 @@ Nothing changes while the app works. In place of today's crash, he sees a post a
 -  value ─> message-box.tsx ─> value   4 effects, 6 useState, 7 refs
 +  lib/box.ts                       the editor of one draft, with no React in it
 ~  components/message-box.tsx       a place on the page for box.ts
-+  components/suggestion-list.tsx   draws the choices the worker answered
-+  reader/                          the worker: posts, titles, names, Skills, and what a send writes
--  lib/text.ts, shared/mentions.ts  read and searched on the page
-+  lib/readings.ts                  asks the reader, keeps each answer, and ends a slow one
++  components/suggestion-list.tsx   draws the list box.ts holds
++  shared/known.ts                  the names, prepared when they change, and matched at each letter
 +  components/part.tsx              a part of a screen, with its plain form
 ~  router.tsx                       every screen is a part
++  eslint.config.js                 refuses a pattern whose time can explode
 +  checks/typing.ts                 types before a release
 ```
 
-**One rule makes it hold:** the page imports nothing from `reader/`. `bun run check` checks the two folders as projects of their own, so an import across them doesn't compile. The next search somebody writes can't reach the page's thread.
+**Why a letter can't take the app down:** React unmounts the app only for an error thrown while it draws. A letter runs in an event of the browser, and draws nothing of React but the Send button, a part of its own. [measured.md](measured.md) holds the trial.
 
-**What a letter still runs:** one transaction of the editor, its input rules over the last 500 letters, which is Tiptap's own limit, and one walk over the box's nodes that writes the draft. None of them searches.
+**Why a text can't hold the page:** three limits, and the first two are VS Code's own.
+- **A name is matched over its first 128 letters.** `known.ts` takes a `Short`, a type only its one constructor makes, so a longer text doesn't compile.
+- **A text over 100,000 letters is drawn as it was written.** The one reader, `lib/text.ts`, cuts it, and so does the box.
+- **No pattern can go back over its text.** A lint of `eslint-plugin-regexp` finds 25 in today's code that can, and refuses the next. One of them takes half a second on 4,000 spaces.
 
-**Drawing a post:** the page draws the tree the reader answered, and keeps it by its text. A thread shows its outline until the trees are there, as it does for its posts today. A text that takes over a second is drawn as it was written.
-
-**Send:** the box empties and the message goes into the list of `send.ts`, as today. The reader writes the references on its way out, so Return waits for no search.
-
-**An error:** in a letter, the box becomes the plain box, with the text that stands on the screen. While React draws, `Part` draws the plain form, which it requires. [states.md](states.md) holds both, a draft that can't be stored, and Return before the reader has answered.
-
-**An outside change** replaces only the part of the text that differs, in one transaction, so the cursor keeps its place. While a phone's keyboard composes a word, it waits for the word's end.
+**An error:** in a letter, the box becomes the plain box, with the text that stands on the screen. While React draws, `Part` draws the plain form, which it requires. [states.md](states.md) holds both, a text that ends its page, a draft that can't be stored, and a change from outside. The page sends each error to its server, which writes it to the Log, and sends the first of its kind in a version to this project's agent, so Jordan never has to report it.
 
 [typing-check.md](typing-check.md) holds the check before each release.
 
 ### In infinity
-These files move as they are. `drafts.ts` writes to `workspace`, the reader reads the Board's module, and every module's screens are parts.
+These files move as they are. `drafts.ts` writes to `workspace`, `known.ts` reads the Board's module, and every module's screens are parts.
 
 ### The five questions
 
-1. **One Precedent?** One for each system: VS Code for the box, what reads for it, and how both fail. T3 Code for the app around it, whose own box holds the text twice.
+1. **One Precedent?** One for each system: VS Code for the box, its limits, and how it fails. T3 Code for the app around it, whose own box holds the text twice.
 2. **Do the Modules' Precedents hold?** T3 Code's does.
 3. **First principles?** The draft and the names are stored. The document, the list, and the chips are worked out from them.
 4. **Does today's Architecture support it?** `drafts.ts` does. `message-box.tsx` does not, so it changes.
@@ -100,7 +93,8 @@ These files move as they are. `drafts.ts` writes to `workspace`, the reader read
 
 ### Decision
 
-`0007-the-page-reads-no-text.md`: "A slow search or an error in one typed letter took the app with it. The editor alone holds an open text, outside React, and every reading of a text and every search runs in a worker the page can end, as in VS Code. This rejects a limit on each search, because the next search has none."
+`0007-the-editor-owns-an-open-text.md`: "A typed letter drew the page, so an error or a slow search in it took the app with it. The editor alone holds an open text, outside React, and everything outside enters as one transaction, as in VS Code. This rejects a controlled text, which T3 Code has."
+`0009-no-text-can-hold-the-page.md`: "A matcher that tried every way to split a text froze the page. Each pattern and search over a text has a length it stops at and never goes back over it, and `bun run check` refuses the others. This rejects a worker for them, because Return would wait for its answer."
 `0008-every-part-has-a-plain-form.md`: "An error in one post took the whole app. Each part of a screen is drawn through `Part`, which requires a plain form of every line it holds. This rejects an error message, because a person needs what the part holds."
 
 ## cmod-web-ui, `~/Developer/cmod-web-ui`
@@ -114,7 +108,7 @@ Every line stays. One is added:
 ### Precedent
 T3 Code, and every deviation in `Precedent.md`, stay. Two are added, and the last one is so today:
 ```diff
-+- Deviation: the message box copies VS Code: its editor alone holds the open text, and a worker reads texts and finds names for it <- no text can hold or break his typing, where T3 Code does both on the page.
++- Deviation: the message box copies VS Code: its editor alone holds the open text, and its searches stop at a length <- no text can hold or break his typing, where T3 Code holds the text in React too.
 +- Deviation: a thread draws all its posts, where T3 Code draws the rows near the screen <- a link and the browser's search reach each one.
 ```
 [precedents.md](precedents.md) holds what each app does, and Jordan's words for each part that stays our own.
@@ -127,7 +121,6 @@ Inside the app:
 - <MessageBox value onChange …>
 + <MessageBox draft placeholder audience …>   the box of one draft
 + <Part plain={…}>                            a part of a screen, and every line it holds
-+ readings.of(text)                           what the reader answered, or nothing yet
 ~ drafts.change(key, next)                    also moves an open box
 ```
 
@@ -141,24 +134,23 @@ Designs: [formatting](../a-message-is-formatted-as-it-is-written/design.md), [ty
 
 ## Overlaps
 
-- **How a search matches and forgives typos:** the menu that goes to anything owns it. This design changes no result.
+- **How a search matches:** the menu that goes to anything owns it.
 
 ## Plan
 
 1. `part.tsx`, the router, and the plain forms. "Something went wrong!" goes.
-2. `reader/` and `readings.ts`: posts, titles, names, and what a send writes.
+2. The lint, the 25 patterns, `known.ts`, and the lengths.
 3. `box.ts`, and all five places on `<MessageBox draft>`. The effects and copies go.
 4. `checks/typing.ts` and `bun run release`.
 
 ## Verification
 
-[measured.md](measured.md) holds a trial of both claims in Chrome.
-
 - `bun test tests/box.test.ts`: each row of states.md.
 - `bun run check:typing`: his posts, over the live names.
 - In a headless browser at Mac and iPhone size: every section of "Message box" in UX.md, in one of the five places, and one draft in each other.
 - Each kind of part made to throw, and a letter's own code too: he types and sends beside it, and no screen says that something went wrong.
-- A reader made slow, and one made to loop: every letter is drawn, "@jar" and Return picks Jarvis once it answers, and no half name is sent.
+- Every text of the live Board, and each of the 25 patterns on 100,000 letters made against it: read within 100 ms.
+- A reading made to loop: the page is closed and opened, and the text stands as it was written.
 - A store made to refuse the draft: a reload asks first.
 
 **The iPhone:** [typing-check.md](typing-check.md) says how it is tried, because no agent has one.
@@ -166,12 +158,11 @@ Designs: [formatting](../a-message-is-formatted-as-it-is-written/design.md), [ty
 ## Done when
 
 - In a resting thread, no letter of his posts takes the page over 100 ms of work. While a reply comes in each second, at most one in 50 does. A release that breaks this is refused.
-- An import of `reader/` in the page fails `bun run check`.
+- A pattern that can go back over its text fails `bun run check`.
 - A thread of 144 replies opens as fast as in 1.72.3.
 - `git grep -i "went wrong" cli/src/app` finds nothing, and neither does a page where every kind of part throws.
 
 ## Revisions
 
-6. Every reading of a text leaves the page's thread, and VS Code is the box's one Precedent. Refused in 5: only the search had left it, and Return could send half a name.
-5. No error screen is left, as Jordan asked.
-1 to 3. The box copied Signal Desktop, and a reply no longer holds a letter.
+7. Texts are read on the page with VS Code's limits, and a lint holds them. Refused in 5 and 6: with a worker, Return waited for an answer, and a new post had no look.
+1 to 5. The box copied Signal Desktop, then only the search left the page.

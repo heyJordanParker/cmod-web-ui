@@ -2,21 +2,23 @@
 
 For [the design](design.md).
 
-## The box, what reads for it, and how both fail: VS Code
+## The box, its limits, and how it fails: VS Code
 
 Read in `microsoft/vscode` on 12-25:
 - **The editor alone holds the open text,** as a model with a version. Nothing around it holds a copy.
-- **What reads a text runs elsewhere.** Extensions run in a host of their own, so that "misbehaving extensions should not impact the user experience", and word suggestions in a worker.
-- **An answer counts for one version.** `suggestModel.ts` drops one for an older text.
-- **A slow answer is left behind.** `editorWorkerService.ts` races its worker against one second.
-- **A crashed host starts again by itself,** in `nativeExtensionService.ts`, and the editor stays.
+- **What can be suggested is gathered apart, once.** `completionModel.ts` then matches and ranks it on the page's own thread, at each letter.
+- **Each match stops at a length.** `filters.ts` reads at most 128 letters of a word.
+- **So does each text it draws.** `markdownRenderer.ts` cuts one at 100,000 letters.
+- **An error in a listener ends there,** in `errors.ts`, and the editor stays.
 
-One part differs: VS Code says that its host crashed, and the plain form says nothing <- "I don't want 'something went wrong'".
+Two parts differ:
+- A longer text is drawn whole and plain, where VS Code cuts it <- he can still read all of it.
+- Nothing says that a part failed, where VS Code shows a notice <- "I don't want 'something went wrong'".
 
 What stays our own in the box, each through an option Tiptap gives for it:
-- **Names with spaces, and a cursor inside a name,** in the reader <- "put the cursor here @ja|r and press tab"
+- **Names with spaces, and a cursor inside a name,** in `known.ts` <- "put the cursor here @ja|r and press tab"
 - **A chip edited letter by letter,** as a mark <- "IF I deleted any of the tag's actual symbols"
-- **The order of the list,** in the reader <- "AGENTS which should be the most common & highest weight tag"
+- **The order of the list,** in `known.ts` <- "AGENTS which should be the most common & highest weight tag"
 - **The place of the list,** in `render` <- "completely hide the input"
 
 ## The app around it: T3 Code
