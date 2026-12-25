@@ -1,5 +1,5 @@
 import { timeLabel } from '@cmodjs/core/references.js'
-import type { ReactNode, SyntheticEvent } from 'react'
+import type { SyntheticEvent } from 'react'
 import { useMinute } from '../lib/time.js'
 import { cn } from '../lib/utils.js'
 import { Popover, PopoverPopup, PopoverTrigger } from './ui/popover.js'
@@ -37,13 +37,12 @@ export function Age({ at }: { readonly at: string }) {
 const keep = (event: SyntheticEvent) => event.stopPropagation()
 
 /** A time that opens its card, for a pointer that rests on it and for a press. */
-export function TimeLabel({ at, icon, className, written }: { readonly at: string; readonly icon?: ReactNode; readonly written?: string; readonly className?: string }) {
+export function TimeLabel({ at, className, written }: { readonly at: string; readonly written?: string; readonly className?: string }) {
   useMinute()
   if (!isTime(at)) return <span data-written={written} className={className}>{at}</span>
   return (
     <Popover>
       <PopoverTrigger openOnHover delay={400} nativeButton={false} onClick={keep} render={<time dateTime={at} data-written={written} />} className={cn('cursor-default', className)}>
-        {icon}
         {timeLabel(at)}
       </PopoverTrigger>
       <PopoverPopup role="tooltip" tooltipStyle side="top" initialFocus={false} onClick={keep} onPointerDown={keep}>

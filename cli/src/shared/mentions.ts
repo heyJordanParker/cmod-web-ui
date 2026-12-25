@@ -87,9 +87,13 @@ const codeRanges = (text: string) => [...text.matchAll(new RegExp(code, 'g'))].m
 
 const isDrawn = (found: FoundRef) => isRefKind(found.kind) && found.label !== undefined && !isFallback(found)
 
+/** Where the references of a text stand in the part of it that is shown. A part with lines taken out of it holds each one where it is written. */
 export const referencesIn = (whole: string, references: readonly FoundRef[], shown: string): FoundRef[] => {
   const at = whole.indexOf(shown)
-  if (at === -1) return []
+  if (at === -1) {
+    const written = new Map(references.map((found) => [whole.slice(found.start, found.end), found]))
+    return [...written].flatMap(([form, found]) => (form === '' ? [] : [...shown.matchAll(new RegExp(`${form.replace(/[\\[\]()+.*?^$|{}]/g, '\\$&')}(?:(?<=\\])|(?![\\w-]))`, 'g'))].map(({ index }) => ({ ...found, start: index, end: index + form.length }))))
+  }
   return references.filter((found) => found.start >= at && found.end <= at + shown.length).map((found) => ({ ...found, start: found.start - at, end: found.end - at }))
 }
 

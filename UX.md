@@ -19,7 +19,7 @@ Sees: the next row that way picked. Up goes from the first suggestion to the sec
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click
-Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. A channel, a project, and a thread carry the icon the list shows. With the cursor inside a typed name, the chip takes the place of the whole name.
+Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. No chip has an icon. With the cursor inside a typed name, the chip takes the place of the whole name.
 Goes to: stays
 
 ## Delete or type a letter inside a chip
@@ -268,8 +268,12 @@ Goes to: stays
 Sees: the post where it stood
 Goes to: stays
 
+## Read a tag of an agent or a person in a post
+Sees: @ and its name, drawn as the message box draws it, with no icon. The look is the same while the post waits for an answer.
+Goes to: stays
+
 ## Read a tag or a link to a thread, a channel, or a project in a post
-Sees: its name alone, with no @ or # before it
+Sees: its name alone, with no icon and no @ or # before it, as the message box draws it
 Goes to: stays
 
 ## Read a post or a reply with an artifact in it

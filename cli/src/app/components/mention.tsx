@@ -1,13 +1,11 @@
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Clock } from 'lucide-react'
 import { useMemo } from 'react'
 import { nameOf, sessionOf, withParents, type Named, type Ref } from '../../shared/mentions.js'
 import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
 import { boardPlaceKey } from '../lib/board-place.js'
-import { AgentTile } from './agent-look.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { plainOf, titleOf, wholeOf } from '../lib/text.js'
@@ -29,7 +27,8 @@ const noNames: readonly Named[] = []
 /** The Board's one directory of names, which a post, the @ list, and a typed name all read. */
 export const useDirectory = () => useQuery(queries.names()).data ?? noNames
 
-const chip = 'inline-flex max-w-full items-baseline gap-0.5 whitespace-nowrap rounded bg-primary/12 px-0.5 font-medium text-primary no-underline hover:bg-primary/20'
+/** Looks as `.message-tag` does in the message box. */
+const chip = 'inline-flex max-w-full items-baseline whitespace-nowrap rounded-[5px] bg-primary/12 px-1 font-medium text-primary no-underline hover:bg-primary/20'
 
 const flash = (element: Element) => element.animate([{ backgroundColor: 'color-mix(in oklab, var(--color-primary) 22%, transparent)' }, { backgroundColor: 'transparent' }], { duration: 1600, easing: 'ease-out' })
 
@@ -125,8 +124,8 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
 
 export function Reference({ kind, id, label }: Ref) {
   const sessions = useNames()
-  if (kind === 'time') return <TimeLabel at={id} written={`@time:${id}`} icon={<Clock className="size-3 self-center" />} className={chip} />
-  if (kind === 'person') return <span data-written="@[person]" className={chip}>{label ?? id}</span>
+  if (kind === 'time') return <TimeLabel at={id} written={`@time:${id}`} className={chip} />
+  if (kind === 'person') return <span data-written="@[person]" className={chip}>@{label ?? id}</span>
   if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')
     return (
@@ -144,11 +143,10 @@ export function Reference({ kind, id, label }: Ref) {
     )
   }
   const session = sessionOf(id, sessions)
-  if (session === undefined) return <span data-written={`@[person+${id}]`} className={chip}><AgentTile id={id} size="chip" className="mr-0.5 self-center" />{label ?? nameOf(id, sessions)}</span>
+  if (session === undefined) return <span data-written={`@[person+${id}]`} className={chip}>@{label ?? nameOf(id, sessions)}</span>
   return (
     <Link to="/sessions/$id" params={{ id: session.id }} data-written={`@[person+${id}]`} className={chip}>
-      <AgentTile id={id} size="chip" className="mr-0.5 self-center" />
-      {plainOf(session.title, [])}
+      @{plainOf(session.title, [])}
     </Link>
   )
 }

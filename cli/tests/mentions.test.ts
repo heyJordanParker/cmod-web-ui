@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { withoutAnswers } from '../src/shared/answers.js'
 import { choicesFor, encodeMentions, linkReferences, partsOf, referencesIn, refOf, refsIn, withParents } from '../src/shared/mentions.js'
 import { plainOf, titleOf } from '../src/app/lib/text.js'
 
@@ -96,6 +97,18 @@ describe('references to agents, threads, channels, and projects in board message
       { kind: 'agent', id: 'b', start: 30, end: 34, label: 'cmod' },
     ]
     expect(referencesIn('---\nx: 1\n---\nHi @[a] and more @[b]', references, 'Hi @[a] and')).toEqual([{ kind: 'agent', id: 'a', start: 3, end: 7, label: 'jarvis' }])
+  })
+
+  test('a post that waits for an answer names whom it tags, also with its answers taken out', () => {
+    const text = '@[person] #question\n\nShip it?\n\n**Replies**\n1. Yes\n2. No\n\nI told @[person+ag_1] too.'
+    const at = text.indexOf('@[person+ag_1]')
+    const references = [
+      { kind: 'person', id: 'person', start: 0, end: 9, label: 'Jordan' },
+      { kind: 'agent', id: 'ag_1', start: at, end: at + 14, label: 'jarvis' },
+    ]
+    const shown = withoutAnswers(text)
+    expect(shown).not.toContain('1. Yes')
+    expect(linkReferences(shown, referencesIn(text, references, shown))).toBe('[Jordan](#ref/person/person/Jordan) #question\n\nShip it?\n\n\nI told [jarvis](#ref/agent/ag_1/jarvis) too.')
   })
 
   test('a reference inside code, a heading, or a link fragment stays as typed', () => {

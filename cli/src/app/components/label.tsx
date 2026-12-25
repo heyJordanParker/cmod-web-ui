@@ -13,7 +13,7 @@ const filterBy = (word: string) => ({ rules: [{ channels: [], labels: [word] }] 
 
 export function Hashtag({ word }: { readonly word: string }) {
   return (
-    <Link to="/board" search={filterBy(word)} className="rounded-sm bg-needs/12 px-0.5 font-medium !text-needs no-underline hover:bg-needs/20">
+    <Link to="/board" search={filterBy(word)} className="rounded-[5px] bg-needs/12 px-1 font-medium !text-needs no-underline hover:bg-needs/20">
       #{word}
     </Link>
   )

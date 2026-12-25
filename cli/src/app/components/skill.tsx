@@ -36,7 +36,7 @@ export const useSkillNames = () => useContext(SkillNames)
 
 export function SkillChip({ name }: { readonly name: string }) {
   const description = useQuery(queries.skills()).data?.descriptions[name] ?? ''
-  const chip = <span className="cursor-default rounded bg-primary/12 px-0.5 font-medium whitespace-nowrap text-primary">/{name}</span>
+  const chip = <span className="cursor-default rounded-[5px] bg-primary/12 px-1 font-medium whitespace-nowrap text-primary">/{name}</span>
   if (description === '') return chip
   return (
     <Tooltip>
