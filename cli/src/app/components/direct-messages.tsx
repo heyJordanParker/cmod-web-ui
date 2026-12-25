@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { BellOff, CheckCheck, Ellipsis, Loader2, Pencil, Plus, Search, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { directsIn } from '../../shared/direct.js'
 import { choicesFor } from '../../shared/known.js'
@@ -92,12 +92,13 @@ export function DirectMessages({ openChannel, unread, onAdd, onNavigate }: { rea
 function takeCursor(box: HTMLElement): void {
   if (!matchMedia('(pointer: fine)').matches) return
   box.focus({ preventScroll: true })
+  if (box instanceof HTMLTextAreaElement) return
   window.getSelection()?.selectAllChildren(box)
   window.getSelection()?.collapseToEnd()
 }
 
 function whenDrawn(channel: string, does: (box: HTMLElement | null) => void, tries = 120): void {
-  const box = document.querySelector<HTMLElement>(`[data-draft="channel:${CSS.escape(channel)}"] .message-box[contenteditable]`)
+  const box = document.querySelector<HTMLElement>(`[data-draft="channel:${CSS.escape(channel)}"] :is(.message-box[contenteditable], textarea.message-box)`)
   if (box !== null || tries === 0) return does(box)
   requestAnimationFrame(() => whenDrawn(channel, does, tries - 1))
 }
@@ -156,7 +157,8 @@ function AgentPicker({ onPick }: { readonly onPick: (channel: string) => void })
   const picks = useShown(queries.picks()).data ?? {}
   const looks = useShown(queries.looks()).data
   const wanted = picked?.query ?? query
-  const agents = choicesFor(wanted, { names, sessions, channels: [], threads: [] }, new Date(), picks).filter((each) => each.kind === 'agent')
+  const known = useMemo(() => ({ names, sessions, channels: [], threads: [] }), [names, sessions])
+  const agents = choicesFor(wanted, known, new Date(), picks).filter((each) => each.kind === 'agent')
   const running = new Set(sessions.map((each) => looks?.authors[mentionIdOf(each)]))
   const idle = (looks?.agents ?? []).filter((each, index) => !running.has(index) && each.name.toLowerCase().includes(wanted.trim().toLowerCase()) && !agents.some(({ label }) => label === each.name))
   const pick = (key: string, channel: () => string | Promise<string>) => {
