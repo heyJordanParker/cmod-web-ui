@@ -1,5 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 import { DOMParser as Reader, type Schema, type Slice } from '@tiptap/pm/model'
+import { walk } from '../../shared/walk.js'
 import { written } from './draft.js'
 
 const rich = 'h1, h2, h3, h4, h5, h6, a[href], ul, ol, strong, b, em, i, s, del, strike, code, pre, blockquote, [style*="font-weight:700"], [style*="font-style:italic"], [style*="line-through"]'
@@ -18,11 +19,12 @@ export function pastedText(data: DataTransfer, schema: Schema): string {
 }
 
 /** What a message box puts on the clipboard: the Markdown of what is selected, or the words alone inside one line. */
-export function copiedText(slice: Slice): string {
-  let { content, openStart } = slice
-  while (openStart > 1 && content.childCount === 1 && !content.firstChild!.isTextblock) {
-    content = content.firstChild!.content
-    openStart--
-  }
-  return written(content.toJSON() as JSONContent[] ?? [])
+export function copiedText({ content, openStart }: Slice): string {
+  let inside = content
+  walk<number>([openStart], (open) => {
+    if (open <= 1 || inside.childCount !== 1 || inside.firstChild!.isTextblock) return []
+    inside = inside.firstChild!.content
+    return [open - 1]
+  })
+  return written((inside.toJSON() as JSONContent[] | null) ?? [])
 }

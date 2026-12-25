@@ -21,7 +21,8 @@ export const typedAt = (before: string, after: string, trigger: Trigger, lists: 
   if (at === -1 || (at > 0 && !opensAfter[trigger].includes(before[at - 1]!))) return undefined
   const typed = before.slice(at + 1)
   if (endsName.test(typed) || (/\s/.test(typed) && (typed.length > longestName || !isNamed(typed)))) return undefined
-  const rest = restOfWord[trigger].exec(after)![0].replace(/\.+$/, '')
+  const word = restOfWord[trigger].exec(after)![0].split('')
+  const rest = word.slice(0, word.findLastIndex((letter) => letter !== '.') + 1).join('')
   const start = at - before.length
   if (rest === '') return { start, end: 0, query: typed }
   const isName = typed === '' ? isNamed(rest) : lists(typed + rest)

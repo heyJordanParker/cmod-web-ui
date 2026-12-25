@@ -8,14 +8,14 @@ export function startsNear(word: string, typed: string): boolean {
   const most = mostWrong(typed)
   if (word.startsWith(typed)) return true
   if (most === 0 || word.length < typed.length - most) return false
-  let before: number[] = []
-  let row = Array.from({ length: typed.length + most + 1 }, (_, at) => at)
-  for (let letter = 1; letter <= typed.length; letter++) {
-    const next = [letter]
-    for (let at = 1; at < row.length; at++) {
-      const isSame = word[at - 1] === typed[letter - 1]
-      next[at] = Math.min(row[at]! + 1, next[at - 1]! + 1, row[at - 1]! + (isSame ? 0 : 1))
-      if (at > 1 && letter > 1 && word[at - 1] === typed[letter - 2] && word[at - 2] === typed[letter - 1]) next[at] = Math.min(next[at]!, before[at - 2]! + 1)
+  let before: readonly number[] = []
+  let row: readonly number[] = Array.from({ length: typed.length + most + 1 }, (_, at) => at)
+  for (const [index, letter] of typed.split('').entries()) {
+    const next = [index + 1]
+    for (const [at, over] of row.slice(1).entries()) {
+      const change = Math.min(over + 1, next[at]! + 1, row[at]! + (word[at] === letter ? 0 : 1))
+      const isSwapped = at > 0 && index > 0 && word[at] === typed[index - 1] && word[at - 1] === letter
+      next.push(isSwapped ? Math.min(change, before[at - 1]! + 1) : change)
     }
     if (Math.min(...next) > most) return false
     before = row
