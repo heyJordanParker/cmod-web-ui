@@ -11,7 +11,7 @@ import { queryClient } from './query.js'
  */
 
 /** What a change does to the answers under a query key. It gives the same object back when the answer already shows it. */
-export type Draw = { readonly key: QueryKey; readonly isExact?: boolean; readonly draw: (data: any, key: QueryKey) => unknown }
+export type Draw = { readonly key: QueryKey; readonly isExact?: boolean; /** The drawing is all the write changes, so an accepted one goes into the answer, and nothing is read again. */ readonly isWhole?: boolean; readonly draw: (data: any, key: QueryKey) => unknown }
 
 type Change = { readonly draws: readonly Draw[]; number: number | undefined }
 
@@ -56,6 +56,15 @@ function askAgain(change: Change): void {
   for (const query of queryClient.getQueryCache().getAll()) if (query.isActive() && !isCurrent(query.queryKey) && lacks(change, query.queryKey, query.state.data)) void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true })
 }
 
+/** Puts an accepted change in the answers its drawing is whole for. */
+function takeIn({ draws }: Change): void {
+  for (const query of queryClient.getQueryCache().getAll())
+    for (const each of draws) {
+      const { data } = query.state
+      if (each.isWhole === true && data !== undefined && matches(each, query.queryKey)) query.setState({ data: numbered(each.draw(data, query.queryKey), numberOf(data)) })
+    }
+}
+
 const lanes = new Map<string, Promise<unknown>>()
 
 /** Runs what is sent for one thing in order. */
@@ -74,6 +83,7 @@ export async function change<Answer>({ lane, draws, send, refused }: { readonly 
   try {
     const answer = await inLane(lane, send)
     pending.number = numberOf(answer)
+    takeIn(pending)
     askAgain(pending)
     return answer
   } catch (error) {
