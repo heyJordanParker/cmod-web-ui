@@ -18,6 +18,17 @@ test('other languages keep theirs, and an unknown one is refused', async () => {
   expect(highlight('a', 'no-such-language')).rejects.toThrow('no-such-language has no grammar')
 })
 
+test('code keeps its colors on a computer too busy to compile the grammar in time', async () => {
+  const now = Date.now
+  let slow = now()
+  Date.now = () => (slow += 600)
+  try {
+    expect(await highlight('let total = 2', 'ts')).toMatch(/<span style="color:#FF7B72">let<\/span>/)
+  } finally {
+    Date.now = now
+  }
+})
+
 test('a diff of a .sharp file finds the grammar', async () => {
   const file = filesOf('+class Money {}', { title: 'app/Money.sharp' })[0]
   expect(file?.name).toBe('app/Money.sharp')

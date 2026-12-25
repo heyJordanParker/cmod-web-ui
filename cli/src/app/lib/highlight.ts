@@ -8,6 +8,12 @@ registerCustomLanguage('sharp', sharp, ['sharp'])
 
 const theme = 'github-dark-default'
 
+/**
+ * Shiki stops coloring a line after 500 ms. A language's first line also waits for its grammar to compile, so on a
+ * busy computer that limit left plain code, for as long as the page was open. A short line always ends by itself.
+ */
+const timeLimitOf = (code: string) => (code.split('\n').some((line) => line.length > 1000) ? 500 : 0)
+
 const highlighted = new Map<string, Promise<string>>()
 
 export const highlight = (code: string, language: string) => {
@@ -17,7 +23,7 @@ export const highlight = (code: string, language: string) => {
   const made = import('shiki').then(async ({ bundledLanguages, getSingletonHighlighter }) => {
     if (language !== 'sharp' && !(language in bundledLanguages)) throw new Error(`${language} has no grammar`)
     const highlighter = await getSingletonHighlighter({ themes: [theme], langs: [language === 'sharp' ? sharp : language] })
-    return highlighter.codeToHtml(code, { lang: language, theme })
+    return highlighter.codeToHtml(code, { lang: language, theme, tokenizeTimeLimit: timeLimitOf(code) })
   })
   highlighted.set(key, made)
   return made
