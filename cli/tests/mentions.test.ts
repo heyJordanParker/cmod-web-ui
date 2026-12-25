@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { withoutAnswers } from '../src/shared/answers.js'
-import { choicesFor, encodeMentions, linkReferences, partsOf, referencesIn, refOf, refsIn, withParents } from '../src/shared/mentions.js'
+import { choicesFor, encodeMentions, linkReferences, partsOf, referencesIn, refOf, refsIn, startsName, withParents } from '../src/shared/mentions.js'
 import { plainOf, titleOf } from '../src/app/lib/text.js'
 
 const sessions = [
@@ -169,6 +169,20 @@ describe('the @ menu', () => {
   test('letters typed in order find a name, ignoring case, spaces, and dashes', () => {
     for (const typed of ['cmodweb', 'webui', 'cmod web ui', 'CMWU'])
       expect(choicesFor(typed, known, now).find((choice) => choice.kind === 'agent')?.label).toBe('cmod-web-ui')
+  })
+
+  test('a sentence after a lone @ is searched at once in a name of many words', () => {
+    // Jordan typed this on 2026-12-25, and the page stopped for good. A name that holds every first letter of it many times is the worst one.
+    const typed = ' cmod, I should be able to press backspace'
+    const long = { ...known, names: [{ id: 'ag_long', name: 'c m o d i s h o u l d b e a b l e t o p r e s s b a c k s p a c '.repeat(3) }], sessions: [] }
+    const started = performance.now()
+    expect(choicesFor(typed, long, now).map(({ label }) => label)).toEqual([])
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
+  test('a name goes on after a space only while it is the start of one', () => {
+    expect(['cmod', 'PHP# laws', 'php#', 'Design: each cmod'].map((typed) => startsName(typed, known))).toEqual([true, true, true, true])
+    expect([' cmod, I should', 'cmod I should', 'Design:'].map((typed) => startsName(typed, known))).toEqual([false, false, false])
   })
 
   test('one agent row per agent, the newest session, inserting its id', () => {

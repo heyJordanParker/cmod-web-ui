@@ -241,28 +241,26 @@ export const partsOf = (text: string, names: readonly Named[], skills = none, la
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 const startsWords = (text: string, wanted: string) => {
-  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-  const from = (at: number, word: number, letter: number): boolean => {
-    if (at === wanted.length) return true
-    if (words[word]?.[letter] === wanted[at] && from(at + 1, word, letter + 1)) return true
-    return words.some((each, next) => next > word && each[0] === wanted[at] && from(at + 1, next, 1))
-  }
-  return from(0, -1, 0)
+  // How far into `wanted` the words so far can reach. Each word goes on from every one of those places once, so a long title costs no more than its length.
+  const reached = new Set([0])
+  for (const word of text.toLowerCase().split(/[^\p{L}\p{N}]+/u))
+    for (const from of [...reached]) for (let size = 0; size < word.length && word[size] === wanted[from + size]; size++) reached.add(from + size + 1)
+  return reached.has(wanted.length)
 }
 
-const closeness = (text: string, wanted: string): number | undefined => {
+const closeness = (text: string, wanted: string, worst: number): number | undefined => {
   const squashed = squash(text)
   if (wanted === '') return 1
   if (squashed === wanted) return 0
   if (squashed.startsWith(wanted)) return 1
   if (squashed.includes(wanted)) return 2
-  return startsWords(text, wanted) ? 3 : undefined
+  return worst >= 3 && startsWords(text, wanted) ? 3 : undefined
 }
 
 export const ranked = <Each>(query: string, rows: readonly Each[], textOf: (row: Each) => string, newer: (a: Each, b: Each) => number, worst = 3) => {
   const wanted = squash(query)
   return rows
-    .map((row) => ({ row, score: closeness(textOf(row), wanted) }))
+    .map((row) => ({ row, score: closeness(textOf(row), wanted, worst) }))
     .filter((each): each is { row: Each; score: number } => each.score !== undefined && each.score <= worst)
     .sort((a, b) => a.score - b.score || newer(a.row, b.row))
     .map((each) => each.row)
@@ -315,6 +313,21 @@ export const choicesFor = (query: string, known: Known, now: Date, picks: Picks 
           .slice(0, mostThreads)
           .map((each): Choice => ({ group: 'Threads', kind: 'thread', id: each.id, label: each.title, detail: [`#${each.channel}`, each.stage, timeLabel(each.at, { now })].filter(Boolean).join(' · '), written: `@${each.id}` }))
   return [...agents, ...people, ...projects, ...channels, ...threads]
+}
+
+const labels = new WeakMap<Known, { readonly names: readonly string[]; readonly titles: readonly string[] }>()
+
+/** Whether the name of anything the @ list holds starts with these letters. A thread's title counts only once a space is typed. This runs before a typed letter is drawn, so it ranks nothing. */
+export function startsName(typed: string, known: Known): boolean {
+  let held = labels.get(known)
+  if (held === undefined) {
+    const projects = known.sessions.flatMap((session) => keyOf(session.repository)?.split('/').at(-1) ?? [])
+    held = { names: [...known.names.map(({ name }) => name), ...projects, ...known.channels].map((name) => name.toLowerCase()), titles: known.threads.map(({ title }) => title.toLowerCase()) }
+    labels.set(known, held)
+  }
+  const wanted = typed.toLowerCase()
+  const starts = (label: string) => label.startsWith(wanted)
+  return held.names.some(starts) || (/\s/.test(typed) && held.titles.some(starts))
 }
 
 export const matchIn = (label: string, query: string): readonly [number, number] | undefined => {
