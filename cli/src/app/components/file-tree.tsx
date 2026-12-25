@@ -1,6 +1,7 @@
 import type { GitStatusEntry } from '@pierre/trees'
-import { FileTree as Tree, useFileTree } from '@pierre/trees/react'
+import { FileTree as Tree, useFileTree, useFileTreeSearch } from '@pierre/trees/react'
 import { useEffect, useRef } from 'react'
+import { InputGroup, InputGroupInput } from './ui/input-group.js'
 
 // The colors, sizes, and corners T3 Code gives the same tree.
 const look = `:host {
@@ -27,6 +28,7 @@ export function FileTree({ files, at, status, isOpen, label, onPick }: { readonl
     initialExpansion: isOpen ? 'open' : 'closed',
     initialExpandedPaths: [...foldersOver(at), ...(at.endsWith('/') ? [at] : [])],
     search: false,
+    fileTreeSearchMode: 'hide-non-matches',
     unsafeCSS: look,
     ...(status === undefined ? {} : { gitStatus: status }),
     onSelectionChange: (paths) => {
@@ -55,5 +57,29 @@ export function FileTree({ files, at, status, isOpen, label, onPick }: { readonl
     model.scrollToPath(at, { offset: 'nearest' })
     queueMicrotask(() => (isPlacing.current = false))
   }, [model, at])
-  return <Tree model={model} aria-label={label} className="min-h-0 flex-1 overflow-hidden" />
+  const search = useFileTreeSearch(model)
+  const isEmpty = search.value.trim() !== '' && search.matchingPaths.length === 0
+  return (
+    <>
+      <InputGroup variant="ghost" className="mb-1 h-8 shrink-0">
+        <InputGroupInput
+          type="text"
+          role="searchbox"
+          size="sm"
+          spellCheck={false}
+          aria-label="Search files"
+          placeholder="Search files"
+          value={search.value}
+          onChange={({ target }) => (target.value.trim() === '' ? search.close() : search.setValue(target.value))}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || search.value === '') return
+            event.stopPropagation()
+            search.close()
+          }}
+        />
+      </InputGroup>
+      {isEmpty && <p className="px-2 py-1 text-[13px] text-muted-foreground">No matching files</p>}
+      <Tree model={model} aria-label={label} className={isEmpty ? 'hidden' : 'min-h-0 flex-1 overflow-hidden'} />
+    </>
+  )
 }

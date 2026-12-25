@@ -23,11 +23,25 @@ export const treeSchema = z.object({ files: z.array(z.string()) })
 
 export const commitSchema = z.object({ hash: z.string(), title: z.string(), author: z.string(), at: z.string() })
 
-/** What changed in a checkout: how many files are uncommitted, and its newest commits. */
-export const changesSchema = z.object({ uncommitted: z.number(), commits: z.array(commitSchema) })
+/** A thread, and when it was opened, so git reads no commit older than it. */
+export type AskedThread = { readonly id: string; readonly since: string }
 
-/** One diff as git writes it, without the files it leaves out because it is too large. */
-export const diffSchema = z.object({ patch: z.string(), leftOut: z.array(z.string()) })
+export type Commit = z.infer<typeof commitSchema>
+
+/** What can be compared in a checkout: the commits that name a thread, the branch its own is compared with, and the newest commits of the open file or folder. */
+export const changesSchema = z.object({ repository: z.string().nullable(), base: z.string().nullable(), isUncommitted: z.boolean(), thread: z.array(commitSchema), commits: z.array(commitSchema) })
+
+/** A diff as git writes it, one part for each commit, without the files it leaves out because they are too large. */
+export const diffSchema = z.object({ parts: z.array(z.object({ commit: commitSchema.nullable(), patch: z.string() })), leftOut: z.array(z.string()) })
+
+/** The diffs that are not one commit's. */
+export const scopes = ['thread', 'branch', 'uncommitted'] as const
+
+/** The repository and the commit a GitHub address names. */
+export function linkedCommit(href: string | undefined): { readonly repository: string; readonly hash: string } | undefined {
+  const found = /^https:\/\/(github\.com\/[^/]+\/[^/]+)\/commit\/([0-9a-f]{7,40})$/.exec(href ?? '')
+  return found?.[1] === undefined || found[2] === undefined ? undefined : { repository: found[1].toLowerCase(), hash: found[2] }
+}
 
 const roots = /^(~|\/(Users|Volumes|home|root|srv|opt|var|private|tmp))\//
 

@@ -1,9 +1,9 @@
 import { $ } from 'bun'
 import { provide } from '@cmodjs/core/mod.js'
-import { copyFile, mkdtemp, realpath, rm, stat } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { realpath, stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join } from 'node:path'
-import { changesSchema, diffSchema, fileAnswerSchema, firstHolding, isMarkdown, treeSchema, type FileAnswer } from '../shared/files.js'
+import { changesSchema, diffSchema, fileAnswerSchema, firstHolding, isMarkdown, treeSchema, type AskedThread, type Commit, type FileAnswer } from '../shared/files.js'
 import { connection, here, providersOf } from './cmod.js'
 import { deviceNames, sessionDevice } from './devices.js'
 
@@ -62,14 +62,50 @@ export async function treeHere(path: string) {
 
 const newest = 100
 
-export async function changesHere(path: string) {
-  const root = await rootOf(path)
-  const [status, log] = await Promise.all([git(root, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all'), git(root, 'log', '-z', `-${newest}`, '--format=%H%x1f%s%x1f%an%x1f%cI')])
-  const commits = log.split('\0').filter((line) => line !== '').map((line) => {
-    const [hash = '', title = '', author = '', at = ''] = line.trim().split('\x1f')
-    return { hash, title, author, at }
+const isThread = (asked: AskedThread | undefined): asked is AskedThread => asked !== undefined && /^th_[a-z0-9]+$/.test(asked.id) && /^[\d:.TZ-]+$/.test(asked.since)
+
+const commitLine = '--format=%H%x1f%s%x1f%an%x1f%cI%x1f%at'
+
+const commitsIn = (log: string) =>
+  log.split('\0').filter((line) => line.trim() !== '').map((line) => {
+    const [hash = '', title = '', author = '', at = '', written = ''] = line.trim().split('\x1f')
+    return { hash, title, author, at, written }
   })
-  return { uncommitted: status.split('\0').filter((line) => line !== '').length, commits }
+
+/** The commits a thread's agents made: each one that names the thread, and those on the thread's own branches. */
+async function commitsOfThread(root: string, thread: string, since: string): Promise<Commit[]> {
+  const base = await baseOf(root)
+  const [named, own] = await Promise.all([
+    git(root, 'log', '-z', '--all', `--since=${since}`, '--fixed-strings', `--grep=${thread}`, commitLine),
+    git(root, 'log', '-z', `--since=${since}`, commitLine, `--glob=refs/heads/*/${thread}`, `--glob=refs/remotes/*/*/${thread}`, '--not', 'HEAD', ...(base === undefined ? [] : [base])),
+  ])
+  // A rebase or a landing makes a second copy of a commit with its title kept, and the newest one is what the thread did.
+  const seen = new Map([...commitsIn(named), ...commitsIn(own)].toSorted((a, b) => Number(a.written) - Number(b.written)).map((commit) => [commit.title, commit]))
+  return [...seen.values()].toSorted((a, b) => Number(b.written) - Number(a.written)).map(({ written: _, ...commit }) => commit)
+}
+
+/** The branch a checkout's own is compared with. */
+async function baseOf(root: string): Promise<string | undefined> {
+  const base = (await git(root, 'rev-parse', '--abbrev-ref', 'origin/HEAD')).trim()
+  if (base !== '' && base !== 'origin/HEAD') return base
+  for (const name of ['origin/main', 'origin/master', 'main', 'master']) if ((await git(root, 'rev-parse', '--verify', '--quiet', name)) !== '') return name
+  return undefined
+}
+
+const repositoryOf = (address: string) => /github\.com[:/](.+?)(\.git)?$/.exec(address.trim())?.[1] ?? null
+
+export async function changesHere(path: string, inside = '', thread?: AskedThread) {
+  const root = await rootOf(path)
+  const at = `:(literal)${inside}`
+  const only = inside === '' ? [] : ['--', at]
+  const [address, base, status, log, ofThread] = await Promise.all([
+    git(root, 'remote', 'get-url', 'origin'),
+    baseOf(root),
+    git(root, 'status', '--porcelain', '--no-renames', ...only),
+    git(root, 'log', '-z', `-${newest}`, commitLine, ...only),
+    isThread(thread) ? commitsOfThread(root, thread.id, thread.since) : [],
+  ])
+  return { repository: repositoryOf(address), base: base ?? null, isUncommitted: status !== '', thread: ofThread, commits: commitsIn(log).map(({ written: _, ...commit }) => commit) }
 }
 
 const mostDiff = 1_500_000
@@ -77,38 +113,59 @@ const mostOfOneFile = 300_000
 const mostNewFiles = 200
 
 /** Leaves whole files out of a diff that is too large to draw, and names them. */
-export function fitted(patch: string): { readonly patch: string; readonly leftOut: readonly string[] } {
+export function fitted(patch: string, room = mostDiff): { readonly patch: string; readonly leftOut: readonly string[] } {
   const leftOut: string[] = []
   let size = 0
   const kept = patch.split(/^(?=diff --git )/m).filter((part) => {
-    if (part.length <= mostOfOneFile && size + part.length <= mostDiff) return (size += part.length) > 0
+    if (part.length <= mostOfOneFile && size + part.length <= room) return (size += part.length) > 0
     leftOut.push(/^diff --git a\/.* b\/(.*)$/m.exec(part)?.[1] ?? '')
     return false
   })
   return { patch: kept.join(''), leftOut }
 }
 
-/** One commit's diff, or what is uncommitted, new files included, for no commit. */
-export async function diffHere(path: string, commit?: string) {
+/** A new file as git would write its diff, read without a change to the checkout's index. */
+async function newFile(root: string, name: string): Promise<string> {
+  const head = `diff --git a/${name} b/${name}\nnew file mode 100644\n`
+  const file = Bun.file(join(root, name))
+  if (file.size > mostOfOneFile) return head + ' '.repeat(mostOfOneFile)
+  const text = await file.text().catch(() => '')
+  if (text === '') return head
+  if (text.includes('\u0000')) return `${head}Binary files /dev/null and b/${name} differ\n`
+  const lines = text.replace(/\n$/, '').split('\n')
+  return `${head}--- /dev/null\n+++ b/${name}\n@@ -0,0 +1,${lines.length} @@\n${lines.map((line) => `+${line}`).join('\n')}\n${text.endsWith('\n') ? '' : '\\ No newline at end of file\n'}`
+}
+
+/** Everything that differs from a commit in the files as they are now, new ones included. */
+async function workingDiff(root: string, from: string, options: readonly string[]) {
+  const [tracked, others] = await Promise.all([git(root, 'diff', ...options, from), git(root, 'ls-files', '-z', '--others', '--exclude-standard')])
+  const added = others.split('\0').filter((file) => file !== '')
+  const { patch, leftOut } = fitted(tracked + (await Promise.all(added.slice(0, mostNewFiles).map((name) => newFile(root, name)))).join(''))
+  return { parts: patch === '' ? [] : [{ commit: null, patch }], leftOut: [...leftOut, ...added.slice(mostNewFiles)] }
+}
+
+/** The diff of a thread's commits, of the branch, of what is uncommitted, or of one commit. */
+export async function diffHere(path: string, what: string, thread?: AskedThread, isEverySpace = false) {
   const root = await rootOf(path)
-  if (commit !== undefined) {
-    if (!/^[0-9a-f]{7,40}$/.test(commit)) throw new Error('A commit is named by its hash.')
-    return fitted(await git(root, 'show', '--format=', '--first-parent', '--no-ext-diff', commit))
+  const options = ['--no-ext-diff', '--no-color', ...(isEverySpace ? [] : ['--ignore-all-space'])]
+  if (what === 'uncommitted') return workingDiff(root, 'HEAD', options)
+  if (what === 'branch') {
+    const base = await baseOf(root)
+    if (base === undefined) throw new Error('This repository has no main branch to compare with.')
+    return workingDiff(root, (await git(root, 'merge-base', 'HEAD', base)).trim(), options)
   }
-  // A copy of the index takes the new files, so the checkout's own stays as its agents left it.
-  const own = await mkdtemp(join(tmpdir(), 'cmod-web-ui-diff-'))
-  try {
-    const index = join(own, 'index')
-    await copyFile((await git(root, 'rev-parse', '--path-format=absolute', '--git-path', 'index')).trim(), index)
-    const env = { ...process.env, GIT_INDEX_FILE: index }
-    const added = (await git(root, 'ls-files', '-z', '--others', '--exclude-standard')).split('\0').filter((file) => file !== '')
-    const drawn = added.slice(0, mostNewFiles)
-    if (drawn.length > 0) await $`git -C ${root} add --intent-to-add --pathspec-from-file=- --pathspec-file-nul < ${Buffer.from(drawn.join('\0'))}`.env(env).quiet().nothrow()
-    const { patch, leftOut } = fitted((await $`git -C ${root} -c core.quotePath=false diff --no-ext-diff HEAD`.env(env).quiet().nothrow()).stdout.toString())
-    return { patch, leftOut: [...leftOut, ...added.slice(mostNewFiles)] }
-  } finally {
-    await rm(own, { recursive: true })
-  }
+  if (what !== 'thread' && !/^[0-9a-f]{7,40}$/.test(what)) throw new Error('A commit is named by its hash.')
+  const commits = what === 'thread' ? (isThread(thread) ? await commitsOfThread(root, thread.id, thread.since) : []) : commitsIn(await git(root, 'log', '-z', '-1', commitLine, what)).map(({ written: _, ...commit }) => commit)
+  if (what !== 'thread' && commits.length === 0) throw new Error(`${basename(root)} on this machine does not hold the commit ${what.slice(0, 7)}.`)
+  let room = mostDiff
+  const leftOut: string[] = []
+  const parts = (await Promise.all(commits.map(async (commit) => ({ commit, whole: await git(root, 'show', '--format=', '--first-parent', ...options, commit.hash) })))).map(({ commit, whole }) => {
+    const fit = fitted(whole, room)
+    room -= fit.patch.length
+    leftOut.push(...fit.leftOut)
+    return { commit, patch: fit.patch }
+  })
+  return { parts, leftOut }
 }
 
 const calls = { read: readFileHere, tree: treeHere, changes: changesHere, diff: diffHere }
@@ -139,8 +196,8 @@ async function askMachine(machine: string, method: 'tree' | 'changes' | 'diff', 
 }
 
 export const treeOn = async (machine: string, path: string) => treeSchema.parse(await askMachine(machine, 'tree', path))
-export const changesOn = async (machine: string, path: string) => changesSchema.parse(await askMachine(machine, 'changes', path))
-export const diffOn = async (machine: string, path: string, commit: string | undefined) => diffSchema.parse(await askMachine(machine, 'diff', path, commit))
+export const changesOn = async (machine: string, path: string, inside: string, thread: AskedThread | undefined) => changesSchema.parse(await askMachine(machine, 'changes', path, inside, thread))
+export const diffOn = async (machine: string, path: string, what: string, thread: AskedThread | undefined, isEverySpace: boolean) => diffSchema.parse(await askMachine(machine, 'diff', path, what, thread, isEverySpace))
 
 export async function provideFiles(): Promise<void> {
   await connection()

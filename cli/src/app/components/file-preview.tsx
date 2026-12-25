@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { FileText, Folder, FolderTree, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { isMarkdown, linkedFile } from '../../shared/files.js'
+import { isMarkdown, linkedCommit, linkedFile } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
 import { headingsOf, withoutFrontMatter } from '../lib/text.js'
 import { Age } from './time.js'
@@ -24,7 +24,11 @@ export const LinkOrigin = createContext<Origin>({})
 export function TextLink({ href, children }: { readonly href: string | undefined; readonly children?: ReactNode }) {
   const { session, beside } = useContext(LinkOrigin)
   const navigate = useNavigate()
-  const file = linkedFile(href, beside)
+  const commit = linkedCommit(href)
+  const checkouts = useQuery({ ...queries.looks(), enabled: commit !== undefined }).data?.checkouts
+  // A commit of a repository this computer does not hold opens on GitHub.
+  const checkout = commit === undefined ? undefined : checkouts?.[commit.repository]
+  const file = checkout ?? linkedFile(href, beside)
   if (file === undefined)
     return (
       <a href={href} target="_blank" rel="noopener noreferrer">
@@ -32,7 +36,7 @@ export function TextLink({ href, children }: { readonly href: string | undefined
       </a>
     )
   return (
-    <button type="button" title={file} className="file-link" onClick={(event) => (event.stopPropagation(), void navigate({ to: '.', search: (before) => ({ ...before, file, from: session, diff: undefined, version: undefined }) }))}>
+    <button type="button" title={checkout === undefined ? file : href} className="file-link" onClick={(event) => (event.stopPropagation(), void navigate({ to: '.', search: (before) => ({ ...before, file, from: commit === undefined ? session : undefined, diff: commit?.hash, version: undefined }) }))}>
       {children}
     </button>
   )
@@ -157,7 +161,7 @@ function OpenFile({ path, from, diff }: { readonly path: string; readonly from: 
     >
       {read.isPending && <Loading rows={8} className="px-5 py-6 md:px-8" />}
       {read.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{read.error.message}</p>}
-      {isDiff && <DiffView key={`${file.on} ${file.root}`} on={file.on} root={file.root} shown={diff} onShow={(next) => go({ diff: next })} />}
+      {isDiff && <DiffView key={`${file.path} ${file.on}`} on={file.on} root={file.root} inside={file.inside} shown={diff} onShow={(next) => go({ diff: next })} />}
       {file !== undefined && !isDiff && (
         <div className="flex h-full">
           {!isFolder && <div key={file.path} className={isTreeShown ? '@container hidden min-w-0 flex-1 overflow-y-auto @2xl:block' : '@container min-w-0 flex-1 overflow-y-auto'}>{isNext ? <Loading rows={8} className="px-5 py-6 md:px-8" /> : <Content file={file} from={from} />}</div>}
