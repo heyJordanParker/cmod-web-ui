@@ -1,3 +1,4 @@
+import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
 import { linesOf, newIn, type Line } from '../../shared/tree.js'
@@ -143,6 +144,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline gap-2">
           <span className={cn('truncate text-[15px] font-bold text-foreground', to !== undefined && 'max-w-3/5 shrink-0')}>{author}</span>
+          <RoleBadges id={message.author.handle} />
           {to !== undefined && <AnswerTo post={to} />}
           <LabelPills message={message} />
           <TimeLabel at={message.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums" />
