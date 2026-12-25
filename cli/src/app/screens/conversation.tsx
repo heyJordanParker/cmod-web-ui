@@ -1,13 +1,14 @@
 import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
-import { keepPreviousData, useMutation, useQueries } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowUp, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
-import { useDraft } from '../lib/drafts.js'
+import { pullDrafts, useDraft, useDrafts } from '../lib/drafts.js'
+import { sendPrompt } from '../lib/send.js'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { askedIn, isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
 import { sessionPath } from '../../shared/links.js'
-import { giveBack, stillRefused, type Refused, type Sent } from '../../shared/refused.js'
+import { dismissed, reasonsOf, withRefused, type RefusedPrompt } from '../../shared/refused.js'
 import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
 import { FillProvider, PressProvider, useSessionFill } from '../components/press.js'
 import { LinkOrigin } from '../components/file-preview.js'
@@ -20,7 +21,6 @@ import { copyLinkTo } from '../lib/link.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { useDirectory } from '../components/mention.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
-import { storedIn } from '../lib/files.js'
 import { MessageBox } from '../components/message-box.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -277,45 +277,27 @@ function WaitingCard({ session }: { readonly session: Session }) {
   )
 }
 
+const noneRefused: readonly RefusedPrompt[] = []
+
 function Composer({ session }: { readonly session: Session }) {
   const directory = useDirectory()
-  const { text, setText } = useDraft(`session:${session.id}`)
-  const [sent, setSent] = useState<readonly Sent[]>([])
-  const [refused, setRefused] = useState<readonly Refused[]>([])
-  const box = useRef(text)
-  box.current = text
-  const mail = useQueries({ queries: sent.map((each) => queries.mail(session.id, each.mail)) })
+  const box = `session:${session.id}`
+  const { text, setText } = useDraft(box)
+  const draft = useDrafts((state) => state.drafts[box])
+  const refused = useQuery(queries.refused(session.id)).data ?? noneRefused
+  const [looked, setLooked] = useState(noneRefused)
   useEffect(() => {
-    const answered = sent.flatMap((each, index) => {
-      const { deliveredAt, failure } = mail[index]?.data ?? {}
-      return deliveredAt === undefined && failure === undefined ? [] : [{ sent: each, failure }]
-    })
-    if (answered.length === 0) return
-    setSent((before) => before.filter((each) => !answered.some((one) => one.sent.mail === each.mail)))
-    let held = text
-    for (const { sent: each, failure } of answered) {
-      if (failure === undefined) continue
-      const back = giveBack(held, each, failure)
-      held = back.box
-      setRefused((before) => [...before, back.refused])
-    }
-    if (held !== text) setText(held)
-  }, [mail, sent, text])
+    // Another device may have had this prompt back, and sent it again since.
+    if (refused.length > 0)
+      void pullDrafts().then(() => {
+        useDrafts.getState().change(box, (before) => withRefused(before, refused, Date.now()))
+        setLooked(refused)
+      })
+  }, [box, refused])
+  const reasons = reasonsOf(draft ?? { text: '', at: 0 }, looked)
   const send = useMutation({
-    mutationFn: async (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: await storedIn(encodeMentions(prompt, directory)) } })),
-    onMutate: (prompt) => {
-      setText('')
-      setRefused((before) => stillRefused(before, prompt))
-    },
-    onError: (error, prompt) => {
-      const back = giveBack(box.current, { mail: -Date.now(), text: prompt }, error.message)
-      setText(back.box)
-      setRefused((before) => [...before, back.refused])
-    },
-    onSuccess: ({ id }, prompt) => {
-      setSent((before) => [...before, { mail: id, text: prompt }])
-      void queryClient.invalidateQueries({ queryKey: ['messages', session.id] })
-    },
+    mutationFn: (prompt: string) => sendPrompt(session.id, prompt, encodeMentions(prompt, directory)),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['messages', session.id] }),
   })
   const stop = useMutation({ mutationFn: () => read(api.sessions[':id'].stop.$post({ param: { id: session.id } })) })
   const attached = useAttachments(text)
@@ -331,7 +313,7 @@ function Composer({ session }: { readonly session: Session }) {
       }}
     >
       {stop.isError && <p className="px-1 text-xs text-destructive">{stop.error.message}</p>}
-      {refused.map(({ mail: id, reason, text: kept }) => (
+      {reasons.map(({ mail: id, reason, text: kept }) => (
         <div key={id} role="alert" className="flex items-start gap-2 px-1 text-xs">
           <p className="min-w-0 flex-1 text-destructive [overflow-wrap:anywhere]">
             {reason}
@@ -342,12 +324,12 @@ function Composer({ session }: { readonly session: Session }) {
               Copy message
             </button>
           )}
-          <button type="button" onClick={() => setRefused((before) => before.filter((each) => each.mail !== id))} aria-label="Dismiss" className="shrink-0 text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={() => useDrafts.getState().change(box, (before) => dismissed(before, id))} aria-label="Dismiss" className="shrink-0 text-muted-foreground hover:text-foreground">
             <X className="size-3.5" />
           </button>
         </div>
       ))}
-      {send.isSuccess && refused.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {plainOf(session.title, [])} when its turn ends.</p>}
+      {send.isSuccess && reasons.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {plainOf(session.title, [])} when its turn ends.</p>}
       <div data-message-card {...attached.zone} className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
         <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" attached={attached} />
         <AttachedFiles attached={attached} />

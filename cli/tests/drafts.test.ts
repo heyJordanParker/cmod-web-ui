@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { draftsIn, taken, withDraft } from '../src/shared/drafts.js'
+import { ahead, draftsIn, taken, withDraft } from '../src/shared/drafts.js'
 
 describe('drafts', () => {
   test('keeps two keys apart', () => {
@@ -15,6 +15,12 @@ describe('drafts', () => {
 
   test('a sent draft, stored empty with its time, clears every other page that holds it', () => {
     expect(taken({ 'thread:a': { text: 'half written', at: 20 } }, { 'thread:a': { text: '', at: 25 } })).toEqual({ 'thread:a': { text: '', at: 25 } })
+  })
+
+  test('a page that closed before it told the server brings only what the others lack', () => {
+    const remote = { 'session:a': { text: '/nope', at: 20, back: 7 }, 'session:b': { text: '/nope', at: 20, back: 8 }, 'thread:c': { text: 'same', at: 5 } }
+    const local = { 'session:a': { text: '', at: 25, done: [7] }, 'session:b': { text: '/nope', at: 20, back: 8, done: [8] }, 'thread:c': { text: 'same', at: 5 }, 'thread:d': { text: 'new', at: 1 } }
+    expect(Object.keys(ahead(local, remote))).toEqual(['session:a', 'session:b', 'thread:d'])
   })
 
   test('a second tab with an older text never writes over what the first one typed', () => {

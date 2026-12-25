@@ -22,7 +22,7 @@ async function drafts(): Promise<Drafts> {
 export const draftsRoute = new Hono()
   .get('/', async (c) => c.json(await drafts()))
   .put('/', zValidator('json', draftSchema.extend({ key: z.string().min(1) })), async (c) => {
-    const { key, text, at } = c.req.valid('json')
-    await callHere(z.unknown(), keyValue, 'set', [store, draftKey + key, { text, at }])
+    const { key, ...draft } = c.req.valid('json')
+    await callHere(z.unknown(), keyValue, 'set', [store, draftKey + key, draft])
     return c.json({ ok: true })
   })

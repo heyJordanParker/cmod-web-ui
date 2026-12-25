@@ -48,7 +48,7 @@ export const queries = {
   projectSections: () => queryOptions({ queryKey: ['sidebar', 'projects'], queryFn: () => read(api.agents.sections.$get()) }),
   session: (id: string) => queryOptions({ queryKey: ['session', id], queryFn: () => read(api.sessions[':id'].$get({ param: { id } })) }),
   messages: (id: string, last: number, holding?: string) => queryOptions({ queryKey: ['messages', id, last, ...(holding === undefined ? [] : [holding])], queryFn: () => read(api.sessions[':id'].messages.$get({ param: { id }, query: { last: String(last), ...(holding === undefined ? {} : { holding }) } })) }),
-  mail: (id: string, mail: number) => queryOptions({ queryKey: ['mail', id, mail], queryFn: () => read(api.sessions[':id'].mail[':mail'].$get({ param: { id, mail: String(mail) } })) }),
+  refused: (id: string) => queryOptions({ queryKey: ['mail', id], queryFn: () => read(api.sessions[':id'].refused.$get({ param: { id } })) }),
   options: (name: string) => queryOptions({ queryKey: ['options', name], queryFn: () => read(api.mods[':name'].options.$get({ param: { name: name as never } })) }),
   file: (path: string, from: string | undefined) => queryOptions({ queryKey: ['file', path, from ?? ''], queryFn: () => read(api.files.$get({ query: { path, from } })), retry: untilAnswered }),
   tree: (on: string, root: string) => queryOptions({ queryKey: ['file', 'tree', on, root], queryFn: () => read(api.files.tree.$get({ query: { on, root } })), staleTime: 0 }),

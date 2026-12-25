@@ -1,10 +1,12 @@
 import { create } from 'zustand'
-import { draftsIn, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
+import { ahead, draftsIn, keptAs, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
 import { api, read } from './api.js'
 
 type DraftStore = {
   readonly drafts: Drafts
   readonly write: (key: string, text: string) => void
+  /** Changes a draft from the newest copy any tab of this browser holds. */
+  readonly change: (key: string, next: (draft: Draft) => Draft) => void
   readonly take: (remote: Drafts) => void
 }
 
@@ -25,8 +27,12 @@ function mirror(key: string, draft: Draft): void {
 
 export const useDrafts = create<DraftStore>()((set, get) => ({
   drafts: {},
-  write: (key, text) => {
-    const draft = { text, at: Date.now() }
+  write: (key, text) => get().change(key, (draft) => ({ ...draft, text, at: Date.now() })),
+  change: (key, next) => {
+    get().take(browser.read([keptAs(key)]))
+    const before = get().drafts[key] ?? { text: '', at: 0 }
+    const draft = next(before)
+    if (draft === before) return
     browser.keep(key, draft)
     set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
     mirror(key, draft)
@@ -51,9 +57,12 @@ export function openDrafts(): void {
   useDrafts.setState({ drafts: browser.read(Object.keys(localStorage)) })
 }
 
-export function pullDrafts(): void {
-  read(api.drafts.$get())
-    .then((remote) => useDrafts.getState().take(remote))
+export function pullDrafts(): Promise<void> {
+  return read(api.drafts.$get())
+    .then((remote) => {
+      useDrafts.getState().take(remote)
+      for (const [key, draft] of Object.entries(ahead(useDrafts.getState().drafts, remote))) if (!mirrors.has(key)) mirror(key, draft)
+    })
     .catch((error: unknown) => console.error(`cmod-web-ui read no drafts from your other devices: ${error instanceof Error ? error.message : String(error)}`))
 }
 

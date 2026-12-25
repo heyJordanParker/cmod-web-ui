@@ -1,21 +1,19 @@
-import { readAgain } from '../lib/lists.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Bot, Check, ChevronDown, Folder, Monitor } from 'lucide-react'
-import { useDraft } from '../lib/drafts.js'
-import { useMemo, useState } from 'react'
+import { useDraft, useDrafts } from '../lib/drafts.js'
+import { newSessionBox, startSession, useStarts } from '../lib/send.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { encodeMentions } from '../../shared/mentions.js'
 import { NamedTile } from '../components/agent-look.js'
 import { startingAs } from '../../shared/start-as.js'
 import { useDirectory } from '../components/mention.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
-import { storedIn } from '../lib/files.js'
 import { MessageBox } from '../components/message-box.js'
 import { Header } from '../components/shell.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { Input } from '../components/ui/input.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
-import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
 
 export function NewSessionScreen() {
@@ -35,7 +33,7 @@ export function NewSessionScreen() {
   }, [sessions.data])
   const [folder, setFolder] = useState('')
   const [machine, setMachine] = useState('')
-  const { text: prompt, setText: setPrompt, clear } = useDraft('new-session')
+  const { text: prompt, setText: setPrompt } = useDraft(newSessionBox)
   const attached = useAttachments(prompt)
   const reached = (machines.data?.machines ?? []).filter((each) => each.isReached)
   const here = reached.find((each) => each.isHere)?.id ?? ''
@@ -47,21 +45,29 @@ export function NewSessionScreen() {
   const agents = useQuery(agentsThere).data ?? []
   const shown = startingAs(agents, picked)
 
-  const start = useMutation({
+  const starting = useStarts().at(-1)
+  const reason = useDrafts((state) => state.drafts[newSessionBox]?.unsent?.reason)
+  const isShown = useRef(false)
+  useEffect(() => {
+    isShown.current = true
+    return () => void (isShown.current = false)
+  }, [])
+  useEffect(() => {
+    starting?.session.then(
+      (id) => isShown.current && void navigate({ to: '/sessions/$id', params: { id } }),
+      () => undefined,
+    )
+  }, [starting?.key])
+  const ask = useMutation({
     mutationFn: async () => {
       const agent = startingAs(await queryClient.ensureQueryData(agentsThere).catch(() => []), picked)
-      const json = { folder: chosenFolder, prompt: await storedIn(encodeMentions(prompt.trim(), directory)), ...(agent === undefined ? {} : { agent }) }
-      return hasMachines && chosenMachine !== '' ? read(api.machines[':machine'].sessions.$post({ param: { machine: chosenMachine }, json })) : read(api.sessions.$post({ json }))
-    },
-    onSuccess: (started) => {
-      void readAgain(['sessions'])
-      clear()
-      void navigate({ to: '/sessions/$id', params: { id: started.session } })
+      startSession({ folder: chosenFolder, machine: hasMachines && chosenMachine !== '' ? chosenMachine : null, agent: agent ?? null, prompt: encodeMentions(prompt.trim(), directory), draft: prompt })
     },
   })
-  const canStart = prompt.trim() !== '' && chosenFolder !== '' && !start.isPending
+  const isStarting = ask.isPending || starting !== undefined
+  const canStart = prompt.trim() !== '' && chosenFolder !== '' && !isStarting
   const submit = () => {
-    if (canStart) start.mutate()
+    if (canStart) ask.mutate()
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -128,8 +134,8 @@ export function NewSessionScreen() {
               </button>
             </div>
           </div>
-          {start.isError && <p className="text-center text-[13px] text-destructive">{start.error.message}</p>}
-          {start.isPending && <p className="text-center text-[13px] text-muted-foreground">Starting the session…</p>}
+          {!isStarting && reason !== undefined && <p className="text-center text-[13px] text-destructive">{reason}</p>}
+          {isStarting && <p className="text-center text-[13px] text-muted-foreground">Starting the session…</p>}
           {hasMachines && chosenMachine !== here && chosenMachine !== '' && <p className="text-center text-xs text-muted-foreground/70">On another machine, anyhost uses that machine's clone of the folder's repository.</p>}
         </form>
       </div>

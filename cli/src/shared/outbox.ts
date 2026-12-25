@@ -16,23 +16,43 @@ const outgoingSchema = z.object({
 /** A message the person sent, until the server took or refused it. The Board posts a key once, so it is sent again under the same one. */
 export type Outgoing = z.infer<typeof outgoingSchema>
 
-const keptUnder = 'cmod-web-ui:sending:'
+const startSchema = z.object({
+  /** The new session's id, which starts it once. */
+  key: z.uuid(),
+  at: z.string(),
+  folder: z.string(),
+  /** The machine it starts on, or null without anyhost. */
+  machine: z.string().nullable(),
+  agent: z.string().nullable(),
+  prompt: z.string(),
+  /** The words as they stood in the box of a new session. */
+  draft: z.string(),
+})
 
-/** The messages on their way from this browser, each under its own key, because every open tab shares them. */
-export const outboxIn = (storage: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>) => ({
-  read: (keys: readonly string[]): Outgoing[] =>
+/** A session the person started, until the server started or refused it. */
+export type Start = z.infer<typeof startSchema>
+
+type Store = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** What is on its way from this browser, each under its own key, because every open tab shares it. */
+const onTheirWay = <Each extends { readonly key: string; readonly at: string }>(keptUnder: string, schema: z.ZodType<Each>) => (storage: Store) => ({
+  read: (keys: readonly string[]): Each[] =>
     keys
       .filter((key) => key.startsWith(keptUnder))
-      .flatMap((key) => outgoingSchema.safeParse(JSON.parse(storage().getItem(key) ?? 'null')).data ?? [])
+      .flatMap((key) => schema.safeParse(JSON.parse(storage().getItem(key) ?? 'null')).data ?? [])
       .toSorted((a, b) => a.at.localeCompare(b.at)),
-  put: (outgoing: Outgoing): void => storage().setItem(keptUnder + outgoing.key, JSON.stringify(outgoing)),
-  /** Takes a message out, and says whether this tab is the one that did. */
+  put: (each: Each): void => storage().setItem(keptUnder + each.key, JSON.stringify(each)),
+  /** Takes one out, and says whether this tab is the one that did. */
   take: (key: string): boolean => {
     const isThere = storage().getItem(keptUnder + key) !== null
     storage().removeItem(keptUnder + key)
     return isThere
   },
 })
+
+export const outboxIn = onTheirWay('cmod-web-ui:sending:', outgoingSchema)
+
+export const startsIn = onTheirWay('cmod-web-ui:starting:', startSchema)
 
 /** A refused message goes back in its box, above what the person wrote there since. */
 export const givenBack = (box: string, draft: string): string => (box.trim() === '' || box === draft ? draft : `${draft}\n\n${box}`)
