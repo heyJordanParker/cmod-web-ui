@@ -15,5 +15,5 @@
   "dependencies": {
     "@cmodjs/core": "^36.0.0"
   },
-  "version": "1.72.3"
+  "version": "1.73.0"
 }

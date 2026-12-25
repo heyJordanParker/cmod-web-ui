@@ -2,6 +2,13 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.73.0] - 2026-12-25
+
+### Fixed
+
+- A prompt you send a session reaches it once, also when the server restarts right then or you refresh the page. It is sent on its own until the session has it.
+- A session that fails to start keeps your first prompt. Its page shows the reason, with the prompt in its box on every device, and Return starts it again.
+
 ## [1.72.3] - 2026-12-25
 
 ### Fixed
