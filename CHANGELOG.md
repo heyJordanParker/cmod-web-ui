@@ -2,6 +2,16 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.70.0] - 2026-12-25
+
+### Added
+
+- An agent's roles stand beside its name, on its row in Agents and on each of its posts.
+
+### Changed
+
+- The sidebar starts wider, so a name and its roles fit on one line. A width you dragged stays.
+
 ## [1.69.1] - 2026-12-25
 
 ### Fixed
