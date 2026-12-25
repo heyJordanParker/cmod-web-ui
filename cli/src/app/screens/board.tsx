@@ -4,8 +4,9 @@ import { OpenThread } from './thread.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { memo, useCallback, useLayoutEffect, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { type BoardMessage, type BoardThreads, type Rule, type ThreadLevel } from '../../shared/board.js'
+import { nowhere, placed } from '../../shared/place.js'
 import { isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
@@ -469,8 +470,8 @@ function BoardStream() {
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
   const screens = useScreenMotion(search.thread)
   const { start } = screens
-  const [walkedTo, setWalkedTo] = useState<string>()
-  const open = useCallback((thread: string | undefined, isWalking = false) => (start(thread), setWalkedTo(isWalking ? thread : undefined), void navigate({ search: (before) => ({ ...before, thread, at: undefined, under: undefined }) }), thread !== undefined && !isWalking && writeIn(thread)), [navigate, start])
+  const [at, move] = useReducer(placed, nowhere)
+  const open = useCallback((thread: string | undefined, isWalking = false) => (start(thread), move(thread === undefined ? { type: 'close' } : { type: 'open', thread, isWriting: !isWalking }), void navigate({ search: (before) => ({ ...before, thread, at: undefined, under: undefined }) }), thread !== undefined && !isWalking && writeIn(thread)), [navigate, start])
   const isArriving = useArrived(place, listing.isPending || listing.isPlaceholder ? undefined : listing.threads.map((each) => each.message))
   const channelMenu = useChannelMenu({ channel: search.channel, isDynamic, rules: editing, onGone: () => void navigate({ search: {} }), onSaved: (path) => (setEditing(false), void navigate({ search: { channel: path } })) })
 
@@ -622,7 +623,7 @@ function BoardStream() {
           </div>
           {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
-        {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== walkedTo} onClose={() => open(undefined)} move={screens.move} />}
+        {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== at.walked} onClose={() => open(undefined)} move={screens.move} />}
       </div>
     </div>
   )

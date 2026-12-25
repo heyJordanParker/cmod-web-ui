@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { ahead, draftsIn, taken, withDraft } from '../src/shared/drafts.js'
+import { ahead, closed, draftsIn, edited, keptInTab, openText, taken, withDraft } from '../src/shared/drafts.js'
 
 describe('drafts', () => {
   test('keeps two keys apart', () => {
@@ -31,5 +31,24 @@ describe('drafts', () => {
     second.keep('thread:a', { text: 'the wh', at: 10 })
     second.keep('thread:b', { text: 'another one', at: 30 })
     expect(first.read([...stored.keys()])).toEqual({ 'thread:a': { text: 'the whole reply', at: 20 }, 'thread:b': { text: 'another one', at: 30 } })
+  })
+
+  test('an edit stands open on every device, also with no text left, until it is saved or canceled', () => {
+    const begun = edited(undefined, 'half an edit', 10)
+    const emptied = edited(begun, '', 20)
+    expect([undefined, begun, emptied, closed(30)].map(openText)).toEqual([null, 'half an edit', '', null])
+    expect(openText(taken({}, { 'edit th_a': begun })['edit th_a'])).toBe('half an edit')
+    expect(openText(taken({ 'edit th_a': begun }, { 'edit th_a': closed(30) })['edit th_a'])).toBeNull()
+  })
+
+  test('an edit of instructions keeps the text it was begun from', () => {
+    expect(edited(edited(undefined, 'one', 10, 'the file then'), 'two', 20, 'the file now').base).toBe('the file then')
+  })
+
+  test('takes over what an older version kept in the tab, once', () => {
+    const tab = new Map([['cmod-web-ui kept edit th_a', '"half an edit"'], ['cmod-web-ui:scroll:th_a', '40']])
+    const storage = { getItem: (key: string) => tab.get(key) ?? null, removeItem: (key: string) => void tab.delete(key) }
+    expect(keptInTab(storage, [...tab.keys()], 10)).toEqual({ 'edit th_a': { text: 'half an edit', at: 10, isOpen: true } })
+    expect([...tab.keys()]).toEqual(['cmod-web-ui:scroll:th_a'])
   })
 })

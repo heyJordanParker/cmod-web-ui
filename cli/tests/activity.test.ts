@@ -19,14 +19,14 @@ describe('the Unread list', () => {
 
   test('keeps the open row in its place when its answer sorts it lower, until another opens', () => {
     const after = unreadRows(rows.map((each) => (each.thread === 'newer tag' ? { ...each, isAnswered: true } : each)))
-    expect(withOpen(after, unreadRows(rows), 'newer tag').map((each) => each.thread)).toEqual(ids)
-    expect(withOpen(after, unreadRows(rows), 'tag')).toEqual(after)
+    expect(withOpen(after, ids, 'newer tag').map((each) => each.thread)).toEqual(ids)
+    expect(withOpen(after, ids, 'tag')).toEqual(after)
   })
 
   test('drops the open row once it is cleared', () => {
     const before = unreadRows(rows)
     const after = before.filter((each) => each.thread !== 'newer tag')
-    expect(withOpen(after, before, 'newer tag')).toEqual(after)
+    expect(withOpen(after, before.map((each) => each.thread), 'newer tag')).toEqual(after)
   })
 
   test('a question waits until a reply, and a reaction answers any other row', () => {

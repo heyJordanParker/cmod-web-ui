@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ahead, draftsIn, keptAs, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
+import { ahead, closed, draftsIn, edited, keptAs, keptInTab, openText, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
 import { api, read } from './api.js'
 
 type DraftStore = {
@@ -54,6 +54,7 @@ export function openDrafts(): void {
   const { state } = JSON.parse(localStorage.getItem(together) ?? '{}') as { readonly state?: { readonly drafts?: Drafts } }
   for (const [key, draft] of Object.entries(state?.drafts ?? {})) browser.keep(key, draft)
   localStorage.removeItem(together)
+  for (const [key, draft] of Object.entries(keptInTab(sessionStorage, Object.keys(sessionStorage), Date.now()))) browser.keep(key, draft)
   useDrafts.setState({ drafts: browser.read(Object.keys(localStorage)) })
 }
 
@@ -70,4 +71,15 @@ export function useDraft(key: string) {
   const text = useDrafts((state) => state.drafts[key]?.text ?? '')
   const write = useDrafts((state) => state.write)
   return { text, setText: (value: string) => write(key, value), clear: () => write(key, '') }
+}
+
+/** An edit of something that exists already, open on every device until it is saved or canceled. Its text is null while none is open. */
+export function useEdit(key: string) {
+  const text = useDrafts((state) => openText(state.drafts[key]))
+  const change = useDrafts((state) => state.change)
+  return {
+    text,
+    setText: (value: string, base?: string) => change(key, (before) => edited(before, value, Date.now(), base)),
+    close: () => change(key, (before) => (before.isOpen === true ? closed(Date.now()) : before)),
+  }
 }

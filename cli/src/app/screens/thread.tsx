@@ -40,7 +40,7 @@ import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { api, read } from '../lib/api.js'
-import { useDraft, useDrafts } from '../lib/drafts.js'
+import { useDraft, useDrafts, useEdit } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import type { Move } from '../lib/screen-motion.js'
 import { sendReply, type Body } from '../lib/send.js'
@@ -60,7 +60,6 @@ import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { z } from 'zod'
-import { useKeptState } from '../lib/useKeptState.js'
 import { PriorityMenu } from '../components/priority.js'
 import { Loading } from '../components/loading.js'
 
@@ -112,10 +111,10 @@ const noActions: readonly Action[] = []
 const indents = ['pl-4 md:pl-5', 'pl-[3.75rem] md:pl-16', 'pl-[5.75rem] md:pl-24', 'pl-[7.75rem] md:pl-32', 'pl-[9.75rem] md:pl-40'] as const
 
 const MessageView = memo(function MessageView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, level, taskItems = noActions, about, depth = 0, to, onReply, onQuote, onFill }: { readonly onFill: (post: string, words: string) => void; readonly onQuote: (post: string, text: string) => void; /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly level?: ThreadLevel; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
-  const [editing, setEditing] = useKeptState<string>(`edit ${message.id}`)
+  const { text: editing, setText: setEditing, close: closeEdit } = useEdit(`edit ${message.id}`)
   const edit = useMutation({
     mutationFn: (text: string) => editPost(message.id, text),
-    onMutate: () => setEditing(null),
+    onMutate: closeEdit,
     onError: (_error, text) => setEditing(text),
   })
   const author = useAuthor(message)
@@ -166,7 +165,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
               <Button type="submit" size="sm" disabled={edit.isPending}>
                 Save
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>
+              <Button type="button" size="sm" variant="outline" onClick={closeEdit}>
                 Cancel
               </Button>
             </div>
@@ -379,16 +378,10 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   }, [drawn, isReady, lines.length, place, grown])
   useLeaving(id)
   const unread = useMemo(() => new Set(thread.data?.unread ?? []), [thread.data?.unread])
-  const readHere = useRef(new Set<string>()).current
   useEffect(() => {
     if (!isReady) return
-    const posts = [...(isContinued ? [] : [id]), ...lines.flatMap((line) => (line.kind === 'post' ? [line.post.id] : []))].filter((each) => unread.has(each) && !readHere.has(each))
-    if (posts.length === 0) return
-    for (const each of posts) readHere.add(each)
-    readPosts(id, posts).catch((error: unknown) => {
-      for (const each of posts) readHere.delete(each)
-      console.error(`cmod-web-ui could not mark posts of ${id} read: ${error instanceof Error ? error.message : String(error)}`)
-    })
+    const posts = [...(isContinued ? [] : [id]), ...lines.flatMap((line) => (line.kind === 'post' ? [line.post.id] : []))].filter((each) => unread.has(each))
+    if (posts.length > 0) void readPosts(id, posts)
   }, [isReady, lines, unread])
   const fold = (post: string, isOpen: boolean) => {
     stay()

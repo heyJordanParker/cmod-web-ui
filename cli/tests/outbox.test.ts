@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { givenBack, outboxIn, type Outgoing } from '../src/shared/outbox.js'
 import { Refused, Unanswered } from '../src/app/lib/api.js'
-import { untilTaken } from '../src/app/lib/send.js'
+import { untilTaken } from '../src/app/lib/api.js'
 
 const reply = (key: string, at: string): Outgoing => ({ key, at, channel: 'dent', thread: 'th_a', to: null, text: 'Ship it', from: { box: 'thread:th_a', draft: 'Ship it' } })
 
@@ -33,13 +33,13 @@ test('a message the server does not answer is sent until it does, and waits at m
   const waits: number[] = []
   let tries = 0
   const ask = () => ((tries += 1), tries < 8 ? Promise.reject(new Unanswered('The server did not answer.')) : Promise.resolve('th_a-1'))
-  expect(await untilTaken(ask, async (ms) => void waits.push(ms))).toBe('th_a-1')
+  expect(await untilTaken(ask, { wait: async (ms) => void waits.push(ms) })).toBe('th_a-1')
   expect(waits).toEqual([1000, 2000, 4000, 8000, 16000, 16000, 16000])
 })
 
 test('a message the server refuses is sent once', async () => {
   let tries = 0
   const ask = () => ((tries += 1), Promise.reject(new Refused('The thread is gone.')))
-  await expect(untilTaken(ask, async () => undefined)).rejects.toThrow('The thread is gone.')
+  await expect(untilTaken(ask, { wait: async () => undefined })).rejects.toThrow('The thread is gone.')
   expect(tries).toBe(1)
 })
