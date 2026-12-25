@@ -3,7 +3,8 @@ import { parsePatchFiles, type FileDiffMetadata, type SupportedLanguages } from 
 const isPatch = (lines: readonly string[]) => lines.some((line) => /^@@ -\d+(,\d+)? \+\d+(,\d+)? @@/.test(line))
 
 export function patchOf(code: string, name = 'diff'): string {
-  const lines = code.replace(/\n+$/, '').split('\n')
+  const written = code.split('\n')
+  const lines = written.slice(0, Math.max(1, written.findLastIndex((line) => line !== '') + 1))
   if (isPatch(lines)) return lines.some((line) => line.startsWith('+++ ')) ? `${lines.join('\n')}\n` : [`--- ${name}`, `+++ ${name}`, ...lines, ''].join('\n')
   const isSpaced = lines.every((line) => line.trim().length < 2 || line[1] === ' ')
   const body = lines.map((line) => {

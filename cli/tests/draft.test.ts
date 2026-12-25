@@ -60,3 +60,8 @@ test('an address in brackets is read as the words it is written with', () => {
   // On 1.71.5 each of these took the whole page down while it was typed.
   for (const text of ['ask [me@example.com] now', '[CleanShot@2x.png](attachment:66', '- [me@example.com]']) expect(written(docOf(text, (line) => [{ type: 'text', text: line }]).content)).toBe(text)
 })
+
+test('a quote right behind the sign of a list stays as it is written', () => {
+  // On 1.73.0 each of these took the whole page down while it was typed.
+  for (const text of ['- > a', '1. > a\n   > b\n2. c', '- - > a']) expect(written(read(text))).toBe(text)
+})

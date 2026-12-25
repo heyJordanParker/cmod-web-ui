@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { choicesFor, type Known } from '../src/shared/mentions.js'
+import { choicesFor, type Known } from '../src/shared/known.js'
 import { byPicks, pickedAgain } from '../src/shared/picks.js'
 import { skillChoices } from '../src/shared/skills.js'
 

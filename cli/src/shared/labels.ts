@@ -1,4 +1,5 @@
-import { hashtag, outsideCode, ranked, type Choice } from './mentions.js'
+import { ranked, searched, type Choice } from './known.js'
+import { hashtag, outsideCode } from './mentions.js'
 import { byPicks, type Picks } from './picks.js'
 
 /** What a post is. One that asks waits on the person's answer. */
@@ -18,8 +19,18 @@ export const labelsByWord: ReadonlyMap<string, LabelDefinition> = new Map(Object
 /** The hashtags the # list offers. #result is what older posts say for #report. */
 const offered = [...labelsByWord.keys()].filter((word) => word !== 'result')
 
+const offeredRows = searched(offered, (word) => word)
+
 export const hashtagChoices = (query: string, picks: Picks = {}): Choice[] =>
-  ranked(query, offered, (word) => word, byPicks(picks, (word) => `label:${word}`, (a, b) => offered.indexOf(a) - offered.indexOf(b))).map((word) => ({ group: 'Hashtags', kind: 'label', id: word, label: `#${word}`, detail: labelDefinitions[word]?.description ?? '', written: `#${word}` }))
+  ranked(query, offeredRows, byPicks(picks, (word) => `label:${word}`, (a, b) => offered.indexOf(a) - offered.indexOf(b))).map((word) => ({ group: 'Hashtags', kind: 'label', id: word, label: `#${word}`, detail: labelDefinitions[word]?.description ?? '', written: `#${word}` }))
+
+const definedIn = (part: string) => [...part.matchAll(hashtag)].map((match) => (match[1] ?? '').toLowerCase()).filter((word) => labelDefinitions[word] !== undefined)
+
+export const hashtagsOf = (text: string): readonly string[] => {
+  const found: string[] = []
+  outsideCode(text, (part) => (found.push(...definedIn(part)), part))
+  return [...new Set(found)]
+}
 
 const isQuoted = (line: string) => /^\s*>/.test(line)
 
@@ -31,14 +42,6 @@ export const labelOf = ({ text, labels }: { readonly text: string; readonly labe
   [...labelsByWord.keys()].find((word) => labels[word] !== undefined) ?? hashtagsOf(text.split('\n').filter((line) => !isQuoted(line)).join('\n')).find((word) => labelsByWord.get(word)?.asks === false) ?? null
 
 export const labelHref = '#label/'
-
-const definedIn = (part: string) => [...part.matchAll(hashtag)].map((match) => (match[1] ?? '').toLowerCase()).filter((word) => labelDefinitions[word] !== undefined)
-
-export const hashtagsOf = (text: string): readonly string[] => {
-  const found: string[] = []
-  outsideCode(text, (part) => (found.push(...definedIn(part)), part))
-  return [...new Set(found)]
-}
 
 export const linkHashtags = (text: string): string =>
   outsideCode(text, (part) => part.replace(hashtag, (whole, word: string) => (labelDefinitions[word.toLowerCase()] === undefined ? whole : `[${whole}](${labelHref}${word.toLowerCase()})`)))

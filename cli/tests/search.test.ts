@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { filesNamed, namedFile } from '../src/shared/file-names.js'
 import { cutTo, lineHolding, postHolding } from '../src/shared/held-words.js'
-import { ranked } from '../src/shared/mentions.js'
+import { ranked, searched } from '../src/shared/known.js'
 
 const post = (id: string, createdAt: string, text: string) => ({ id, createdAt, text, deleted: false })
 
@@ -53,7 +53,7 @@ describe('a file is found', () => {
 })
 
 describe('a name with a typo', () => {
-  const found = (query: string, names: readonly string[]) => ranked(query, names, (name) => name, () => 0)
+  const found = (query: string, names: readonly string[]) => ranked(query, searched(names, (name) => name), () => 0)
 
   test('is found with a letter wrong, left out, or swapped', () => {
     for (const typed of ['infinitu', 'infinty', 'infintiy']) expect(found(typed, ['infinity', 'dent'])).toEqual(['infinity'])
