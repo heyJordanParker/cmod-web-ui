@@ -1,3 +1,6 @@
+import { Part, PlainComposer, PlainLines } from '../components/part.js'
+import { threadPath } from '../../shared/links.js'
+import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
 import { OpenThread } from './thread.js'
@@ -606,8 +609,8 @@ function BoardStream() {
                   <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-sm">{day}</span>
                 </span>
                 {threads.map((each) => (
+                  <Part key={each.message.id} name="a post in a channel" of={each} plain={() => <PlainLines lines={[{ ...plainPost(each.message), to: threadPath(each.message.id, { channel: search.channel }) }]} />}>
                   <StreamMessage
-                    key={each.message.id}
                     showChannel={onlyChannel === undefined}
                     each={each}
                     isSelected={each.message.id === search.thread}
@@ -616,12 +619,13 @@ function BoardStream() {
                     openThread={open}
                     isArriving={isArriving(each.message)}
                   />
+                  </Part>
                 ))}
               </section>
             ))}
             {!listing.isPending && !listing.isPlaceholder && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{words === '' && search.rules === undefined ? (search.finished === true ? 'No closed threads.' : 'No open threads.') : 'No thread matches this filter.'}</p>}
           </div>
-          {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
+          {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <Part name="the message box of a channel" of={search.channel} plain={() => <PlainComposer draft={`channel:${search.channel}`} label={`New thread in #${search.channel}. The first line is its title.`} action="Post" onSend={(text) => void startThread(search.channel!, { text }, { box: `channel:${search.channel}`, draft: text }).then(({ id }) => open(id))} />}><ChannelComposer channel={search.channel} onPosted={(id) => open(id)} /></Part>}
         </div>
         {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== at.walked} onClose={() => open(undefined)} move={screens.move} />}
       </div>

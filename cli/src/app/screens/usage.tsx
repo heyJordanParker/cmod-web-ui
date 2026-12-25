@@ -1,3 +1,5 @@
+import { Part, PlainLines } from '../components/part.js'
+import { plainAnswer } from '../../shared/plain.js'
 import { plainOf } from '../lib/text.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -520,7 +522,7 @@ export function UsageScreen() {
                 <h2 className="text-xs font-medium text-muted-foreground/70 uppercase">Claude accounts</h2>
                 <ul className="divide-y divide-border rounded-xl border border-border bg-card">
                   {status.accounts.map((account) => (
-                    <AccountRow key={account.name} account={account} blocks={usage.data?.reading?.blocks ?? {}} now={status.now} />
+                    <Part key={account.name} name="an account" of={account} plain={() => <PlainLines lines={plainAnswer(account)} />}><AccountRow account={account} blocks={usage.data?.reading?.blocks ?? {}} now={status.now} /></Part>
                   ))}
                 </ul>
               </section>

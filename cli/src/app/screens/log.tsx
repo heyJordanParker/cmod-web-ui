@@ -1,3 +1,5 @@
+import { Part, PlainLines } from '../components/part.js'
+import { plainAnswer } from '../../shared/plain.js'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronRight, ScrollText } from 'lucide-react'
@@ -90,7 +92,7 @@ export function LogScreen() {
       {entries.length > 0 && (
         <ul className="overflow-hidden rounded-xl border border-border bg-card">
           {entries.map((entry) => (
-            <EntryRow key={`${entry.mod}/${entry.id}/${entry.at}`} entry={entry} />
+            <Part key={`${entry.mod}/${entry.id}/${entry.at}`} name="an entry of the Log" of={entry} plain={() => <PlainLines lines={plainAnswer(entry)} />}><EntryRow entry={entry} /></Part>
           ))}
         </ul>
       )}

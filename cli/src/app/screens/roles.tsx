@@ -1,3 +1,5 @@
+import { Part, PlainLines } from '../components/part.js'
+import { plainAnswer } from '../../shared/plain.js'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
@@ -27,7 +29,7 @@ export function RolesScreen() {
         <section key={project} className="flex flex-col gap-2">
           <h2 className="px-1 text-[13px] font-medium text-muted-foreground">{projectName(project)}</h2>
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {roles.data!.filter((role) => role.project === project).map((role) => <RoleRow key={role.name} role={role} sessions={sessions} />)}
+            {roles.data!.filter((role) => role.project === project).map((role) => <Part key={role.name} name="a role" of={role} plain={() => <PlainLines lines={plainAnswer(role)} />}><RoleRow role={role} sessions={sessions} /></Part>)}
           </ul>
         </section>
       ))}
