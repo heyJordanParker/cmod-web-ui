@@ -21,7 +21,8 @@ export const typedAt = (before: string, after: string, trigger: Trigger, lists: 
   if (at === -1 || (at > 0 && !opensAfter[trigger].includes(before[at - 1]!))) return undefined
   const typed = before.slice(at + 1)
   if (endsName.test(typed) || (/\s/.test(typed) && (typed.length > longestName || !isNamed(typed)))) return undefined
-  const rest = restOfWord[trigger].exec(after)![0].replace(/\.+$/, '')
+  const word = restOfWord[trigger].exec(after)![0].split('')
+  const rest = word.slice(0, word.findLastIndex((letter) => letter !== '.') + 1).join('')
   const start = at - before.length
   if (rest === '') return { start, end: 0, query: typed }
   if (typed === '' && !isNamed(rest)) return { start, end: 0, query: '' }
@@ -30,6 +31,6 @@ export const typedAt = (before: string, after: string, trigger: Trigger, lists: 
 
 /** How much of the text after a name belongs to it: a letter deleted inside a tag leaves the end of its name there. */
 export const endOfName = (label: string, after: string): number => {
-  for (let size = Math.min(label.length, after.length); size > 0; size--) if (label.toLowerCase().endsWith(after.slice(0, size).toLowerCase())) return size
-  return 0
+  const [name, rest] = [label.toLowerCase(), after.slice(0, label.length).toLowerCase()]
+  return rest.split('').findLastIndex((_, at) => name.endsWith(rest.slice(0, at + 1))) + 1
 }

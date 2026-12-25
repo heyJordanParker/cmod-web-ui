@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { titleOf } from '../src/app/lib/text.js'
-import { choicesFor, linkReferences, partsOf, refOf, type Known } from '../src/shared/mentions.js'
+import { choicesFor, type Known } from '../src/shared/known.js'
+import { linkReferences, partsOf, refOf } from '../src/shared/mentions.js'
 
 const now = new Date('2026-12-24T08:00:00Z')
 

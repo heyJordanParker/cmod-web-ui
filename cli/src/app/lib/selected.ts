@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react'
 import { create } from 'zustand'
+import { walk } from '../../shared/walk.js'
 
 export type Selected = { readonly post: string; readonly text: string; readonly isTouch: boolean; readonly left: number; readonly top: number; readonly bottom: number }
 
@@ -14,14 +15,86 @@ const spaced = (text: string) => text.replace(/\s+/g, ' ')
 
 const isLoose = (node: Element) => !node.matches('li') && node.parentElement?.closest('li') == null
 
-/** The rows of a table the selection reaches, whole, under the table's header, because Markdown draws no part of a row. */
-function tableText(table: HTMLTableElement, range: Range): string {
-  const cells = (row: HTMLTableRowElement) => `| ${[...row.cells].map((cell) => spaced(inlineText(cell)).trim().replace(/\|/g, '\\|')).join(' | ')} |`
-  const head = table.tHead?.rows[0] ?? table.rows[0]
-  if (head === undefined) return ''
-  const picked = [...table.rows].filter((row) => row !== head && [...row.cells].some((cell) => isIn(cell, range)))
-  return [cells(head), `| ${[...head.cells].map(() => '---').join(' | ')} |`, ...picked.map(cells)].join('\n')
+type Place = { readonly isCode: boolean; readonly depth: number }
+
+function markdownOf(nodes: readonly Node[], nextTable: () => string): string {
+  let text = ''
+  const gap = (size: 1 | 2) => {
+    const said = text.trimEnd()
+    const lines = text.slice(said.length).split('\n').length - 1
+    text = said === '' ? '' : said + '\n'.repeat(Math.max(lines, size))
+  }
+  const places: Place[] = [{ isCode: false, depth: 0 }]
+  const ends = new Map<Node, () => void>()
+  const enter = (node: Node): readonly Node[] => {
+    const { isCode, depth } = places.at(-1)!
+    const inside = (isCodeIn = isCode, end?: () => void): readonly Node[] => {
+      places.push({ isCode: isCodeIn, depth: node instanceof Element && node.matches('li') ? depth + 1 : depth })
+      ends.set(node, () => {
+        places.pop()
+        end?.()
+      })
+      return [...node.childNodes]
+    }
+    const say = (words: string): readonly Node[] => {
+      text += words
+      return []
+    }
+    if (node.nodeType === Node.TEXT_NODE) {
+      const words = node.textContent ?? ''
+      return say(isCode ? words : text === '' || text.endsWith('\n') ? spaced(words).trimStart() : spaced(words))
+    }
+    if (!(node instanceof Element) || node.matches('button, svg, [aria-hidden=true], .select-none')) return []
+    // A quote of a tag names its agent and calls nobody.
+    const written = node.getAttribute('data-written')
+    if (written !== null && !written.startsWith('@[')) return say(written)
+    if (node.matches('br')) return say('\\\n')
+    if (node.matches('table')) {
+      gap(2)
+      say(nextTable())
+      gap(2)
+      return []
+    }
+    if (node.matches('pre')) {
+      gap(2)
+      say('```\n')
+      return inside(true, () => {
+        gap(1)
+        say('```')
+        gap(2)
+      })
+    }
+    const mark = isCode ? undefined : marks[node.tagName as keyof typeof marks]
+    if (mark !== undefined) {
+      const words = node.textContent ?? ''
+      if (words.trim() === '') return say(spaced(words))
+      say((words.trimStart() === words ? '' : ' ') + mark)
+      const from = text.length
+      return inside(mark === '`', () => {
+        text = text.slice(0, from) + text.slice(from).trim() + mark + (words.trimEnd() === words ? '' : ' ')
+      })
+    }
+    const href = node.matches('a[href^=http]') ? node.getAttribute('href') : null
+    if (href !== null && node.textContent !== href) {
+      say('[')
+      return inside(isCode, () => void say(`](${href})`))
+    }
+    if (!node.matches(blocks)) return inside()
+    const isFirstInItem = node.parentElement?.matches('li') === true && node.previousElementSibling === null
+    const size = isLoose(node) && !(node.matches('ul, ol') && depth > 0) ? 2 : 1
+    if (!isFirstInItem) gap(size)
+    if (/^H[1-6]$/.test(node.tagName)) say(`${'#'.repeat(Number(node.tagName[1]))} `)
+    if (node.matches('li')) {
+      const list = node.parentElement
+      say('   '.repeat(depth) + (list instanceof HTMLOListElement ? `${[...list.children].indexOf(node) + list.start}. ` : '- '))
+    }
+    return inside(isCode, () => gap(size))
+  }
+  walk(nodes, enter, (node) => ends.get(node)?.())
+  return text.trim()
 }
+
+const inlineText = (cell: Element) => markdownOf([...cell.childNodes], () => '')
 
 /** Whether the selection holds any of a cell's text. One that only touches the cell's edge does not. */
 function isIn(cell: HTMLElement, range: Range): boolean {
@@ -33,69 +106,13 @@ function isIn(cell: HTMLElement, range: Range): boolean {
   return part.toString().trim() !== ''
 }
 
-const inlineText = (cell: Element) => markdownOf(cell.childNodes, false, () => '')
-
-function markdownOf(nodes: Iterable<Node>, isCodeBlock: boolean, nextTable: () => string): string {
-  let text = ''
-  const gap = (size: 1 | 2) => {
-    text = text.replace(/[ \t]+$/, '')
-    if (text !== '') while (!text.endsWith('\n'.repeat(size))) text += '\n'
-  }
-  const visit = (node: Node, isCode: boolean, depth: number): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const words = node.textContent ?? ''
-      text += isCode ? words : text === '' || text.endsWith('\n') ? spaced(words).trimStart() : spaced(words)
-      return
-    }
-    if (!(node instanceof Element) || node.matches('button, svg, [aria-hidden=true], .select-none')) return
-    const each = (isCodeIn = isCode) => node.childNodes.forEach((child) => visit(child, isCodeIn, node.matches('li') ? depth + 1 : depth))
-    // A quote of a tag names its agent and calls nobody.
-    const written = node.getAttribute('data-written')
-    if (written !== null && !written.startsWith('@[')) return void (text += written)
-    if (node.matches('br')) return void (text += '\\\n')
-    if (node.matches('table')) {
-      gap(2)
-      text += nextTable()
-      return gap(2)
-    }
-    if (node.matches('pre')) {
-      gap(2)
-      text += '```\n'
-      each(true)
-      gap(1)
-      text += '```'
-      return gap(2)
-    }
-    const mark = isCode ? undefined : marks[node.tagName as keyof typeof marks]
-    if (mark !== undefined) {
-      const [lead = '', words = '', tail = ''] = /^(\s*)([\s\S]*?)(\s*)$/.exec(node.textContent ?? '')?.slice(1) ?? []
-      if (words === '') return void (text += spaced(node.textContent ?? ''))
-      text += (lead === '' ? '' : ' ') + mark
-      const from = text.length
-      each(mark === '`')
-      text = text.slice(0, from) + text.slice(from).trim() + mark + (tail === '' ? '' : ' ')
-      return
-    }
-    const href = node.matches('a[href^=http]') ? node.getAttribute('href') : null
-    if (href !== null && node.textContent !== href) {
-      text += '['
-      each()
-      return void (text += `](${href})`)
-    }
-    if (!node.matches(blocks)) return each()
-    const isFirstInItem = node.parentElement?.matches('li') === true && node.previousElementSibling === null
-    const size = isLoose(node) && !(node.matches('ul, ol') && depth > 0) ? 2 : 1
-    if (!isFirstInItem) gap(size)
-    if (/^H[1-6]$/.test(node.tagName)) text += `${'#'.repeat(Number(node.tagName[1]))} `
-    if (node.matches('li')) {
-      const list = node.parentElement
-      text += '   '.repeat(depth) + (list instanceof HTMLOListElement ? `${[...list.children].indexOf(node) + list.start}. ` : '- ')
-    }
-    each()
-    gap(size)
-  }
-  for (const node of nodes) visit(node, isCodeBlock, 0)
-  return text.trim()
+/** The rows of a table the selection reaches, whole, under the table's header, because Markdown draws no part of a row. */
+function tableText(table: HTMLTableElement, range: Range): string {
+  const cells = (row: HTMLTableRowElement) => `| ${[...row.cells].map((cell) => spaced(inlineText(cell)).trim().replace(/\|/g, '\\|')).join(' | ')} |`
+  const head = table.tHead?.rows[0] ?? table.rows[0]
+  if (head === undefined) return ''
+  const picked = [...table.rows].filter((row) => row !== head && [...row.cells].some((cell) => isIn(cell, range)))
+  return [cells(head), `| ${[...head.cells].map(() => '---').join(' | ')} |`, ...picked.map(cells)].join('\n')
 }
 
 /** The selected text as Markdown, so it is drawn in the reply as it is in the post. */
@@ -106,7 +123,7 @@ export function quotedText(range: Range): string {
   if (table != null && element?.closest('td, th') == null) return tableText(table, range)
   const root = element ?? document.body
   const tables = [...root.querySelectorAll('table')].filter((each) => range.intersectsNode(each))
-  if (element?.closest('pre') != null) return `\`\`\`\n${range.toString().replace(/^\n+|\s+$/g, '')}\n\`\`\``
+  if (element?.closest('pre') != null) return `\`\`\`\n${range.toString().trimEnd().replace(/^\n+/, '')}\n\`\`\``
   const parts = range.cloneContents()
   const starts = [...root.querySelectorAll('ol')].filter((each) => range.intersectsNode(each)).map((each) => each.start + [...each.children].findIndex((item) => range.intersectsNode(item)))
   parts.querySelectorAll('ol').forEach((each, index) => (each.start = starts[index] ?? 1))
@@ -117,9 +134,9 @@ export function quotedText(range: Range): string {
     const holder = list.cloneNode(false) as HTMLElement
     if (holder instanceof HTMLOListElement) holder.start = (list as HTMLOListElement).start + [...list.children].indexOf(items[0]!)
     holder.append(parts)
-    return markdownOf([holder], false, () => tableText(tables.shift()!, range))
+    return markdownOf([holder], () => tableText(tables.shift()!, range))
   }
-  return markdownOf(parts.childNodes, false, () => tableText(tables.shift()!, range))
+  return markdownOf([...parts.childNodes], () => tableText(tables.shift()!, range))
 }
 
 /** The selected range, cut to the one post it starts in, or nothing when it reaches words of another. */
