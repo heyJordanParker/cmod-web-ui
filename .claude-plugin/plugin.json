@@ -1,6 +1,6 @@
 {
   "name": "cmod-web-ui",
-  "version": "1.72.0",
+  "version": "1.72.1",
   "description": "One browser app for cmod and our mods: every session, the Board, usage, Settings, roles, the Log, and machines, at one address on every device.",
   "author": {
     "name": "Jordan Parker",
