@@ -11,6 +11,8 @@
     "build:app": "vite build",
     "build": "bun install --frozen-lockfile --ignore-scripts && vite build && bun build.ts",
     "check": "tsc --noEmit && eslint src",
+    "check:typing": "bun checks/typing.ts",
+    "release": "bun run build:app && bun run check:typing && cd .. && cmod publish",
     "test": "bun test.ts"
   },
   "cmod": {

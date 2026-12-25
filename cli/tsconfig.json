@@ -28,6 +28,7 @@
   "include": [
     "src",
     "tests",
+    "checks",
     "build.ts",
     "vite.config.ts"
   ]
