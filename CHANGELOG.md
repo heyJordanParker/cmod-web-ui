@@ -12,6 +12,7 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 ### Fixed
 
 - Going back on a phone while a thread still slides in no longer leaves the list half off the screen.
+- Code in a post keeps its colors when the computer is busy.
 
 ## [1.71.7] - 2026-12-25
 
