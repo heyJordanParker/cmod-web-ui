@@ -8984,7 +8984,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-leMA4i/release/src/mod.ts
+// ../../../var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-VxvA6R/release/src/mod.ts
 var cmodWebUi = defineMod({
   name: "cmod-web-ui",
   setup(mod) {
@@ -8992,7 +8992,7 @@ var cmodWebUi = defineMod({
   }
 });
 
-// ../../../var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-leMA4i/release/hooks/register.ts
+// ../../../var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-cmod-web-ui-VxvA6R/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, cmodWebUi, options);
 }
