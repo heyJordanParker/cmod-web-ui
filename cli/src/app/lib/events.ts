@@ -90,7 +90,7 @@ function apply(event: ServerEvent) {
     case 'keyValue':
       void queryClient.invalidateQueries({ queryKey: ['sidebar'] })
       void queryClient.invalidateQueries({ queryKey: ['picks'] })
-      pullDrafts()
+      void pullDrafts()
       return
     case 'board': {
       const { channel, thread } = event

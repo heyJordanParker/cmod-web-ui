@@ -119,7 +119,7 @@ Sees: the box empty, and the message in its thread or channel. It is sent on its
 Goes to: stays
 
 ## Send a session a prompt it refuses
-Sees: the reason in red above the box, and the text back in the box. With new text already there, that text stays, and the reason carries "Copy message" for the refused one until it is dismissed.
+Sees: the reason in red above the box, and the text back in the box, on every device, also after they left the session or refreshed the page, until they send it or dismiss the reason. With new text already there, that text stays, and the reason carries "Copy message" for the refused one until it is dismissed.
 Goes to: stays
 
 # Thread

@@ -1,6 +1,15 @@
 import { z } from 'zod'
 
-export const draftSchema = z.object({ text: z.string(), at: z.number() })
+export const draftSchema = z.object({
+  text: z.string(),
+  at: z.number(),
+  /** The refused prompt whose text stands in this box, by its id in cmod's mail. */
+  back: z.number().optional(),
+  /** The refused prompts the person sent again or dismissed. */
+  done: z.array(z.number()).optional(),
+  /** Why a message left the box and reached no one, with its text while the box holds another. */
+  unsent: z.object({ reason: z.string(), text: z.string().optional() }).optional(),
+})
 
 export type Draft = z.infer<typeof draftSchema>
 
@@ -8,11 +17,28 @@ export type Drafts = Readonly<Record<string, Draft>>
 
 export const withDraft = (drafts: Drafts, key: string, draft: Draft): Drafts => ({ ...drafts, [key]: draft })
 
+/** The later of two copies of a draft. What either device is done with stays done. */
+export function later(one: Draft, other: Draft): Draft {
+  const newest = other.at > one.at ? other : one
+  const done = [...new Set([...(one.done ?? []), ...(other.done ?? [])])]
+  return done.length === (newest.done ?? []).length ? newest : { ...newest, done }
+}
+
 /** The newest text of each draft wins, also over the box a person has open: they wrote or sent it later, somewhere else. */
 export const taken = (local: Drafts, remote: Drafts): Drafts =>
-  Object.entries(remote).reduce((kept, [key, draft]) => (draft.at > (kept[key]?.at ?? -1) ? withDraft(kept, key, draft) : kept), local)
+  Object.entries(remote).reduce((kept, [key, draft]) => {
+    const mine = kept[key]
+    const draftNow = mine === undefined ? draft : later(mine, draft)
+    return draftNow === mine ? kept : withDraft(kept, key, draftNow)
+  }, local)
+
+/** The drafts the other devices do not have yet, as when a page closed right after a send. */
+export const ahead = (local: Drafts, remote: Drafts): Drafts =>
+  Object.fromEntries(Object.entries(local).filter(([key, draft]) => remote[key] === undefined || later(remote[key], draft) !== remote[key]))
 
 const keptUnder = 'cmod-web-ui:draft:'
+
+export const keptAs = (key: string): string => keptUnder + key
 
 const readDraft = (value: string | null): Draft | undefined => (value === null ? undefined : draftSchema.safeParse(JSON.parse(value)).data)
 
@@ -23,6 +49,7 @@ export const draftsIn = (storage: () => Pick<Storage, 'getItem' | 'setItem'>) =>
     return draft === undefined ? [] : [[key.slice(keptUnder.length), draft]]
   })),
   keep: (key: string, draft: Draft): void => {
-    if (draft.at >= (readDraft(storage().getItem(keptUnder + key))?.at ?? 0)) storage().setItem(keptUnder + key, JSON.stringify(draft))
+    const stored = readDraft(storage().getItem(keptUnder + key))
+    if (draft.at >= (stored?.at ?? 0)) storage().setItem(keptUnder + key, JSON.stringify(stored === undefined ? draft : later(draft, stored)))
   },
 })
