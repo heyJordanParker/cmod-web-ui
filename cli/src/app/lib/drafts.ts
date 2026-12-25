@@ -1,11 +1,14 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import { withChanged } from '../../shared/page-answers.js'
 import { taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
 import { api, read } from './api.js'
 
 type DraftStore = {
   readonly drafts: Drafts
   readonly write: (key: string, text: string) => void
+  /** Puts the answers a page changed into its draft, which can hold newer ones of another device. */
+  readonly answer: (key: string, before: string, after: string) => void
   readonly take: (remote: Drafts) => void
 }
 
@@ -30,13 +33,19 @@ const storage: StateStorage = {
 
 const mirrors = new Map<string, ReturnType<typeof setTimeout>>()
 
-function mirror(key: string, draft: Draft): void {
+/** What the server last held of each page's draft. */
+const served = new Map<string, string>()
+
+function mirror(key: string, isPage = false): void {
   clearTimeout(mirrors.get(key))
   mirrors.set(
     key,
     setTimeout(() => {
       mirrors.delete(key)
-      read(api.drafts.$put({ json: { key, ...draft } })).catch((error: unknown) => console.error(`cmod-web-ui kept the draft ${key} on this device only: ${error instanceof Error ? error.message : String(error)}`))
+      const draft = useDrafts.getState().drafts[key]
+      if (draft === undefined) return
+      const sent = read(api.drafts.$put({ json: { key, ...draft, ...(isPage && { before: served.get(key) ?? '' }) } }))
+      sent.then((held) => isPage && useDrafts.getState().take({ [key]: held })).catch((error: unknown) => console.error(`cmod-web-ui kept the draft ${key} on this device only: ${error instanceof Error ? error.message : String(error)}`))
     }, 1000),
   )
 }
@@ -54,9 +63,19 @@ export const useDrafts = create<DraftStore>()(
       write: (key, text) => {
         const draft = { text, at: Date.now() }
         set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
-        mirror(key, draft)
+        mirror(key)
       },
-      take: (remote) => set(({ drafts }) => ({ drafts: taken(drafts, remote, focusedDraft(drafts)) })),
+      answer: (key, before, after) => {
+        set(({ drafts }) => ({ drafts: withDraft(drafts, key, { text: withChanged(before, after, drafts[key]?.text ?? ''), at: Date.now() }) }))
+        mirror(key, true)
+      },
+      take: (remote) =>
+        set(({ drafts }) => {
+          const unsent = Object.entries(remote).filter(([key]) => key.startsWith('page:') && mirrors.has(key))
+          const both = unsent.map(([key, { text, at }]) => [key, { text: withChanged(served.get(key) ?? '', drafts[key]?.text ?? '', text), at: Math.max(at, drafts[key]?.at ?? 0) }] as const)
+          for (const [key, { text }] of Object.entries(remote)) if (key.startsWith('page:')) served.set(key, text)
+          return { drafts: { ...taken(drafts, remote, focusedDraft(drafts)), ...Object.fromEntries(both) } }
+        }),
     }),
     { name: 'cmod-web-ui:drafts', storage: createJSONStorage(() => storage), partialize: ({ drafts }) => ({ drafts }) },
   ),
