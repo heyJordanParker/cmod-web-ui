@@ -36,3 +36,5 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: Diff opens on the commits that name the open thread, where T3 Code shows an agent's turns <- agents share one folder, and a Board thread has no folder of its own.
 - Deviation: the menu of diffs lists the commits of the open file or folder, where T3 Code lists the branch's <- a person sees what changed in the file they read.
 - Deviation: a linked commit opens beside its thread, where T3 Code opens GitHub <- a person judges a change where they read about it.
+- Deviation: the message box copies VS Code: its editor alone holds the open text, and a name is matched over 128 letters <- a person's typing breaks nothing, where T3 Code holds the text in React too.
+- Deviation: a thread draws all its posts, where T3 Code draws the rows near the screen <- a link and the browser's search reach each one.
