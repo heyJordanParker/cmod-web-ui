@@ -2,6 +2,22 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.71.0] - 2026-12-25
+
+### Added
+
+- A linked folder opens beside the thread, with the files of its repository at the left. Press a file to open it, or search for one by name.
+- Diff, in the file preview, shows what the open thread changed in the repository. Its menu holds the branch, what is uncommitted, and the commits of the open file.
+- Pictures and PDFs open in the file preview.
+
+### Changed
+
+- A commit in a post opens beside its thread. Its short code opens it on GitHub.
+
+### Fixed
+
+- A refresh keeps every letter of a reply, also with the web app open in more than one tab.
+
 ## [1.70.0] - 2026-12-25
 
 ### Added
