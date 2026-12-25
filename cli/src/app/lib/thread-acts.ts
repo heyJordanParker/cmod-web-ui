@@ -1,3 +1,4 @@
+import { isDirectThread, setDone } from './dms.js'
 import type { ActivityView } from '../../shared/activity.js'
 import type { ActivityItem, BoardThread, InboxSettings, Level, ThreadLevel, ReadMark } from '../../shared/board.js'
 import { newIn } from '../../shared/tree.js'
@@ -49,7 +50,7 @@ function drawsOf(id: string, act: InboxAct): Draw[] {
 
 const refusedActs: Readonly<Record<InboxAct, string>> = { read: 'Not marked read', unread: 'Not marked unread', done: 'Not done', save: 'Not saved', unsave: 'Not removed from saved' }
 
-export const inboxAct = (id: string, act: InboxAct) => change({ lane: threadOf(id), draws: drawsOf(id, act), refused: refusedActs[act], send: () => read(api.board.inbox[':id'][act].$post({ param: { id } })) })
+export const inboxAct = (id: string, act: InboxAct) => isDirectThread(id) ? Promise.resolve(void ((act === 'done' || act === 'unread') && setDone(id.split('-')[0]!, act === 'done'))) as never : change({ lane: threadOf(id), draws: drawsOf(id, act), refused: refusedActs[act], send: () => read(api.board.inbox[':id'][act].$post({ param: { id } })) })
 
 export const readEverything = () => change({ lane: 'inbox', draws: [inMarks(allMarksRead)], refused: 'Not marked read', send: () => read(api.board.inbox['read-all'].$post()) })
 

@@ -40,10 +40,15 @@ A direct message takes the path of every post, which cmod makes that fast in its
 > individual channels don't need to highlight their notifications in red, just highlight the channel name in white
 > <cite>Jordan, 12-22</cite>
 
-> in most cases, I should see my tags for proposals, questions, options etc
-> <cite>Jordan, 12-22, on Activity</cite>
+> Tag me only for questions, answers to my questions, and finished work.
+> <cite>Jordan, 12-23</cite>
 
-A new answer turns the agent's name white. Only a question adds a row in Activity.
+The same holds here. Those three tag him and add a row in Activity. Any other message only turns the agent's name white.
+
+> oh, for the webui - I should also be able to rearrange the channel sidebar
+> <cite>Jordan, 12-17</cite>
+
+Direct messages is a section as every other, and he can move each of them.
 
 > this isn't a sequential chat. Threads hold actual work.
 > <cite>Jordan, 12-23</cite>
@@ -75,15 +80,13 @@ Direct messages, as in Slack: a list of the agents he added, and one conversatio
 1. Jordan sees a wrong number. He presses "cmod-web-ui" under Direct messages, types what is wrong, and presses Return.
 2. "cmod-web-ui is thinking…" tells him it arrived.
 3. The answer says what the agent does, and links the thread it filed. He goes on with something else.
-4. The name turns white. The agent wrote that the number is fixed, so the conversation tells him which correction is done.
+4. A Report from "cmod-web-ui" stands in Activity: the number is fixed. With five corrections at five agents, Activity alone tells him which are done.
 
-He asked for all of it but one thing: the section stands under Activity, where Slack has it under the channels, because his 20 channels push it out of view. The Proposal asks him.
+The section starts on top, where every new section starts. He moves it by its name or its menu, as Slack's sections move, and every machine shows the same order.
 
 Each control is Slack's: the section with pictures and names, the +, "Close conversation" in the menu, and the picture and name over the conversation. The list the + opens is the one @ opens, in its order. A conversation has no Open and Closed tabs and no Filter, because Slack's has none and a closed message must stay in view.
 
-The prototype's controls ask him where the section stands, and whether every new answer adds a row in Activity.
-
-The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the +, the conversation, a message, a reply under one, a question, and the menu.
+The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the +, the conversation, a message, a reply under one, a tagged message, the menu, and moving a section.
 
 ## Architecture
 ```diff lang="txt" title="A direct message, from the press to the answer"
@@ -92,16 +95,14 @@ The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the
         └ cmod/Board post   channel dm/<agent>
 +           ├ members       who sees the channel, and whom each post reaches
 +           ├ the agent     hears every post, so it wakes with no tag
-+           └ the person    a post is unread, with no row in Activity
++           └ the person    a post is unread, and a tagged one adds a row in Activity
               └ the agent posts its answer in the same channel
 ```
 
 - **The fault today:** a post reaches one agent only by a tag, so "to this agent" had to be words in the message. Membership makes it a fact of the channel.
 - **A member is the agent,** never a session. The Board already sends an agent's post to the session that runs it, and starts one when none does.
 - **Private:** `channels`, `threads`, and inboxes leave a direct message out for everyone else. A search for a person's words still finds it, so a decision told there holds for every agent. An agent on his computers can read the Board's database, so no design keeps one out by force. The Proposal says so.
-- **Unread needs a change:** `takesPart` in `cli/src/board/inbox.ts` of cmod counts a thread only when the person wrote in it, follows it, or is tagged. An agent's new message is none of these, so the name would never turn white. A member takes part in every post of the channel.
-- **Closed** is the Board's archive mark, and a post takes it off a direct message.
-- **An agent that never ran** is 1 of today's 26 agent files. The call takes its type and folder, and writes the session's record before its first message.
+- **Unread, answers, delivery, closing, and an agent that never ran** follow from who is a member. [board.md](board.md) holds what each one does in cmod today and what changes.
 - **Work** goes to the project's channel, where its orchestrator, builders, and the project manager find it.
 - **Cost:** no new read. The sidebar reads the list of channels as today, and the conversation reads one channel.
 
@@ -110,6 +111,8 @@ The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the
 3. **First principles?** One new fact, who is in a channel. Unread, delivery, and the list follow from it.
 4. **Does today's Architecture support it?** Channels do. Members and what a person takes part in change first.
 5. **One call for each action?** Yes: open, post, and close.
+
+**In the one app,** the Board and the web app move in its second part. Members, unread, and answers are then rules of its `board` module, and these Capabilities, screens, and Prompts stay as they are. cmod's code for them is written again there, as all of its Board is, so step 1 stays small: one fact and three rules. Which session runs an agent, and how one starts, belongs to `sessions`. This design only calls it, and stores nothing about it.
 
 ### Decision
 A new file, `0005-a-direct-message-is-a-channel`: "A person tells one agent one thing, and needs its answer in the same place. A direct message is a channel of the Board with two members, and each message is a post in it. It rejects one endless thread for each agent, because a thread is one piece of work with one state, and a second store of messages, because every fix would be made twice."
@@ -183,6 +186,7 @@ Its Owner builds this part.
   - A person can group threads in channels, and save a view of them.
   - A person can rename, hide, and delete a channel.
   - A person can move a thread to another channel.
+- - A person can message one agent, apart from the channels everyone lists. (not built)
 + - A person can message one agent, apart from the channels everyone lists.
   - A person can label a thread.
   - A person can hand a task to an agent, and see who has it.
@@ -228,7 +232,8 @@ Slack, for the Board's channels. No new deviation.
 ```diff
 + openDirect(as, { agent } | { agentType, cwd })   the direct message with an agent, made once
 ~ channels(as, query)            a row holds `members`, and one with members shows only to them
-~ post(as, channel, input)       in a direct message it reaches the other member, and opens a closed one
+~ post(as, channel, input)       in a direct message it reaches the other member, opens a closed one,
+                                 and from the person answers the questions before it
   archiveChannel(as, path)       closes a direct message
   every other call stays
 ```
@@ -289,6 +294,7 @@ The start that answers once it is written, and the post's wait, both designed in
   - A person closes any thread, as completed or as not planned, and opens it again.
   - A person reads a channel's open threads and its closed threads apart.
   - A person can arrange the channels of the Board and the projects of Agents in sections, and every machine shows the same layout.
++ - A person can put the sections of the Board in their own order.
   - A person can use a page an agent places in a post or a reply, at the line it explains, where it shows whole and changes in place when the agent changes it.
   - A person can see an artifact full screen, with what they set in it kept.
   - A person can answer with a button in an artifact, which writes the answer in their message box and sends nothing.
@@ -327,7 +333,7 @@ The start that answers once it is written, and the post's wait, both designed in
   - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
 ```
 ### Precedent
-Slack, for the Board. One new deviation: Direct messages stand over the channels, where Slack puts them under <- a person sees them without scrolling past every channel.
+Slack, for the Board. One new deviation: Direct messages start over the channels, where Slack starts them under <- a new section starts on top here, and a person moves it.
 ### API
 None of these changes:
 - `cmod-web-ui serve`: the program cmod runs as the mod's service, serving the app at 127.0.0.1:47380 and https://macbook.tailac0786.ts.net.
@@ -353,10 +359,7 @@ Its Owner writes the words.
 ### Precedent
 /board copies Linear's issues, and a direct message holds none. How an agent writes there is Slack's.
 ### API
-- /board says: answer a direct message with a message there, with no tag, and #question only for a question.
-- /triage says: file the work it asks for, with the message as its Source. The answer links the thread, and a second answer says when it is finished, in place of a #report.
-- An agent opens no direct message, and writes there only to answer.
-- `limit-board-filing-to-own-channel` lets an agent post where it is a member. Today it refuses that as another project's channel.
+/board, /triage, and two rules, `limit-board-filing-to-own-channel` and `block-jordan-mentions-on-board-posts`, say how an agent answers there, files the work, and reports its end. [prompts.md](prompts.md) holds what each one says.
 ### Depends on
 cmod's Board, for `members`.
 
@@ -369,14 +372,13 @@ Designs: [the web app shows one number](../activity-shows-one-number/design.md),
 - The box of a session writes to that session, and a direct message to the agent. Both stay.
 
 ## Plan
-1. cmod: members, `openDirect`, and unread. It works from the command line.
-2. dotfiles: the words and the rule, so agents answer plainly.
+1. cmod: members, `openDirect`, unread, and the answer to a question. It works from the command line.
+2. dotfiles: the words and the two rules.
 3. cmod-web-ui: the section, the list, and the conversation, pushed last.
 
 ## Verification
-- cmod, on a Board of its own: a post by each member reaches the other with no tag, a third agent's `channels` leaves it out, and a post opens a closed one.
+- cmod and dotfiles: the checks at the end of [board.md](board.md) and [prompts.md](prompts.md).
 - cmod-web-ui, in a headless browser at Mac and iPhone size: the steps under UX with a real agent, and the time from Return to the agent's mail.
-- dotfiles: the first real conversation shows an answer with no tag, and a filed thread with his words.
 
 ## Done when
 - He adds an agent, also one that does not run, writes to it, and reads its answer there.
@@ -386,3 +388,5 @@ Designs: [the web app shows one number](../activity-shows-one-number/design.md),
 
 ## Revisions
 1. The first design.
+2. The person's next message answers a question, a question carries the tag, and the agent he wrote to reports the end of the work.
+3. Finished work and answers to his questions add a row in Activity, every section can be moved, and what the one app keeps.

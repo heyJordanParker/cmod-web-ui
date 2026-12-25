@@ -2,7 +2,8 @@ import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
 import { OpenThread, WorkingRow } from './thread.js'
 import { AgentTile } from '../components/agent-look.js'
-import { closeDirect, isDirect, markSeen, useDms, useThinking } from '../lib/dms.js'
+import { useDirectItems } from '../components/direct-messages.js'
+import { isDirect, markSeen, useDms, useThinking } from '../lib/dms.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
@@ -426,14 +427,14 @@ function ChannelMenu({ menu, isDynamic, isChanged, isSaved }: { readonly menu: R
   )
 }
 
-function DirectMenu({ channel, onClose }: { readonly channel: string; readonly onClose: () => void }) {
+function DirectMenu({ items }: { readonly items: readonly Action[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Direct message actions" />}>
         <Ellipsis />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <MenuActions items={[{ label: 'Close conversation', icon: <X />, onSelect: () => (closeDirect(channel), onClose()) }]} />
+        <MenuActions items={items} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -456,6 +457,7 @@ function BoardStream() {
   const dms = useDms()
   const thinking = useThinking()
   const direct = isDirect(search.channel) ? dms.directs.find((each) => each.channel === search.channel) : undefined
+  const directItems = useDirectItems(direct?.channel, () => void navigate({ search: { view: 'activity' } }))
   const listing = useFilterThreads(rules, { showFinished: search.finished === true, hideReminded: isDynamic })
   const marks = useReadMarks()
   const levelOf = useThreadLevels()
@@ -567,14 +569,14 @@ function BoardStream() {
               <ListFilter className="size-3.5" />
               <span className="max-sm:hidden">Filter</span>
             </button>}
-            {direct !== undefined ? <DirectMenu channel={direct.channel} onClose={() => void navigate({ search: { view: 'activity' } })} /> : <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} />}
+            {direct !== undefined ? <DirectMenu items={directItems} /> : <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} />}
           </div>
         }
       >
-        <ContextMenu items={channelMenu.items}>
+        <ContextMenu items={direct === undefined ? channelMenu.items : directItems}>
         <h1 className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
           {isDynamic && <ListFilter className="size-4 shrink-0 text-muted-foreground" />}
-          {direct !== undefined && <><AgentTile id={direct.agent} size="row" /><span className="truncate">{direct.name}</span><RoleBadges id={direct.agent} /></>}
+          {direct !== undefined && <><AgentTile id={direct.agent} size="row" /><span className="truncate">{direct.name}</span><span className="max-sm:hidden"><RoleBadges id={direct.agent} /></span></>}
           <span className={direct === undefined ? 'truncate' : 'hidden'}>{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span>
         </h1>
         </ContextMenu>

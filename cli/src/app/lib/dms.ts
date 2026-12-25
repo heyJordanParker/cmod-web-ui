@@ -1,23 +1,23 @@
 // Prototype: direct messages kept on this device. No post here reaches the Board or an agent.
 import { useSyncExternalStore } from 'react'
-import type { BoardMessage } from '../../shared/board.js'
+import type { ActivityItem, BoardMessage } from '../../shared/board.js'
 import { numbered } from './number.js'
 import { queryClient } from './query.js'
 
-export type Settings = { readonly answers: 'the name turns white' | 'the name turns white, and a row in Activity'; readonly place: 'under Activity' | 'under the channels' }
-type Direct = { readonly channel: string; readonly agent: string; readonly name: string; readonly isClosed: boolean; readonly seen: string }
-type State = { readonly directs: readonly Direct[]; readonly posts: readonly BoardMessage[]; readonly settings: Settings }
+type Direct = { readonly channel: string; readonly agent: string; readonly name: string; readonly isClosed: boolean; readonly isMuted?: boolean; readonly seen: string }
+type State = { readonly directs: readonly Direct[]; readonly posts: readonly BoardMessage[]; readonly order: readonly string[]; readonly done: readonly string[] }
 
-const key = 'cmod-web-ui:prototype-dms'
+const key = 'cmod-web-ui:prototype-dms-3'
 const self = 'ag_bf5ng32m3ghm'
 export const isDirect = (channel: string | undefined): channel is string => channel?.startsWith('dm/') === true
 export const channelOf = (agent: string) => `dm/${agent}`
 
 let count = 0
-const post = (channel: string, text: string, from: { readonly id: string; readonly name: string } | null, at: string, replyTo: BoardMessage | null = null): BoardMessage => {
+const post = (channel: string, text: string, from: { readonly id: string; readonly name: string } | null, at: string, replyTo: BoardMessage | null = null, label: 'answer' | 'report' | null = null): BoardMessage => {
   const root = replyTo === null ? null : (replyTo.re ?? replyTo.id)
   const id = root === null ? `th_dm${Date.now().toString(36)}${(count += 1)}` : `${root}-${Date.now().toString(36)}${(count += 1)}`
-  return { id, channel, text, re: root, replyTo: replyTo?.id ?? null, thread: root ?? id, labels: {}, reactions: {}, createdAt: at, editedAt: null, deleted: false, attachments: [], author: from === null ? { kind: 'person', handle: 'person', name: 'Jordan' } : { kind: 'agent', handle: from.id, name: from.name }, by: from === null ? { actor: 'person', profile: null } : { actor: `person+${from.id}`, profile: from.id } } as BoardMessage
+  const tagged = label === null ? { text } : { text: `@[person]\n\n${text}`, references: [{ kind: 'person', id: 'person', start: 0, end: 9, label: 'Jordan' }] }
+  return { id, channel, ...tagged, re: root, replyTo: replyTo?.id ?? null, thread: root ?? id, labels: label === null ? {} : { [label]: 'hashtag' }, reactions: {}, createdAt: at, editedAt: null, deleted: false, attachments: [], author: from === null ? { kind: 'person', handle: 'person', name: 'Jordan' } : { kind: 'agent', handle: from.id, name: from.name }, by: from === null ? { actor: 'person', profile: null } : { actor: `person+${from.id}`, profile: from.id } } as BoardMessage
 }
 
 const me = { id: self, name: 'cmod-web-ui' }
@@ -26,9 +26,10 @@ const seed = (): State => ({
   posts: [
     post(channelOf(self), 'the fukcing activity number is even wrong', null, '2026-12-23T09:24:21.945Z'),
     post(channelOf(self), 'You are right: it still counts threads you just answered. I work on it in @th_kqaymgvhgj27, and I answer here once it is fixed.', me, '2026-12-23T09:31:10.000Z'),
-    post(channelOf(self), '> the fukcing activity number is even wrong\n\nIt is fixed in 1.53.1, which is live now. It goes down by one the moment you answer.', me, '2026-12-23T10:33:27.406Z'),
+    post(channelOf(self), '> the fukcing activity number is even wrong\n\nIt is fixed in 1.53.1, which is live now. It goes down by one the moment you answer.', me, '2026-12-23T10:33:27.406Z', null, 'report'),
   ],
-  settings: { answers: 'the name turns white', place: 'under Activity' },
+  order: [],
+  done: [],
 })
 
 const held = localStorage.getItem(key)
@@ -62,7 +63,20 @@ export const useThinking = () => useSyncExternalStore(subscribe, () => thinking)
 
 const isUnreadPost = (direct: Direct, each: BoardMessage) => each.channel === direct.channel && each.by.actor !== 'person' && each.createdAt > direct.seen
 export const unreadDirects = (now: State) => now.directs.filter((direct) => now.posts.some((each) => isUnreadPost(direct, each)))
-export const setSettings = (settings: Settings) => set({ settings })
+export const setOrder = (order: readonly string[]) => set({ order })
+export const muteDirect = (channel: string, isMuted: boolean) => set({ directs: state.directs.map((each) => (each.channel === channel ? { ...each, isMuted } : each)) })
+export const setDone = (id: string, isDone: boolean) => set({ done: isDone ? [...state.done, id] : state.done.filter((each) => each !== id) })
+
+/** The rows of Activity: each message that tags the person. Their next message answers what stands before it. */
+export const directRows = (now: State): ActivityItem[] =>
+  now.posts.flatMap((each) => {
+    const label = Object.keys(each.labels)[0]
+    if (label === undefined) return []
+    const isAnswered = now.posts.some((other) => other.channel === each.channel && other.by.actor === 'person' && other.createdAt > each.createdAt)
+    const isDone = now.done.includes(each.thread)
+    const first = now.posts.find((other) => other.id === each.thread) ?? each
+    return [{ thread: each.thread, first, post: each, why: 'tag', label, since: null, isUnread: !isDone, isAnswered, snoozed: null, saved: null, cleared: isDone ? each.createdAt : null, at: each.createdAt } as ActivityItem]
+  })
 export const startOver = () => (localStorage.removeItem(key), location.assign('/board'))
 
 export function openDirect(agent: { readonly id: string; readonly name: string }): string {
@@ -86,13 +100,15 @@ export function sendDirect(channel: string, text: string, to: string | null = nu
   const under = to === null ? null : (state.posts.find((each) => each.id === to) ?? null)
   const sent = post(channel, text, null, new Date().toISOString(), under)
   set({ posts: [...state.posts, sent] })
+  const from = { id: direct.agent, name: direct.name }
+  const answer = (words: string, label: 'answer' | 'report' | null) =>
+    set({ posts: [...state.posts, post(channel, words, from, new Date().toISOString(), under, label)], directs: state.directs.map((each) => (each.channel === channel ? { ...each, isClosed: false } : each)) })
   setTimeout(() => think(channel, true), 700)
-  setTimeout(() => {
-    think(channel, false)
-    set({
-      posts: [...state.posts, post(channel, `This is the prototype, so nothing reached ${direct.name}. Its real answer will stand here, and will link the thread it files, as @th_ehbgmaupoz6x.`, { id: direct.agent, name: direct.name }, new Date().toISOString(), under)],
-      directs: state.directs.map((each) => (each.channel === channel ? { ...each, isClosed: false } : each)),
-    })
-  }, 5000)
+  if (text.trim().endsWith('?')) {
+    setTimeout(() => (think(channel, false), answer(`This is the prototype, so nothing reached ${direct.name}. Its answer to your question will stand here.`, 'answer')), 4000)
+  } else {
+    setTimeout(() => answer(`This is the prototype, so nothing reached ${direct.name}. It will say here that it works on this, and link the thread it filed, as @th_ehbgmaupoz6x`, null), 4000)
+    setTimeout(() => (think(channel, false), answer(`This is the prototype. ${direct.name} will say here that the work is finished.`, 'report')), 10000)
+  }
   return sent
 }

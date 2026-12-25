@@ -18,7 +18,7 @@ import { change, useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { DirectMessages } from './direct-messages.js'
 import { PrototypeControls } from './prototype-controls.js'
-import { useDms } from '../lib/dms.js'
+import { setOrder, useDms } from '../lib/dms.js'
 import { AgentsNav } from './agents-nav.js'
 import { PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
@@ -155,6 +155,8 @@ function useSidebarSections() {
 const ForYou = ({ count, className }: { readonly count: number; readonly className: string }) => <span aria-label={`${count} waiting on your answer`} className={cn('text-xs font-normal text-muted-foreground tabular-nums', className)}>{count}</span>
 
 const dragType = 'text/x-cmod-channel'
+const sectionType = 'text/x-cmod-section'
+const directSection = 'direct'
 
 function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, forYou, onNavigate, onMove, onDropBefore, onAct }: { readonly channel: string; readonly isDynamic: boolean; readonly section: string; readonly sections: readonly Section[]; readonly isHere: boolean; readonly isUnread: boolean; readonly forYou: number; readonly onNavigate: () => void; readonly onMove: (to: string) => void; readonly onDropBefore: (dragged: string) => void; readonly onAct: (does: 'rename' | 'archive' | 'delete') => void }) {
   const [isOver, setOver] = useState(false)
@@ -250,7 +252,8 @@ function useMentionsBadge(): void {
 }
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
-  const place = useDms().settings.place
+  const { order } = useDms()
+  const [isAdding, setAdding] = useState(false)
   const channels = useShown(queries.channels())
   useEffect(() => void queryClient.prefetchQuery(queries.threads([], [])), [])
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
@@ -273,8 +276,22 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
     { label: 'Create a dynamic channel', onSelect: () => (onNavigate(), void navigate({ to: '/board', search: { rules: blankRule } })) },
     { label: 'Create a section', onSelect: () => setNaming({ id: null, name: '' }) },
   ]
-  const sectionActions = (id: string, name: string, isBase: boolean): Action[] => [
+  const placeOf = (id: string) => (order.includes(id) ? order.indexOf(id) : -1)
+  const ordered = [{ id: directSection, name: 'Direct messages', channels: [] }, ...sections].toSorted((a, b) => placeOf(a.id) - placeOf(b.id))
+  const ids = ordered.map((each) => each.id)
+  const place = (id: string, before: string | null) => {
+    const rest = ids.filter((each) => each !== id)
+    const at = before === null ? rest.length : rest.indexOf(before)
+    setOrder([...rest.slice(0, at), id, ...rest.slice(at)])
+  }
+  const moving = (id: string): Action[] => [
+    null,
+    { label: 'Move section up', isDisabled: ids[0] === id, onSelect: () => place(id, ids[ids.indexOf(id) - 1] ?? null) },
+    { label: 'Move section down', isDisabled: ids.at(-1) === id, onSelect: () => place(id, ids[ids.indexOf(id) + 2] ?? null) },
+  ]
+  const sectionActions = (id: string, name: string, isBase: boolean): Action[] => id === directSection ? [{ label: 'Message an agent', onSelect: () => setAdding(true) }, ...moving(id)] : [
     ...creating,
+    ...moving(id),
     ...(isBase ? [] : [{ label: 'Rename section', onSelect: () => setNaming({ id, name }) }, null, { label: 'Delete section', isDestructive: true, onSelect: () => save(sections.filter((each) => each.id !== id)) }]),
   ]
   const row = (channel: string, section: string) => <ChannelLink key={channel} channel={channel} section={section} sections={sections} isHere={openChannel === channel} isUnread={unread.has(channel) || forYou.has(channel)} forYou={forYou.get(channel) ?? 0} onNavigate={onNavigate} isDynamic={dynamic.has(channel)} onMove={(to) => move(channel, to, null)} onDropBefore={(dragged) => move(dragged, section, channel)} onAct={(does) => (does === 'archive' ? actions.archive.mutate(channel, { onSuccess: () => openChannel === channel && void navigate({ to: '/board', search: {} }) }) : setActing({ does, channel }))} />
@@ -282,10 +299,9 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
     <ContextMenu items={[...creating, null, reload]}>
     <div className="flex-1">
       <ActivityLink isHere={isActivity} onNavigate={onNavigate} />
-      {place === 'under Activity' && <DirectMessages openChannel={openChannel} onNavigate={onNavigate} />}
       {channels.isPending && <Loading rows={8} className="px-2.5 py-1" />}
       {(error ?? actions.error) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{(error ?? actions.error)?.message}</p>}
-      {sections.map((section) => {
+      {ordered.map((section) => {
         const isFolded = folded.has(section.id)
         const isBase = section.id === baseSection
         const hidden = isFolded ? section.channels.reduce((sum, channel) => sum + (forYou.get(channel) ?? 0), 0) : 0
@@ -293,14 +309,16 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
           <section
             key={section.id}
             className="group/section mb-3"
-            onDragOver={(event) => event.dataTransfer.types.includes(dragType) && event.preventDefault()}
+            onDragOver={(event) => (event.dataTransfer.types.includes(sectionType) || (section.id !== directSection && event.dataTransfer.types.includes(dragType))) && event.preventDefault()}
             onDrop={(event) => {
+              const placed = event.dataTransfer.getData(sectionType)
+              if (placed !== '') return void (placed !== section.id && place(placed, ids.indexOf(placed) < ids.indexOf(section.id) ? (ids[ids.indexOf(section.id) + 1] ?? null) : section.id))
               const dragged = event.dataTransfer.getData(dragType)
               if (dragged !== '' && !event.defaultPrevented) move(dragged, section.id, null)
             }}
           >
             <ContextMenu items={sectionActions(section.id, section.name, isBase)}>
-            <h2 className="relative flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
+            <h2 draggable onDragStart={(event) => event.dataTransfer.setData(sectionType, section.id)} className="relative flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
               <button type="button" onClick={() => fold(section.id)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
                 <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !isFolded && 'rotate-90')} />
                 <span className="truncate">{section.name}</span>
@@ -317,11 +335,11 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
             </h2>
             </ContextMenu>
             {!isFolded && section.channels.map((channel) => row(channel, section.id))}
-            {!isFolded && section.channels.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a channel here</p>}
+            {!isFolded && section.id === directSection && <DirectMessages openChannel={openChannel} isAdding={isAdding} setAdding={setAdding} onNavigate={onNavigate} />}
+            {!isFolded && section.id !== directSection && section.channels.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a channel here</p>}
           </section>
         )
       })}
-      {place === 'under the channels' && <DirectMessages openChannel={openChannel} onNavigate={onNavigate} />}
       <Asking>{acting?.does === 'create' && <ChannelNameDialog title="Create a channel" description="Agents and people post threads in it, on every machine." initial="" action="Create" onDone={(path) => (setActing(null), path !== null && actions.create.mutate({ path }, { onSuccess: () => (onNavigate(), void navigate({ to: '/board', search: { channel: path } })) }))} />}</Asking>
       <Asking>{acting?.does === 'rename' && <ChannelNameDialog title="Rename channel" description="Every machine shows the new name." initial={acting.channel} action="Rename" onDone={(to) => (setActing(null), to !== null && to !== acting.channel && actions.rename.mutate({ path: acting.channel, to }, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: { channel: to } }) }))} />}</Asking>
       <Asking>{acting?.does === 'delete' && <ConfirmDialog title={`Delete #${acting.channel}?`} description={dynamic.has(acting.channel) ? 'The saved filter goes away. Its threads stay in their channels.' : 'The channel and its threads go away on every machine. Archive keeps them.'} action="Delete" onDone={(isConfirmed) => (setActing(null), isConfirmed && actions.remove.mutate(acting.channel, { onSuccess: () => openChannel === acting.channel && void navigate({ to: '/board', search: {} }) }))} />}</Asking>

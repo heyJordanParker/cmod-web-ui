@@ -1,3 +1,4 @@
+import { isDirect } from '../lib/dms.js'
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
@@ -677,7 +678,7 @@ function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly i
         <span className="text-[15px] font-bold">Thread</span>
         {message !== undefined && (
           <Link to="/board" search={{ channel: message.channel, thread: id }} className="w-fit max-w-full truncate text-xs text-muted-foreground no-underline hover:text-foreground hover:underline">
-            #{message.channel}
+            {isDirect(message.channel) ? 'Direct message' : `#${message.channel}`}
           </Link>
         )}
       </div>
