@@ -1,7 +1,7 @@
 import { agentIn, channelLabel } from '../../shared/direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useNavigate } from '@tanstack/react-router'
-import { agentsNamed } from '../../shared/mentions.js'
+import { agentsNamed } from '../../shared/known.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { postableChannels } from '../../shared/home.js'

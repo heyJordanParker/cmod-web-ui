@@ -1,4 +1,4 @@
-import { ranked } from './mentions.js'
+import { ranked, searched } from './known.js'
 
 export type Option = { readonly id: string; readonly label: string; readonly hint?: string | undefined; readonly words?: string | undefined }
 
@@ -39,8 +39,8 @@ export const canRun = ({ clauses, open }: Line): boolean => open === null && cla
 export function rowsFor(line: Line, commands: readonly Command[], query: string): readonly (Option & { readonly group?: string })[] {
   const slot = slotOf(line)
   const wordsOf = ({ label, words }: Option) => (words === undefined ? label : `${label} ${words}`)
-  if (slot !== undefined) return ranked(query, slot.options, wordsOf, () => 0)
+  if (slot !== undefined) return ranked(query, searched(slot.options, wordsOf), () => 0)
   const used = new Set(line.clauses.map((clause) => clause.command.id))
   const left = commands.filter((command) => !used.has(command.id) && (line.clauses.length === 0 || command.isPlace !== true))
-  return ranked(query, left, wordsOf, () => 0)
+  return ranked(query, searched(left, wordsOf), () => 0)
 }
