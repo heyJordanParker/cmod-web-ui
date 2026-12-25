@@ -8,8 +8,9 @@ export type Drafts = Readonly<Record<string, Draft>>
 
 export const withDraft = (drafts: Drafts, key: string, draft: Draft): Drafts => ({ ...drafts, [key]: draft })
 
-export const taken = (local: Drafts, remote: Drafts, focused: string | null): Drafts =>
-  Object.entries(remote).reduce((kept, [key, draft]) => (key !== focused && draft.at > (kept[key]?.at ?? -1) ? withDraft(kept, key, draft) : kept), local)
+/** The newest text of each draft wins, also over the box a person has open: they wrote or sent it later, somewhere else. */
+export const taken = (local: Drafts, remote: Drafts): Drafts =>
+  Object.entries(remote).reduce((kept, [key, draft]) => (draft.at > (kept[key]?.at ?? -1) ? withDraft(kept, key, draft) : kept), local)
 
 const keptUnder = 'cmod-web-ui:draft:'
 

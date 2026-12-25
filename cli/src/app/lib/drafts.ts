@@ -23,26 +23,17 @@ function mirror(key: string, draft: Draft): void {
   )
 }
 
-/** The drafts written in this page. A box the page only put the cursor in still takes a newer text. */
-const typed = new Set<string>()
-
-const focusedDraft = (drafts: Drafts) => {
-  const key = document.activeElement?.closest('[data-draft]')?.getAttribute('data-draft') ?? null
-  return key !== null && typed.has(key) && (drafts[key]?.text ?? '') !== '' ? key : null
-}
-
 export const useDrafts = create<DraftStore>()((set, get) => ({
   drafts: {},
   write: (key, text) => {
     const draft = { text, at: Date.now() }
-    typed.add(key)
     browser.keep(key, draft)
     set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
     mirror(key, draft)
   },
   take: (remote) => {
     const before = get().drafts
-    const drafts = taken(before, remote, focusedDraft(before))
+    const drafts = taken(before, remote)
     if (drafts === before) return
     for (const [key, draft] of Object.entries(drafts)) if (draft !== before[key]) browser.keep(key, draft)
     set({ drafts })

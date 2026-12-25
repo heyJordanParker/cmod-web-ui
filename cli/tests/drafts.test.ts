@@ -10,16 +10,11 @@ describe('drafts', () => {
   test('takes a server copy only when it is newer', () => {
     const local = { 'thread:a': { text: 'typed here', at: 20 }, 'thread:b': { text: 'old', at: 5 } }
     const remote = { 'thread:a': { text: 'older elsewhere', at: 10 }, 'thread:b': { text: 'newer elsewhere', at: 30 }, 'thread:c': { text: 'only elsewhere', at: 7 } }
-    expect(taken(local, remote, null)).toEqual({ 'thread:a': { text: 'typed here', at: 20 }, 'thread:b': { text: 'newer elsewhere', at: 30 }, 'thread:c': { text: 'only elsewhere', at: 7 } })
+    expect(taken(local, remote)).toEqual({ 'thread:a': { text: 'typed here', at: 20 }, 'thread:b': { text: 'newer elsewhere', at: 30 }, 'thread:c': { text: 'only elsewhere', at: 7 } })
   })
 
-  test('keeps the focused box when a newer copy arrives', () => {
-    const local = { 'thread:a': { text: 'typing now', at: 20 } }
-    expect(taken(local, { 'thread:a': { text: 'from the phone', at: 40 } }, 'thread:a')).toEqual(local)
-  })
-
-  test('a sent draft, stored empty with its time, clears the other device', () => {
-    expect(taken({ 'thread:a': { text: 'half written', at: 20 } }, { 'thread:a': { text: '', at: 25 } }, null)).toEqual({ 'thread:a': { text: '', at: 25 } })
+  test('a sent draft, stored empty with its time, clears every other page that holds it', () => {
+    expect(taken({ 'thread:a': { text: 'half written', at: 20 } }, { 'thread:a': { text: '', at: 25 } })).toEqual({ 'thread:a': { text: '', at: 25 } })
   })
 
   test('a second tab with an older text never writes over what the first one typed', () => {

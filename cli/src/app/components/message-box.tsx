@@ -401,7 +401,10 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       },
     },
     onUpdate: ({ editor: changed }) => {
-      written.current = writtenIn(changed.state.doc)
+      const next = writtenIn(changed.state.doc)
+      // A chip that takes its new name changes what is drawn, and nobody wrote that.
+      if (next === written.current) return
+      written.current = next
       change.current(written.current)
     },
     onFocus: () => setFocused(true),
