@@ -1,3 +1,6 @@
+import { Part, PlainComposer, PlainLines } from '../components/part.js'
+import { threadPath } from '../../shared/links.js'
+import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
 import { NewLine, OpenThread, ThinkingRow } from './thread.js'
@@ -647,6 +650,7 @@ function BoardStream() {
                 {threads.map((each, index) => (
                   <Fragment key={each.message.id}>
                   {each.message.id === newFrom && <NewLine />}
+                  <Part name="a post in a channel" of={each} plain={() => <PlainLines lines={[{ ...plainPost(each.message), to: threadPath(each.message.id, { channel: search.channel }) }]} />}>
                   <StreamMessage
                     isDirect={direct !== undefined}
                     isGoingOn={direct !== undefined && each.message.id !== newFrom && (each.message.answersTo ?? []).length === 0 && goesOn(threads[index - 1]?.message, each.message)}
@@ -659,6 +663,7 @@ function BoardStream() {
                     openThread={open}
                     isArriving={isArriving(each.message)}
                   />
+                  </Part>
                   </Fragment>
                 ))}
               </section>
@@ -667,8 +672,12 @@ function BoardStream() {
             {(direct === undefined || words !== '') && isListed && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{words === '' && search.rules === undefined ? (search.finished === true ? 'No closed threads.' : 'No open threads.') : 'No thread matches this filter.'}</p>}
           </div>
           </div>
-          {direct !== undefined && search.channel !== undefined && <DirectComposer key={search.channel} channel={search.channel} agent={direct} asked={asked} onSent={toEnd} />}
-          {direct === undefined && search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
+          {direct !== undefined && search.channel !== undefined && (
+            <Part name="the message box of a direct message" of={search.channel} plain={() => <PlainComposer draft={`channel:${search.channel}`} label="Message" action="Send" onSend={(text) => (void startThread(search.channel!, { text }, { box: `channel:${search.channel}`, draft: text }, asked.asking === undefined ? [] : [asked.asking.id]), toEnd())} />}>
+              <DirectComposer key={search.channel} channel={search.channel} agent={direct} asked={asked} onSent={toEnd} />
+            </Part>
+          )}
+          {direct === undefined && search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <Part name="the message box of a channel" of={search.channel} plain={() => <PlainComposer draft={`channel:${search.channel}`} label={`New thread in #${search.channel}. The first line is its title.`} action="Post" onSend={(text) => void startThread(search.channel!, { text }, { box: `channel:${search.channel}`, draft: text }).then(({ id }) => open(id))} />}><ChannelComposer channel={search.channel} onPosted={(id) => open(id)} /></Part>}
         </div>
         {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== at.walked} onClose={() => open(undefined)} move={screens.move} />}
       </div>

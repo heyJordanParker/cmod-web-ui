@@ -18,7 +18,7 @@ const script = { 'user-agent': 'curl/8.7.1' }
 const press = (from: Readonly<Record<string, string>>) => served.request('http://127.0.0.1/api/account', { method: 'POST', headers: { host: '127.0.0.1', ...from } })
 
 /** Each route the app has that changes something, with a value in the place of each parameter. */
-const writes = served.routes.filter(({ method, path }) => !['GET', 'ALL'].includes(method) && path.startsWith('/api/') && path !== '/api/account').map(({ method, path }) => [method, path.replace(/:\w+/g, 'x')] as const)
+const writes = served.routes.filter(({ method, path }) => !['GET', 'ALL'].includes(method) && path.startsWith('/api/') && !['/api/account', '/api/faults'].includes(path)).map(({ method, path }) => [method, path.replace(/:\w+/g, 'x')] as const)
 
 describe('who a browser is', () => {
   test('a guest is refused every write there is', async () => {

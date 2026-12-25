@@ -14,6 +14,7 @@ import { CommandFailed, NotProvided } from './cmod.js'
 import { hear } from './live.js'
 import { accountOn, accountRoute, signIn, testUserLink } from './routes/account.js'
 import { agentsRoute } from './routes/agents.js'
+import { faultsRoute } from './routes/faults.js'
 import { filesRoute } from './routes/files.js'
 import { draftsRoute } from './routes/drafts.js'
 import { picksRoute } from './routes/picks.js'
@@ -61,6 +62,7 @@ const api = new Hono()
   .route('/projects', projectsRoute)
   .route('/instructions', instructionsRoute)
   .route('/files', filesRoute)
+  .route('/faults', faultsRoute)
   .route('/skills', skillsRoute)
   .route('/search', searchRoute)
   .get('/events', (c) =>
