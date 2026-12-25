@@ -46,7 +46,7 @@ import type { Move } from '../lib/screen-motion.js'
 import { sendReply, type Body } from '../lib/send.js'
 import { canTakeCursor, replyIn } from '../lib/thread-box.js'
 import { cn } from '../lib/utils.js'
-import { holdsStatuses } from '../lib/events.js'
+import { isCurrent } from '../lib/lists.js'
 import { useTyping } from '../lib/typing.js'
 import { AgentTile } from '../components/agent-look.js'
 import { useNames } from '../lib/names.js'
@@ -518,7 +518,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                   )
               }
             })}
-            {(thread.isFetchedAfterMount || holdsStatuses(thread.dataUpdatedAt)) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
+            {isCurrent(queries.thread(id).queryKey) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
             <TypingRows thread={id} />
           </div>
           <div id="thread-end" />

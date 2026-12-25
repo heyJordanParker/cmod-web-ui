@@ -11,7 +11,7 @@ import { readMarks, readPosts, readThread } from '../marks.js'
 import { sizesIn } from '../picture-sizes.js'
 import { namesNow } from '../names.js'
 import { linkedIn, postsOf } from '../posts.js'
-import { threadsList } from '../../shared/changes.js'
+import { threadList, threadsList } from '../../shared/changes.js'
 import { labelOf } from '../../shared/labels.js'
 import { artifactSchema } from '../../shared/artifacts.js'
 
@@ -114,9 +114,14 @@ export const boardRoute = new Hono()
   .get('/messages/:id/versions', id, async (c) => c.json(await call(versionsSchema, board, 'versions', [c.req.valid('param').id])))
   .get('/posts', zValidator('query', z.object({ id: z.union([z.string().min(1), z.array(z.string().min(1)).max(100)]) })), async (c) => c.json(await postsOf(listOf(c.req.valid('query').id) ?? [])))
   .get('/threads/:id', id, async (c) => {
-    const thread = await call(threadSchema, board, 'thread', [app, c.req.valid('param').id])
-    const [linked, sizes] = await Promise.all([linkedIn(thread), sizesIn(thread)])
-    return c.json({ thread, linked, sizes })
+    const { id } = c.req.valid('param')
+    const { at, number, list } = await answer(threadList(id), async () => {
+      const thread = await call(threadSchema, board, 'thread', [app, id])
+      const [linked, sizes] = await Promise.all([linkedIn(thread), sizesIn(thread)])
+      return { ...thread, linked, sizes }
+    })
+    const { linked, ...thread } = list
+    return c.json({ at, number, thread, linked, sizes: list.sizes })
   })
   .post('/threads/:id/read', id, zValidator('json', z.object({ posts: z.array(z.string().min(1)).min(1) })), async (c) => {
     await readPosts(c.req.valid('json').posts)

@@ -10,9 +10,10 @@ import { forgetMods } from './mods.js'
 import { followAgents } from './agents.js'
 import { forgetNames } from './names.js'
 import { forgetMarks } from './marks.js'
-import { boardMessageSchema, type BoardMessage, type BoardThreads } from '../shared/board.js'
-import { filterOf, isThreadsList } from '../shared/changes.js'
+import { boardMessageSchema, type BoardMessage, type BoardThread, type BoardThreads } from '../shared/board.js'
+import { filterOf, isThreadsList, threadList } from '../shared/changes.js'
 import { changePost } from './posts.js'
+import { statusesAfter } from '../shared/statuses.js'
 import { listedAfter } from '../shared/listed.js'
 import { channels, isDynamic } from './channels.js'
 import { changed, changeHeld, heldLists, sendChanges } from './held.js'
@@ -151,7 +152,10 @@ export async function follow(): Promise<void> {
     if (type === 'label.changed' && woke?.kind === 'name') return forgetNames(() => tell({ type: 'names' }))
     if (type === 'thread.status') {
       const status = statusChangeSchema.safeParse(payload)
-      if (status.success) tell({ type: 'status', ...status.data.payload, at: status.data.createdAt })
+      if (status.success) {
+        const { thread, actor, status: does } = status.data.payload
+        changeHeld(threadList(thread), (now) => ({ ...(now as BoardThread), statuses: statusesAfter((now as BoardThread).statuses, actor, does, status.data.createdAt) }))
+      }
       else console.error(`cmod-web-ui skips a thread status it does not read: ${status.error.message}`)
       return
     }
@@ -171,7 +175,10 @@ export async function follow(): Promise<void> {
       if (type === 'message.posted' && changedMessage.by.actor === reader && typeof woke?.key === 'string' && typeof version === 'number') tell({ type: 'posted', key: woke.key, id: changedMessage.id, version })
       if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })
     }
-    if (thread !== undefined) forgetMarks(thread)
+    if (thread !== undefined) {
+      forgetMarks(thread)
+      changed((list) => list === threadList(thread))
+    }
     changeLists(type, changedMessage)
     tell({ type: 'board', event: type, ...(message?.channel === undefined ? {} : { channel: message.channel }), ...(thread === undefined ? {} : { thread }), ...(woke?.reader === undefined ? {} : { reader: woke.reader }) })
   })

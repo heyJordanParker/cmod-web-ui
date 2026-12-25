@@ -230,7 +230,7 @@ function SidebarProvider({
 
   const state = resolveSidebarState({ isMobile, open, openMobile });
 
-  const contextValue: SidebarContextProps = {
+  const contextValue = React.useMemo<SidebarContextProps>(() => ({
     isMobile,
     open,
     openMobile,
@@ -241,8 +241,8 @@ function SidebarProvider({
     state,
     toggleSidebar: store.toggle,
     onCollapse: store.onCollapse,
-  };
-  const mobileContextValue = { isMobile, setOpenMobile: store.setOpenMobile };
+  }), [isMobile, open, openMobile, mobileSheetMounted, store, state]);
+  const mobileContextValue = React.useMemo(() => ({ isMobile, setOpenMobile: store.setOpenMobile }), [isMobile, store.setOpenMobile]);
 
   return (
     <SidebarContext value={contextValue}>
