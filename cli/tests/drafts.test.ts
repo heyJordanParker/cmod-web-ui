@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { taken, withDraft } from '../src/shared/drafts.js'
+import { arrived, taken, withDraft } from '../src/shared/drafts.js'
 
 describe('drafts', () => {
   test('keeps two keys apart', () => {
@@ -20,5 +20,13 @@ describe('drafts', () => {
 
   test('a sent draft, stored empty with its time, clears the other device', () => {
     expect(taken({ 'thread:a': { text: 'half written', at: 20 } }, { 'thread:a': { text: '', at: 25 } }, null)).toEqual({ 'thread:a': { text: '', at: 25 } })
+  })
+
+  test('a page that missed another device gets its answers back with its own', () => {
+    const page = (mac: string, phone: string) => JSON.stringify({ mac, phone })
+    const sent = { text: page('typed', ''), at: 30, before: page('', '') }
+    const held = arrived({ text: page('', 'written there'), at: 20 }, sent)
+    expect(taken({ 'page:a': sent }, { 'page:a': held }, null)['page:a']?.text).toBe(page('typed', 'written there'))
+    expect(arrived({ text: 'half written', at: 20 }, { text: '', at: 30 })).toEqual({ text: '', at: 30 })
   })
 })

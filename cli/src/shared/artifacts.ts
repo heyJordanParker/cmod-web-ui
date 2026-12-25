@@ -27,7 +27,10 @@ const publicNames = ['ai', 'app', 'co', 'com', 'dev', 'edu', 'gov', 'info', 'io'
 
 const policy = `default-src ${publicNames} data: blob: 'unsafe-inline' 'unsafe-eval'; frame-src 'none'; form-action 'none'`
 
-const script = `for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('blur',()=>parent.postMessage({type:'artifact.left'},'*'));addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true)`
+/** Gives a drawn page the app's other colors, so a switch between light and dark never loads it again. */
+export const themeMessage = ({ appearance, colors }: ArtifactTheme) => ({ type: 'artifact.theme', style: { 'color-scheme': appearance, ...Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--${name}`, value])) } })
+
+const script = `addEventListener('message',({source,data})=>{if(source===parent&&data?.type==='artifact.theme')for(const [name,value] of Object.entries(data.style))document.documentElement.style.setProperty(name,value)});for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('blur',()=>parent.postMessage({type:'artifact.left'},'*'));addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true)`
 
 const added = (stored: string) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{overflow-y:hidden}html>body{background:none}</style><script>${pageStore(stored)};${script}</script>`
 

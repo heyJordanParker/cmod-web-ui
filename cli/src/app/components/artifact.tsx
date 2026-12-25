@@ -2,10 +2,11 @@ import { artifactColors, type ArtifactTheme } from '@cmodjs/core/artifacts.js'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Loader2, Maximize2, X } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { framedPage, isDeleted, pageDraft, pageMessageSchema, shortReason, type Artifact } from '../../shared/artifacts.js'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { isDeleted, pageDraft, pageMessageSchema, shortReason, themeMessage, type Artifact } from '../../shared/artifacts.js'
 import { useDraft, useDrafts } from '../lib/drafts.js'
 import { keepPageHeight, pageHeight, queries } from '../lib/query.js'
+import { keptPage, leavePage, newPage, showPage, type Page } from '../lib/pages.js'
 import { cn } from '../lib/utils.js'
 import { Markdown } from './markdown.js'
 import { FillProvider, useFill, useSessionFill } from './press.js'
@@ -41,45 +42,60 @@ function useIsReached(isAtOnce: boolean) {
 /** A page fills the message box only after the person pressed something in it, never by itself. Browsers let a press count for as long. */
 const pressLasts = 5_000
 
-/** The frame takes its page's appearance, because a browser puts an opaque color behind a frame of the other one. */
-type Page = { readonly key: string; readonly text: string; readonly appearance: ArtifactTheme['appearance'] }
-
-/** How long what a page stored rests before another copy of it, on this screen or another device, draws it. */
+/** How long what another copy of a page stored rests before this one draws it, and how long the person has touched nothing in this one. */
 const restsFor = 1_000
+const isIdleAfter = 5_000
 
-function Frame({ id, page, title, isShown, height: held, onHeight, onEscape, onUse, onLeave, onStore }: { readonly id: string; readonly page: Page; readonly title: string; readonly isShown: boolean; readonly height: number | undefined; readonly onHeight: (height: number) => void; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void; readonly onStore: (stored: string) => void }) {
-  // Made as the frame loads, so a page that waited for the person to leave the old one starts with what they typed there.
-  const [html] = useState(() => framedPage(page.text, themeNow(page.appearance), useDrafts.getState().drafts[pageDraft(id)]?.text))
-  const frame = useRef<HTMLIFrameElement>(null)
-  const [height, setHeight] = useState(held)
-  const pressedAt = useRef(-Infinity)
+const slotClass = (isShown: boolean) => cn(!isShown && 'pointer-events-none absolute inset-x-0 top-0 opacity-0')
+
+/** One loaded page, drawn or on its way. `LivePage` hands it to a `Frame`, and `lib/pages.ts` keeps it while nothing shows it. */
+function Frame({ page, title, isShown, onHeight, onEscape, onUse, onLeave }: { readonly page: Page; readonly title: string; readonly isShown: boolean; readonly onHeight: (height: number) => void; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
+  const slot = useRef<HTMLDivElement>(null)
+  const appearance = useAppearance()
   const fill = useFill()
   // Hears the page before it can say anything: an effect after the paint missed the height of a page that loads at once.
   useLayoutEffect(() => {
     const hear = (event: MessageEvent) => {
-      if (event.source === null || event.source !== frame.current?.contentWindow) return
+      if (event.source === null || event.source !== page.frame.contentWindow) return
       const said = pageMessageSchema.safeParse(event.data).data
       if (said?.type === 'artifact.size') {
-        setHeight(said.height)
+        page.frame.style.height = `${said.height}px`
         onHeight(said.height)
       }
       if (said?.type === 'artifact.escape') onEscape()
       if (said?.type === 'artifact.pressed') {
-        pressedAt.current = event.timeStamp
+        page.usedAt = event.timeStamp
         onUse()
       }
       if (said?.type === 'artifact.left') onLeave()
       // What a page stores as it loads is no input, and would replace newer input that has not come from another device yet.
-      if (said?.type === 'artifact.stored' && pressedAt.current > -Infinity) onStore(JSON.stringify(said.items))
-      if (said?.type === 'artifact.reply' && said.text.trim() !== '' && event.timeStamp - pressedAt.current < pressLasts && fill !== null) {
+      if (said?.type === 'artifact.stored' && page.usedAt !== undefined) {
+        const before = page.stored
+        page.stored = JSON.stringify(said.items)
+        useDrafts.getState().answer(pageDraft(page.artifact), before, page.stored)
+      }
+      if (said?.type === 'artifact.reply' && said.text.trim() !== '' && page.usedAt !== undefined && event.timeStamp - page.usedAt < pressLasts && fill !== null) {
         onEscape()
         fill(said.text.trim())
       }
     }
     window.addEventListener('message', hear)
     return () => window.removeEventListener('message', hear)
-  }, [fill, onHeight, onEscape, onUse, onLeave, onStore])
-  return <iframe ref={frame} srcDoc={html} title={title} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" style={{ height, colorScheme: page.appearance }} className={cn('artifact-page', !isShown && 'pointer-events-none absolute inset-x-0 top-0 opacity-0')} />
+  }, [page, fill, onHeight, onEscape, onUse, onLeave])
+  useLayoutEffect(() => {
+    if (slot.current === null) return
+    showPage(page, slot.current)
+    return () => leavePage(page)
+  }, [page])
+  useEffect(() => {
+    page.frame.title = title
+    page.frame.style.colorScheme = appearance
+    const tell = () => page.frame.contentWindow?.postMessage(themeMessage(themeNow(appearance)), '*')
+    tell()
+    page.frame.addEventListener('load', tell)
+    return () => page.frame.removeEventListener('load', tell)
+  }, [page, title, appearance])
+  return <div ref={slot} className={slotClass(isShown)} />
 }
 
 const spinner = (
@@ -90,43 +106,46 @@ const spinner = (
 
 /** The page of the newest version. An earlier one stays until the next has drawn, so a new version changes it in place, and stays while the person works in it. */
 function LivePage({ artifact, isUsed, onEscape, onUse, onLeave }: { readonly artifact: Artifact; readonly isUsed: boolean; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
-  const appearance = useAppearance()
-  const { text: stored, setText: store } = useDraft(pageDraft(artifact.id))
-  const drawnWith = useRef(stored)
-  const [copy, setCopy] = useState(0)
+  const { text: stored } = useDraft(pageDraft(artifact.id))
+  const make = () => newPage(artifact, themeNow(light.matches ? 'light' : 'dark'), useDrafts.getState().drafts[pageDraft(artifact.id)]?.text ?? '')
+  const [drawn, setDrawn] = useState(() => keptPage(artifact.id))
+  const [wanted, setWanted] = useState(() => drawn ?? make())
+  const isWaiting = isUsed && drawn !== undefined && drawn.version !== artifact.version
   useEffect(() => {
-    if (stored === drawnWith.current) return
-    const rested = setTimeout(() => {
-      drawnWith.current = stored
-      setCopy((before) => before + 1)
-    }, restsFor)
-    return () => clearTimeout(rested)
-  }, [stored])
-  const page = useMemo((): Page => ({ key: `${artifact.version} ${appearance} ${copy}`, text: artifact.text, appearance }), [artifact.version, artifact.text, appearance, copy])
-  const [drawn, setDrawn] = useState<Page>()
-  const pages = drawn === undefined || drawn.key === page.key ? [page] : isUsed ? [drawn] : [drawn, page]
-  const held = pageHeight(artifact.id)
+    if (wanted.version !== artifact.version && !isWaiting) setWanted(make())
+  }, [artifact.version, isWaiting])
+  // Another copy of the page, on this screen or another device, stored something this one does not show.
+  useEffect(() => {
+    if (drawn === undefined || drawn !== wanted || stored === drawn.stored) return
+    let timer: number
+    const wait = (time: number) => {
+      timer = window.setTimeout(() => {
+        const left = drawn.usedAt === undefined ? 0 : drawn.usedAt + isIdleAfter - performance.now()
+        if (left > 0) return wait(left)
+        if (useDrafts.getState().drafts[pageDraft(artifact.id)]?.text !== drawn.stored) setWanted(make())
+      }, time)
+    }
+    wait(restsFor)
+    return () => window.clearTimeout(timer)
+  }, [stored, drawn, wanted])
+  const pages = drawn === undefined || drawn === wanted ? [wanted] : [drawn, wanted]
   return (
-    <div className="artifact-body" style={drawn === undefined ? { height: held ?? 160 } : undefined}>
+    <div className="artifact-body" style={drawn === undefined ? { height: pageHeight(artifact.id) ?? 160 } : undefined}>
       {pages.map((each) => (
         <Frame
           key={each.key}
-          id={artifact.id}
           page={each}
           title={artifact.title}
-          isShown={each.key === drawn?.key}
-          height={held}
+          isShown={each === drawn}
           onEscape={onEscape}
           onUse={onUse}
           onLeave={onLeave}
-          onStore={(text) => {
-            drawnWith.current = text
-            store(text)
-          }}
           onHeight={(height) => {
-            if (each.key !== page.key) return
+            if (each !== wanted) return
             keepPageHeight(artifact.id, height)
-            setDrawn(page)
+            // The one it replaces is not kept.
+            if (drawn !== undefined && drawn !== wanted) drawn.usedAt = undefined
+            setDrawn(wanted)
           }}
         />
       ))}
