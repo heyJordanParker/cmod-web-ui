@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { FileText, X } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { FileText, Folder, FolderTree, X } from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { isMarkdown, linkedFile } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
 import { headingsOf, withoutFrontMatter } from '../lib/text.js'
@@ -9,7 +9,11 @@ import { Age } from './time.js'
 import { Markdown } from './markdown.js'
 import { OpenVersion } from './post-versions.js'
 import { CodeBlock } from './rich.js'
+import { DiffView } from './diff-view.js'
+import { FileTree } from './file-tree.js'
 import { Button } from './ui/button.js'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
+import { ZoomablePicture } from './zoomable-picture.js'
 import { Loading } from './loading.js'
 
 type Origin = { readonly session?: string | undefined; readonly beside?: string | undefined }
@@ -28,7 +32,7 @@ export function TextLink({ href, children }: { readonly href: string | undefined
       </a>
     )
   return (
-    <button type="button" title={file} className="file-link" onClick={(event) => (event.stopPropagation(), void navigate({ to: '.', search: (before) => ({ ...before, file, from: session, version: undefined }) }))}>
+    <button type="button" title={file} className="file-link" onClick={(event) => (event.stopPropagation(), void navigate({ to: '.', search: (before) => ({ ...before, file, from: session, diff: undefined, version: undefined }) }))}>
       {children}
     </button>
   )
@@ -56,15 +60,15 @@ function MarkdownFile({ text }: { readonly text: string }) {
 }
 
 export function FilePreview() {
-  const { file, from, version } = useSearch({ strict: false }) as { readonly file?: string; readonly from?: string; readonly version?: string }
-  if (file !== undefined) return <OpenFile key={file} path={file} from={from} />
+  const { file, from, diff, version } = useSearch({ strict: false }) as { readonly file?: string; readonly from?: string; readonly diff?: string; readonly version?: string }
+  if (file !== undefined) return <OpenFile path={file} from={from} diff={diff} />
   return version === undefined ? null : <OpenVersion key={version} place={version} />
 }
 
 /** Covers the sidebar and the channel up to the open thread, until Esc or its button closes it. */
-export function Preview({ icon, title, detail, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly close: string; readonly children: ReactNode }) {
+export function Preview({ icon, title, detail, tools, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly tools?: ReactNode; readonly close: string; readonly children: ReactNode }) {
   const navigate = useNavigate()
-  const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined, version: undefined }) }), [navigate])
+  const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined, diff: undefined, version: undefined }) }), [navigate])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.shiftKey || document.querySelector('[role=dialog]:not([hidden]), [role=menu], [role=option]') !== null) return
@@ -83,6 +87,7 @@ export function Preview({ icon, title, detail, close, children }: { readonly ico
           <span className="truncate text-[15px] font-bold">{title}</span>
           <span className="truncate text-xs text-muted-foreground">{detail}</span>
         </div>
+        {tools}
         <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label={close} title="Close (Esc)">
           <X />
         </Button>
@@ -92,23 +97,91 @@ export function Preview({ icon, title, detail, close, children }: { readonly ico
   )
 }
 
-function OpenFile({ path, from }: { readonly path: string; readonly from: string | undefined }) {
-  const file = useQuery(queries.file(path, from))
-  const name = file.data?.name ?? path.split('/').at(-1) ?? path
+type Opened = Awaited<ReturnType<NonNullable<ReturnType<typeof queries.file>['queryFn']>>>
+
+const treeKept = 'file-tree'
+
+function Content({ file, from }: { readonly file: Exclude<Opened, { kind: 'folder' }>; readonly from: string | undefined }) {
+  if (file.kind === 'picture') return <ZoomablePicture src={file.src} name={file.name} />
+  if (file.kind === 'pdf') return <iframe src={file.src} title={file.name} className="size-full" />
   return (
-    <Preview icon={<FileText />} title={name} detail={file.data === undefined ? path : <>{file.data.place} on {file.data.machine}, changed <Age at={file.data.changedAt} /></>} close="Close the file">
-      {file.isPending && <Loading rows={8} className="px-5 py-6 md:px-8" />}
-      {file.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{file.error.message}</p>}
-      {file.data !== undefined && (
-        <LinkOrigin value={{ session: from, beside: file.data.path }}>
-          {isMarkdown(name) ? (
-            <MarkdownFile text={withoutFrontMatter(file.data.text)} />
-          ) : (
-            <div className="px-4 py-4">
-              <CodeBlock code={file.data.text} language={name.split('.').at(-1) ?? ''} title={name} />
-            </div>
+    <LinkOrigin value={{ session: from, beside: file.path }}>
+      {isMarkdown(file.name) ? (
+        <MarkdownFile text={withoutFrontMatter(file.text)} />
+      ) : (
+        <div className="px-4 py-4">
+          <CodeBlock code={file.text} language={file.name.split('.').at(-1) ?? ''} title={file.name} />
+        </div>
+      )}
+    </LinkOrigin>
+  )
+}
+
+function OpenFile({ path, from, diff }: { readonly path: string; readonly from: string | undefined; readonly diff: string | undefined }) {
+  const navigate = useNavigate()
+  const read = useQuery({ ...queries.file(path, from), placeholderData: (before) => before })
+  const file = read.data
+  const tree = useQuery({ ...queries.tree(file?.on ?? '', file?.root ?? ''), enabled: file !== undefined })
+  const [isTreeOpen, setTreeOpen] = useState(() => localStorage.getItem(treeKept) === 'open')
+  const isFolder = file?.kind === 'folder'
+  const isDiff = diff !== undefined && file !== undefined
+  const isNext = read.isPlaceholderData
+  const name = isNext ? (path.split('/').at(-1) ?? path) : (file?.name ?? path.split('/').at(-1) ?? path)
+  const go = (to: { readonly file?: string; readonly diff?: string | undefined }) => void navigate({ to: '.', search: (before) => ({ ...before, ...to }) })
+  const toggle = () => {
+    localStorage.setItem(treeKept, isTreeOpen ? '' : 'open')
+    setTreeOpen(!isTreeOpen)
+  }
+  const isTreeShown = !isDiff && (isFolder || isTreeOpen)
+  return (
+    <Preview
+      icon={isFolder || isDiff ? <Folder /> : <FileText />}
+      title={isDiff ? (file.root.split('/').at(-1) ?? file.root) : name}
+      detail={file === undefined ? path : isDiff ? `on ${file.machine}` : <>{file.place} on {file.machine}, changed <Age at={file.changedAt} /></>}
+      close="Close the file"
+      tools={
+        file !== undefined && (
+          <>
+            <ToggleGroup aria-label="Show" value={[isDiff ? 'diff' : 'files']} onValueChange={([next]) => next !== undefined && go({ diff: next === 'diff' ? 'newest' : undefined })}>
+              <ToggleGroupItem value="files">Files</ToggleGroupItem>
+              <ToggleGroupItem value="diff">Diff</ToggleGroupItem>
+            </ToggleGroup>
+            {!isDiff && !isFolder && (
+              <Button variant="ghost-muted" size="icon-sm" onClick={toggle} aria-pressed={isTreeOpen} aria-label={isTreeOpen ? 'Hide file explorer' : 'Show file explorer'} title={isTreeOpen ? 'Hide file explorer' : 'Show file explorer'}>
+                <FolderTree />
+              </Button>
+            )}
+          </>
+        )
+      }
+    >
+      {read.isPending && <Loading rows={8} className="px-5 py-6 md:px-8" />}
+      {read.isError && <p className="px-5 py-6 text-[13px] text-destructive md:px-8">{read.error.message}</p>}
+      {isDiff && <DiffView key={`${file.on} ${file.root}`} on={file.on} root={file.root} shown={diff} onShow={(next) => go({ diff: next })} />}
+      {file !== undefined && !isDiff && (
+        <div className="flex h-full">
+          {!isFolder && <div key={file.path} className={isTreeShown ? '@container hidden min-w-0 flex-1 overflow-y-auto @2xl:block' : '@container min-w-0 flex-1 overflow-y-auto'}>{isNext ? <Loading rows={8} className="px-5 py-6 md:px-8" /> : <Content file={file} from={from} />}</div>}
+          {isTreeShown && (
+            <aside aria-label="File explorer" className={isFolder ? 'flex min-w-0 flex-1 flex-col p-2' : 'flex min-w-0 flex-1 flex-col p-2 @2xl:w-64 @2xl:flex-none @4xl:w-80 @2xl:border-l @2xl:border-border'}>
+              {tree.isPending && <Loading rows={8} className="px-3 py-3" />}
+              {tree.isError && <p className="px-3 py-3 text-[13px] text-destructive">{tree.error.message}</p>}
+              {tree.data !== undefined && (
+                <FileTree
+                  key={`${file.on} ${file.root}`}
+                  files={tree.data.files}
+                  at={isFolder && file.inside !== '' ? `${file.inside}/` : file.inside}
+                  isOpen={false}
+                  label="Files"
+                  onPick={(picked) => {
+                    go({ file: `${file.root}/${picked}` })
+                    if (isFolder || matchMedia('(min-width: 1024px)').matches) setTreeOpen(matchMedia('(min-width: 1024px)').matches)
+                    else setTreeOpen(false)
+                  }}
+                />
+              )}
+            </aside>
           )}
-        </LinkOrigin>
+        </div>
       )}
     </Preview>
   )
