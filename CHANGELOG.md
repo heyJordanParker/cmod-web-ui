@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.69.1] - 2026-12-25
+
+### Fixed
+
+- A link of the web app opens the web app from every machine, also from one where another app holds the tailnet address.
+
 ## [1.69.0] - 2026-12-25
 
 ### Added
