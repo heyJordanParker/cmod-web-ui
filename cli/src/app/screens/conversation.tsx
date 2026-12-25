@@ -165,7 +165,7 @@ export function Conversation({ session }: { readonly session: Session }) {
   const scroller = useRef<HTMLDivElement>(null)
   const isPinned = useRef(at === undefined ? [null, 'end'].includes(keptScroll(place)) : keptScroll(place) === 'end')
   const hasEarlier = (messages.data?.length ?? 0) >= last && last < mostMessages
-  const send = useMutation({ mutationFn: (prompt: string) => read(api.sessions[':id'].prompt.$post({ param: { id: session.id }, json: { text: prompt } })) })
+  const send = useMutation({ mutationFn: (prompt: string) => sendPrompt(session.id, prompt, null) })
   const fill = useSessionFill(session.id)
   const press = useMemo(() => ({ answer: (label: string) => send.mutate(label), isPending: send.isPending }), [send])
 
@@ -296,13 +296,13 @@ function Composer({ session }: { readonly session: Session }) {
   }, [box, refused])
   const reasons = reasonsOf(draft ?? { text: '', at: 0 }, looked)
   const send = useMutation({
-    mutationFn: (prompt: string) => sendPrompt(session.id, prompt, encodeMentions(prompt, directory)),
+    mutationFn: (prompt: string) => sendPrompt(session.id, encodeMentions(prompt, directory), prompt),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['messages', session.id] }),
   })
   const stop = useMutation({ mutationFn: () => read(api.sessions[':id'].stop.$post({ param: { id: session.id } })) })
   const attached = useAttachments(text)
   const submit = () => {
-    if (text.trim() !== '' && !send.isPending) send.mutate(text)
+    if (text.trim() !== '') send.mutate(text)
   }
   return (
     <form
@@ -341,7 +341,7 @@ function Composer({ session }: { readonly session: Session }) {
               Stop
             </button>
           )}
-          <button type="submit" disabled={text.trim() === '' || send.isPending} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
+          <button type="submit" disabled={text.trim() === ''} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
             <ArrowUp className="size-4" />
           </button>
         </div>

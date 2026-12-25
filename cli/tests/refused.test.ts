@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { later } from '../src/shared/drafts.js'
-import { dismissed, reasonsOf, sentFrom, withRefused, withUnsent } from '../src/shared/refused.js'
+import { dismissed, isUnstarted, reasonsOf, sentFrom, withRefused, withUnsent } from '../src/shared/refused.js'
 
 const stale = { mail: 7, text: '/Users/me/notes.md is stale', reason: 'no command /Users' }
 const other = { mail: 9, text: '/nope', reason: 'no command /nope' }
@@ -45,4 +45,11 @@ test('a prompt that reached no session is back with its reason, and a new draft 
   expect(kept.text).toBe('another')
   expect(reasonsOf(kept, [])).toEqual([{ mail: null, reason: 'The machine is off.', text: 'Ship it' }])
   expect(reasonsOf(dismissed(kept, null), [])).toEqual([])
+})
+
+test('the first prompt of a session that did not start is back, and the next one starts it', () => {
+  const first = { mail: 11, text: 'Fix the invoice', reason: 'Its program exited.', isStart: true as const }
+  expect(withRefused(empty, [first], 5)).toEqual({ text: 'Fix the invoice', at: 5, back: 11 })
+  expect(isUnstarted([first])).toBe(true)
+  expect(isUnstarted([stale])).toBe(false)
 })

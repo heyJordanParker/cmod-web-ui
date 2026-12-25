@@ -4,8 +4,8 @@ import type { ActivityItem, BoardMessage, BoardThread } from '../../shared/board
 import type { ServerEvent } from '../../shared/schemas.js'
 import { sendable } from '../../shared/attachments.js'
 import { create } from 'zustand'
-import { givenBack, outboxIn, startsIn, type Outgoing, type Start } from '../../shared/outbox.js'
-import { sentFrom, withUnsent, withUnstarted } from '../../shared/refused.js'
+import { givenBack, outboxIn, promptsIn, startsIn, type Outgoing, type Prompt, type Start } from '../../shared/outbox.js'
+import { isUnstarted, sentFrom, withUnsent, withUnstarted } from '../../shared/refused.js'
 import { api, read, untilTaken } from './api.js'
 import { useDrafts } from './drafts.js'
 import { storedIn } from './files.js'
@@ -105,18 +105,33 @@ export const startThread = (channel: string, body: Body, from: From): Promise<Bo
 
 const said = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
+const prompts = promptsIn(() => localStorage)
+
+/** The last prompt on its way to each session, because the next one goes after it. */
+const lanes = new Map<string, Promise<unknown>>()
+
+function prompt(sent: Prompt): Promise<{ readonly state: string }> {
+  const { key, session, text, draft, isStart } = sent
+  const ask = async () => read(api.sessions[':id'].prompt.$post({ param: { id: session }, json: { text: await storedIn(text), key, isStart } }))
+  const taken = (lanes.get(session) ?? Promise.resolve()).then(() => untilTaken(ask))
+  const settled = taken.then(
+    (answer) => (prompts.take(key), answer),
+    (error: unknown) => {
+      if (prompts.take(key)) useDrafts.getState().change(`session:${session}`, (before) => withUnsent(before, draft ?? text, said(error), Date.now()))
+      throw error
+    },
+  )
+  lanes.set(session, settled.catch(() => undefined))
+  return settled
+}
+
 /** Sends a session a prompt. From cmod's answer on the prompt is cmod's, and one the session refuses comes back from there. */
-export async function sendPrompt(session: string, draft: string, encoded: string): Promise<{ readonly id: number; readonly state: string }> {
-  const box = `session:${session}`
+export function sendPrompt(session: string, text: string, draft: string | null): Promise<{ readonly state: string }> {
   const refused = queryClient.getQueryData(queries.refused(session).queryKey) ?? []
-  const { change: changeDraft } = useDrafts.getState()
-  changeDraft(box, (before) => sentFrom({ ...before, text: draft }, refused, Date.now()))
-  try {
-    return await read(api.sessions[':id'].prompt.$post({ param: { id: session }, json: { text: await storedIn(encoded) } }))
-  } catch (error) {
-    changeDraft(box, (before) => withUnsent(before, draft, said(error), Date.now()))
-    throw error
-  }
+  const sent = { key: crypto.randomUUID(), at: new Date().toISOString(), session, text, draft, isStart: isUnstarted(refused) }
+  prompts.put(sent)
+  if (draft !== null) useDrafts.getState().change(`session:${session}`, (before) => sentFrom({ ...before, text: draft }, refused, Date.now()))
+  return prompt(sent)
 }
 
 const starts = startsIn(() => localStorage)
@@ -157,10 +172,11 @@ export function startSession(asked: Omit<Start, 'key' | 'at'>): void {
 }
 
 /** The texts on their way, whose files this device still holds. */
-export const outgoingTexts = (): string[] => [...outbox.read(Object.keys(localStorage)).map(({ text }) => text), ...starts.read(Object.keys(localStorage)).map(({ prompt }) => prompt)]
+export const outgoingTexts = (): string[] => [...outbox.read(Object.keys(localStorage)).map(({ text }) => text), ...starts.read(Object.keys(localStorage)).map(({ prompt }) => prompt), ...prompts.read(Object.keys(localStorage)).map(({ text }) => text)]
 
 /** Goes on with each message the last page had not brought to the server. */
 export function sendLeft(): void {
+  for (const sent of prompts.read(Object.keys(localStorage))) prompt(sent).catch((error: unknown) => console.error(`cmod-web-ui could not send a prompt to ${sent.session}: ${said(error)}`))
   for (const starting of starts.read(Object.keys(localStorage))) start(starting)
   for (const outgoing of outbox.read(Object.keys(localStorage))) send(outgoing).catch((error: unknown) => console.error(`cmod-web-ui could not send a message to ${outgoing.thread ?? outgoing.channel}: ${error instanceof Error ? error.message : String(error)}`))
 }

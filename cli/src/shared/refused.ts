@@ -3,7 +3,7 @@ import { givenBack } from './outbox.js'
 import type { Draft } from './drafts.js'
 
 /** A prompt of the person's that a session refused, as cmod's mail keeps it. */
-export const refusedSchema = z.object({ mail: z.number(), text: z.string(), reason: z.string() })
+export const refusedSchema = z.object({ mail: z.number(), text: z.string(), reason: z.string(), /** The first prompt of a session that did not start. */ isStart: z.literal(true).optional() })
 
 export type RefusedPrompt = z.infer<typeof refusedSchema>
 
@@ -37,6 +37,9 @@ export const sentFrom = (draft: Draft, refused: readonly RefusedPrompt[], at: nu
 export function dismissed({ unsent, ...draft }: Draft, mail: number | null): Draft {
   return mail === null ? draft : { ...draft, ...(unsent === undefined ? {} : { unsent }), ...doneWith(draft, [mail]) }
 }
+
+/** Whether the next prompt has to start the session, because its start failed. */
+export const isUnstarted = (refused: readonly RefusedPrompt[]): boolean => refused.some(({ isStart }) => isStart === true)
 
 /** The box when a prompt reached no session. */
 export const withUnsent = (draft: Draft, text: string, reason: string, at: number): Draft =>

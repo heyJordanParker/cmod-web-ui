@@ -32,6 +32,21 @@ const startSchema = z.object({
 /** A session the person started, until the server started or refused it. */
 export type Start = z.infer<typeof startSchema>
 
+const promptSchema = z.object({
+  /** The message's id in cmod, which takes it once. */
+  key: z.string(),
+  at: z.string(),
+  session: z.string(),
+  text: z.string(),
+  /** The words as they stood in the session's box. A press on an answer leaves none. */
+  draft: z.string().nullable(),
+  /** Whether it starts the session, because its first start failed. */
+  isStart: z.boolean(),
+})
+
+/** A prompt the person sent a session, until cmod took or refused it. */
+export type Prompt = z.infer<typeof promptSchema>
+
 type Store = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /** What is on its way from this browser, each under its own key, because every open tab shares it. */
@@ -51,6 +66,8 @@ const onTheirWay = <Each extends { readonly key: string; readonly at: string }>(
 })
 
 export const outboxIn = onTheirWay('cmod-web-ui:sending:', outgoingSchema)
+
+export const promptsIn = onTheirWay('cmod-web-ui:prompting:', promptSchema)
 
 export const startsIn = onTheirWay('cmod-web-ui:starting:', startSchema)
 

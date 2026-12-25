@@ -11,7 +11,7 @@ import { callSession, heldSession, noteDeviceVisit } from '../devices.js'
 import { liveSessions, noteVisit } from '../live.js'
 import { noteAgentVisit } from '../agents.js'
 
-const mailSchema = z.looseObject({ id: z.number(), text: z.string(), asUser: z.boolean().optional(), caller: z.string().optional(), failure: z.string().optional() })
+const mailSchema = z.looseObject({ id: z.number(), text: z.string(), asUser: z.boolean().optional(), caller: z.string().optional(), key: z.string().optional(), failure: z.string().optional() })
 
 /** How far back a refused prompt is looked for. */
 const mostMail = 100
@@ -33,14 +33,27 @@ export const sessions = new Hono()
     if (holding !== undefined) return c.json(await messagesHolding(holding, last, (count) => callSession(z.array(messageSchema), 'cmod/Sessions', 'read', c.req.param('id'), [c.req.param('id'), 'messages', { last: count }])))
     return c.json(await callSession(z.array(messageSchema), 'cmod/Sessions', 'read', c.req.param('id'), [c.req.param('id'), 'messages', turn === undefined ? { last } : { turn }]))
   })
-  .post('/:id/prompt', zValidator('json', z.object({ text: z.string().trim().min(1) })), async (c) => {
-    const { text } = c.req.valid('json')
-    return c.json(await callSession(z.looseObject({ id: z.number(), state: z.string() }), 'cmod/Sessions', 'send', c.req.param('id'), [c.req.param('id'), { type: 'prompt', text, as: typed }, caller]))
+  .post('/:id/prompt', zValidator('json', z.object({ text: z.string().trim().min(1), key: z.string().min(1), isStart: z.boolean() })), async (c) => {
+    const { text, key, isStart } = c.req.valid('json')
+    const id = c.req.param('id')
+    if (isStart) {
+      const { cwd, agentType } = await sessionOf(id)
+      await call(z.unknown(), 'cmod/Sessions', 'start', [{ id, cwd, prompt: text, as: typed, ...(agentType === undefined ? {} : { agentType }) }])
+      return c.json({ state: 'starting' })
+    }
+    const { state } = await callSession(z.looseObject({ state: z.string() }), 'cmod/Sessions', 'send', id, [id, { type: 'prompt', text, id: key, as: typed }, caller])
+    return c.json({ state })
   })
   .get('/:id/refused', async (c) => {
     const id = c.req.param('id')
     const mail = await callSession(z.array(mailSchema), 'cmod/Sessions', 'read', id, [id, 'mail', { last: mostMail }])
-    return c.json(mail.flatMap((each): RefusedPrompt[] => (each.failure !== undefined && each.asUser === true && each.caller === caller.caller ? [{ mail: each.id, text: each.text, reason: each.failure }] : [])))
+    return c.json(
+      mail.flatMap((each): RefusedPrompt[] => {
+        const isStart = each.key === `start:${id}`
+        if (each.failure === undefined || each.asUser !== true || !(isStart || each.caller === caller.caller)) return []
+        return [{ mail: each.id, text: each.text, reason: each.failure, ...(isStart ? { isStart } : {}) }]
+      }),
+    )
   })
   .post('/:id/answer', zValidator('json', z.object({ question: z.string(), choice: z.number().int().min(0) })), async (c) => {
     const id = c.req.param('id')
