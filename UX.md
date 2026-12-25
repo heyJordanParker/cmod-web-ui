@@ -74,6 +74,10 @@ Goes to: stays
 Sees: the next bullet or number, or the line one level deeper or up. A new line on an empty one leaves the list, and a quote too. With the suggestion list open, Tab picks from it.
 Goes to: stays
 
+## Press Backspace on a new, empty line at the end of a quote or a code block
+Sees: that line under the block, as plain text, with the cursor in it. This holds for a typed block and for a pasted one.
+Goes to: stays
+
 ## Paste formatted text from any app
 Sees: it as it was, and a table as its plain text. An address pasted over selected words makes them a link.
 Goes to: stays

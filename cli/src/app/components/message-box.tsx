@@ -19,6 +19,7 @@ import { skillChoices, type Audience } from '../../shared/skills.js'
 import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
 import { copiedText, pastedText } from '../lib/clipboard.js'
 import { docOf, isLinkable, writtenIn } from '../lib/draft.js'
+import { leaveCode } from '../lib/leave-block.js'
 import { LinkMark } from '../lib/named-link.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
@@ -153,6 +154,10 @@ const QuoteOut = Extension.create({
       return above?.type.name === 'blockquote' && editor.commands.deleteRange({ from: at - above.nodeSize, to: at })
     },
   }),
+})
+const CodeOut = Extension.create({
+  name: 'codeOut',
+  addKeyboardShortcuts: () => ({ Backspace: ({ editor }) => leaveCode(editor.state, editor.view.dispatch) }),
 })
 /** A sign and a space open a heading on a line of its own. In a list or a quote they stay text, as a message can't say it there. Backspace at its start makes it plain again. */
 const LineHeading = Heading.extend({
@@ -343,7 +348,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
 
   const editorNow = useRef<Editor>(null)
   const editor = useEditor({
-    extensions: useMemo(() => [Styling, BlockKeys, LineHeading, LinkMark, StarBold, StarItalic, Quote, QuoteOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
+    extensions: useMemo(() => [Styling, BlockKeys, LineHeading, LinkMark, StarBold, StarItalic, Quote, QuoteOut, CodeOut, AttachmentNode, TagMark, typedNames(live), suggestions(live)], []),
     content: parse(value),
     autofocus: isFocusedFirst ? 'end' : false,
     enablePasteRules: false,
