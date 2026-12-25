@@ -137,7 +137,7 @@ Designs: [formatting](../a-message-is-formatted-as-it-is-written/design.md), [ty
 ## Plan
 
 1. `part.tsx`, the router, and the plain forms. "Something went wrong!" goes.
-2. The rule of searches.md, the 37 places it refuses today, `walk.ts`, and `known.ts`.
+2. The rule of searches.md, the 40 places it refuses today, `walk.ts`, and `known.ts`.
 3. `box.ts`, and all five places on `<MessageBox draft>`. The effects and copies go.
 4. `checks/typing.ts` and `bun run release`.
 
@@ -162,6 +162,6 @@ Designs: [formatting](../a-message-is-formatted-as-it-is-written/design.md), [ty
 
 ## Revisions
 
-8. The check refuses the kind of search that froze him, which 7 let through, and a long file keeps its look.
-6 and 7. Refused: with a worker, Return waited for an answer, and a new post had no look.
-1 to 5. The box copied Signal Desktop, then only the search left the page.
+9. The check also covers the code that finds answers and diffs in a post.
+8. It refuses the kind of search that froze him, and a long file keeps its look.
+1 to 7. Refused. A worker made Return wait for an answer.

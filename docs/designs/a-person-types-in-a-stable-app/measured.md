@@ -58,4 +58,4 @@ The search of 12-25, `startsWords` in `mentions.ts` before 1.71.6, over words of
 
 So VS Code's 128 letters would not have ended it.
 
-The check ran over that old file, over two functions that call each other, and over today's `draft.ts`, `text.ts`, `selected.ts`, and `mentions.ts`. It refused the old search in both places where it calls itself, and one of the two functions. Today's four files hold 37 places it refuses: 6 calls of a function by itself, 14 of one written further down, 5 loops, and 12 patterns.
+The check ran over that old file, over two functions that call each other, and over today's `draft.ts`, `text.ts`, `selected.ts`, and `mentions.ts`. It refused the old search in both places where it calls itself, and one of the two functions. Today's four files hold 37 places it refuses: 6 calls of a function by itself, 14 of one written further down, 5 loops, and 12 patterns. `answers.ts` and `fence-diff.ts` hold 3 more, all patterns.

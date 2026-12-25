@@ -10,7 +10,7 @@ The code that reads his text goes once through a list it was given. In its files
 - `while`, `do`, and a `for` that counts, by `no-restricted-syntax`. `for (… of …)` and the methods of an array stay
 - a pattern that can go back over its text, by the two rules `no-super-linear-backtracking` and `no-super-linear-move` of `eslint-plugin-regexp`
 
-The files are `shared/known.ts`, `shared/walk.ts`, `lib/box.ts`, `lib/draft.ts`, `lib/text.ts`, and `lib/selected.ts`. They import our own code from each other alone, by `no-restricted-imports`, so the next search can't stand outside the rule.
+The files are `shared/known.ts`, `shared/walk.ts`, `shared/mentions.ts`, `shared/answers.ts`, `shared/fence-diff.ts`, `lib/box.ts`, `lib/draft.ts`, `lib/text.ts`, and `lib/selected.ts`. They import our own code from each other alone, by `no-restricted-imports`, so the next search can't stand outside the rule.
 
 `walk.ts` goes through the tree of a text for all of them, and visits each part once. It keeps the parts still to visit in a list, and is the one file that may use `while`.
 
