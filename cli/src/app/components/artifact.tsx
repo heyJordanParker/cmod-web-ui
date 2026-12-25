@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Loader2, Maximize2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { framedPage, isDeleted, pageMessageSchema, shortReason, type Artifact } from '../../shared/artifacts.js'
+import { framedPage, isDeleted, pageDraft, pageMessageSchema, shortReason, type Artifact } from '../../shared/artifacts.js'
+import { useDraft, useDrafts } from '../lib/drafts.js'
 import { keepPageHeight, pageHeight, queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { Markdown } from './markdown.js'
@@ -41,9 +42,14 @@ function useIsReached(isAtOnce: boolean) {
 const pressLasts = 5_000
 
 /** The frame takes its page's appearance, because a browser puts an opaque color behind a frame of the other one. */
-type Page = { readonly key: string; readonly html: string; readonly appearance: ArtifactTheme['appearance'] }
+type Page = { readonly key: string; readonly text: string; readonly appearance: ArtifactTheme['appearance'] }
 
-function Frame({ page, title, isShown, height: held, onHeight, onEscape, onUse, onLeave }: { readonly page: Page; readonly title: string; readonly isShown: boolean; readonly height: number | undefined; readonly onHeight: (height: number) => void; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
+/** How long what a page stored rests before another copy of it, on this screen or another device, draws it. */
+const restsFor = 1_000
+
+function Frame({ id, page, title, isShown, height: held, onHeight, onEscape, onUse, onLeave, onStore }: { readonly id: string; readonly page: Page; readonly title: string; readonly isShown: boolean; readonly height: number | undefined; readonly onHeight: (height: number) => void; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void; readonly onStore: (stored: string) => void }) {
+  // Made as the frame loads, so a page that waited for the person to leave the old one starts with what they typed there.
+  const [html] = useState(() => framedPage(page.text, themeNow(page.appearance), useDrafts.getState().drafts[pageDraft(id)]?.text))
   const frame = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(held)
   const pressedAt = useRef(-Infinity)
@@ -63,6 +69,8 @@ function Frame({ page, title, isShown, height: held, onHeight, onEscape, onUse, 
         onUse()
       }
       if (said?.type === 'artifact.left') onLeave()
+      // What a page stores as it loads is no input, and would replace newer input that has not come from another device yet.
+      if (said?.type === 'artifact.stored' && pressedAt.current > -Infinity) onStore(JSON.stringify(said.items))
       if (said?.type === 'artifact.reply' && said.text.trim() !== '' && event.timeStamp - pressedAt.current < pressLasts && fill !== null) {
         onEscape()
         fill(said.text.trim())
@@ -70,8 +78,8 @@ function Frame({ page, title, isShown, height: held, onHeight, onEscape, onUse, 
     }
     window.addEventListener('message', hear)
     return () => window.removeEventListener('message', hear)
-  }, [fill, onHeight, onEscape, onUse, onLeave])
-  return <iframe ref={frame} srcDoc={page.html} title={title} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" style={{ height, colorScheme: page.appearance }} className={cn('artifact-page', !isShown && 'pointer-events-none absolute inset-x-0 top-0 opacity-0')} />
+  }, [fill, onHeight, onEscape, onUse, onLeave, onStore])
+  return <iframe ref={frame} srcDoc={html} title={title} sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" style={{ height, colorScheme: page.appearance }} className={cn('artifact-page', !isShown && 'pointer-events-none absolute inset-x-0 top-0 opacity-0')} />
 }
 
 const spinner = (
@@ -83,7 +91,18 @@ const spinner = (
 /** The page of the newest version. An earlier one stays until the next has drawn, so a new version changes it in place, and stays while the person works in it. */
 function LivePage({ artifact, isUsed, onEscape, onUse, onLeave }: { readonly artifact: Artifact; readonly isUsed: boolean; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
   const appearance = useAppearance()
-  const page = useMemo((): Page => ({ key: `${artifact.version} ${appearance}`, html: framedPage(artifact.text, themeNow(appearance)), appearance }), [artifact.version, artifact.text, appearance])
+  const { text: stored, setText: store } = useDraft(pageDraft(artifact.id))
+  const drawnWith = useRef(stored)
+  const [copy, setCopy] = useState(0)
+  useEffect(() => {
+    if (stored === drawnWith.current) return
+    const rested = setTimeout(() => {
+      drawnWith.current = stored
+      setCopy((before) => before + 1)
+    }, restsFor)
+    return () => clearTimeout(rested)
+  }, [stored])
+  const page = useMemo((): Page => ({ key: `${artifact.version} ${appearance} ${copy}`, text: artifact.text, appearance }), [artifact.version, artifact.text, appearance, copy])
   const [drawn, setDrawn] = useState<Page>()
   const pages = drawn === undefined || drawn.key === page.key ? [page] : isUsed ? [drawn] : [drawn, page]
   const held = pageHeight(artifact.id)
@@ -92,6 +111,7 @@ function LivePage({ artifact, isUsed, onEscape, onUse, onLeave }: { readonly art
       {pages.map((each) => (
         <Frame
           key={each.key}
+          id={artifact.id}
           page={each}
           title={artifact.title}
           isShown={each.key === drawn?.key}
@@ -99,6 +119,10 @@ function LivePage({ artifact, isUsed, onEscape, onUse, onLeave }: { readonly art
           onEscape={onEscape}
           onUse={onUse}
           onLeave={onLeave}
+          onStore={(text) => {
+            drawnWith.current = text
+            store(text)
+          }}
           onHeight={(height) => {
             if (each.key !== page.key) return
             keepPageHeight(artifact.id, height)

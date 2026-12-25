@@ -288,8 +288,12 @@ Goes to: stays
 Sees: the page answer at once. When it gets taller, what they read stays in place. A link in it opens a new tab.
 Goes to: stays
 
+## Come back to an artifact they typed or picked something in, after another thread, a reload, or on another device
+Sees: it as they left it, with their words and their picks. An artifact open on two devices shows the newest words on both, one second after the last letter, and never changes while they type in it.
+Goes to: stays
+
 ## Have an agent publish a new version of an artifact they look at
-Sees: the page change in its place, with no blank between the two and no notification. While they work in it, it stays as they set it, also in full screen. It changes once they press or write anywhere else, and starts anew.
+Sees: the page change in its place, with no blank between the two and no notification. While they work in it, it stays as they set it, also in full screen. It changes once they press or write anywhere else, and holds what they typed and picked.
 Goes to: stays
 
 ## Look at a post in a channel whose fold falls in an artifact
