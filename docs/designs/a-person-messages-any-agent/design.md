@@ -26,13 +26,17 @@ He writes a message with no channel, title, or tag. The agent files the thread w
 
 This design, with a prototype.
 
-> my replies reaching the owner in 15 seconds is a little dodgy; that should be pretty much instant (the message gets sent instantly in <.25s & then the owner SEES that message when its turn ends or whenever it can, depending on the Harness)
-> <cite>Jordan, 12-21</cite>
+> Build it but follow Slack carefully. We want a highly pollished UX.
+> <cite>Jordan, 12-25</cite>
 
-A direct message takes the path of every post, and most of his posts miss 0.25 s today. This design doesn't change that. cmod's own accepted design does, and the Proposal promises no speed before it.
+Each state of the screen is matched against Slack's own.
+
+> For example, the DMs there are BELOW the chats, not above.
+
+The section stands under every section of channels.
 
 ## Related requests
-They stand in [related.md](related.md). This one decides which message adds a row in Activity:
+They stand in [related.md](related.md), with the 0.25 seconds he set, which cmod's own accepted design brings to every post. This one decides which message adds a row in Activity:
 
 > Tag me only for questions, answers to my questions, and finished work.
 > <cite>Jordan, 12-23</cite>
@@ -59,18 +63,18 @@ Direct messages, as in Slack: a list of the agents he added, and one conversatio
 - **Lost:** nothing.
 
 ## UX
+[ux.md](ux.md) holds every section `UX.md` gains.
+
 1. Jordan sees a wrong number. He presses "cmod-web-ui" under Direct messages, types what is wrong, and presses Return.
 2. "cmod-web-ui is thinking…" tells him it arrived.
 3. The answer says what the agent does, and links the thread it filed. He goes on with something else.
 4. A Report from "cmod-web-ui" stands in Activity: the number is fixed. With five corrections at five agents, Activity alone tells him which are done.
 
-The section starts on top, where every new section starts. He moves it by its name or its menu, as Slack's sections move, and every machine shows the same order.
+The section stands last, under Channels, as in Slack. He moves any section by its name or its menu, as Slack's sections move, and every machine shows the same order.
 
 An open question stands on the box of the conversation, as it does on the box of a thread today. It carries its agent's name and a cross, as the message a person replies to does in WhatsApp, because in a conversation the question can be out of sight. What he sends answers it, and the cross lets him write about something else.
 
-Every other control is Slack's: the section with pictures and names, the +, "Close conversation" in the menu, and the picture and name over the conversation. The list the + opens is the one @ opens, in its order. A conversation has no Open and Closed tabs and no Filter, because Slack's has none and a closed message must stay in view.
-
-The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the +, the conversation, a message, a reply under one, a tagged message, the menu, and moving a section.
+Every other control is Slack's: the section with pictures and names, the + as its last row, "Close conversation" in the menu, and the picture and name over the conversation. The list the + opens is the one @ opens, in its order. A conversation has no Open and Closed tabs and no Filter, because Slack's has none and a closed message must stay in view.
 
 ## Architecture
 ```diff lang="txt" title="A direct message, from the press to the answer"
@@ -203,6 +207,7 @@ Its Owner builds this part, after its design [one answer, one question](/Users/j
   - An agent can do all of this too.
   - A person can correct a post they sent, and the agent that got it hears the correction.
   - An agent can ask a person, and is woken by the answer.
+  - An agent can have the Board wake it about a thread at a time it picks.
   - An agent can take a task, so no other agent does the same work.
   - An agent can follow what happens on the Board.
   - An agent can try a check on a Board of its own.
@@ -281,6 +286,7 @@ The start that answers once it is written, and the post's wait, both designed in
 + - A person can put the sections of the Board in their own order.
   - A person can use a page an agent places in a post or a reply, at the line it explains, where it shows whole and changes in place when the agent changes it.
   - A person can see an artifact full screen, with what they set in it kept.
+  - A person can find their words and picks in an artifact again after another thread, after a reload, and on every device.
   - A person can answer with a button in an artifact, which writes the answer in their message box and sends nothing.
   - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
   - A person can browse the files of a git repository in a tree beside a thread, search them by name, and open any of them.
@@ -317,7 +323,7 @@ The start that answers once it is written, and the post's wait, both designed in
   - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
 ```
 ### Precedent
-Slack, for the Board. One new deviation: Direct messages start over the channels, where Slack starts them under <- a new section starts on top here, and a person moves it.
+Slack, for the Board, with no new deviation in where Direct messages stand.
 ### API
 None of these changes:
 - `cmod-web-ui serve`: the program cmod runs as the mod's service, serving the app at 127.0.0.1:47380 and https://macbook.tailac0786.ts.net.
@@ -359,7 +365,7 @@ Designs: [the web app shows one number](../activity-shows-one-number/design.md),
 ## Plan
 1. cmod: `answers` first, from its own design, then members, `openDirect`, and unread. It works from the command line.
 2. dotfiles: the words and the two rules.
-3. cmod-web-ui: the section, the list, and the conversation, pushed last.
+3. cmod-web-ui: the section, the list, and the conversation, pushed last. Before that, the Builder opens Slack's own screens and matches each state of [ux.md](ux.md) to them, at Mac and iPhone size.
 
 ## Verification
 - cmod and dotfiles: the checks at the end of [board.md](board.md) and [prompts.md](prompts.md).
@@ -372,8 +378,7 @@ Designs: [the web app shows one number](../activity-shows-one-number/design.md),
 - The list holds only agents he added.
 
 ## Revisions
+- 6: Jordan approved it, with the section under the channels and every state as Slack's.
 - 5: his message names the question it answers, at once, and the box shows which. Refused in 4: his answer left the question waiting until the agent marked it, by a second rule beside cmod's.
 - 4: a message about something else leaves a question open. Refused in 3: the next message answered every question.
-- 3: finished work and answers add a row in Activity, and every section moves.
-- 2: a question carries the tag, and the agent he wrote to reports the end of the work.
-- 1: the first design.
+- 1 to 3: what tags him and adds a row in Activity, and every section moves.

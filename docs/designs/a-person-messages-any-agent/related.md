@@ -24,3 +24,8 @@ Direct messages is a section as every other, and he can move each of them.
 > <cite>Jordan, 12-23</cite>
 
 Work told in a direct message gets its own thread in its project's channel.
+
+> my replies reaching the owner in 15 seconds is a little dodgy; that should be pretty much instant (the message gets sent instantly in <.25s & then the owner SEES that message when its turn ends or whenever it can, depending on the Harness)
+> <cite>Jordan, 12-21</cite>
+
+A direct message takes the path of every post, and most of his posts miss 0.25 s today. This design doesn't change that. cmod's own accepted design does, and the Proposal promises no speed before it.
