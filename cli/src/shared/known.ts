@@ -1,0 +1,158 @@
+import { timeLabel } from '@cmodjs/core/references.js'
+import { better, isRoot, mentionIdOf, mentionOf, orchestrates, type Mentionable, type Named, type Tag } from './mentions.js'
+import { byPicks, type Picks } from './picks.js'
+import { keyOf } from './project.js'
+import { projectNameOf } from './rows.js'
+
+export type Choice = Tag & { readonly label: string; readonly detail: string; readonly written: string; readonly group: string; readonly isWorking?: boolean }
+
+type Working = Mentionable & { readonly cwd: string; readonly device?: { readonly name: string } | undefined; readonly process?: { readonly status?: string | undefined } | undefined }
+
+/** Everything the @ list can hold. It is a new object once any of it changes, and what a search needs of it is made once for each. */
+export type Known = {
+  readonly names: readonly Named[]
+  readonly sessions: readonly Working[]
+  readonly channels: readonly string[]
+  readonly threads: readonly { readonly id: string; readonly channel: string; readonly title: string; readonly at: string; readonly stage?: string | undefined }[]
+}
+
+/** A name is matched over this many letters, as in VS Code, because a longer one is a prompt nobody types. */
+const mostLetters = 128
+
+const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/** A row with the forms of its text that a search looks through. */
+export type Searched<Row> = { readonly row: Row; readonly squashed: string; readonly words: readonly string[] }
+
+export const searched = <Row>(rows: readonly Row[], textOf: (row: Row) => string): Searched<Row>[] =>
+  rows.map((row) => {
+    const text = textOf(row)
+    return { row, squashed: squash(text), words: text.toLowerCase().split(/[^\p{L}\p{N}]+/u) }
+  })
+
+const byName = <Row>(rows: readonly Row[], nameOf: (row: Row) => string): Searched<Row>[] => searched(rows, (row) => nameOf(row).slice(0, mostLetters))
+
+const startsWords = (words: readonly string[], wanted: string) => {
+  // How far into `wanted` the words so far can reach. Each word goes on from every one of those places once, so a long title costs no more than its length.
+  const reached = new Set([0])
+  for (const word of words)
+    for (const from of [...reached])
+      for (const [size, letter] of word.split('').entries()) {
+        if (letter !== wanted[from + size]) break
+        reached.add(from + size + 1)
+      }
+  return reached.has(wanted.length)
+}
+
+const closeness = ({ squashed, words }: Searched<unknown>, wanted: string, worst: number): number | undefined => {
+  if (wanted === '') return 1
+  if (squashed === wanted) return 0
+  if (squashed.startsWith(wanted)) return 1
+  if (squashed.includes(wanted)) return 2
+  return worst >= 3 && startsWords(words, wanted) ? 3 : undefined
+}
+
+export const ranked = <Row>(query: string, rows: readonly Searched<Row>[], newer: (a: Row, b: Row) => number, worst = 3): Row[] => {
+  const wanted = squash(query.trimStart().slice(0, mostLetters))
+  return rows
+    .flatMap((each) => {
+      const score = closeness(each, wanted, worst)
+      return score === undefined || score > worst ? [] : [{ row: each.row, score }]
+    })
+    .sort((a, b) => a.score - b.score || newer(a.row, b.row))
+    .map((each) => each.row)
+}
+
+const mostThreads = 50
+
+/** How many agents that do not run the list shows, because most of the names on a computer are of ended ones. */
+const mostEnded = 5
+
+type Agent<Each> = { readonly id: string; readonly name: string; readonly session: Each | undefined }
+
+/** Every agent the Board knows, by the name its chips show, with the session it runs now, if any. */
+export const agentsNamed = <Each extends Mentionable>(names: readonly Named[], sessions: readonly Each[]): Agent<Each>[] => {
+  const running = new Map<string, Each>()
+  for (const session of sessions) {
+    const known = running.get(mentionIdOf(session))
+    if (known === undefined || better(session, known)) running.set(mentionIdOf(session), session)
+  }
+  return names.filter(({ id }) => id !== 'person').map(({ id, name }) => ({ id, name, session: running.get(id) }))
+}
+
+type Prepared = {
+  readonly running: readonly Searched<Agent<Working>>[]
+  readonly ended: readonly Searched<Agent<Working>>[]
+  readonly people: readonly Searched<Named>[]
+  readonly projects: readonly Searched<string>[]
+  readonly channels: readonly Searched<string>[]
+  readonly threads: readonly Searched<Known['threads'][number]>[]
+  readonly starts: readonly string[]
+  readonly titles: readonly string[]
+}
+
+const prepared = new WeakMap<Known, Prepared>()
+
+function preparedOf(known: Known): Prepared {
+  const kept = prepared.get(known)
+  if (kept !== undefined) return kept
+  const agents = byName(agentsNamed(known.names, known.sessions), (agent) => agent.name)
+  const projects = [...new Set(known.sessions.flatMap((session) => keyOf(session.repository) ?? []))].sort()
+  const lastPart = (key: string) => key.split('/').at(-1) ?? key
+  const made: Prepared = {
+    running: agents.filter(({ row }) => row.session !== undefined),
+    ended: agents.filter(({ row }) => row.session === undefined),
+    people: byName(known.names.filter(({ id }) => id === 'person'), ({ name }) => name),
+    projects: byName(projects, lastPart),
+    channels: byName([...known.channels].sort(), (path) => path),
+    threads: byName(known.threads, ({ title }) => title),
+    starts: [...known.names.map(({ name }) => name), ...projects.map(lastPart), ...known.channels].map((name) => name.slice(0, mostLetters).toLowerCase()),
+    titles: known.threads.map(({ title }) => title.slice(0, mostLetters).toLowerCase()),
+  }
+  prepared.set(known, made)
+  return made
+}
+
+export const choicesFor = (query: string, known: Known, now: Date, picks: Picks = {}): Choice[] => {
+  const wanted = query.trim()
+  const { running, ended, people, projects, channels, threads } = preparedOf(known)
+  const pickedAgent = (otherwise: (a: Agent<Working>, b: Agent<Working>) => number) => byPicks(picks, (agent: Agent<Working>) => `agent:${agent.id}`, otherwise)
+  const shownEnded = squash(wanted) === '' ? [] : ranked(wanted, ended, pickedAgent((a, b) => a.name.length - b.name.length), 1).slice(0, mostEnded)
+  const isShown = new Set(shownEnded)
+  const agents = ranked(
+    wanted,
+    [...running, ...ended.filter(({ row }) => isShown.has(row))],
+    pickedAgent(({ session: a }, { session: b }) => (a === undefined || b === undefined ? Number(a === undefined) - Number(b === undefined) : Number(orchestrates(b)) - Number(orchestrates(a)) || Number(isRoot(b)) - Number(isRoot(a)) || b.lastAt.localeCompare(a.lastAt))),
+  ).map(
+    ({ id, name, session }): Choice => ({
+      group: 'Agents',
+      kind: 'agent',
+      id,
+      label: name,
+      detail: session === undefined ? 'Not running' : [projectNameOf(session), session.device?.name].filter(Boolean).join(' · '),
+      written: mentionOf(id),
+      isWorking: session?.process?.status === 'working' || session?.process?.status === 'busy',
+    }),
+  )
+  return [
+    ...agents,
+    ...(wanted === '' ? [] : ranked(wanted, people, () => 0, 1)).map(({ id, name }): Choice => ({ group: 'People', kind: 'person', id, label: name, detail: '', written: mentionOf(id) })),
+    ...ranked(wanted, projects, byPicks(picks, (key) => `project:${key}`, () => 0)).map((key): Choice => ({ group: 'Projects', kind: 'project', id: key, label: key.split('/').at(-1) ?? key, detail: key.split('/')[0] ?? '', written: `@project:${key}` })),
+    ...ranked(wanted, channels, byPicks(picks, (path) => `channel:${path}`, () => 0)).map((path): Choice => ({ group: 'Channels', kind: 'channel', id: path, label: path, detail: '', written: `@channel:${path}` })),
+    ...(wanted === '' ? [] : ranked(wanted, threads, byPicks(picks, (each) => `thread:${each.id}`, (a, b) => b.at.localeCompare(a.at)), 2).slice(0, mostThreads)).map(
+      (each): Choice => ({ group: 'Threads', kind: 'thread', id: each.id, label: each.title, detail: [`#${each.channel}`, each.stage, timeLabel(each.at, { now })].filter(Boolean).join(' · '), written: `@${each.id}` }),
+    ),
+  ]
+}
+
+/** Whether the name of anything the @ list holds starts with these letters. A thread's title counts only once a space is typed. This runs before a typed letter is drawn, so it ranks nothing. */
+export function startsName(typed: string, known: Known): boolean {
+  const { starts, titles } = preparedOf(known)
+  const wanted = typed.toLowerCase()
+  return starts.some((name) => name.startsWith(wanted)) || (/\s/.test(typed) && titles.some((title) => title.startsWith(wanted)))
+}
+
+export const matchIn = (label: string, query: string): readonly [number, number] | undefined => {
+  const at = query === '' ? -1 : label.toLowerCase().indexOf(query.toLowerCase())
+  return at === -1 ? undefined : [at, at + query.length]
+}

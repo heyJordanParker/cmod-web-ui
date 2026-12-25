@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { withoutAnswers } from '../src/shared/answers.js'
-import { choicesFor, encodeMentions, linkReferences, partsOf, referencesIn, refOf, refsIn, startsName, withParents } from '../src/shared/mentions.js'
+import { choicesFor, startsName } from '../src/shared/known.js'
+import { encodeMentions, linkReferences, partsOf, referencesIn, refOf, refsIn, withParents } from '../src/shared/mentions.js'
 import { plainOf, titleOf } from '../src/app/lib/text.js'
 
 const sessions = [
