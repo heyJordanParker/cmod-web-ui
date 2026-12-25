@@ -50,3 +50,8 @@ test('a draft is read and written back word for word', () => {
 test('an address typed without its start is a link, and words are not', () => {
   expect(['example.com/a', ' https://a.b/c ', 'localhost:3000', 'two words.com', 'plain', 'jo@example.com', 'https://a.b/(c)'].map(linkableOf)).toEqual(['https://example.com/a', 'https://a.b/c', undefined, undefined, undefined, undefined, undefined])
 })
+
+test('an address in brackets is read as the words it is written with', () => {
+  // On 1.71.5 each of these took the whole page down while it was typed.
+  for (const text of ['ask [me@example.com] now', '[CleanShot@2x.png](attachment:66', '- [me@example.com]']) expect(written(docOf(text, (line) => [{ type: 'text', text: line }]).content)).toBe(text)
+})

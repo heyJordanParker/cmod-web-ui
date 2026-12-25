@@ -3,7 +3,7 @@ import type { Node } from '@tiptap/pm/model'
 import type { Blockquote, Heading, Link, List, ListItem, Nodes, Paragraph, PhrasingContent } from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
-import { unified } from 'unified'
+import { unified, type Processor } from 'unified'
 import { placeOf } from '../../shared/attachments.js'
 import { calloutMark } from './text.js'
 
@@ -98,7 +98,13 @@ export function written(blocks: readonly JSONContent[] = []): string {
 /** The text a message box holds, each tag as the message says it. */
 export const writtenIn = (doc: Node): string => written((doc.toJSON() as JSONContent).content)
 
-const reader = unified().use(remarkParse).use(remarkGfm).freeze()
+/** remark-gfm looks through the finished tree once more for addresses, and what it finds there has no place in the text. The box draws by places, so it reads without that look. */
+function withPlaces(this: Processor): void {
+  const data = this.data()
+  data.fromMarkdownExtensions = (data.fromMarkdownExtensions ?? []).flat().map(({ transforms: _, ...extension }) => extension)
+}
+
+const reader = unified().use(remarkParse).use(remarkGfm).use(withPlaces).freeze()
 
 const styleOf = (node: PhrasingContent, raw: string): Styled | undefined => {
   if (node.type === 'strong' && raw.startsWith('**')) return 'bold'
