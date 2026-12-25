@@ -44,6 +44,7 @@ import { api, read } from '../lib/api.js'
 import { useDraft, useDrafts, useEdit } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import type { Move } from '../lib/screen-motion.js'
+import { isGuest, useIsGuest } from '../lib/account.js'
 import { sendReply, type Body } from '../lib/send.js'
 import { canTakeCursor, replyIn } from '../lib/thread-box.js'
 import { cn } from '../lib/utils.js'
@@ -386,11 +387,12 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   }, [drawn, isReady, lines.length, place, grown])
   useLeaving(id)
   const unread = useMemo(() => new Set(thread.data?.unread ?? []), [thread.data?.unread])
+  const isReadOnly = useIsGuest()
   useEffect(() => {
     if (!isReady) return
     const posts = [...(isContinued ? [] : [id]), ...lines.flatMap((line) => (line.kind === 'post' ? [line.post.id] : []))].filter((each) => unread.has(each))
     if (posts.length > 0) void readPosts(id, posts)
-  }, [isReady, lines, unread])
+  }, [isReady, lines, unread, isReadOnly])
   const fold = (post: string, isOpen: boolean) => {
     stay()
     const next = new Set(openedReplies)
@@ -552,7 +554,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
   const isNextAsked = useRef(false)
   const type = (next: string) => {
     setText(next)
-    if (Date.now() - typedAt.current < typingEvery) return
+    if (isGuest() || Date.now() - typedAt.current < typingEvery) return
     typedAt.current = Date.now()
     read(api.board.threads[':id'].typing.$post({ param: { id } })).catch((error: unknown) => console.error(`cmod-web-ui could not tell the Board you type in ${id}: ${error instanceof Error ? error.message : String(error)}`))
   }
@@ -668,7 +670,7 @@ function DoneButton({ thread, inbox }: { readonly thread: string; readonly inbox
 
 function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly inbox?: InActivity | undefined; readonly id: string; readonly message?: BoardMessage; readonly taskItems?: readonly Action[]; readonly onClose: () => void }) {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5 lg:pr-3 lg:pl-5">
+    <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 pt-[calc(var(--safe-top,env(safe-area-inset-top))+0.375rem)] pb-1.5 lg:pr-3 lg:pl-5">
       <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Back to the threads" className="-ml-1 lg:hidden">
         <ArrowLeft />
       </Button>

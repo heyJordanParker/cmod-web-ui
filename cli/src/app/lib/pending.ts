@@ -1,5 +1,6 @@
 import { useQuery, type QueryKey, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
+import { isGuest, mustSignIn } from './account.js'
 import { noticeRefused } from '../components/notice.js'
 import { isCurrent } from './lists.js'
 import { numbered, numberOf } from './number.js'
@@ -77,6 +78,7 @@ function inLane<Answer>(lane: string, send: () => Promise<Answer>): Promise<Answ
 
 /** Draws a change at once, and sends it. When the server refuses it, it is taken off, and a notice says why, unless nobody pressed for it. */
 export async function change<Answer>({ lane, draws, send, refused }: { readonly lane: string; readonly draws: readonly Draw[]; readonly send: () => Promise<Answer>; readonly refused?: string }): Promise<Answer> {
+  if (refused !== undefined && isGuest()) await mustSignIn('other')
   const pending: Change = { draws, number: undefined }
   changes = [...changes, pending]
   redraw()

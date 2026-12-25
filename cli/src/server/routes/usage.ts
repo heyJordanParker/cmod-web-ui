@@ -20,6 +20,6 @@ export const usageRoute = new Hono()
   })
   .post('/optimize', zValidator('json', z.object({ session: z.string().min(1) })), async (c) => {
     const { text } = await callHere(z.object({ text: z.string() }), pool, 'optimizePrompt', [])
-    return c.json(await callSession(z.looseObject({ state: z.string() }), 'cmod/Sessions', 'send', c.req.valid('json').session, [c.req.valid('json').session, { type: 'prompt', text, as: pressed }, { caller: 'cmod-web-ui' }]))
+    return c.json(await callSession(z.looseObject({ state: z.string() }), 'cmod/Sessions', 'send', c.req.valid('json').session, [c.req.valid('json').session, { type: 'prompt', text, as: pressed() }, { caller: 'cmod-web-ui' }]))
   })
   .post('/reset', zValidator('json', account), async (c) => (await callHere(z.unknown(), pool, 'reset', [c.req.valid('json')]), c.json({ ok: true })))

@@ -4,6 +4,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { noticeTooOld } from './components/notice.js'
+import { ownName } from './lib/account.js'
 import { openDrafts, pullDrafts, useDrafts } from './lib/drafts.js'
 import { forgetFiles } from './lib/files.js'
 import { followCopies } from './lib/copied.js'
@@ -27,7 +28,7 @@ const kept = 24 * 3_600_000
 
 const keptQueries = new Set(['meta', 'sessions', 'board', 'sidebar', 'usage', 'machines', 'role', 'log', 'messages', 'project', 'post', 'picture', 'page height', 'skills', 'names', 'looks', 'instructions'])
 
-const answersStore = createStore('cmod-web-ui-answers', 'answers')
+const answersStore = createStore(ownName('cmod-web-ui-answers'), 'answers')
 
 /** Where every answer stood in one value until version 1.71.1. */
 void del('cmod-web-ui:cache')

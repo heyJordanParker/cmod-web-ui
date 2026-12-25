@@ -61,7 +61,7 @@ export function NewSessionScreen() {
   const ask = useMutation({
     mutationFn: async () => {
       const agent = startingAs(await queryClient.ensureQueryData(agentsThere).catch(() => []), picked)
-      startSession({ folder: chosenFolder, machine: hasMachines && chosenMachine !== '' ? chosenMachine : null, agent: agent ?? null, prompt: encodeMentions(prompt.trim(), directory), draft: prompt })
+      startSession({ folder: chosenFolder, machine: hasMachines && chosenMachine !== '' ? chosenMachine : null, agent: agent ?? null, prompt: encodeMentions(prompt.trim(), directory), draft: prompt }).catch(() => undefined)
     },
   })
   const isStarting = ask.isPending || starting !== undefined

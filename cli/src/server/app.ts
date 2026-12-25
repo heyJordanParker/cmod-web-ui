@@ -1,5 +1,7 @@
 import type { ServerEvent } from '../shared/schemas.js'
 import { numberHeader } from '../shared/number.js'
+import { person } from '../shared/account.js'
+import { actAs, checkWrite } from './account.js'
 import { accepted } from './accepted.js'
 import { heldAt } from './held.js'
 import { numberNow } from './number.js'
@@ -10,6 +12,7 @@ import { streamSSE } from 'hono/streaming'
 import { ZodError } from 'zod'
 import { CommandFailed, NotProvided } from './cmod.js'
 import { hear } from './live.js'
+import { accountOn, accountRoute, signIn, testUserLink } from './routes/account.js'
 import { agentsRoute } from './routes/agents.js'
 import { filesRoute } from './routes/files.js'
 import { draftsRoute } from './routes/drafts.js'
@@ -31,12 +34,18 @@ const isOwnTailnet = (request: Request, hostName: string) => {
 
 const api = new Hono()
   .use(async (c, next) => {
+    const account = accountOn(c)
+    if (c.req.method !== 'GET') checkWrite(account, c.req.path)
+    await actAs(account ?? person, next)
+  })
+  .use(async (c, next) => {
     const asked = numberNow()
     await next()
     if (c.res.status >= 400) return
     const number = c.req.method === 'GET' ? asked : accepted(c.req.path)
     if (number !== undefined) c.header(numberHeader, String(number))
   })
+  .route('/account', accountRoute)
   .route('/meta', meta)
   .route('/sessions', sessions)
   .route('/agents', agentsRoute)
@@ -83,8 +92,15 @@ export function webApp(assets: (path: string) => Response | Promise<Response>) {
       await next()
     })
     .route('/api', api)
+    .route('/sign-in', testUserLink)
     .all('/api/*', (c) => c.json({ error: `cmod-web-ui has no API at ${c.req.method} ${c.req.path}.` }, 404))
-    .get('*', (c) => assets(c.req.path))
+    .get('*', async (c) => {
+      const account = accountOn(c)
+      const answer = await assets(c.req.path)
+      if (account === undefined || c.req.path.includes('.')) return answer
+      signIn(c, account)
+      return c.newResponse(answer.body, answer)
+    })
     .onError((error, c) => {
       if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
       if (error instanceof ZodError) return c.json({ error: `cmod answered in a shape cmod-web-ui does not read: ${error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}` }, 502)

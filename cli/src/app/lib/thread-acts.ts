@@ -3,6 +3,7 @@ import type { ActivityItem, BoardThread, InboxSettings, Level, ThreadLevel, Read
 import { newIn } from '../../shared/tree.js'
 import { allMarksRead, answered, done, eachRow, edited, inItems, inPost, inThread, inThreads, inWork, labeled, marksRead, marksSnoozed, marksUnread, newFrom, reacted, saved, snoozed, unread, withFields, withTask, closedAs, type OnMessage } from '../../shared/early.js'
 import { noticeUndo } from '../components/notice.js'
+import { isGuest } from './account.js'
 import { api, read, untilTaken } from './api.js'
 import { change, drawn, type Draw } from './pending.js'
 import { listedOf, queries, queryClient } from './query.js'
@@ -122,6 +123,7 @@ export const reopenThread = (id: string) => change({ lane: id, draws: onMessage(
 
 /** Reads the posts just drawn. What the page counts as new changes with it. Nobody pressed for it, so it is asked until the server takes it. */
 export function readPosts(id: string, posts: readonly string[]): Promise<unknown> {
+  if (isGuest()) return Promise.resolve()
   const { queryKey } = queries.thread(id)
   const raw = heldThread(id)
   const held = raw === undefined ? undefined : drawn(queryKey, raw)

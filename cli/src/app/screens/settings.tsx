@@ -1,13 +1,14 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, Puzzle, ScrollText } from 'lucide-react'
+import { BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { OptionSpec } from '../../shared/schemas.js'
 import { OverList } from '../components/over-list.js'
 import { Header } from '../components/shell.js'
 import { Input } from '../components/ui/input.js'
 import { Switch } from '../components/ui/switch.js'
+import { signOut, useIsGuest } from '../lib/account.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { eachRow, withFields } from '../../shared/early.js'
@@ -32,6 +33,8 @@ const sections = [
 export function SettingsLayout() {
   const meta = useShown(queries.meta())
   const on = new Set<string>(meta.data?.sections ?? [])
+  const isGuest = useIsGuest()
+  const leave = useMutation({ mutationFn: signOut })
   const shown = sections.filter((section) => section.needs === undefined || on.has(section.needs))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -46,6 +49,13 @@ export function SettingsLayout() {
               {label}
             </Link>
           ))}
+          {!isGuest && (
+            <button type="button" onClick={() => leave.mutate()} className="flex shrink-0 items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+              <LogOut className="size-4" />
+              Sign out
+            </button>
+          )}
+          {leave.isError && <p className="px-2.5 text-xs text-destructive">{leave.error.message}</p>}
         </nav>
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <Outlet />

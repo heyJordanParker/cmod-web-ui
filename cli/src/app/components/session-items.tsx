@@ -2,6 +2,7 @@ import { readAgain } from '../lib/lists.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRightLeft, Circle, CircleDot } from 'lucide-react'
 import { rowOf } from '../../shared/rows.js'
+import { isPerson } from '../lib/account.js'
 import { api, read } from '../lib/api.js'
 import type { Agents } from '../../shared/agents.js'
 import { eachRow, withFields } from '../../shared/early.js'
@@ -11,7 +12,8 @@ import { queries } from '../lib/query.js'
 import type { Action } from './ui/context-menu.js'
 
 /** Sets when the person last read a session. Only a press they made says so when it is refused. */
-function visit(id: string, at: string, isPressed: boolean) {
+async function visit(id: string, at: string, isPressed: boolean): Promise<unknown> {
+  if (!isPressed && !isPerson()) return
   return change({
     lane: id,
     draws: [

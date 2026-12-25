@@ -16,11 +16,13 @@ import { changePost } from './posts.js'
 import { statusesAfter } from '../shared/statuses.js'
 import { listedAfter } from '../shared/listed.js'
 import { channels, isDynamic } from './channels.js'
+import { accountNow } from './account.js'
 import { changed, changeHeld, heldLists, sendChanges } from './held.js'
 
 type Listener = (event: ServerEvent) => void
 
-const listeners = new Set<Listener>()
+/** Each open page, with the account that reads it. */
+const listeners = new Map<Listener, string>()
 
 const sessions = new Map<string, Session>()
 
@@ -32,15 +34,16 @@ const firstSync = new Promise<void>((resolve) => {
   synced = resolve
 })
 
-export function tell(event: ServerEvent): void {
+/** Tells every page, or the pages of one account. */
+export function tell(event: ServerEvent, account?: string): void {
   if (event.type === 'agents') return changed((list) => list === 'agents')
   if (event.type === 'sessions') changed((list) => list === 'sessions' || list === 'agents')
-  for (const listener of listeners) listener(event)
+  for (const [listener, of] of listeners) if (account === undefined || of === account) listener(event)
 }
 
 sendChanges(
-  (event) => tell(event),
-  () => listeners.size > 0,
+  tell,
+  (account) => [...listeners.values()].includes(account),
 )
 
 const statusChangeSchema = z.object({ createdAt: z.string(), payload: z.object({ thread: z.string(), actor: z.string(), status: z.literal('thinking').nullable() }) })
@@ -64,7 +67,7 @@ function changeLists(event: string, message: BoardMessage | undefined): void {
 }
 
 export function hear(listener: Listener): () => void {
-  listeners.add(listener)
+  listeners.set(listener, accountNow())
   return () => listeners.delete(listener)
 }
 

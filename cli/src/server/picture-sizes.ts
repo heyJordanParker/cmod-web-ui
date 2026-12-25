@@ -19,7 +19,7 @@ export function sizeIn(bytes: Uint8Array): PictureSize | undefined {
 const sizeOf = (id: string): Promise<PictureSize | undefined> => {
   const size =
     known.get(id) ??
-    call(downloadSchema, 'cmod/Board', 'download', [app, id]).then(
+    call(downloadSchema, 'cmod/Board', 'download', [app(), id]).then(
       ({ data }) => sizeIn(Buffer.from(data, 'base64')),
       () => void known.delete(id),
     )

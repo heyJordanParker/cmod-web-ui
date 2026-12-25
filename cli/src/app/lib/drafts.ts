@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { ahead, bothAnswers, closed, draftsIn, edited, isPageDraft, keptAs, keptInTab, openText, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
 import { withChanged } from '../../shared/page-answers.js'
+import { isGuest, ownStorage } from './account.js'
 import { api, read } from './api.js'
 
 type DraftStore = {
@@ -11,14 +12,16 @@ type DraftStore = {
   readonly take: (remote: Drafts) => void
 }
 
-const browser = draftsIn(() => localStorage)
+const browser = draftsIn(() => ownStorage)
 
 const mirrors = new Map<string, ReturnType<typeof setTimeout>>()
 
 /** What the server last held of each page's answers. */
 const served = new Map<string, string>()
 
+/** Sends a draft to the person's other devices. A guest's stays in this browser until they sign in. */
 function mirror(key: string): void {
+  if (isGuest()) return
   clearTimeout(mirrors.get(key))
   mirrors.set(
     key,
@@ -68,11 +71,11 @@ const together = 'cmod-web-ui:drafts'
 
 /** Reads this browser's drafts, before the page draws a box or forgets a file no draft holds. */
 export function openDrafts(): void {
-  const { state } = JSON.parse(localStorage.getItem(together) ?? '{}') as { readonly state?: { readonly drafts?: Drafts } }
+  const { state } = JSON.parse(ownStorage.getItem(together) ?? '{}') as { readonly state?: { readonly drafts?: Drafts } }
   for (const [key, draft] of Object.entries(state?.drafts ?? {})) browser.keep(key, draft)
-  localStorage.removeItem(together)
+  ownStorage.removeItem(together)
   for (const [key, draft] of Object.entries(keptInTab(sessionStorage, Object.keys(sessionStorage), Date.now()))) browser.keep(key, draft)
-  useDrafts.setState({ drafts: browser.read(Object.keys(localStorage)) })
+  useDrafts.setState({ drafts: browser.read(ownStorage.keys()) })
 }
 
 export function pullDrafts(): Promise<void> {

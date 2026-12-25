@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react'
 import { create } from 'zustand'
 import { attachedIn, nameFor, triage } from '../../shared/attachments.js'
 import { attachmentHref } from '../../shared/pictures.js'
+import { ownName } from './account.js'
 import { api, read } from './api.js'
 
 /** A file in a text. `href` draws it: this device's own copy until a message with it is sent. */
@@ -14,7 +15,7 @@ type Held = AttachedFile & { readonly file: Blob; readonly stored?: string }
 /** The files of the drafts of this device, by the id their text names them with. A deleted one stays until the page closes, so undo brings it back. */
 const useFiles = create<Readonly<Record<string, Held>>>(() => ({}))
 
-const store = createStore('cmod-web-ui-files', 'files')
+const store = createStore(ownName('cmod-web-ui-files'), 'files')
 
 const hold = (id: string, file: Blob, name: string, stored?: string): Held => {
   const held: Held = { id, name, type: file.type, size: file.size, href: URL.createObjectURL(file), file, ...(stored === undefined ? {} : { stored }) }

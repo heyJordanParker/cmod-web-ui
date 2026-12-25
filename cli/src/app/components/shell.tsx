@@ -1,10 +1,12 @@
 import { Notices } from './notice.js'
+import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
+import { useIsGuest } from '../lib/account.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { useIsBehind } from '../lib/version.js'
@@ -435,6 +437,7 @@ function useSessionKeys() {
 }
 
 export function Shell() {
+  const isGuest = useIsGuest()
   useNotifications()
   useSessionKeys()
   return (
@@ -443,7 +446,8 @@ export function Shell() {
         <Sidebar />
         <SidebarRail />
       </SidebarFrame>
-      <SidebarInset className="h-dvh min-h-0 overflow-hidden">
+      <SidebarInset className={cn('h-dvh min-h-0 overflow-hidden', isGuest && '[--safe-top:0px]')}>
+        <GuestBar />
         <Outlet />
         <Notices />
       </SidebarInset>
@@ -451,6 +455,7 @@ export function Shell() {
       <OpenArtifact />
       <CommandMenu />
       <CustomTimeHost />
+      <SignInHost />
       <AppContextMenu />
     </SidebarProvider>
   )
@@ -462,7 +467,7 @@ export function MenuButton() {
 
 export function Header({ children, actions, className }: { readonly children: ReactNode; readonly actions?: ReactNode; readonly className?: string | undefined }) {
   return (
-    <header className={cn('flex h-13 shrink-0 items-center gap-2 border-b border-border px-4 pt-[env(safe-area-inset-top)]', className)}>
+    <header className={cn('flex h-13 shrink-0 items-center gap-2 border-b border-border px-4 pt-[var(--safe-top,env(safe-area-inset-top))]', className)}>
       <MenuButton />
       <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
       {actions}

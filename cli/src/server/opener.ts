@@ -17,7 +17,7 @@ export async function hrefOf(base: string, kind: string, id: string, session?: s
   if (kind === 'artifact') return `${base}/${session === undefined ? 'board' : `sessions/${encodeURIComponent(session)}`}?artifact=${encodeURIComponent(id)}`
   if (kind === 'attachment') return `${base}${attachmentHref(id)}`
   if (kind !== 'thread') return null
-  const channel = await call(threadSchema, 'cmod/Board', 'thread', [app, id]).then(
+  const channel = await call(threadSchema, 'cmod/Board', 'thread', [app(), id]).then(
     (thread) => thread.message.channel,
     () => undefined,
   )

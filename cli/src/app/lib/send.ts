@@ -6,6 +6,7 @@ import { sendable } from '../../shared/attachments.js'
 import { create } from 'zustand'
 import { givenBack, outboxIn, promptsIn, startsIn, type Outgoing, type Prompt, type Start } from '../../shared/outbox.js'
 import { isUnstarted, sentFrom, withUnsent, withUnstarted } from '../../shared/refused.js'
+import { isGuest, mustSignIn, ownStorage } from './account.js'
 import { api, read, untilTaken } from './api.js'
 import { useDrafts } from './drafts.js'
 import { storedIn } from './files.js'
@@ -18,7 +19,7 @@ export type Body = { readonly text: string }
 /** The message box a text was written in, and its words as they stood there. */
 export type From = { readonly box: string; readonly draft: string }
 
-const outbox = outboxIn(() => localStorage)
+const outbox = outboxIn(() => ownStorage)
 
 /** What the Board is sent: the words, and the ids of the files in them. */
 const written = async ({ text }: Body) => sendable(await storedIn(text))
@@ -97,7 +98,8 @@ async function send(outgoing: Outgoing): Promise<BoardMessage> {
   }
 }
 
-function sendNew(message: Omit<Outgoing, 'key' | 'at'>): Promise<BoardMessage> {
+async function sendNew(message: Omit<Outgoing, 'key' | 'at'>): Promise<BoardMessage> {
+  if (isGuest()) await mustSignIn(message.from === null ? 'answer' : message.thread === null ? 'post' : 'reply')
   const outgoing = { ...message, key: crypto.randomUUID(), at: new Date().toISOString() }
   outbox.put(outgoing)
   if (message.from !== null) useDrafts.getState().write(message.from.box, '')
@@ -112,7 +114,7 @@ export const startThread = (channel: string, body: Body, from: From | null, answ
 
 const said = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-const prompts = promptsIn(() => localStorage)
+const prompts = promptsIn(() => ownStorage)
 
 /** The last prompt on its way to each session, because the next one goes after it. */
 const lanes = new Map<string, Promise<unknown>>()
@@ -133,7 +135,8 @@ function prompt(sent: Prompt): Promise<{ readonly state: string }> {
 }
 
 /** Sends a session a prompt. From cmod's answer on the prompt is cmod's, and one the session refuses comes back from there. */
-export function sendPrompt(session: string, text: string, draft: string | null): Promise<{ readonly state: string }> {
+export async function sendPrompt(session: string, text: string, draft: string | null): Promise<{ readonly state: string }> {
+  if (isGuest()) await mustSignIn('prompt')
   const refused = queryClient.getQueryData(queries.refused(session).queryKey) ?? []
   const sent = { key: crypto.randomUUID(), at: new Date().toISOString(), session, text, draft, isStart: isUnstarted(refused) }
   prompts.put(sent)
@@ -141,7 +144,7 @@ export function sendPrompt(session: string, text: string, draft: string | null):
   return prompt(sent)
 }
 
-const starts = startsIn(() => localStorage)
+const starts = startsIn(() => ownStorage)
 
 export const newSessionBox = 'new-session'
 
@@ -171,7 +174,8 @@ function start(starting: Start): void {
 }
 
 /** Starts a session under an id of its own, so one asked for again after a lost answer is the same one. */
-export function startSession(asked: Omit<Start, 'key' | 'at'>): void {
+export async function startSession(asked: Omit<Start, 'key' | 'at'>): Promise<void> {
+  if (isGuest()) await mustSignIn('prompt')
   const starting = { ...asked, key: crypto.randomUUID(), at: new Date().toISOString() }
   starts.put(starting)
   useDrafts.getState().change(newSessionBox, () => ({ text: '', at: Date.now() }))
@@ -179,11 +183,11 @@ export function startSession(asked: Omit<Start, 'key' | 'at'>): void {
 }
 
 /** The texts on their way, whose files this device still holds. */
-export const outgoingTexts = (): string[] => [...outbox.read(Object.keys(localStorage)).map(({ text }) => text), ...starts.read(Object.keys(localStorage)).map(({ prompt }) => prompt), ...prompts.read(Object.keys(localStorage)).map(({ text }) => text)]
+export const outgoingTexts = (): string[] => [...outbox.read(ownStorage.keys()).map(({ text }) => text), ...starts.read(ownStorage.keys()).map(({ prompt }) => prompt), ...prompts.read(ownStorage.keys()).map(({ text }) => text)]
 
 /** Goes on with each message the last page had not brought to the server. */
 export function sendLeft(): void {
-  for (const sent of prompts.read(Object.keys(localStorage))) prompt(sent).catch((error: unknown) => console.error(`cmod-web-ui could not send a prompt to ${sent.session}: ${said(error)}`))
-  for (const starting of starts.read(Object.keys(localStorage))) start(starting)
-  for (const outgoing of outbox.read(Object.keys(localStorage))) send(outgoing).catch((error: unknown) => console.error(`cmod-web-ui could not send a message to ${outgoing.thread ?? outgoing.channel}: ${error instanceof Error ? error.message : String(error)}`))
+  for (const sent of prompts.read(ownStorage.keys())) prompt(sent).catch((error: unknown) => console.error(`cmod-web-ui could not send a prompt to ${sent.session}: ${said(error)}`))
+  for (const starting of starts.read(ownStorage.keys())) start(starting)
+  for (const outgoing of outbox.read(ownStorage.keys())) send(outgoing).catch((error: unknown) => console.error(`cmod-web-ui could not send a message to ${outgoing.thread ?? outgoing.channel}: ${error instanceof Error ? error.message : String(error)}`))
 }

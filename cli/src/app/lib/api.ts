@@ -1,9 +1,16 @@
 import { DetailedError, hc, parseResponse, type ClientResponse } from 'hono/client'
 import { numberHeader } from '../../shared/number.js'
 import type { Api } from '../../server/app.js'
+import { mustSignIn, NotSignedIn } from './account.js'
 import { numbered } from './number.js'
 
-export const api = hc<Api>('/api')
+/** A guest who presses something is asked to sign in, and then it is sent. */
+const ask = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  if (init?.method !== 'GET') await mustSignIn('other')
+  return fetch(input, init)
+}
+
+export const api = hc<Api>('/api', { fetch: ask })
 
 export class Refused extends Error {}
 
@@ -24,6 +31,7 @@ export async function read<Response extends ClientResponse<unknown>>(request: Pr
     const response = await request
     return numbered(await parseResponse(response), Number(response.headers.get(numberHeader) ?? 0))
   } catch (error) {
+    if (error instanceof NotSignedIn) throw error
     if (error instanceof DetailedError && isFromServer(error)) throw new Refused(errorOf(error.detail) ?? error.message)
     throw new Unanswered(navigator.onLine === false ? 'This device has no network.' : 'The server did not answer. Check the network of this device.')
   }

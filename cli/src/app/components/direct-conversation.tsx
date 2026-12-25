@@ -11,6 +11,7 @@ import type { Listed } from '../lib/filters.js'
 import { useNames } from '../lib/names.js'
 import { useShown } from '../lib/pending.js'
 import { queries } from '../lib/query.js'
+import { useIsGuest } from '../lib/account.js'
 import { startThread } from '../lib/send.js'
 import { wholeOf } from '../lib/text.js'
 import { readPosts } from '../lib/thread-acts.js'
@@ -140,6 +141,7 @@ const isPageSeen = () => document.visibilityState === 'visible'
 /** Reads the messages of an open conversation while the page is on the screen, and says over which one "New" stands: the first that was unread as the person came to it. */
 export function useReadDirect(channel: string | undefined, threads: readonly Listed[], marks: readonly ReadMark[] | undefined): string | undefined {
   const isSeen = useSyncExternalStore(watchPage, isPageSeen)
+  const isGuest = useIsGuest()
   const unread = new Set((marks ?? []).filter((mark) => mark.unread > 0 && mark.unreadFrom === mark.thread).map((mark) => mark.thread))
   const fresh = channel === undefined ? [] : threads.flatMap(({ message }) => (unread.has(message.id) ? [message.id] : []))
   const [line, setLine] = useState<{ readonly channel: string; readonly from: string | undefined }>()
@@ -153,7 +155,7 @@ export function useReadDirect(channel: string | undefined, threads: readonly Lis
       setLine({ channel, from: fresh[0] })
     }
     for (const id of fresh) void readPosts(id, [id])
-  }, [channel, isReady, isSeen, fresh.join()])
+  }, [channel, isReady, isSeen, isGuest, fresh.join()])
   return line?.channel === channel ? line?.from : undefined
 }
 
