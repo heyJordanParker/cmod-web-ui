@@ -1,7 +1,8 @@
+import { SendButton } from '../components/part.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Bot, Check, ChevronDown, Folder, Monitor } from 'lucide-react'
-import { useDraft, useDrafts } from '../lib/drafts.js'
+import { draftText, useDrafts } from '../lib/drafts.js'
 import { newSessionBox, startSession, useStarts } from '../lib/send.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { encodeMentions } from '../../shared/mentions.js'
@@ -33,8 +34,7 @@ export function NewSessionScreen() {
   }, [sessions.data])
   const [folder, setFolder] = useState('')
   const [machine, setMachine] = useState('')
-  const { text: prompt, setText: setPrompt } = useDraft(newSessionBox)
-  const attached = useAttachments(prompt)
+  const attached = useAttachments(newSessionBox)
   const reached = (machines.data?.machines ?? []).filter((each) => each.isReached)
   const here = reached.find((each) => each.isHere)?.id ?? ''
   const chosenMachine = machine === '' ? here : machine
@@ -61,13 +61,14 @@ export function NewSessionScreen() {
   const ask = useMutation({
     mutationFn: async () => {
       const agent = startingAs(await queryClient.ensureQueryData(agentsThere).catch(() => []), picked)
+      const prompt = draftText(newSessionBox)
       startSession({ folder: chosenFolder, machine: hasMachines && chosenMachine !== '' ? chosenMachine : null, agent: agent ?? null, prompt: encodeMentions(prompt.trim(), directory), draft: prompt }).catch(() => undefined)
     },
   })
   const isStarting = ask.isPending || starting !== undefined
-  const canStart = prompt.trim() !== '' && chosenFolder !== '' && !isStarting
+  const canStart = chosenFolder !== '' && !isStarting
   const submit = () => {
-    if (canStart) ask.mutate()
+    if (canStart && draftText(newSessionBox).trim() !== '') ask.mutate()
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -84,7 +85,7 @@ export function NewSessionScreen() {
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">What should Claude work on?</h2>
           <div data-message-card {...attached.zone} className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-            <MessageBox isFocusedFirst value={prompt} onChange={setPrompt} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" attached={attached} />
+            <MessageBox isFocusedFirst draft={newSessionBox} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" attached={attached} />
             <AttachedFiles attached={attached} />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-0.5 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
@@ -129,9 +130,9 @@ export function NewSessionScreen() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
-              <button type="submit" disabled={!canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
+              <SendButton draft={newSessionBox} isReady={canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
                 <ArrowUp className="size-4" />
-              </button>
+              </SendButton>
             </div>
           </div>
           {!isStarting && reason !== undefined && <p className="text-center text-[13px] text-destructive">{reason}</p>}

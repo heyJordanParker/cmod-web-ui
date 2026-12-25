@@ -14,7 +14,7 @@ import { countMenuPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { Loading } from './loading.js'
 import { Kbd, KbdGroup } from './ui/kbd.js'
-import { Underlined } from './message-box.js'
+import { Underlined } from './suggestion-list.js'
 
 let isOpen = false
 

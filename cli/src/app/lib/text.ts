@@ -10,6 +10,7 @@ import { artifactIn } from '../../shared/artifacts.js'
 import { labelHref, linkHashtags } from '../../shared/labels.js'
 import { linkReferences, linkSkills, nameOf, outsideLinks, referencesIn, refOf, type FoundRef, type Mentionable, type Ref } from '../../shared/mentions.js'
 import { fold, walk } from '../../shared/walk.js'
+import { reads } from './reading.js'
 
 export const withoutFrontMatter = (text: string) => (text.startsWith('---\n') ? text.slice(text.indexOf('\n---\n', 4) + 5) : text)
 
@@ -77,7 +78,7 @@ export function treeOf(markdown: string): Root {
   const known = kept.get(markdown)
   if (known !== undefined) return known
   const read = markdown.includes('<') ? htmlReader : reader
-  const tree = read.runSync(read.parse(markdown)) as Root
+  const tree = reads<Root>(markdown, () => read.runSync(read.parse(markdown)) as Root, () => ({ type: 'root', children: [{ type: 'text', value: markdown }] }))
   if (kept.size >= keptMost) kept.delete(kept.keys().next().value ?? '')
   kept.set(markdown, tree)
   return tree

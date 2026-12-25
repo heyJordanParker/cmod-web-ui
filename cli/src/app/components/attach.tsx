@@ -1,6 +1,7 @@
 import { Paperclip, X } from 'lucide-react'
 import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
 import { attachedIn, type Placed } from '../../shared/attachments.js'
+import { useDrafts } from '../lib/drafts.js'
 import { takeFiles, useFile, type AttachedFile } from '../lib/files.js'
 import { cn } from '../lib/utils.js'
 import { FileOpener } from './pill.js'
@@ -12,7 +13,7 @@ export type FileBox = {
 }
 
 /** Files pasted or dropped on a message box. Each stands in its text at once. */
-export function useAttachments(text: string) {
+export function useAttachments(draft: string) {
   const box = useRef<FileBox>(null)
   const [refused, setRefused] = useState<readonly string[]>([])
   const [isOver, setOver] = useState(false)
@@ -23,7 +24,7 @@ export function useAttachments(text: string) {
   }
   return {
     box,
-    placed: attachedIn(text),
+    draft,
     refused,
     isOver,
     zone: {
@@ -88,17 +89,19 @@ function Thumbnail({ file }: { readonly file: AttachedFile }) {
 
 /** The files a message box's text holds, in the order they stand. */
 export function AttachedFiles({ attached }: { readonly attached: Attachments }) {
-  if (attached.placed.length === 0 && attached.refused.length === 0) return null
+  const written = useDrafts((state) => JSON.stringify(attachedIn(state.drafts[attached.draft]?.text ?? '')))
+  const placed = JSON.parse(written) as readonly Placed[]
+  if (placed.length === 0 && attached.refused.length === 0) return null
   return (
     <div className="flex flex-col gap-1.5 px-1.5">
-      {attached.placed.length > 0 && (
+      {placed.length > 0 && (
         <ul aria-label="Attached files" className="flex flex-wrap gap-2">
-          {attached.placed.map((each, index) => (
+          {placed.map((each, index) => (
             <Tile key={index} {...each} onRemove={() => attached.box.current?.takeOut(each.id)} />
           ))}
         </ul>
       )}
-      {attached.placed.map((each) => (
+      {placed.map((each) => (
         <Failure key={each.id} {...each} />
       ))}
       {attached.refused.map((reason) => (

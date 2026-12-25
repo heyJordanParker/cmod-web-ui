@@ -1,4 +1,4 @@
-import { Part, PlainComposer, PlainText } from '../components/part.js'
+import { Part, PlainComposer, PlainText, SendButton } from '../components/part.js'
 import { PlainThread } from '../components/plain-screen.js'
 import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
@@ -45,7 +45,7 @@ import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { api, read } from '../lib/api.js'
-import { useDraft, useDrafts, useEdit } from '../lib/drafts.js'
+import { draftText, useDrafts, useEdit } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import type { Move } from '../lib/screen-motion.js'
 import { isGuest, useIsGuest } from '../lib/account.js'
@@ -553,19 +553,18 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
 /** The message box of a thread, at its end or under the post it answers. */
 function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestion = false, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** The thread this box can close. */ readonly closes?: BoardMessage; /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; /** Whether that post is a question the Board holds open. */ readonly isQuestion?: boolean; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const draftKey = to === undefined ? `thread:${id}` : `reply:${to.id}`
-  const { text, setText } = useDraft(draftKey)
+  const isEmpty = useDrafts((state) => (state.drafts[draftKey]?.text ?? '') === '')
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     if (to !== undefined) form.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   const directory = useDirectory()
-  const attached = useAttachments(text)
+  const attached = useAttachments(draftKey)
   const names = useNames()
   const name = to === undefined ? '' : to.by.actor === 'person' ? 'Jordan' : plainOf(names.find((each) => each.id === to.author.name)?.title ?? to.author.name, [])
   const typedAt = useRef(0)
   const isNextAsked = useRef(false)
-  const type = (next: string) => {
-    setText(next)
+  const tellTyping = () => {
     if (isGuest() || Date.now() - typedAt.current < typingEvery) return
     typedAt.current = Date.now()
     read(api.board.threads[':id'].typing.$post({ param: { id } })).catch((error: unknown) => console.error(`cmod-web-ui could not tell the Board you type in ${id}: ${error instanceof Error ? error.message : String(error)}`))
@@ -576,7 +575,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
   })
   const answer = useMutation({ mutationFn: ({ text: words, post }: { readonly text: string; readonly post: BoardMessage }) => sendReply({ thread: id, channel, to: post.id === id ? null : post.id, answers: isQuestion ? [post.id] : undefined, body: { text: agentIn(channel) === undefined ? `@[${post.by.actor}] ${words}` : words } }) })
   const answers = useMemo((): readonly Answer[] => (asking === undefined ? [] : answersOf(asking)), [asking])
-  const quick = useQuickAnswers(answers, text === '', (picked, isNext) => {
+  const quick = useQuickAnswers(answers, isEmpty, (picked, isNext) => {
     if (asking === undefined) return
     onAnswer?.(asking.id)
     answer.mutate({ text: picked.text, post: asking })
@@ -601,6 +600,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
       className={cn('group/box', to === undefined && 'shrink-0 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8')}
       onSubmit={(event) => {
         event.preventDefault()
+        const text = draftText(draftKey)
         if (text.trim() === '') return
         onSend()
         const isNext = (event.nativeEvent as SubmitEvent).submitter === null && isNextAsked.current
@@ -611,7 +611,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
       <div data-message-card {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
         {quick.list}
         <div className="flex flex-col gap-2 p-2">
-          <MessageBox value={text} onChange={type} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} attached={attached} />
+          <MessageBox draft={draftKey} onType={tellTyping} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} attached={attached} />
           <AttachedFiles attached={attached} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground/70"><span className="invisible group-focus-within/box:visible pointer-coarse:hidden">{quick.hint}</span></span>
@@ -621,10 +621,10 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
               </Button>
             )}
             {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
-            <button type="submit" title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} disabled={text.trim() === ''} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            <SendButton draft={draftKey} title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
               {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Reply
-            </button>
+            </SendButton>
           </div>
         </div>
       </div>

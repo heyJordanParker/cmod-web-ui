@@ -1,15 +1,15 @@
-import { Part, PlainComposer, PlainText } from '../components/part.js'
+import { Part, PlainComposer, PlainText, SendButton } from '../components/part.js'
 import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowUp, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
-import { pullDrafts, useDraft, useDrafts } from '../lib/drafts.js'
+import { draftText, pullDrafts, useDrafts } from '../lib/drafts.js'
 import { sendPrompt } from '../lib/send.js'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { askedIn, isWorking } from '../../shared/rows.js'
 import { promptOf } from '../../shared/prompts.js'
 import { sessionPath } from '../../shared/links.js'
-import { dismissed, reasonsOf, withRefused, type RefusedPrompt } from '../../shared/refused.js'
+import { dismissed, reasonsOf, withRefused, type Reason, type RefusedPrompt } from '../../shared/refused.js'
 import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
 import { Box, optionList } from '../components/options.js'
 import { describedIn } from '../../shared/options.js'
@@ -288,8 +288,6 @@ const noneRefused: readonly RefusedPrompt[] = []
 function Composer({ session }: { readonly session: Session }) {
   const directory = useDirectory()
   const box = `session:${session.id}`
-  const { text, setText } = useDraft(box)
-  const draft = useDrafts((state) => state.drafts[box])
   const refused = useQuery(queries.refused(session.id)).data ?? noneRefused
   const [looked, setLooked] = useState(noneRefused)
   useEffect(() => {
@@ -300,14 +298,16 @@ function Composer({ session }: { readonly session: Session }) {
         setLooked(refused)
       })
   }, [box, refused])
-  const reasons = reasonsOf(draft ?? { text: '', at: 0 }, looked)
+  const why = useDrafts((state) => JSON.stringify(reasonsOf(state.drafts[box] ?? { text: '', at: 0 }, looked)))
+  const reasons = JSON.parse(why) as readonly Reason[]
   const send = useMutation({
     mutationFn: (prompt: string) => sendPrompt(session.id, encodeMentions(prompt, directory), prompt),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['messages', session.id] }),
   })
   const stop = useMutation({ mutationFn: () => read(api.sessions[':id'].stop.$post({ param: { id: session.id } })) })
-  const attached = useAttachments(text)
+  const attached = useAttachments(box)
   const submit = () => {
+    const text = draftText(box)
     if (text.trim() !== '') send.mutate(text)
   }
   return (
@@ -337,7 +337,7 @@ function Composer({ session }: { readonly session: Session }) {
       ))}
       {send.isSuccess && reasons.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {plainOf(session.title, [])} when its turn ends.</p>}
       <div data-message-card {...attached.zone} className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-        <MessageBox id="prompt" value={text} onChange={setText} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" attached={attached} />
+        <MessageBox id="prompt" draft={box} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" attached={attached} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center gap-2">
           <span className="ml-auto" />
@@ -347,9 +347,9 @@ function Composer({ session }: { readonly session: Session }) {
               Stop
             </button>
           )}
-          <button type="submit" disabled={text.trim() === ''} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
+          <SendButton draft={box} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
             <ArrowUp className="size-4" />
-          </button>
+          </SendButton>
         </div>
       </div>
     </form>
