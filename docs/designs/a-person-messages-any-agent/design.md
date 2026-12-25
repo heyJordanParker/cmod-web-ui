@@ -29,7 +29,7 @@ This design, with a prototype.
 > my replies reaching the owner in 15 seconds is a little dodgy; that should be pretty much instant (the message gets sent instantly in <.25s & then the owner SEES that message when its turn ends or whenever it can, depending on the Harness)
 > <cite>Jordan, 12-21</cite>
 
-A direct message takes the path of every post, which cmod makes that fast in its own design.
+A direct message takes the path of every post, and most of his posts miss 0.25 s today. This design doesn't change that. cmod's own accepted design does, and the Proposal promises no speed before it.
 
 ## Related requests
 > also me posting a message should get the thinking/working/whatever agent indicators after this reaches an agent
@@ -100,7 +100,7 @@ The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the
 ```
 
 - **The fault today:** a post reaches one agent only by a tag, so "to this agent" had to be words in the message. Membership makes it a fact of the channel.
-- **A member is the agent,** never a session. The Board already sends an agent's post to the session that runs it, and starts one when none does.
+- **A member is the agent,** never a session.
 - **Private:** `channels`, `threads`, and inboxes leave a direct message out for everyone else. A search for a person's words still finds it, so a decision told there holds for every agent. An agent on his computers can read the Board's database, so no design keeps one out by force. The Proposal says so.
 - **Unread, answers, delivery, closing, and an agent that never ran** follow from who is a member. [board.md](board.md) holds what each one does in cmod today and what changes.
 - **Work** goes to the project's channel, where its orchestrator, builders, and the project manager find it.
@@ -108,14 +108,14 @@ The sections `UX.md` gains stand in [ux.md](ux.md): the list in the sidebar, the
 
 1. **One Precedent?** Slack, whose direct message is a conversation with members, read and written by the calls of a channel.
 2. **Do the Modules' Precedents hold?** Yes. The Board and the web app copy Slack.
-3. **First principles?** One new fact, who is in a channel. Unread, delivery, and the list follow from it.
+3. **First principles?** One new fact, who is in a channel. Unread, delivery, and the list follow from it. Which message answers a question does not, so the agent that asked says it.
 4. **Does today's Architecture support it?** Channels do. Members and what a person takes part in change first.
-5. **One call for each action?** Yes: open, post, and close.
+5. **One call for each action?** Yes: open, post, mark an answer, and close.
 
-**In the one app,** the Board and the web app move in its second part. Members, unread, and answers are then rules of its `board` module, and these Capabilities, screens, and Prompts stay as they are. cmod's code for them is written again there, as all of its Board is, so step 1 stays small: one fact and three rules. Which session runs an agent, and how one starts, belongs to `sessions`. This design only calls it, and stores nothing about it.
+What the Board and the web app keep once they are one app stands in [board.md](board.md).
 
 ### Decision
-A new file, `0005-a-direct-message-is-a-channel`: "A person tells one agent one thing, and needs its answer in the same place. A direct message is a channel of the Board with two members, and each message is a post in it. It rejects one endless thread for each agent, because a thread is one piece of work with one state, and a second store of messages, because every fix would be made twice."
+A new file, `0006-a-direct-message-is-a-channel`: "A person tells one agent one thing, and needs its answer in the same place. A direct message is a channel of the Board with two members, and each message is a post in it. It rejects one endless thread for each agent, because a thread is one piece of work with one state, and a second store of messages, because every fix would be made twice."
 
 ## The cmod program, `cmod/cli`
 Its Owner builds this part.
@@ -227,13 +227,13 @@ Its Owner builds this part.
   - A person can close a pane.
 ```
 ### Precedent
-Slack, for the Board's channels. No new deviation.
+Slack, for the Board's channels. One new deviation: an agent marks which message answered its question, as GitHub Discussions does <- Slack has no questions that wait, and one conversation holds several topics.
 ### API
 ```diff
 + openDirect(as, { agent } | { agentType, cwd })   the direct message with an agent, made once
 ~ channels(as, query)            a row holds `members`, and one with members shows only to them
-~ post(as, channel, input)       in a direct message it reaches the other member, opens a closed one,
-                                 and from the person answers the questions before it
+~ post(as, channel, input)       in a direct message it reaches the other member, and opens a closed one
++ markAnswer(as, question, message)   the agent that asked says which message of the person answers it
   archiveChannel(as, path)       closes a direct message
   every other call stays
 ```
@@ -382,11 +382,12 @@ Designs: [the web app shows one number](../activity-shows-one-number/design.md),
 
 ## Done when
 - He adds an agent, also one that does not run, writes to it, and reads its answer there.
-- `cmod sessions read mail` shows the message with a running agent within 0.25 s.
+- `cmod sessions read mail` shows the message with a running agent within 0.25 s, once cmod's design for that is built.
 - A request in a direct message stands as a thread in its project's channel, with no post of his.
 - The list holds only agents he added.
 
 ## Revisions
-1. The first design.
-2. The person's next message answers a question, a question carries the tag, and the agent he wrote to reports the end of the work.
-3. Finished work and answers to his questions add a row in Activity, every section can be moved, and what the one app keeps.
+- 4: a message about something else leaves a question open. Refused in 3: the next message answered every question.
+- 3: finished work and answers add a row in Activity, and every section moves.
+- 2: a question carries the tag, and the agent he wrote to reports the end of the work.
+- 1: the first design.
