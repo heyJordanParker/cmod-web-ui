@@ -11,13 +11,19 @@ One draft for each box: a post, a reply, a prompt, a new session, an edit, an in
 | empty | he types | written, on this device at each letter, and on every device after a second |
 | written | another device wrote later | written, with the later text |
 | written | he sends or cancels | empty, on every device |
-| empty | what he sent is refused | written, with the refused text above what he wrote since |
+| any | the server refuses a post he sent from here | written, with the refused text above what he wrote since |
+| any | the box opens, and cmod holds a refused prompt this draft has not had | the same. The draft now names that prompt in `back`, so no device gives it back twice |
+| written, with a reason | he sends it or dismisses the reason | the reason is gone, on every device |
+
+The text and `back` are one record, written at once, so a prompt can't be back without its mark. Two devices that open the box together write the same text.
 
 An artifact's draft, `page:<artifact id>`, differs in two rows, as the accepted design "An artifact keeps what you typed and picked in it" says. News from another device merges answer by answer, and a send leaves it as it is, because the app can't know that a page is finished.
 
 ## A message on its way, `lib/send.ts`
 
-It stands in this device's `localStorage` until it is gone.
+It has one owner at a time. Until the server answers, that is this device, in its `localStorage`, because nobody else has it. From the answer on it is the server's: the Board's post, or cmod's mail, which every device reads. The device then forgets it.
+
+**On this device:**
 
 | State | Event | Goes to |
 | --- | --- | --- |
@@ -25,15 +31,20 @@ It stands in this device's `localStorage` until it is gone.
 | sending | no answer | sending, after 1 to 16 seconds, under the same key |
 | sending | a refresh, or the app opens again | sending, from the new page |
 | sending | a refusal | written, with the reason |
-| sending, a post | the Board takes it | gone |
-| sending, a prompt | cmod takes it | waiting |
-| waiting | the session takes it | gone |
-| waiting | the session refuses it | written, with the reason |
-| sending, a new session | cmod answers | starting. The session opens |
-| starting | the session has its first prompt | gone |
-| starting | the session ends as `lost` | written, in the box of a new session, with the reason |
+| sending | the Board or cmod takes it | gone from here. A new session opens |
 
-Today a prompt's "waiting" stands in the screen, and a new session has no state.
+**In cmod's mail,** for a prompt and for the first prompt of a new session. The page reads it and stores none of it:
+
+| State | Event | Goes to |
+| --- | --- | --- |
+| queued | the session takes it | taken. It stands in the conversation |
+| queued | the session refuses it | failed, with the reason |
+| queued, a first prompt | the session's start fails | failed, with the reason |
+| failed | he opens that session, on any device | the text and the reason are in its box, by the draft's rule above |
+
+Return in the box of a session whose start failed starts it again, under the same id.
+
+Today a prompt's wait stands in the screen that sent it. cmod keeps no first prompt of a start that failed, and answers "No session" for its id.
 
 ## A press on its way, `lib/pending.ts`
 
