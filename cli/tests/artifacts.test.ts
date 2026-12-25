@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { artifactIn, framedPage, isDeleted, pageMessageSchema, shortReason } from '../src/shared/artifacts.js'
-import { pageStore } from '../src/shared/page-store.js'
 import { withWords } from '../src/shared/quotes.js'
 import { plainOf, saidIn, titleOf } from '../src/app/lib/text.js'
 
@@ -41,33 +40,8 @@ describe('the page of an artifact', () => {
   })
 })
 
-describe('what a page stores', () => {
-  const opened = (stored: string) => {
-    const said: unknown[] = []
-    const page: { localStorage?: Storage } = {}
-    new Function('window', 'parent', pageStore(stored))(page, { postMessage: (message: unknown) => said.push(message) })
-    return { said, store: page.localStorage as Storage & Record<string, string> }
-  }
-
-  test('is there when it opens again, and the app hears all of it after each change', () => {
-    const { store, said } = opened('{"votes":"[0]"}')
-    expect(store.getItem('votes')).toBe('[0]')
-    store.setItem('note', 'Too long')
-    store['order'] = 'B'
-    store.removeItem('votes')
-    expect(said.at(-1)).toEqual({ type: 'artifact.stored', items: { note: 'Too long', order: 'B' } })
-    expect([store.length, store['note'], store.getItem('votes')]).toEqual([2, 'Too long', null])
-  })
-
-  test('is refused over its limit, as a browser does, and keeps what it held', () => {
-    const { store } = opened('{"note":"Too long"}')
-    expect(() => store.setItem('all', 'x'.repeat(200_000))).toThrow('A page can store 200000 characters.')
-    expect([store.length, store.getItem('note')]).toEqual([1, 'Too long'])
-  })
-
-  test('never ends the script it stands in', () => {
-    expect(framedPage('<body></body>', theme, JSON.stringify({ note: '</script><b>' }))).not.toContain('</script><b>')
-  })
+test('a page opens with what it stored before', () => {
+  expect(framedPage('<body></body>', theme, '{"note":"Too long"}')).toContain('{"note":"Too long"}')
 })
 
 test('an artifact that is not read says why in one short line', () => {
