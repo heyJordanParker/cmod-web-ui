@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { canRun, chipsOf, emptyLine, pickCommand, pickOption, rowsFor, slotOf, stepBack, type Line } from '../../shared/command-line.js'
 import { cn } from '../lib/utils.js'
 import { useCommands } from '../lib/commands.js'
-import { Underlined } from './message-box.js'
+import { Underlined } from './suggestion-list.js'
 
 let isOpen = false
 

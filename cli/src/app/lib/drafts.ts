@@ -14,6 +14,37 @@ type DraftStore = {
 
 const browser = draftsIn(() => ownStorage)
 
+/** The drafts no copy of is stored yet, on this device or on the server. */
+const unstored = new Set<string>()
+
+/** A full or refused store must not stop a letter. The draft still goes to the server, and the next letter tries again. */
+function keep(key: string, draft: Draft): void {
+  try {
+    browser.keep(key, draft)
+    unstored.delete(key)
+  } catch (error) {
+    unstored.add(key)
+    console.error(`cmod-web-ui could not store the draft ${key} on this device: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+/** Has the browser ask before it closes a page that holds the only copy of a text. */
+export const askBeforeLoss = (): void => window.addEventListener('beforeunload', (event) => unstored.size > 0 && event.preventDefault())
+
+type Entered = (text: string, isOwn: boolean) => void
+
+/** The open boxes, by their draft. */
+const boxes = new Map<string, Set<Entered>>()
+
+/** Tells an open box each text its draft takes, and whether it was changed in this page. */
+export function followDraft(key: string, entered: Entered): () => void {
+  const open = boxes.get(key) ?? new Set()
+  boxes.set(key, open.add(entered))
+  return () => void open.delete(entered)
+}
+
+const tellBoxes = (key: string, { text }: Draft, isOwn: boolean): void => boxes.get(key)?.forEach((entered) => entered(text, isOwn))
+
 const mirrors = new Map<string, ReturnType<typeof setTimeout>>()
 
 /** What the server last held of each page's answers. */
@@ -31,7 +62,10 @@ function mirror(key: string): void {
       if (draft === undefined) return
       const isPage = isPageDraft(key)
       read(api.drafts.$put({ json: { key, ...draft, ...(isPage && { before: served.get(key) ?? '' }) } }))
-        .then((held) => isPage && useDrafts.getState().take({ [key]: held }))
+        .then((held) => {
+          unstored.delete(key)
+          if (isPage) useDrafts.getState().take({ [key]: held })
+        })
         .catch((error: unknown) => console.error(`cmod-web-ui kept the draft ${key} on this device only: ${error instanceof Error ? error.message : String(error)}`))
     }, 1000),
   )
@@ -44,9 +78,10 @@ export const useDrafts = create<DraftStore>()((set, get) => ({
     const mine = get().drafts[key]
     const before = taken(mine === undefined ? {} : { [key]: mine }, browser.read([keptAs(key)]))[key] ?? { text: '', at: 0 }
     const draft = next(before)
-    if (draft !== before) browser.keep(key, draft)
+    if (draft !== before) keep(key, draft)
     if (draft !== mine) set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
     if (draft !== before) mirror(key)
+    if (draft !== mine) tellBoxes(key, draft, true)
   },
   take: (remote) => {
     const before = get().drafts
@@ -58,8 +93,10 @@ export const useDrafts = create<DraftStore>()((set, get) => ({
     })
     const drafts = taken(before, Object.fromEntries(news))
     if (drafts === before) return
-    for (const [key, draft] of Object.entries(drafts)) if (draft !== before[key]) browser.keep(key, draft)
+    const changed = Object.entries(drafts).filter(([key, draft]) => draft !== before[key])
+    for (const [key, draft] of changed) keep(key, draft)
     set({ drafts })
+    for (const [key, draft] of changed) tellBoxes(key, draft, false)
   },
 }))
 
@@ -86,6 +123,11 @@ export function pullDrafts(): Promise<void> {
     })
     .catch((error: unknown) => console.error(`cmod-web-ui read no drafts from your other devices: ${error instanceof Error ? error.message : String(error)}`))
 }
+
+export const draftText = (key: string): string => useDrafts.getState().drafts[key]?.text ?? ''
+
+/** Whether a draft holds nothing. What asks this is drawn when that changes, and not at each letter. */
+export const useIsBlank = (key: string): boolean => useDrafts((state) => (state.drafts[key]?.text ?? '').trim() === '')
 
 export function useDraft(key: string) {
   const text = useDrafts((state) => state.drafts[key]?.text ?? '')
