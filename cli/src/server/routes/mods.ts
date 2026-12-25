@@ -8,8 +8,8 @@ import { modsNow, optionsOf, ourModSchema, readLog, removeMod, setOption, turnMo
 const named = zValidator('param', z.object({ name: ourModSchema }))
 
 export const meta = new Hono().get('/', async (c) => {
-  const [{ mods, sections }, device] = await Promise.all([modsNow(), here()])
-  return c.json({ mods, sections, device, address: addressNow() })
+  const [{ mods, sections }, device, address] = await Promise.all([modsNow(), here(), addressNow()])
+  return c.json({ mods, sections, device, address })
 })
 
 export const mods = new Hono()
