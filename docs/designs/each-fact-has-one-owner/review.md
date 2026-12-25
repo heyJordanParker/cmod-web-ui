@@ -26,3 +26,7 @@ Two faults were run in headless Chrome on 1.71.3, behind a test server that stop
 - **A new session starts twice.** The server lost its first answer. The text stayed in the box, and a second Return sent a second start with no key.
 
 Where the fact has one owner, the fault is gone. On 1.71.2 a reply came back after a lost answer, and after a refresh. With `send.ts` as its owner, both went out again under one key and the box stayed empty.
+
+## What cmod keeps of a message today
+
+Read on 12-25 in cmod's own store on Jordan's Mac. All 46 prompts sent as Jordan from an app since 12-16 are there with their text. 13 were refused, each because it opened with `/` and no such command exists. All 13 are test messages in two test sessions, so the first page that gives refused prompts back gives none back in a session he works in. Session "permission probe five", whose program exited at its start, has no first prompt there, and cmod answers "No session" for its id.
