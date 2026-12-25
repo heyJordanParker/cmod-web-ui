@@ -9,6 +9,7 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 - The page no longer freezes while you type a sentence after an @. A letter is drawn first, and the list of names follows it.
 - An address in brackets, such as [me@example.com], no longer takes the page down while you type it.
 - A long reply no longer slows each letter down, because the box reads its text into blocks once, as it opens.
+- The / menu lists the Skills of this Mac again, and agents show their pictures again. The app no longer waits for cmod's list of every session, which takes cmod longer than its limit.
 
 ## [1.71.5] - 2026-12-25
 
