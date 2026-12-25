@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.71.7] - 2026-12-25
+
+### Fixed
+
+- Backspace on a new line leaves every kind of block in the message box the same way: a quote, a list, code, and one inside another.
+
 ## [1.71.6] - 2026-12-25
 
 ### Fixed
