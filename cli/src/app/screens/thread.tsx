@@ -424,7 +424,8 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   const quote = useCallback((post: string, text: string) => writeUnder(post, (draft) => withQuote(draft, text)), [writeUnder])
   const fill = useCallback((post: string, words: string) => writeUnder(post, (draft) => withWords(draft, words)), [writeUnder])
   const first = thread.data?.message
-  const asked = useShown(queries.activity()).data?.find((row) => row.thread === id && isUnanswered(row))?.post.id
+  const needing = useShown(queries.activity()).data?.find((row) => row.thread === id && isUnanswered(row))
+  const asked = needing?.post.id
   const asking = useMemo(() => (thread.data === undefined || asked === undefined ? undefined : [thread.data.message, ...thread.data.replies].find((each) => each.id === asked)), [thread.data, asked])
   const answeredPost = useRef<string>(undefined)
   useLayoutEffect(() => {
@@ -525,13 +526,13 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
         </div>
         {!isReady && <AwaitedPosts id={id} error={thread.error} className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
       </div>
-      <ThreadComposer id={id} closes={message} channel={message.channel} task={task} audience={audience} asking={asking} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} />
+      <ThreadComposer id={id} closes={message} channel={message.channel} task={task} audience={audience} asking={asking} isQuestion={needing?.why === 'question'} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), (answeredPost.current = post)))} onNext={inbox?.onNext} />
     </div>
   )
 }
 
 /** The message box of a thread, at its end or under the post it answers. */
-function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** The thread this box can close. */ readonly closes?: BoardMessage; /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
+function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestion = false, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** The thread this box can close. */ readonly closes?: BoardMessage; /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; /** Whether that post is a question the Board holds open. */ readonly isQuestion?: boolean; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const draftKey = to === undefined ? `thread:${id}` : `reply:${to.id}`
   const { text, setText } = useDraft(draftKey)
   const form = useRef<HTMLFormElement>(null)
@@ -551,10 +552,10 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
     read(api.board.threads[':id'].typing.$post({ param: { id } })).catch((error: unknown) => console.error(`cmod-web-ui could not tell the Board you type in ${id}: ${error instanceof Error ? error.message : String(error)}`))
   }
   const reply = useMutation({
-    mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => sendReply({ thread: id, channel, to: to?.id ?? null, body, from: { box: draftKey, draft } }),
+    mutationFn: ({ body, draft, answers: ended }: { readonly body: Body; readonly draft: string; readonly answers: string | undefined }) => sendReply({ thread: id, channel, to: to?.id ?? null, answers: ended, body, from: { box: draftKey, draft } }),
     onError: () => onRefused?.(),
   })
-  const answer = useMutation({ mutationFn: ({ text: words, post }: { readonly text: string; readonly post: BoardMessage }) => sendReply({ thread: id, channel, to: post.id === id ? null : post.id, body: { text: `@[${post.by.actor}] ${words}` } }) })
+  const answer = useMutation({ mutationFn: ({ text: words, post }: { readonly text: string; readonly post: BoardMessage }) => sendReply({ thread: id, channel, to: post.id === id ? null : post.id, answers: isQuestion ? post.id : undefined, body: { text: `@[${post.by.actor}] ${words}` } }) })
   const answers = useMemo((): readonly Answer[] => (asking === undefined ? [] : answersOf(asking)), [asking])
   const quick = useQuickAnswers(answers, text === '', (picked, isNext) => {
     if (asking === undefined) return
@@ -584,7 +585,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isWriting
         if (text.trim() === '') return
         onSend()
         const isNext = (event.nativeEvent as SubmitEvent).submitter === null && isNextAsked.current
-        reply.mutate({ body: { text: encodeMentions(text, directory) }, draft: text })
+        reply.mutate({ body: { text: encodeMentions(text, directory) }, draft: text, answers: isQuestion && answers.length > 0 ? asking?.id : undefined })
         if (isNext) onNext?.()
       }}
     >

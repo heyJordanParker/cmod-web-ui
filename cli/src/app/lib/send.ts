@@ -57,9 +57,9 @@ const drawsOf = ({ channel, thread }: Outgoing, posting: Posting): Draw[] =>
         { key: ['board', 'inbox', 'activity'], draw: (rows: readonly ActivityItem[], queryKey) => answered(thread, posting.message.createdAt)(rows, (queryKey[3] ?? 'unread') as ActivityView) },
       ]
 
-async function post({ key, channel, thread, to, text }: Outgoing): Promise<BoardMessage> {
+async function post({ key, channel, thread, to, text, answers }: Outgoing): Promise<BoardMessage> {
   const json = { ...(await written({ text })), key }
-  return thread === null ? read(api.board.threads.$post({ json: { channel, ...json } })) : read(api.board.threads[':id'].replies.$post({ param: { id: to ?? thread }, json }))
+  return thread === null ? read(api.board.threads.$post({ json: { channel, ...json } })) : read(api.board.threads[':id'].replies.$post({ param: { id: to ?? thread }, json: { ...json, ...(answers === undefined ? {} : { answers: [answers] }) } }))
 }
 
 /** T3 Code's outbox: a message leaves its box into a list on this device, and stays there until the server took it. Only a refusal puts it back in the box. */
@@ -97,8 +97,8 @@ function sendNew(message: Omit<Outgoing, 'key' | 'at'>): Promise<BoardMessage> {
   return send(outgoing)
 }
 
-/** Sends a reply, which stands in its thread at once and leaves its box. */
-export const sendReply = ({ thread, channel, to = null, body, from = null }: { readonly thread: string; readonly channel: string; readonly to?: string | null; readonly body: Body; readonly from?: From | null }): Promise<BoardMessage> => sendNew({ channel, thread, to, text: body.text, from })
+/** Sends a reply, which stands in its thread at once and leaves its box. `answers` is the question it ends, and every other one in the thread stays. */
+export const sendReply = ({ thread, channel, to = null, answers, body, from = null }: { readonly thread: string; readonly channel: string; readonly to?: string | null; readonly answers?: string | undefined; readonly body: Body; readonly from?: From | null }): Promise<BoardMessage> => sendNew({ channel, thread, to, text: body.text, from, ...(answers === undefined ? {} : { answers }) })
 
 /** Starts a thread, which stands in the lists of its channel at once and leaves its box. */
 export const startThread = (channel: string, body: Body, from: From): Promise<BoardMessage> => sendNew({ channel, thread: null, to: null, text: body.text, from })

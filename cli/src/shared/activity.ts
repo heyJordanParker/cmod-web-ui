@@ -15,6 +15,9 @@ type Post = Pick<BoardMessage, 'by' | 'references'>
 
 export const isTag = (post: Post) => post.by.actor !== 'person' && (post.references ?? []).some(({ kind }) => kind === 'person')
 
+/** Whether a post asks the person something, as the Board counts it. */
+export const asksPerson = (post: Post & Pick<BoardMessage, 'labels'>): boolean => isTag(post) && ['proposal', 'question', 'options'].some((label) => post.labels[label] !== undefined)
+
 type Row = Pick<ActivityItem, 'thread' | 'why' | 'since' | 'isUnread' | 'isAnswered' | 'at'> & { readonly first: { readonly channel: string } }
 
 /** Whether a row still needs the person. An open question does until they reply, and a reaction answers any other row. */

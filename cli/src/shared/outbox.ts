@@ -9,6 +9,8 @@ const outgoingSchema = z.object({
   /** The reply it answers, or null for the first post. */
   to: z.string().nullable(),
   text: z.string(),
+  /** The question it answers. Without one, the Board takes the question it stands under. */
+  answers: z.string().optional(),
   /** The message box it left, and the words as they stood there. A press on an answer leaves none. */
   from: z.object({ box: z.string(), draft: z.string() }).nullable(),
 })

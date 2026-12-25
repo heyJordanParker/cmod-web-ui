@@ -201,7 +201,7 @@ Sees: the answers as a list joined to the top of the message box, each with its 
 Goes to: stays
 
 ## Press an answer
-Sees: it as your reply under the post that asked, and the list gone. What you had typed stays in the box, unsent. The post shows its choices again, as what was offered.
+Sees: it as your reply under the post that asked, and the list gone. With another question open in the thread, its answers take the place of the list. What you had typed stays in the box, unsent. The post shows its choices again, as what was offered.
 Goes to: stays
 
 ## Press up in the empty box

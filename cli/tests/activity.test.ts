@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { isUnanswered, nextRow, rowAfter, unansweredAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { asksPerson, isUnanswered, nextRow, rowAfter, unansweredAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
 
 const row = (thread: string, why: Why, at: string, more: { since?: string; isUnread?: boolean; isAnswered?: boolean; channel?: string } = {}) => ({ thread, why, at, since: more.since ?? null, isUnread: more.isUnread ?? true, isAnswered: more.isAnswered ?? false, first: { channel: more.channel ?? 'dent' } })
 
@@ -50,4 +50,9 @@ describe('the Unread list', () => {
   test('up and down stop at the ends', () => {
     expect([nextRow(ids, undefined, 1), nextRow(ids, ids[0], 1), nextRow(ids, ids[0], -1), nextRow(ids, 'answered', 1)]).toEqual([ids[0], ids[1], ids[0], 'answered'])
   })
+})
+
+test('a post asks the person when it tags them and says it is a question, and a tag alone asks nothing', () => {
+  const post = { by: { actor: 'person+ag_dent' }, references: [{ kind: 'person', id: 'person', start: 0, end: 9 }], labels: { question: '' } } as unknown as Parameters<typeof asksPerson>[0]
+  expect([asksPerson(post), asksPerson({ ...post, labels: {} }), asksPerson({ ...post, references: [] })]).toEqual([true, false, false])
 })
