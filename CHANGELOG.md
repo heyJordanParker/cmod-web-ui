@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.71.6] - 2026-12-25
+
+### Fixed
+
+- The page no longer freezes while you type a sentence after an @. A letter is drawn first, and the list of names follows it.
+
 ## [1.71.5] - 2026-12-25
 
 ### Fixed

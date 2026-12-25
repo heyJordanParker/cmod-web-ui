@@ -10,9 +10,9 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { StarterKit } from '@tiptap/starter-kit'
 import { Suggestion, type SuggestionProps } from '@tiptap/suggestion'
 import { Bot, FolderGit2, Hash, MessageSquareText, SquareSlash, Tag as TagIcon, User } from 'lucide-react'
-import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { choicesFor, matchIn, nameOf, partsOf, refsIn, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
+import { choicesFor, matchIn, nameOf, partsOf, refsIn, startsName, type Choice, type Known, type Part, type Tag, type TagKind } from '../../shared/mentions.js'
 import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
@@ -84,6 +84,7 @@ type Live = {
   readonly parse: (text: string, pasted?: { readonly around: string }) => JSONContent
   readonly typedPartsOf: (text: string) => readonly Part[]
   readonly labelOf: (tag: Tag, written: string) => string
+  readonly startsName: (typed: string) => boolean
   readonly choicesOf: (trigger: Trigger, query: string) => readonly Choice[]
   readonly onMenu: (menu: Menu | null) => void
   readonly onMenuKey: (key: string) => boolean
@@ -121,7 +122,7 @@ const suggestions = (live: { readonly current: Live }) =>
           findSuggestionMatch: ({ $position }) => {
             if (tagsNobody($position)) return null
             const isNamed = (query: string) =>
-              live.current.choicesOf(trigger, query).some((choice) => (choice.kind !== 'thread' || /\s/.test(query)) && choice.label.replace(/^[/#]/, '').toLowerCase().startsWith(query.toLowerCase()))
+              trigger === '@' ? live.current.startsName(query) : live.current.choicesOf(trigger, query).some((choice) => choice.label.replace(/^[/#]/, '').toLowerCase().startsWith(query.toLowerCase()))
             const typed = typedAt(plainText($position.nodeBefore), plainText($position.nodeAfter), trigger, (query) => live.current.choicesOf(trigger, query).length > 0, isNamed)
             return typed === undefined ? null : { range: { from: $position.pos + typed.start, to: $position.pos + typed.end }, query: typed.query, text: trigger + typed.query }
           },
@@ -307,7 +308,9 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     if (trigger === '#') return hashtags === undefined ? [] : hashtagChoices(query, order.current)
     return skills === undefined ? [] : skillChoices(query, names, readers, skills, order.current)
   }
-  const choices = useMemo(() => (shown === null ? [] : choicesOf(shown.trigger, shown.query)), [shown, known, names, readers, skills])
+  /** The list is drawn after the letter that changed it, so no letter waits for it. */
+  const listed = useDeferredValue(shown)
+  const choices = useMemo(() => (listed === null ? [] : choicesOf(listed.trigger, listed.query)), [listed, known, names, readers, skills])
   const isOpen = menu !== null && isFocused && choices.length > 0
   const picked = Math.min(chosen, Math.max(choices.length - 1, 0))
   const written = useRef(value)
@@ -325,6 +328,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     parse,
     typedPartsOf: (text) => partsOf(text, known.names, names, hashtags),
     labelOf,
+    startsName: (typed) => startsName(typed, known),
     choicesOf,
     onMenu: (next) => {
       setMenu(next)
@@ -335,10 +339,18 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
     onMenuKey: (key) => {
       if (!isOpen) return false
       if (key === 'ArrowDown' || key === 'ArrowUp') setChosen((picked + (key === 'ArrowUp' ? 1 : choices.length - 1)) % choices.length)
-      else if (key === 'Enter' || key === 'Tab') menu.pick(choices[picked]!)
+      else if (key === 'Enter' || key === 'Tab') return pickNow()
       else return false
       return true
     },
+  }
+  /** Return takes the row of what is typed by now, also when the list still shows the letter before. */
+  const pickNow = (): boolean => {
+    const current = menu === listed ? choices : choicesOf(menu!.trigger, menu!.query)
+    const row = menu === listed ? current[picked] : current[0]
+    if (row === undefined) return (isListOpen.current = false)
+    menu!.pick(row)
+    return true
   }
   const isNewLine = useRef(false)
   const isListOpen = useRef(false)
@@ -472,7 +484,7 @@ export function MessageBox({ value, onChange, placeholder, audience, id, classNa
       )}
       <EditorContent editor={editor} />
       {(isFocused || isLinking || (isTouch && value !== '')) && <FormatBar editor={editor} isTouch={isTouch} isLinking={isLinking} setLinking={setLinking} />}
-      <SuggestionList id={listId} editor={editor} isOpen={isOpen} query={shown?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
+      <SuggestionList id={listId} editor={editor} isOpen={isOpen} query={listed?.query ?? ''} choices={choices} picked={picked} onPick={(choice) => menu?.pick(choice)} onHover={setChosen} />
       <span className="sr-only" aria-live="polite">
         {isOpen ? `${choices.length} found. Up and down move, Enter picks.` : ''}
       </span>
