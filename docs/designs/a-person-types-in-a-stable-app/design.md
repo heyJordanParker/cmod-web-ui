@@ -94,7 +94,7 @@ The web app is part of infinity server there, and these files move as they are. 
 ### The five questions
 
 1. **One Precedent?** One for each system: Signal Desktop for the box and T3 Code for the app around it, which stays as it is. T3 Code's own box holds the text twice and guards the copies with flags, so it is not copied.
-2. **Do the Modules' Precedents hold?** T3 Code's does, with one deviation more.
+2. **Do the Modules' Precedents hold?** T3 Code's does.
 3. **First principles?** The draft and the names are stored. The document, the list, and the chips are worked out from them.
 4. **Does today's Architecture support it?** `drafts.ts` does. `message-box.tsx` does not, so it changes.
 5. **One simple call each?** `<MessageBox draft>` draws a box, and `drafts.change` writes from anywhere.
@@ -112,11 +112,13 @@ Every line stays. One is added:
 ```
 
 ### Precedent
-T3 Code, and every deviation in `Precedent.md`, stay. One is added:
+T3 Code, and every deviation in `Precedent.md`, stay. Three are added, and the last two are so today:
 ```diff
 +- Deviation: the message box copies Signal Desktop's: its editor alone holds the open text, and everything outside reaches it by a call <- a letter reaches the box alone, where T3 Code holds the text in React too.
++- Deviation: a thread draws all its posts, where T3 Code draws the rows near the screen <- a link and the browser's search reach each one.
++- Deviation: the app is built without T3 Code's React Compiler <- no slow letter came from drawing.
 ```
-[precedents.md](precedents.md) holds what each app does, where this one differs, and the parts that stay our own, each with Jordan's words for it.
+[precedents.md](precedents.md) holds what each app does, and Jordan's words for each part that stays our own.
 
 ### API
 Every call of `Module.md` stays: `cmod-web-ui serve`, `cmod/Opener`, `cmod-web-ui/Files`, `cmod-web-ui/Address`.
@@ -133,7 +135,7 @@ The Modules of `Module.md`.
 
 ## Related work
 
-Decisions: [0005](../../architecture/decisions/0005-each-fact-has-one-owner.md) stays, and this one settles the open box. [0001](../../architecture/decisions/0001-no-browser-test-suite.md) stays: the check types into one box before a release, and tests no screen.
+Decisions: [0005](../../architecture/decisions/0005-each-fact-has-one-owner.md) stays. [0001](../../architecture/decisions/0001-no-browser-test-suite.md) stays: the check types into one box before a release, and tests no screen.
 Designs: [each fact has one owner](../each-fact-has-one-owner/design.md) owns drafts and sent messages. [Formatting](../a-message-is-formatted-as-it-is-written/design.md), [typed names](../a-typed-name-is-a-tag/design.md), and [the list on the box](../the-list-stands-on-the-box/design.md) keep their UX.
 
 ## Overlaps
@@ -165,6 +167,6 @@ Designs: [each fact has one owner](../each-fact-has-one-owner/design.md) owns dr
 
 ## Revisions
 
-3. The React Compiler and the posts left off the screen are gone, so only the box and errors change. Refused in 2: a reply still held a letter, because eight style rules restyled the page at each one. They are gone since 1.72.3.
+3. The React Compiler and the posts left off the screen are gone. Refused in 2: a reply still held a letter, by eight style rules. They are gone since 1.72.3.
 2. The app's own work no longer holds a letter, the box copies Signal Desktop, and the iPhone and infinity have their places. Refused in 1: a changing thread still held a letter, and the Precedent was a toolkit.
 1. First.
