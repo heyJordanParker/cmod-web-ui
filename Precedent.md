@@ -39,3 +39,5 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: the update sign floats over the sidebar's list, where T3 Code has it inside the footer <- Jordan chose it.
 - Deviation: an agent's options copy Claude Code's question tool, with a box to pick beside each option and a press that opens it <- a person reads the details and comments before they pick, and T3 Code has no options.
 - Deviation: what the menu of ⌘P shows before typing, its order, and its bar copy Raycast <- Jordan asked for "raycast style & UX".
+- Deviation: the message box copies VS Code: its editor alone holds the open text, and a name is matched over 128 letters <- a person's typing breaks nothing, where T3 Code holds the text in React too.
+- Deviation: a thread draws all its posts, where T3 Code draws the rows near the screen <- a link and the browser's search reach each one.
