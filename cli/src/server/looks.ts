@@ -5,9 +5,8 @@ import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import type { AgentLook, Look, Looks } from '../shared/looks.js'
 import { projectOf, rolesIn, type Role } from '../shared/roles.js'
-import { call, callHere, hereId, providersOf } from './cmod.js'
-
-const workersSchema = z.array(z.looseObject({ id: z.string(), agent: z.string().optional(), agentType: z.string().optional(), project: z.string(), cwd: z.string(), repository: z.string().optional(), lastAt: z.string() }))
+import { callHere, hereId } from './cmod.js'
+import { workersNow } from './workers.js'
 
 export type Worker = { readonly id: string; readonly agent?: string | undefined; readonly agentType?: string | undefined; readonly repository?: string | undefined }
 
@@ -92,35 +91,14 @@ export function authorsOf(agents: readonly AgentLook[], workers: readonly Worker
   )
 }
 
-const everySession = { everyProject: true }
-
-/** The sessions of every computer, the one that worked last at the end, so an agent looks as it did last. */
-async function readWorkers() {
-  const [providers, here] = await Promise.all([providersOf('cmod/Sessions'), hereId()])
-  const [own, ...others] = await Promise.all([
-    call(workersSchema, 'cmod/Sessions', 'sessions', [everySession]),
-    ...providers
-      .filter((each) => each.mod === 'cmod' && each.device.id !== here)
-      .map(async (each) => {
-        try {
-          return workersSchema.parse(await (each['sessions'] as (scope: typeof everySession) => Promise<unknown>)(everySession))
-        } catch (error) {
-          console.error(`cmod-web-ui could not read which agents ran on ${each.device.name}: ${error instanceof Error ? error.message : String(error)}`)
-          return []
-        }
-      }),
-  ])
-  return { own, every: [...own, ...others.flat()].toSorted((a, b) => a.lastAt.localeCompare(b.lastAt)) }
-}
-
 type Read = { readonly agents: readonly AgentFile[]; readonly authors: Record<string, number>; readonly roles: readonly Role[]; readonly checkouts: ReadonlyMap<string, string>; readonly projects: ReadonlySet<string>; readonly changedAt: string }
 
 const changedAt = (agents: readonly AgentFile[]) => agents.map(({ header }) => statSync(header, { throwIfNoEntry: false })?.mtimeMs ?? 0).join()
 
 /** Every agent with a file on this computer, each read from its project's main checkout alone. */
 async function read(): Promise<Read> {
-  const { own, every } = await readWorkers()
-  const checkouts = checkoutsOf(own)
+  const [every, here] = await Promise.all([workersNow(), hereId()])
+  const checkouts = checkoutsOf(every.filter((each) => each.device === here))
   const agents: AgentFile[] = []
   const listOf = (folder: string) => callHere(z.unknown(), 'cmod/Agents', 'list', [folder])
   const [shared, answers] = await Promise.all([listOf(homedir()), Promise.all([...checkouts].map(async ([repository, folder]) => ({ repository, folder, answer: await listOf(folder) })))])

@@ -1,9 +1,10 @@
 import { noticeWorkers, readLooksAgain } from './looks.js'
-import { followSkills, noticeFolders } from './skills.js'
+import { followSkills, forgetSkills, noticeFolders } from './skills.js'
+import { followHistory, noticeSessions } from './workers.js'
 import { z } from 'zod'
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
 import type { Subscription } from '@cmodjs/core/utils/subscription.js'
-import { connection, providerHere } from './cmod.js'
+import { cmodStore, connection, providerHere } from './cmod.js'
 import { deviceSessions, followDevices } from './devices.js'
 import { forgetMods } from './mods.js'
 import { followAgents } from './agents.js'
@@ -73,6 +74,7 @@ export async function liveSessions(): Promise<Session[]> {
   const elsewhere = deviceSessions()
   const moved = new Set(elsewhere.map((session) => session.id))
   const live = [...[...sessions.values()].filter((session) => !moved.has(session.id)), ...elsewhere]
+  await noticeSessions(live)
   noticeFolders(live.map((session) => `${session.device?.id ?? ''}\n${session.project || session.cwd}`))
   noticeWorkers(live)
   return live
@@ -129,6 +131,7 @@ export async function follow(): Promise<void> {
       },
       onSynced: () => {
         isSynced = true
+        void noticeSessions([...sessions.values()])
         synced()
         tell({ type: 'sessions' })
       },
@@ -191,6 +194,7 @@ export async function follow(): Promise<void> {
   })
   void followAgents(tell)
   void readChannels()
+  void followHistory(`${cmodStore}/../cmod-web-ui/sessions.json`, forgetSkills)
   await Promise.all([...Object.entries(followedHere).map(([name, event]) => followHere(name, event)), followAllDevices(), followAllSkills()])
 }
 
