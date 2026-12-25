@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.71.1] - 2026-12-25
+
+### Fixed
+
+- The web app no longer freezes for a second at a time when a thread changes, and it opens without freezing. It also needs less than half the memory after a day of use.
+
 ## [1.71.0] - 2026-12-25
 
 ### Added
