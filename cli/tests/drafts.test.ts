@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { taken, withDraft } from '../src/shared/drafts.js'
+import { draftsIn, taken, withDraft } from '../src/shared/drafts.js'
 
 describe('drafts', () => {
   test('keeps two keys apart', () => {
@@ -20,5 +20,15 @@ describe('drafts', () => {
 
   test('a sent draft, stored empty with its time, clears the other device', () => {
     expect(taken({ 'thread:a': { text: 'half written', at: 20 } }, { 'thread:a': { text: '', at: 25 } }, null)).toEqual({ 'thread:a': { text: '', at: 25 } })
+  })
+
+  test('a second tab with an older text never writes over what the first one typed', () => {
+    const stored = new Map<string, string>()
+    const storage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) }
+    const [first, second] = [draftsIn(() => storage), draftsIn(() => storage)]
+    first.keep('thread:a', { text: 'the whole reply', at: 20 })
+    second.keep('thread:a', { text: 'the wh', at: 10 })
+    second.keep('thread:b', { text: 'another one', at: 30 })
+    expect(first.read([...stored.keys()])).toEqual({ 'thread:a': { text: 'the whole reply', at: 20 }, 'thread:b': { text: 'another one', at: 30 } })
   })
 })

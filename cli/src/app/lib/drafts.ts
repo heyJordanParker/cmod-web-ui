@@ -1,6 +1,5 @@
 import { create } from 'zustand'
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
-import { taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
+import { draftsIn, taken, withDraft, type Draft, type Drafts } from '../../shared/drafts.js'
 import { api, read } from './api.js'
 
 type DraftStore = {
@@ -9,24 +8,7 @@ type DraftStore = {
   readonly take: (remote: Drafts) => void
 }
 
-let unwritten: { readonly name: string; readonly value: string } | null = null
-let writing: ReturnType<typeof setTimeout> | undefined
-const flush = () => {
-  clearTimeout(writing)
-  if (unwritten !== null) localStorage.setItem(unwritten.name, unwritten.value)
-  unwritten = null
-}
-addEventListener('pagehide', flush)
-
-const storage: StateStorage = {
-  getItem: (name) => localStorage.getItem(name),
-  setItem: (name, value) => {
-    unwritten = { name, value }
-    clearTimeout(writing)
-    writing = setTimeout(flush, 300)
-  },
-  removeItem: (name) => localStorage.removeItem(name),
-}
+const browser = draftsIn(() => localStorage)
 
 const mirrors = new Map<string, ReturnType<typeof setTimeout>>()
 
@@ -41,26 +23,42 @@ function mirror(key: string, draft: Draft): void {
   )
 }
 
-/** The box the person writes in. A thread opens with the cursor in its box, so an empty one is not written in yet. */
+/** The drafts written in this page. A box the page only put the cursor in still takes a newer text. */
+const typed = new Set<string>()
+
 const focusedDraft = (drafts: Drafts) => {
   const key = document.activeElement?.closest('[data-draft]')?.getAttribute('data-draft') ?? null
-  return key !== null && (drafts[key]?.text ?? '') !== '' ? key : null
+  return key !== null && typed.has(key) && (drafts[key]?.text ?? '') !== '' ? key : null
 }
 
-export const useDrafts = create<DraftStore>()(
-  persist(
-    (set) => ({
-      drafts: {},
-      write: (key, text) => {
-        const draft = { text, at: Date.now() }
-        set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
-        mirror(key, draft)
-      },
-      take: (remote) => set(({ drafts }) => ({ drafts: taken(drafts, remote, focusedDraft(drafts)) })),
-    }),
-    { name: 'cmod-web-ui:drafts', storage: createJSONStorage(() => storage), partialize: ({ drafts }) => ({ drafts }) },
-  ),
-)
+export const useDrafts = create<DraftStore>()((set, get) => ({
+  drafts: {},
+  write: (key, text) => {
+    const draft = { text, at: Date.now() }
+    typed.add(key)
+    browser.keep(key, draft)
+    set(({ drafts }) => ({ drafts: withDraft(drafts, key, draft) }))
+    mirror(key, draft)
+  },
+  take: (remote) => {
+    const before = get().drafts
+    const drafts = taken(before, remote, focusedDraft(before))
+    if (drafts === before) return
+    for (const [key, draft] of Object.entries(drafts)) if (draft !== before[key]) browser.keep(key, draft)
+    set({ drafts })
+  },
+}))
+
+/** Where every draft stood in one value until version 1.71.0. */
+const together = 'cmod-web-ui:drafts'
+
+/** Reads this browser's drafts, before the page draws a box or forgets a file no draft holds. */
+export function openDrafts(): void {
+  const { state } = JSON.parse(localStorage.getItem(together) ?? '{}') as { readonly state?: { readonly drafts?: Drafts } }
+  for (const [key, draft] of Object.entries(state?.drafts ?? {})) browser.keep(key, draft)
+  localStorage.removeItem(together)
+  useDrafts.setState({ drafts: browser.read(Object.keys(localStorage)) })
+}
 
 export function pullDrafts(): void {
   read(api.drafts.$get())
