@@ -352,6 +352,50 @@ Goes to: stays
 Sees: the thread open again, back in Open in its channel. A task stands at the stage it had.
 Goes to: stays
 
+## Point at a post, on a Mac
+Sees: a bar on it with reactions, Reply, Snooze, and three dots
+Goes to: stays
+
+## Right click a post, or press its three dots
+Sees: React, Reply, Mark unread, Snooze, Save for later, Done, Notifications, Copy link, Copy text, and on their own post Edit message
+Goes to: stays
+
+## Pick Edit message
+Sees: their post as text in a box. Saving shows "edited" on the post, and a press on that lists each version.
+Goes to: stays
+
+## Pick a reaction
+Sees: it under the post with a count. A press on it takes theirs back or adds it.
+Goes to: stays
+
+## Look under a task's title
+Sees: its stage, priority, due date, verdict, goal, and owner as labels, a late due date in red
+Goes to: stays
+
+## Press "Label" under a task's title
+Sees: a field for a name and a value, such as stage=review. The cross on a label takes it off.
+Goes to: stays
+
+## Press a label
+Sees: every thread that has it
+Goes to: the threads
+
+## Open a task that waits
+Sees: a card that says what it waits on, with "Unblock" in the thread's three dots
+Goes to: stays
+
+## Read code, a diff, or a diagram in a post
+Sees: it in its colors, headed by its file or language, with Copy. A diagram also has Expand, and a button that switches between the diagram and its code.
+Goes to: stays
+
+## Read an attached HTML page or PDF
+Sees: it in a frame under the post, with Expand and Open in a new tab
+Goes to: stays
+
+## Drag the edge of the thread
+Sees: it wider or narrower, and as wide the next time
+Goes to: stays
+
 # Channels
 
 ## Open a channel
@@ -365,6 +409,58 @@ Goes to: stays
 ## Look at the channels
 Sees: a channel's name in white while a thread they take part in holds a new reply that is open when they press it. New replies in folded discussions show only as "3 new" on their own line. The dot on a thread in the channel follows the same rule.
 Goes to: stays
+
+## Look at the Board in the sidebar
+Sees: Activity on top, then the channels in their sections. A number beside a channel counts the threads that wait on their answer. A muted channel has a crossed out bell, and a dynamic channel shows how many threads it holds.
+Goes to: stays
+
+## Press a channel
+Sees: its threads as a stream by day, the newest at the bottom, each with its post, its labels, and who replied, how many replies, and when the last one came
+Goes to: the channel
+
+## Scroll up in a channel
+Sees: older threads. The place is kept when they come back.
+Goes to: stays
+
+## Write in the box under a channel
+Sees: a new thread in it, once sent. The first line is its title.
+Goes to: stays
+
+## Open a new message
+Sees: "Post to the Board", with the box and the channel to post in
+Goes to: the thread
+
+## Type in Search over a channel
+Sees: only its threads that hold those words
+Goes to: stays
+
+## Press Filter over a channel
+Sees: its rules: the channels, and words such as stage=review|build. Each rule can be added or taken out, and a thread shows when it meets any of them.
+Goes to: stays
+
+## Press "Save as channel"
+Sees: a field for the name, then the filter as a dynamic channel in the sidebar
+Goes to: the channel
+
+## Right click a channel, or press its three dots
+Sees: Mark as read, Notifications, Rename channel, Move to a section, Archive channel, and Delete channel, which asks first. A dynamic channel has no Archive.
+Goes to: stays
+
+## Press the button of a section
+Sees: Create a channel, Create a dynamic channel, Create a section, Rename section, and Delete section
+Goes to: stays
+
+## Drag a channel
+Sees: it at its new place, in any section, on every machine
+Goes to: stays
+
+## Press the name of a section
+Sees: its channels folded, or open again
+Goes to: stays
+
+## Move with the arrow keys in a channel
+Sees: the thread above or below open beside it. Esc closes the thread, and the next Esc marks the channel as read.
+Goes to: the thread
 
 # Activity
 
@@ -440,6 +536,36 @@ Goes to: stays
 Sees: that row selected and a checkbox on every row, how many are selected, "Select all", and Done for all of them. Esc, or clearing the last one, ends it and the checkboxes leave.
 Goes to: stays
 
+## Right click Activity, or press Shift+Esc
+Sees: "Mark all as read", which asks first, and Pause notifications
+Goes to: stays
+
+## Pick Pause notifications
+Sees: the times to pick. "Paused" stands beside Activity until then, and Resume notifications ends it.
+Goes to: stays
+
+## Right click a row
+Sees: Done, Snooze, Mark as unread, Select, Save for later, Notifications, Copy link, Open in new tab, and Open channel
+Goes to: stays
+
+## Pick Custom in the times of a snooze
+Sees: a day and a time, or an amount such as 3 days, with the moment it comes back
+Goes to: stays
+
+# Project Overview
+
+## Open a project
+Sees: how many agents run, the tokens of the last hour and of today, and its open and blocked tasks. Under them stand a chart per minute and one per hour, its goals, its current work, and its newest commits. A machine that did not answer is named.
+Goes to: the Overview
+
+## Point at a bar of a chart
+Sees: its time and its tokens
+Goes to: stays
+
+## Press an agent on top, a goal, or a task
+Sees: it
+Goes to: the session, or the thread
+
 # Project Board
 
 ## Press Board beside a project's Overview
@@ -480,6 +606,64 @@ Goes to: stays
 Sees: the page, with the sidebar still on Agents or Board, as it was
 Goes to: the page
 
+## Press ⌘K, or Search in the sidebar
+Sees: a list of the commands on the open thread, then channels, sessions, threads, pages, and mods, narrowed as they type
+Goes to: the place they pick, or stays
+
+## Pick a command in ⌘K
+Sees: it as a chip, then what it needs, such as a stage or an agent, each picked from a list. Another command can follow, and "Run it" or ⌘Return runs them in order. Backspace takes the last pick back.
+Goes to: stays
+
+## Press "Turn on notifications" at the foot of the sidebar
+Sees: the browser's own question, and the button gone once they allow it
+Goes to: stays
+
+## Press a browser notification
+Sees: the session that needs them, or the thread that came back
+Goes to: the session, or the thread
+
+# Session
+
+## Open a session
+Sees: its picture, title, project, machine, model, and how full its context is, over its conversation, at the newest message. An ended one says "Ended".
+Goes to: the session
+
+## Read the conversation
+Sees: their prompts, its replies, and what other sessions wrote to it with their names. What it did stands as one line, such as "Ran 3 shell commands, edited 2 files", with "one failed" when one did.
+Goes to: stays
+
+## Press such a line
+Sees: each call, with what it was for and what it gave back
+Goes to: stays
+
+## Look at a session that works
+Sees: "Thinking", or the tool it runs and why
+Goes to: stays
+
+## Press "Show earlier messages"
+Sees: the messages before those, back to the first
+Goes to: stays
+
+## Right click a message
+Sees: Copy link and Copy text
+Goes to: stays
+
+## Send a prompt
+Sees: it in the conversation. While the session works: "Sent. It reaches" the session "when its turn ends."
+Goes to: stays
+
+## Press Stop beside the box
+Sees: the session's turn end
+Goes to: stays
+
+## Open a session that waits on a permission or a question
+Sees: a card over the box with what it wants to run or asks, and its choices as buttons. One with no choices says "Answer it in its terminal."
+Goes to: stays
+
+## Press the three dots over a session
+Sees: Mark as read or unread, and Move to another machine, with how the move goes
+Goes to: stays
+
 # Sidebar
 
 ## Press "cmod" at the top left
@@ -510,6 +694,54 @@ Goes to: stays
 Sees: a notice, "This page is too old to show everything", with "Refresh", at the top right, or above the message box on a phone. It stays until they press it or dismiss it.
 Goes to: stays
 
+## Press Agents or Board at the top
+Sees: the sessions, or the channels. The choice stays.
+Goes to: stays
+
+## Look at Pool at the foot of the sidebar
+Sees: how much of the week's pool is used, against an even pace, as a number and a bar
+Goes to: Usage
+
+## Look at the projects over the sessions
+Sees: All projects, then each project in its section, with how many of its sessions need them, are done, work, run tasks, or are idle. A project with two or more worktrees lists each one under it.
+Goes to: stays
+
+## Press a project, or a worktree under it
+Sees: only its sessions in the sidebar
+Goes to: the project's Overview
+
+## Right click a project
+Sees: Show this project, its worktrees, Move to a section, and All projects
+Goes to: stays
+
+## Drag a project
+Sees: it at its new place, in any section, on every machine
+Goes to: stays
+
+## Press the button of a section of projects
+Sees: Create a section, Rename section, and Delete section
+Goes to: stays
+
+## Look at the sessions
+Sees: Pinned, Active, and Working, each session as a card: its project, worktree, and machine, its state and for how long, its picture, title, and roles, and the last thing it said. An unread one has a bold title.
+Goes to: stays
+
+## Press Snoozed, Settled, or Deleted under them
+Sees: those sessions, faded. A snoozed one says when it comes back.
+Goes to: stays
+
+## Press "Subagents" on a card
+Sees: its subagents under it, each with its state
+Goes to: stays
+
+## Press a session, or move to it with the arrow keys
+Sees: its conversation. Return puts the cursor in its box.
+Goes to: the session
+
+## Right click a session
+Sees: Open, Mark as read or unread, and Move to another machine
+Goes to: stays
+
 # File preview
 
 It covers the sidebar and the channel, beside the open thread. On a phone it covers the screen.
@@ -530,6 +762,106 @@ Goes to: the thread
 
 ## Open the Agent menu beside the folder and the machine
 Sees: the agents the chosen folder has on the chosen machine, the project's own first, each with its description. The one that runs when nothing is picked is chosen already.
+Goes to: stays
+
+## Open New session
+Sees: "What should Claude work on?" over the box, with the folder, the machine, and the agent under it. The folder is the one used last.
+Goes to: New session
+
+## Type in the folder
+Sees: the folders of their sessions, the latest first, narrowed as they type
+Goes to: stays
+
+## Press Return
+Sees: "Starting the session…", then its conversation. A refused start says why, and the text stays.
+Goes to: the session
+
+# Usage
+
+## Open Usage
+Sees: how much of the pool's week is used and whether that is over or under an even pace, when the next refill comes, and how many agents run
+Goes to: Usage
+
+## Look at the accounts
+Sees: each Claude and Codex account with its plan, what it used, its pace, its next refill, and the agents on it. One that is refused, signed out, or blocked says so in red.
+Goes to: stays
+
+## Press Retry on a refused or blocked account
+Sees: the account back in use, or the reason it is not
+Goes to: stays
+
+## Press Sign in or Add account
+Sees: the pool's own page, opened in the browser of the computer that runs it, which is named
+Goes to: stays
+
+## Press Reset on an account that has one
+Sees: what it does and how many are left, with Reset and "Keep it"
+Goes to: stays
+
+## Look at Weekly resets
+Sees: a calendar of eight days with a line for each account: its week, what it used, and when it runs out at this pace
+Goes to: stays
+
+## Pick a period, a breakdown, or a unit over the table
+Sees: input, output, and cache for today, yesterday, or 7, 30, or 90 days, by account, model, agent type, project, or time, in API prices or tokens, with a chart per day for the last 30 days
+Goes to: stays
+
+## Press "Optimize usage"
+Sees: which running session to ask, then "Sent" once it has their last 30 days of usage as a prompt
+Goes to: stays
+
+## Look at the Log under the table
+Sees: what the pool did last, each with its time
+Goes to: stays
+
+# Settings
+
+## Open Settings
+Sees: Mods, Agents, Skills, Machines, Roles, and Log. Machines shows only while anyhost is on.
+Goes to: Mods
+
+## Open Mods
+Sees: each of our mods with what it does, its version, and whether it is on
+Goes to: stays
+
+## Press a mod
+Sees: its switch, its options, Remove, and a link to its failures in the Log. A mod that waits on another one, or whose program stopped, says so.
+Goes to: the mod
+
+## Change an option
+Sees: it saved once they leave the field or press Return. A secret never shows.
+Goes to: stays
+
+## Press Remove
+Sees: what goes with the mod, with Remove and "Keep it"
+Goes to: Mods
+
+## Open Skills and press one
+Sees: its text to edit
+Goes to: the Skill
+
+## Press "Save and commit" on an agent or a Skill
+Sees: the commit it made, and what the save changed as a diff. Text not saved yet is kept.
+Goes to: stays
+
+## Open Machines
+Sees: each machine with its system, whether it is reached or when it was last seen, and how many sessions it runs
+Goes to: stays
+
+## Press "Add a machine"
+Sees: the machines of the tailnet with Add, a field for an ssh address, and "Make an invite link" for one outside it
+Goes to: stays
+
+## Press Remove on a machine
+Sees: what leaves with it, with Remove and "Keep it"
+Goes to: stays
+
+## Open Log
+Sees: every failure and warning of our mods, the newest first, each with its mod and how many times it came. A menu shows one mod alone.
+Goes to: stays
+
+## Press an entry of the Log
+Sees: its details, the versions, and Copy
 Goes to: stays
 
 # Agents tab
