@@ -13,7 +13,7 @@
     "program": "cmod-web-ui"
   },
   "dependencies": {
-    "@cmodjs/core": "^36.0.0"
+    "@cmodjs/core": "^36.2.0"
   },
-  "version": "1.73.0"
+  "version": "1.73.1"
 }
