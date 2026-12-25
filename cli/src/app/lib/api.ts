@@ -4,9 +4,9 @@ import type { Api } from '../../server/app.js'
 import { mustSignIn, NotSignedIn } from './account.js'
 import { numbered } from './number.js'
 
-/** A guest who presses something is asked to sign in, and then it is sent. */
+/** A guest who presses something is asked to sign in, and then it is sent. An error of the page is told for anyone. */
 const ask = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  if (init?.method !== 'GET') await mustSignIn('other')
+  if (init?.method !== 'GET' && !String(input).endsWith('/api/faults')) await mustSignIn('other')
   return fetch(input, init)
 }
 
