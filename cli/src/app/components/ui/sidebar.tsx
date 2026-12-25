@@ -27,7 +27,7 @@ import { resolveSidebarState, type ResponsiveSidebarState } from "./sidebarState
 import { z } from "zod";
 import { announceSidebarVisibility } from "~/lib/accessibilityAnnouncements";
 
-const SIDEBAR_WIDTH = "20rem";
+const SIDEBAR_WIDTH = "27rem";
 const SIDEBAR_WIDTH_MOBILE = "calc(100vw - var(--spacing) * 3)";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH = 16 * 16;

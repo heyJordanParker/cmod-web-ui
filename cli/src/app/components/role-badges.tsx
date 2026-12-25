@@ -6,7 +6,7 @@ import { queries } from '../lib/query.js'
 /** Herdr's colors for a role, lighter than an agent's tile, because the word is small. */
 const shades: Readonly<Record<string, string>> = { orange: '#c77d48', yellow: '#ca9849', green: '#529e72', blue: '#379ad3', purple: '#9d68d3', pink: '#d15796', red: '#df5452' }
 
-/** The roles of the agent a session or an author runs as, in its file's order, as Herdr's row draws them. With no room beside the name, they stand under it, so every role shows at every width. */
+/** The roles of the agent a session or an author runs as, in its file's order, as Herdr's row draws them. They stand on the name's line, and wrap under it only where the line can not hold them, so every role shows at every width. */
 export function RoleBadges({ id }: { readonly id: string }) {
   const looks = useShown(queries.looks()).data
   const roles = useQuery(queries.roles()).data
