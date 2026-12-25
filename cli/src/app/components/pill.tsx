@@ -1,6 +1,5 @@
 import { mergeAttributes, Node } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
-import { Paperclip } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 import { placeOf } from '../../shared/attachments.js'
 import { sizeOf, useFile, type AttachedFile } from '../lib/files.js'
@@ -42,7 +41,7 @@ export function Pill({ id, name, isSelected = false }: { readonly id: string; re
           <TooltipTrigger
             render={
               <button type="button" tabIndex={-1} onClick={open} aria-label={`Open ${file.name}`} data-missing={file.error === undefined ? undefined : ''} className={cn('attachment-pill', isSelected && 'is-selected')}>
-                {isPicture(file) ? <img src={file.href} alt="" draggable={false} /> : <Paperclip />}
+                {isPicture(file) && <img src={file.href} alt="" draggable={false} />}
                 <span>{shortOf(file.name)}</span>
               </button>
             }

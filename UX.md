@@ -237,7 +237,7 @@ Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 
 Goes to: stays
 
 ## Read a message
-Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it
+Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it. Its text holds no icon: a tag, a linked file, and a file's pill are their name, a picture's pill holds that picture small, and an icon its writer placed is left out.
 Goes to: stays
 
 ## Read a post with a file in its text

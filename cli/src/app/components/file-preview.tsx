@@ -29,7 +29,6 @@ export function TextLink({ href, children }: { readonly href: string | undefined
     )
   return (
     <button type="button" title={file} className="file-link" onClick={(event) => (event.stopPropagation(), void navigate({ to: '.', search: (before) => ({ ...before, file, from: session, version: undefined }) }))}>
-      <FileText />
       {children}
     </button>
   )

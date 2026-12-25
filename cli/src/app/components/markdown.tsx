@@ -6,7 +6,7 @@ import { labelHref } from '../../shared/labels.js'
 import { artifactIn } from '../../shared/artifacts.js'
 import { pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
-import { iconOf, toneOf } from '../lib/constructs.js'
+import { toneOf } from '../lib/constructs.js'
 import { checkVersion } from '../lib/version.js'
 import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/text.js'
 import { Reference } from './mention.js'
@@ -70,19 +70,6 @@ const Blockquote: Components['blockquote'] = ({ children }) => {
 
 const classOf = (className: unknown) => (typeof className === 'string' ? className : Array.isArray(className) ? className.join(' ') : '')
 
-const clobbered = 'user-content-'
-
-function IconOf({ name: given, children }: { readonly name?: string | undefined; readonly children?: ReactNode }) {
-  const name = (given ?? '').replace(clobbered, '')
-  const Drawn = iconOf(name)
-  return (
-    <>
-      {Drawn === undefined ? name : <Drawn role="img" aria-label={name} className="inline size-[1.05em] -translate-y-px align-middle" />}
-      {children}
-    </>
-  )
-}
-
 const isArtifact = (child: { readonly type: string; readonly tagName?: string; readonly properties?: Readonly<Record<string, unknown>> }) => child.type === 'element' && child.tagName === 'img' && artifactIn(String(child.properties?.['src'] ?? '')) !== undefined
 
 /** An artifact is a block, which no paragraph can hold. */
@@ -109,7 +96,8 @@ const components = {
       {children}
     </mark>
   ),
-  icon: ({ name, children }: { readonly name?: string; readonly children?: ReactNode }) => <IconOf name={name}>{children}</IconOf>,
+  /** A message is words, so an icon its writer placed is left out. The words after the tag stand inside it. */
+  icon: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
   button: ({ value, className, children }) => (
     <PostButton value={typeof value === 'string' ? value : undefined} className={classOf(className)}>
       {children}
