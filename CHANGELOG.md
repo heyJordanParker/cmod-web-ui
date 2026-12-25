@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.73.1] - 2026-12-25
+
+### Fixed
+
+- With several questions open in a thread, your answer ends only the one the message box shows. The box then shows the next, and the others stay in Activity until you answer them.
+
 ## [1.73.0] - 2026-12-25
 
 ### Fixed
