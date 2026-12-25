@@ -8,11 +8,11 @@ A page has storage, and the warning goes.
 
 > FOR FUCKS SAKE. I JUST LOST A FUCKTON OF WORK.
 
-What he types is stored at each letter.
+What he enters is kept at each letter.
 
 > AND I DIDN't RELOAD I JUST OPENED A DIFFERENT F*CKING THREAD OT MESSAGE THERE
 
-It is there when he comes back from another thread, and after a reload.
+Every page is as he left it when he comes back on the Mac. A page that stores what he enters also has it after a reload and on the phone.
 
 > PROPOSE A F*CKING FIX FOR ARTIFACTS FOR FUCKS SAKE YOU AND YOUR HALF-ASSED F*CKING ARHCITECTURE LEFT & FUCKING RIGHT.
 > (SEPARATELY)
@@ -28,22 +28,40 @@ It holds for every artifact, at the one place that draws them all, in a Proposal
 > make sure this proposal takes in to account that we have TWO f*cking consumers of artifacts & how can we best serve BOTH
 > <cite>Jordan, 12-23</cite>
 
-A terminal shows an artifact as a picture and opens the web app to use it, so storage in the web app serves both.
+A terminal opens the web app to use a page.
+
+> the point is that the artifact should be an INTERACTIVE thing where I can click around & SEE things visually
+> <cite>Jordan, 12-19</cite>
+
+> agents need a programmable surface that they can edit & we can render with our various UIs
+> <cite>Jordan, 12-22</cite>
+
+So the store is cmod's.
+
+> also enrich your artifacts; add hovers/tooltips/clicks effects & let me progressively find this data inside them.
+> <cite>Jordan, 12-24</cite>
+
+A tab he opened in a page is something he set too.
+
+> DO add a note for me to write comments on various options, so you can more easily get nuanced feedback outside of option X is the best.
+> <cite>Jordan, 12-24</cite>
+
+So each answer in a page is kept on its own.
 
 ## Problem
 
-Jordan voted and wrote notes in a page of 74 answers. He opened another thread to write there. When he came back, every vote and note was gone. A reload, a new version of the page, a switch between light and dark, and a second device lose them too. The reply box under that same post keeps his words through all of these. Three more pages an agent gave him collect votes, and one has a filter his answer depends on. All lose what he set.
+Jordan voted and wrote notes in a page of 74 answers. He opened another thread to write there. When he came back, every vote and note was gone. A reload, a new version, a switch to light colors, and a second device lose them too. The reply box under that post keeps his words through all of these. Three earlier vote pages lose what he set too.
 
 ### Cause
 
-The app draws a page in a sandboxed frame and removes the frame with its thread. The sandbox gives the frame no address of its own, so the browser refuses it `localStorage`. The vote page did call `localStorage.setItem` at each letter. The refusal threw, and the page swallowed it.
+The app draws a page in a sandboxed frame and removes the frame with its thread. The browser refuses a sandboxed frame `localStorage`. The vote page did call it at each letter, and swallowed the error.
 
-With it taken away: the same published page, unchanged, in the web app with this design. A vote and two notes stood there after another thread, after a reload, in light colors, and in a second browser at phone width.
-With it back: the same steps in 1.69.1. After another thread the vote and both notes were gone.
+With it taken away: in this design, the same page unchanged held a vote and its notes after another thread, after a reload, in light colors, and at phone width. With its `localStorage` taken out, it still held them after another thread and in light colors.
+With it back: in 1.69.1 the vote and both notes were gone after another thread.
 
 ## Why
 
-A person can answer a long page over a day, between other threads, and on whichever device is at hand.
+A person can answer a long page over a day, between other threads.
 
 ## Goal
 
@@ -51,65 +69,82 @@ none
 
 ## Current state
 
-An artifact holds what a person set only while its thread stays open, on that one device.
+An artifact holds what a person set only while its thread stays open.
 
 ## Solution
 
-A page's `localStorage` works. The app keeps what a page stores where it keeps the drafts of the message boxes, so it survives and travels as they do. `cmod artifacts publish` refuses a page that collects input and never stores it.
+An artifact behaves as a page in a browser tab:
+
+1. A page a person used stays loaded when its thread closes, as a tab in the background does. This needs nothing from the page's agent.
+2. A page's `localStorage` works. The app keeps it with the message drafts, so it survives a reload and reaches the phone.
+3. A switch between light and dark recolors the loaded page, without loading it again.
 
 ## User's perspective
 
-They leave a page at any moment and lose nothing. A new version of a page no longer empties it. They give up nothing. What they typed before this ships is not back: the frame held the only copy.
+They open another thread in the middle of any page and lose nothing, in every browser but Safari.
+
+A page whose agent never stores what they enter is still empty after a reload, after a new version, on a second device, and in Safari on the phone after another thread. Nothing outside the page can read its answers. The agent is told at `cmod artifacts publish`.
+
+What they typed before this ships is not back.
 
 ## UX
 
-1. Jordan reads answer A in the vote page, presses "Pick A as a favorite", and writes "Too long, but the drawing helps" in its note.
+1. Jordan presses "Pick A as a favorite" in the vote page and writes "Too long, but the drawing helps" in its note.
 2. He opens another thread and replies there.
-3. He goes back. A is still his favorite, and the note stands in its box.
-4. On the phone he opens the same thread. The vote and the note are there, and he goes on.
-5. The agent publishes a new version while he types. The page waits. Once he leaves it, the new version stands there with his votes and notes.
+3. He goes back. The page is as he left it.
+4. On the phone the vote and the note are there too, and he writes five more notes.
+5. Back on the Mac, the cursor still stands in the first note, and the page shows the five. A letter he types before the news arrives replaces none of them.
+6. He presses "Write my votes" and sends the message. The page still holds his votes, so he can change one and answer again.
+7. The agent publishes a new version while he types. Once he leaves the page, the new version stands there with his votes and notes.
 
-No control is added, moved, or removed. He asked for steps 2 and 3. Steps 4 and 5 are what his message box and "changes in place" already do, now also for the page.
+No control changes. He asked for steps 2 and 3. The others are what his message box already does.
 
 ```diff
  UX.md, Thread
-+ Come back to an artifact they typed or picked something in, after another thread, a reload, or on another device
-~ Have an agent publish a new version of an artifact they look at    it holds what they typed, and no longer starts anew
++ Come back to an artifact from another thread, in any browser but Safari
++ Come back to an artifact that stores what they enter, after a reload, in Safari, or on another device
++ Send what a button of an artifact wrote in the message box
++ Switch between light and dark with an artifact in view
+~ Have an agent publish a new version of an artifact they look at
 ```
 
 ## Architecture
 
 ```diff
-  ArtifactView
-    └ framedPage                     the page, in the app's colors
-+       ├ pageStore                  its localStorage: starts with what was stored, tells the app of each change
-        └ a sandboxed frame          still no address, so it reads nothing of the app
-+           └ artifact.stored ──> useDrafts, the draft `page:<artifact id>`
-                                     ├ this browser's own store
-                                     └ PUT /api/drafts ──> anyhost/KeyValue ──> every device
+  cmod: artifactPage(html, theme, stored)     every client draws a page with it
+    ├ artifact.reply, artifact.size
++   ├ localStorage         starts with `stored`, tells the client `artifact.stored` at each change
++   └ artifact.theme       the client sends new colors to a loaded page
+  cmod-web-ui: ArtifactView
+    ├ Frame                shows one loaded page
++   ├ pages.ts             keeps a used page loaded while nothing shows it
++   └ useDrafts, the draft `page:<artifact id>`
++       └ withChanged      only the changed answers, in the app and on the server
 ```
 
-**The fault.** The app removes the frame at will and was built as if the frame held nothing. The rule: whatever a person enters belongs to the drafts, and a frame or a box only draws it.
+**The fault.** The app never throws away a page a person used, and what the page stores belongs to the drafts.
 
-**The artifact's id comes from the app, never from the page.** So a page reads and writes its own draft alone.
+**A loaded page moves without loading again** by the browser's `moveBefore`. Chrome and Firefox have it. In Safari a page comes back with what it stored.
 
-**What a page stores by itself as it loads is not kept.** Only a page the person pressed or typed in changes its draft. Without that, a page that stores its empty start on the phone would replace the Mac's notes before they arrive.
+**One draft, many answers.** `withChanged(before, after, current)` puts only what changed in this copy into the newest draft, which is JSON. The server does the same with what each device sends, and answers with the merged draft. So a copy that missed another device's news replaces none of it. Where both changed the same answer, the last change counts.
 
-**Two copies of a page.** The newest change wins, as for a message box. A copy nobody works in draws anew one second after the last change, hidden behind the old one until it is ready. A copy in use never changes under the person.
+**A copy is in use** for 5 seconds after a press or a letter in it. Another device's answers draw in it after that, also with the cursor still in a note. A new version waits until the person presses or writes elsewhere, as today.
 
-**A page can store 200,000 characters.** More throws `QuotaExceededError`, as a browser does. Without a limit one page could fill the browser's 5 million characters, which hold the message drafts too. The vote page stores about 1,000.
+**Only the person's own change ends a draft.** A button of a page only writes in the message box, so the app can't know that a page is finished.
 
-**The check that refuses an agent.** `cmod artifacts publish` refuses a page that has a field, or whose `artifact.reply` words are put together from what the person set, when the page never uses `localStorage`. The message gives the line to add. Of the 12 published pages it would have refused five, among them all three earlier vote pages. A button with fixed words, such as "Add the index", passes. It can't tell that a page stores everything it should. That stays with the agent, which `cmod artifacts --help` tells.
+**What a page may write.** The app names the draft, so a page reaches its own alone. What it stores as it loads is not kept, or an empty start on the phone would replace the Mac's notes. Over 200,000 characters it gets `QuotaExceededError`, because the message drafts share the browser's store.
 
-**Speed.** A letter costs one message and one write of the page's own data, on the path a message box uses for each letter.
+**What tells an agent.** `cmod artifacts publish` refuses a page that takes input and never uses `localStorage`, unless its agent says that nothing in it is worth keeping, such as a filter. The store it names is cmod's own. A page that stores its votes and forgets its notes passes, and still keeps its notes across threads.
 
-1. **One Precedent?** The web's own `localStorage`, whole: its calls, its error, its life across versions. Agents write it already.
-2. **Do the Precedents hold?** T3 Code's web app holds with one deviation. Its frames have the same sandbox and no store.
-3. **First principles?** One fact: what the person entered, stored once per artifact. All drawn copies are worked out from it.
-4. **Does today's Architecture support it?** Yes. The drafts already keep, sync, and merge text by key.
-5. **One call for each action?** Yes. A page has the browser's calls and learns nothing of ours.
+**Rejected: the app presses and types everything again** as it draws a page. In a changed page it would vote for the wrong answer without a sign.
 
-Data: one draft for each artifact a person used. Decisions: none.
+1. **One Precedent?** The browser itself: a background tab stays loaded, and `localStorage` survives a reload.
+2. **Do the Precedents hold?** T3 Code's web app holds with one deviation. Its frames keep nothing.
+3. **First principles?** The app holds the loaded page and what it stored, each once. A thread only shows them.
+4. **Does today's Architecture support it?** Yes. The drafts already sync text by key.
+5. **One call for each action?** Yes, the browser's own.
+
+Data: one draft for each artifact a person used.
 
 ## cmod-web-ui, `cli`
 
@@ -147,7 +182,8 @@ Data: one draft for each artifact a person used. Decisions: none.
   - A person can arrange the channels of the Board and the projects of Agents in sections, and every machine shows the same layout.
   - A person can use a page an agent places in a post or a reply, at the line it explains, where it shows whole and changes in place when the agent changes it.
   - A person can see an artifact full screen, with what they set in it kept.
-+ - A person finds what they typed and picked in an artifact there again, on every device, until they change it.
++ - A person can come back from another thread to an artifact as they left it, in every browser but Safari.
++ - A person can find what an artifact stored of their words and picks there again after a reload, and on every device.
   - A person can answer with a button in an artifact, which writes the answer in their message box and sends nothing.
   - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
   - A person opens any picture and zooms into it to read its details.
@@ -182,7 +218,7 @@ Data: one draft for each artifact a person used. Decisions: none.
 T3 Code's web app, with Slack for the Board.
 
 ```diff
-+ Deviation: an artifact keeps what a person typed and picked in it, as a website does with `localStorage`, where T3 Code's visuals keep nothing <- a person answers an agent's page over hours, between other threads.
++ Deviation: an artifact stays as a person left it, as a page in a browser's tab does, where T3 Code's visuals keep nothing <- a person answers an agent's page over hours, between other threads.
 ```
 
 ### API
@@ -192,11 +228,11 @@ T3 Code's web app, with Slack for the Board.
   - `cmod/Opener`: opens a thread, channel, or project reference, an artifact full screen over the `session` it names, or a file of a Board post by its `attachment` id, in the app, as the link Claude Code and Herdr follow.
   - `cmod-web-ui/Files`: reads one text file of its machine, from inside a git checkout, for the file preview of the app on another machine.
   - `cmod-web-ui/Address`: gives the tailnet address of its machine, or null when another app holds that address, for the links of the app on another machine.
-+ In an artifact: `localStorage`, kept for that artifact on every device
 ```
 
 ### Depends on
 
+- `@cmodjs/core/artifacts.js`: `artifactPage` with what the page stored, and its messages.
 - cmod serve: `cmod/Board`, `cmod/Agents`, `cmod/Sessions`, `cmod/UI`, and `cmod/Store`, for the Board, each project's Skills and roles, every session and the question it waits on, mod views, and mod settings.
 - anyhost: `anyhost/Machines`, `anyhost/KeyValue`, and its `anyhost shell` socket, for machines, the shared sidebar layout, drafts, and picks, and the Agents sidebar.
 - oneclaude: `oneclaude/Pool`, for the Usage page.
@@ -207,6 +243,7 @@ T3 Code's web app, with Slack for the Board.
 
 ```diff
   An agent publishes a page or a Markdown document as an artifact, and a newer version in its place.
++ An agent's page keeps what a person enters with the browser's own `localStorage`, in every client that draws artifacts.
 + An agent is told, before a person sees it, that a page loses what the person enters.
 ```
 Every other line stays. cmod's orchestrator owns the wording and the build.
@@ -218,20 +255,22 @@ Unchanged.
 ### API
 
 ```diff
-  cmod artifacts preview, publish, read, list, delete
-~ publish    refuses a page that collects input and never uses `localStorage`
-~ --help     says that a page keeps what a person enters with `localStorage`
+~ artifactPage(html, theme, stored?)    `stored` is the JSON the page's `localStorage` starts with
++ artifact.stored { items }             a page tells its client all it stores, at each change
++ artifact.theme { style }              a client gives a loaded page new colors
+~ cmod artifacts publish                refuses a page that takes input and never uses `localStorage`, unless its agent says it holds nothing worth keeping
+~ cmod artifacts --help                 says that a page keeps what a person enters with `localStorage`, up to 200,000 characters
 ```
 
 ### Depends on
 
-This release of cmod-web-ui, so no agent is told to use a store that isn't there.
+Nothing new. cmod names no client.
 
 ## Related work
 
 Decisions: none.
 Designs:
-- [an-agent-shows-a-live-page](../an-agent-shows-a-live-page/design.md): this replaces its "What was set in the old one is gone", its loss at a switch between light and dark, and its sentence that cmod gives a page no way to save.
+- [an-agent-shows-a-live-page](../an-agent-shows-a-live-page/design.md): this replaces what it says is lost, and that cmod gives a page no way to save.
 
 ## Overlaps
 
@@ -239,19 +278,23 @@ none
 
 ## Plan
 
-1. cmod-web-ui: the store and its draft. Every page that already uses `localStorage` keeps its input, the vote page included.
-2. cmod: the refusal and the help line.
+1. cmod: `artifactPage` with the store and the two messages, the refusal, and the help line.
+2. cmod-web-ui: the kept page, the draft, and the merge, on that release.
 
 ## Verification
 
-- `bun test tests/artifacts.test.ts` in `cli/`: what was stored is there, each change is told whole, the limit, and a stored `</script>`.
-- In a headless browser, on the published vote page: vote, type, open another thread by a press, and come back. Then a reload, light colors, a second browser at phone width, a new version while typing, and a second open device.
+- `bun test` in `cli/`: `page-answers`, `drafts`, and `artifacts`.
+- Two headless browsers, one without `moveBefore`, as Safari: `UX` on the published vote page, and steps 1 to 3 with its `localStorage` taken out.
+- Jordan's iPhone: another thread and back.
 
 ## Done when
 
-- A vote and a note in a published page stand there after another thread, a reload, and a new version, and on the phone.
+- A page that stores nothing holds a vote and a note after another thread and in the other colors.
+- The published vote page holds them after a reload, after a new version, and on the phone.
+- A letter typed on a device that missed the other's notes loses none of them.
 - `cmod artifacts publish` refuses a page with a field and no `localStorage`.
 
 ## Revisions
 
 1. The first design.
+2. A used page stays loaded. Two devices merge answer by answer. The store is cmod's own.
