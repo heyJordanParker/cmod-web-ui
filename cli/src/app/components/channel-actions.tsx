@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Channel, Rule } from '../../shared/board.js'
+import { agentIn } from '../../shared/direct.js'
 import { eachRow } from '../../shared/early.js'
 import { api, read } from '../lib/api.js'
 import { readAgain } from '../lib/lists.js'
@@ -17,11 +18,14 @@ const inChannels = (path: string, to: (channel: Channel) => Channel | undefined)
 
 const gone = () => undefined
 
+/** Hono's client puts a parameter in the address as it is, and a direct message's path holds a slash. */
+const inPath = (path: string) => ({ path: encodeURIComponent(path) })
+
 export function useChannelActions() {
   const create = useMutation({ mutationFn: ({ path, rules }: { readonly path: string; readonly rules?: readonly Rule[] }) => read(api.board.channels.$post({ json: { path, ...(rules === undefined ? {} : { rules: [...rules] }) } })), onSettled: refresh })
-  const rename = useMutation({ mutationFn: ({ path, to }: { readonly path: string; readonly to: string }) => change({ lane: `channel ${path}`, draws: inChannels(path, (each) => ({ ...each, channel: to })), refused: `#${path} not renamed`, send: () => read(api.board.channels[':path'].rename.$post({ param: { path }, json: { to } })) }) })
-  const archive = useMutation({ mutationFn: (path: string) => change({ lane: `channel ${path}`, draws: inChannels(path, gone), refused: `#${path} not archived`, send: () => read(api.board.channels[':path'].archive.$post({ param: { path } })) }) })
-  const remove = useMutation({ mutationFn: (path: string) => change({ lane: `channel ${path}`, draws: inChannels(path, gone), refused: `#${path} not deleted`, send: () => read(api.board.channels[':path'].$delete({ param: { path } })) }) })
+  const rename = useMutation({ mutationFn: ({ path, to }: { readonly path: string; readonly to: string }) => change({ lane: `channel ${path}`, draws: inChannels(path, (each) => ({ ...each, channel: to })), refused: `#${path} not renamed`, send: () => read(api.board.channels[':path'].rename.$post({ param: inPath(path), json: { to } })) }) })
+  const archive = useMutation({ mutationFn: (path: string) => change({ lane: `channel ${path}`, draws: inChannels(path, gone), refused: agentIn(path) === undefined ? `#${path} not archived` : 'Conversation not closed', send: () => read(api.board.channels[':path'].archive.$post({ param: inPath(path) })) }) })
+  const remove = useMutation({ mutationFn: (path: string) => change({ lane: `channel ${path}`, draws: inChannels(path, gone), refused: `#${path} not deleted`, send: () => read(api.board.channels[':path'].$delete({ param: inPath(path) })) }) })
   const { error } = create
   return { create, rename, archive, remove, error }
 }

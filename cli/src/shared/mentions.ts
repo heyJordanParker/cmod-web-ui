@@ -1,3 +1,4 @@
+import { channelLabel } from './direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { byPicks, type Picks } from './picks.js'
 import { keyOf } from './project.js'
@@ -311,7 +312,7 @@ export const choicesFor = (query: string, known: Known, now: Date, picks: Picks 
       ? []
       : ranked(wanted, known.threads, (each) => each.title, byPicks(picks, (each) => `thread:${each.id}`, (a, b) => b.at.localeCompare(a.at)), 2)
           .slice(0, mostThreads)
-          .map((each): Choice => ({ group: 'Threads', kind: 'thread', id: each.id, label: each.title, detail: [`#${each.channel}`, each.stage, timeLabel(each.at, { now })].filter(Boolean).join(' · '), written: `@${each.id}` }))
+          .map((each): Choice => ({ group: 'Threads', kind: 'thread', id: each.id, label: each.title, detail: [channelLabel(each.channel), each.stage, timeLabel(each.at, { now })].filter(Boolean).join(' · '), written: `@${each.id}` }))
   return [...agents, ...people, ...projects, ...channels, ...threads]
 }
 

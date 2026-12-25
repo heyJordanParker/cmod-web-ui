@@ -1,3 +1,4 @@
+import { agentIn, channelLabel } from '../../shared/direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useNavigate } from '@tanstack/react-router'
 import { agentsNamed } from '../../shared/mentions.js'
@@ -22,7 +23,8 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 /** Everything cmd+K runs or opens: the actions its menus already have, then every place. */
 export function useCommands(thread: string | undefined, query: string): Command[] {
   const navigate = useNavigate()
-  const agents = agentsNamed(useDirectory(), useMentionables())
+  const names = useDirectory()
+  const agents = agentsNamed(names, useMentionables())
   const sessions = useShown(queries.sessions()).data ?? []
   const meta = useShown(queries.meta()).data
   const channels = useShown(queries.channels()).data ?? []
@@ -54,9 +56,13 @@ export function useCommands(thread: string | undefined, query: string): Command[
   return [
     ...(thread === undefined ? [] : onThread(thread)),
     { id: 'notify', label: 'Notify me about', group: 'Commands', slots: [{ prompt: 'Which channel', options: channelOptions }, { prompt: 'How much', options: pickedLevels.map((level) => ({ id: level, label: levelNames[level] })) }], run: ([channel, level]) => channel !== undefined && level !== undefined && notifyAbout(channel.id, level.id as Level) },
-    ...channels.map((each) => place(`channel:${each.channel}`, each.channel, 'Channels', 'Channel', () => navigate({ to: '/board', search: { channel: each.channel } }))),
+    ...channels.map((each) => {
+      const agent = agentIn(each.channel)
+      const open = () => navigate({ to: '/board', search: { channel: each.channel } })
+      return agent === undefined ? place(`channel:${each.channel}`, each.channel, 'Channels', 'Channel', open) : place(`channel:${each.channel}`, plainOf(names.find(({ id }) => id === agent)?.name ?? agent, []), 'Direct messages', 'Direct message', open)
+    }),
     ...rowsOf(sessions).map((row) => place(`session:${row.session.id}`, plainOf(row.session.title, []), 'Sessions', `${row.project} · ${groupTitles[row.group]}`, () => navigate({ to: '/sessions/$id', params: { id: row.session.id } }), `${row.project} ${folderNameOf(row.session.cwd)} ${row.session.id}`)),
-    ...(query === '' ? [] : threads.map(({ message, last }) => place(`thread:${message.id}`, titleOf(message.text, sessions, message.references), 'Threads', `#${message.channel} · ${timeLabel((last ?? message).createdAt)}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } })))),
+    ...(query === '' ? [] : threads.map(({ message, last }) => place(`thread:${message.id}`, titleOf(message.text, sessions, message.references), 'Threads', `${channelLabel(message.channel)} · ${timeLabel((last ?? message).createdAt)}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } })))),
     place('new', 'New session', 'Pages', 'Page', () => navigate({ to: '/' })),
     place('activity', 'Activity', 'Pages', 'Page', () => navigate({ to: '/board', search: { view: 'activity' } })),
     ...(meta?.sections.includes('usage') === true ? [place('usage', 'Usage', 'Pages', 'Page', () => navigate({ to: '/usage' }))] : []),

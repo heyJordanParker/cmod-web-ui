@@ -1,3 +1,4 @@
+import { agentIn } from '../../shared/direct.js'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Extension, InputRule, markInputRule, type ChainedCommands, type Editor, type JSONContent, type Range } from '@tiptap/core'
 import { Heading } from '@tiptap/extension-heading'
@@ -70,7 +71,7 @@ function useKnown(): Known {
     () => ({
       names,
       sessions,
-      channels: (channels ?? []).map((each) => each.channel),
+      channels: (channels ?? []).flatMap((each) => (agentIn(each.channel) === undefined ? [each.channel] : [])),
       threads: (threads?.threads ?? []).map((each) => ({ id: each.message.id, channel: each.message.channel, title: titleIn(each.message, sessions, named), at: (each.last ?? each.message).createdAt, stage: each.message.labels['stage'] })),
     }),
     [names, sessions, named, channels, threads],

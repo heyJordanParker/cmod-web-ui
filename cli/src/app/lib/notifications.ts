@@ -1,3 +1,4 @@
+import { channelLabel } from '../../shared/direct.js'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { rowsOf, type Group } from '../../shared/rows.js'
@@ -53,7 +54,7 @@ export function useNotifications(): void {
   useEffect(
     () =>
       onReminder((thread) =>
-        void queryClient.fetchQuery(queries.thread(thread)).then(({ message }) => show(`Reminder: #${message.channel}`, titleOf(message.text, queryClient.getQueryData(queries.sessions().queryKey) ?? [], message.references), `/board?thread=${encodeURIComponent(thread)}`)),
+        void queryClient.fetchQuery(queries.thread(thread)).then(({ message }) => show(`Reminder: ${channelLabel(message.channel)}`, titleOf(message.text, queryClient.getQueryData(queries.sessions().queryKey) ?? [], message.references), `/board?thread=${encodeURIComponent(thread)}`)),
       ),
     [],
   )

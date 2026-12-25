@@ -1,3 +1,4 @@
+import { channelLabel } from '../../shared/direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -66,7 +67,7 @@ function ThreadCard({ id }: { readonly id: string }) {
     return (
       <span className="flex flex-col gap-1 py-0.5">
         <span className="text-muted-foreground">
-          <span className="font-medium text-foreground">{post.author.name}</span> · {timeLabel(post.createdAt)} · #{message.channel}
+          <span className="font-medium text-foreground">{post.author.name}</span> · {timeLabel(post.createdAt)} · {channelLabel(message.channel)}
         </span>
         <span className="line-clamp-3">{wholeOf(post.text, sessions, post.references)}</span>
       </span>
@@ -75,7 +76,7 @@ function ThreadCard({ id }: { readonly id: string }) {
     <span className="flex flex-col gap-1 py-0.5">
       <span className="font-medium">{titleOf(message.text, sessions, message.references)}</span>
       <span className="text-muted-foreground">
-        #{message.channel}
+        {channelLabel(message.channel)}
         {message.labels['stage'] === undefined ? '' : ` · ${message.labels['stage']}`} · {replies.length} {replies.length === 1 ? 'reply' : 'replies'} · last {timeLabel(last.createdAt)}
       </span>
     </span>

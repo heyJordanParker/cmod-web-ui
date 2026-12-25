@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
+import { agentIn } from '../../shared/direct.js'
 import { asksPerson } from '../../shared/activity.js'
 import { endOf, type BoardMessage, type Task } from '../../shared/board.js'
 import { labelDefinitions, labelOf } from '../../shared/labels.js'
-import { sendReply } from '../lib/send.js'
+import { sendReply, startThread } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { Reference } from './mention.js'
 import type { Press } from './press.js'
@@ -33,8 +34,10 @@ export function LabelPills({ message }: { readonly message: BoardMessage }) {
 }
 
 export function useBoardPress(message: BoardMessage, thread: string): Press {
-  const answer = useMutation({ mutationFn: (text: string) => sendReply({ thread, channel: message.channel, answers: asksPerson(message) ? message.id : undefined, body: { text } }) })
-  return { answer: (label) => answer.mutate(message.by.actor === 'person' ? label : `@[${message.by.actor}] ${label}`), isPending: answer.isPending }
+  const answers = asksPerson(message) ? [message.id] : undefined
+  const isDirect = agentIn(message.channel) !== undefined
+  const answer = useMutation({ mutationFn: (text: string) => isDirect && message.re === null ? startThread(message.channel, { text }, null, answers ?? []) : sendReply({ thread, channel: message.channel, answers, body: { text } }) })
+  return { answer: (label) => answer.mutate(message.by.actor === 'person' || isDirect ? label : `@[${message.by.actor}] ${label}`), isPending: answer.isPending }
 }
 
 export const isDone = (task: Task | undefined): task is Task => task !== undefined && ['completed', 'canceled', 'failed'].includes(task.state)

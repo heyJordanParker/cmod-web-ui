@@ -33,6 +33,7 @@ import { encodeMentions, nameOf, refsIn } from '../../shared/mentions.js'
 import { isUnanswered } from '../../shared/activity.js'
 import { answersOf, withoutAnswers, type Answer } from '../../shared/answers.js'
 import { labelDefinitions } from '../../shared/labels.js'
+import { agentIn, channelLabel } from '../../shared/direct.js'
 import { thinkingIn } from '../../shared/statuses.js'
 import { Button } from '../components/ui/button.js'
 import { Input } from '../components/ui/input.js'
@@ -89,7 +90,14 @@ function TaskState({ task }: { readonly task: Task }) {
 
 const typingEvery = 3000
 
-function WorkingRow({ agent, name, does }: { readonly agent?: string; readonly name: string; readonly does: string }) {
+export const NewLine = ({ className = 'pl-4 md:pl-5' }: { readonly className?: string | undefined }) => (
+  <div role="separator" aria-label="New" className={cn('flex items-center gap-2 pr-5 py-1 text-xs font-bold text-destructive', className)}>
+    <span className="h-px flex-1 bg-destructive/60" />
+    New
+  </div>
+)
+
+export function WorkingRow({ agent, name, does }: { readonly agent?: string; readonly name: string; readonly does: string }) {
   return (
     <div role="status" className="thinking-row flex items-center gap-2 px-4 py-2 md:px-5">
       <span className="w-9 shrink-0">
@@ -101,7 +109,7 @@ function WorkingRow({ agent, name, does }: { readonly agent?: string; readonly n
   )
 }
 
-const ThinkingRow = ({ agent }: { readonly agent: string }) => <WorkingRow agent={agent} name={nameOf(agent, useNames())} does="thinking" />
+export const ThinkingRow = ({ agent }: { readonly agent: string }) => <WorkingRow agent={agent} name={nameOf(agent, useNames())} does="thinking" />
 
 const TypingRows = ({ thread }: { readonly thread: string }) => useTyping(thread).map(({ actor, name }) => <WorkingRow key={actor} name={name} does="typing" />)
 
@@ -492,10 +500,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                   return (
                     <Fragment key={line.post.id}>
                       {line.post.id === opened && (
-                        <div role="separator" aria-label="New" className={cn('flex items-center gap-2 pr-5 py-1 text-xs font-bold text-destructive', indents[line.depth])}>
-                          <span className="h-px flex-1 bg-destructive/60" />
-                          New
-                        </div>
+                        <NewLine className={indents[line.depth]} />
                       )}
                       <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isAsking={line.post.id === asking?.id} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={answer} onQuote={quote} onFill={fill} />
                     </Fragment>
@@ -552,10 +557,10 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
     read(api.board.threads[':id'].typing.$post({ param: { id } })).catch((error: unknown) => console.error(`cmod-web-ui could not tell the Board you type in ${id}: ${error instanceof Error ? error.message : String(error)}`))
   }
   const reply = useMutation({
-    mutationFn: ({ body, draft, answers: ended }: { readonly body: Body; readonly draft: string; readonly answers: string | undefined }) => sendReply({ thread: id, channel, to: to?.id ?? null, answers: ended, body, from: { box: draftKey, draft } }),
+    mutationFn: ({ body, draft, answers: ended }: { readonly body: Body; readonly draft: string; readonly answers: readonly string[] | undefined }) => sendReply({ thread: id, channel, to: to?.id ?? null, answers: ended, body, from: { box: draftKey, draft } }),
     onError: () => onRefused?.(),
   })
-  const answer = useMutation({ mutationFn: ({ text: words, post }: { readonly text: string; readonly post: BoardMessage }) => sendReply({ thread: id, channel, to: post.id === id ? null : post.id, answers: isQuestion ? post.id : undefined, body: { text: `@[${post.by.actor}] ${words}` } }) })
+  const answer = useMutation({ mutationFn: ({ text: words, post }: { readonly text: string; readonly post: BoardMessage }) => sendReply({ thread: id, channel, to: post.id === id ? null : post.id, answers: isQuestion ? [post.id] : undefined, body: { text: agentIn(channel) === undefined ? `@[${post.by.actor}] ${words}` : words } }) })
   const answers = useMemo((): readonly Answer[] => (asking === undefined ? [] : answersOf(asking)), [asking])
   const quick = useQuickAnswers(answers, text === '', (picked, isNext) => {
     if (asking === undefined) return
@@ -585,7 +590,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
         if (text.trim() === '') return
         onSend()
         const isNext = (event.nativeEvent as SubmitEvent).submitter === null && isNextAsked.current
-        reply.mutate({ body: { text: encodeMentions(text, directory) }, draft: text, answers: isQuestion && answers.length > 0 ? asking?.id : undefined })
+        reply.mutate({ body: { text: encodeMentions(text, directory) }, draft: text, answers: isQuestion && answers.length > 0 && asking !== undefined ? [asking.id] : undefined })
         if (isNext) onNext?.()
       }}
     >
@@ -671,7 +676,7 @@ function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly i
         <span className="text-[15px] font-bold">Thread</span>
         {message !== undefined && (
           <Link to="/board" search={{ channel: message.channel, thread: id }} className="w-fit max-w-full truncate text-xs text-muted-foreground no-underline hover:text-foreground hover:underline">
-            #{message.channel}
+            {channelLabel(message.channel)}
           </Link>
         )}
       </div>

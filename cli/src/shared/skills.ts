@@ -1,3 +1,4 @@
+import { agentIn } from './direct.js'
 import { byPicks, type Picks } from './picks.js'
 import { z } from 'zod'
 import { ownerOf } from './board.js'
@@ -24,9 +25,9 @@ type Worker = Mentionable & { readonly project: string; readonly cwd?: string | 
 /** Whom a text goes to: one session, a session about to start in a place, or on the Board the agents it tags, then the agent, then the channel. */
 export type Audience = { readonly session?: string | undefined; readonly place?: { readonly machine: string; readonly folder: string } | undefined; readonly agent?: string | undefined; readonly channel?: string | undefined }
 
-/** Whom a post in a thread goes to when it tags no agent: the assignee, or with none the channel's project. */
+/** Whom a post in a thread goes to when it tags no agent: the other member of a direct message, the assignee, or with none the channel's project. */
 export const audienceOf = (thread: Parameters<typeof ownerOf>[0] & { readonly channel: string }): Audience => {
-  const owner = ownerOf(thread)
+  const owner = agentIn(thread.channel) ?? ownerOf(thread)
   return { channel: thread.channel, agent: owner === 'person' ? undefined : owner }
 }
 

@@ -1,10 +1,16 @@
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
-import { OpenThread } from './thread.js'
+import { NewLine, OpenThread, ThinkingRow } from './thread.js'
+import { agentIn, channelLabel, goesOn } from '../../shared/direct.js'
+import { withoutAnswers } from '../../shared/answers.js'
+import { AgentTile } from '../components/agent-look.js'
+import { AnsweredQuestion, DirectComposer, DirectStart, thinkingOn, useAsked, useAtEnd, useReadDirect } from '../components/direct-conversation.js'
+import { useDirectItems } from '../components/direct-messages.js'
+import { useAgentName } from '../lib/directs.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { memo, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { type BoardMessage, type BoardThreads, type Rule, type ThreadLevel } from '../../shared/board.js'
 import { nowhere, placed } from '../../shared/place.js'
 import { isWaitingOnYou } from '../../shared/blockers.js'
@@ -41,7 +47,7 @@ import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
-import { Age, TimeLabel } from '../components/time.js'
+import { Age, ClockTime, TimeLabel } from '../components/time.js'
 import { withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
 import { homeChannel, isBoardHome, postableChannels } from '../../shared/home.js'
@@ -115,13 +121,14 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
   )
 }
 
-const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, level, isArriving, openThread, showChannel }: { readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly level: ThreadLevel; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
+const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, level, isArriving, openThread, showChannel, isDirect = false, isGoingOn = false, isAsking = false }: { /** Whether it stands in a direct message, where a press opens no thread. */ readonly isDirect?: boolean; /** Whether it stands under the picture and name of the message before it. */ readonly isGoingOn?: boolean; /** Whether the message box holds its answers. */ readonly isAsking?: boolean; readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly level: ThreadLevel; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
   const onOpen = () => openThread(each.message.id)
   const fill = (words: string) => {
     const { drafts, write } = useDrafts.getState()
-    const key = `thread:${each.message.id}`
+    const key = isDirect ? `channel:${message.channel}` : `thread:${message.id}`
     write(key, withWords(drafts[key]?.text ?? '', words))
-    onOpen()
+    if (isDirect) document.querySelector<HTMLElement>(`[data-draft="${CSS.escape(key)}"] [contenteditable]`)?.focus({ preventScroll: true })
+    else onOpen()
   }
   const { message, replies, last } = each
   const author = useAuthor(message)
@@ -141,26 +148,33 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
       data-thread={message.id}
       {...press.handlers}
       onClick={(event) => {
-        if (press.wasPressed()) return
+        if (press.wasPressed() || isDirect) return
         if ((event.target as HTMLElement).closest('a, button, input, summary, [role=menu]') === null) onOpen()
       }}
-      className={cn('group relative flex cursor-pointer gap-2 px-4 py-2 md:px-5', pressable, isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
+      className={cn('group relative flex gap-2 px-4 md:px-5', isDirect ? (isGoingOn ? 'py-0.5' : 'pt-2 pb-0.5') : 'cursor-pointer py-2', pressable, isSelected ? 'bg-primary/8' : 'hover:bg-foreground/4')}
     >
-      <span className="mt-1 size-9 shrink-0 self-start">
-        <Avatar message={message} name={author} size="large" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-baseline gap-2">
+      {isGoingOn ? (
+        <span className="flex w-9 shrink-0 justify-end self-start pt-1 text-[11px] whitespace-nowrap text-muted-foreground tabular-nums opacity-0 group-hover:opacity-100 pointer-coarse:hidden">
+          <ClockTime at={message.createdAt} />
+        </span>
+      ) : (
+        <span className="mt-1 size-9 shrink-0 self-start">
+          <Avatar message={message} name={author} size="large" />
+        </span>
+      )}
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-0.5', isGoingOn && 'pointer-coarse:pl-11')}>
+        {!isGoingOn && <div className="flex items-baseline gap-2">
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span className="max-w-full truncate text-[15px] font-bold text-foreground">{author}</span>
             <RoleBadges id={message.author.handle} />
           </span>
-          {showChannel && <span className="truncate text-xs text-muted-foreground">#{message.channel}</span>}
+          {showChannel && <span className="truncate text-xs text-muted-foreground">{channelLabel(message.channel)}</span>}
           <TimeLabel at={message.createdAt} className="shrink-0 text-xs text-muted-foreground tabular-nums" />
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
-        </div>
+        </div>}
+        {isDirect && message.answersTo?.map((id) => <AnsweredQuestion key={id} id={id} />)}
         <FillProvider value={fill}>
-          <PostFiles value={message.attachments}><Folded text={withoutFrontMatter(message.text)} from={message} isSelected={isSelected} /></PostFiles>
+          <PostFiles value={message.attachments}><Folded text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} isSelected={isSelected} /></PostFiles>
         </FillProvider>
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
@@ -425,6 +439,29 @@ function ChannelMenu({ menu, isDynamic, isChanged, isSaved }: { readonly menu: R
   )
 }
 
+function DirectTitle({ agent }: { readonly agent: string }) {
+  return (
+    <>
+      <AgentTile id={agent} size="small" className="rounded-md" />
+      <span className="truncate">{useAgentName(agent)}</span>
+      <span className="max-sm:hidden"><RoleBadges id={agent} /></span>
+    </>
+  )
+}
+
+function DirectMenu({ items }: { readonly items: readonly Action[] }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="Conversation actions" />}>
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <MenuActions items={items} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function BoardScreen() {
   const search = boardRoute.useSearch()
   return isBoardHome(search) ? <BoardHome /> : <BoardStream />
@@ -438,10 +475,13 @@ function BoardStream() {
   const isDynamic = current?.rules !== undefined
   const base: readonly Rule[] = search.channel === undefined ? blankRules : (current?.rules ?? [{ channels: [search.channel], labels: [] }])
   const rules = search.rules ?? (search.channel === undefined ? blankRules : [{ channels: [search.channel], labels: [] }])
+  const direct = search.rules === undefined ? agentIn(search.channel) : undefined
   const isChanged = search.rules !== undefined && !sameRules(search.rules, base)
-  const listing = useFilterThreads(rules, { showFinished: search.finished === true, hideReminded: isDynamic })
+  const listing = useFilterThreads(rules, { showFinished: search.finished === true, isWhole: direct !== undefined, hideReminded: isDynamic })
   const marks = useReadMarks()
   const levelOf = useThreadLevels()
+  const asked = useAsked(direct === undefined ? undefined : search.channel)
+  const directItems = useDirectItems(direct === undefined ? undefined : search.channel, () => void navigate({ search: { view: 'activity' } })).items
   const [isEditing, setEditing] = useState(false)
   const typed = search.q ?? ''
   const setTyped = (q: string) => void navigate({ search: (before) => ({ ...before, q: q === '' ? undefined : q }), replace: true })
@@ -466,7 +506,7 @@ function BoardStream() {
   const isFolded = !isEditing && !isChanged && search.channel !== undefined
   const editing = search.rules ?? base
   const ruleText = editing.map((rule) => [rule.channels.length === 0 ? 'every channel' : rule.channels.join(', '), ...rule.labels].join(' · ')).join('  or  ')
-  const known = (channels.data ?? []).map((each) => each.channel)
+  const known = (channels.data ?? []).flatMap((each) => (agentIn(each.channel) === undefined ? [each.channel] : []))
   const setRules = (next: readonly Rule[]) => void navigate({ search: (before) => ({ ...before, rules: sameRules(base, next) ? undefined : [...next] }) })
   const screens = useScreenMotion(search.thread)
   const { start } = screens
@@ -487,8 +527,11 @@ function BoardStream() {
     const frame = requestAnimationFrame(() => document.querySelector(`[data-thread="${CSS.escape(search.thread ?? '')}"]`)?.scrollIntoView({ block: 'nearest' }))
     return () => cancelAnimationFrame(frame)
   }, [search.thread])
+  const isListed = !listing.isPending && !listing.isPlaceholder
+  const newFrom = useReadDirect(direct === undefined ? undefined : search.channel, stream, useShown(queries.readMarks()).data)
+  const toEnd = useAtEnd(streamRef, direct !== undefined && isSettled ? place : undefined)
   useKeptScroll(streamRef, place, {
-    isReady: !listing.isPending,
+    isReady: !listing.isPending && direct === undefined,
     isSaving: !listing.isPlaceholder,
     isLasting: true,
     start: (element) => {
@@ -514,7 +557,7 @@ function BoardStream() {
         return
       }
       if (event.key === 'Enter' && search.thread !== undefined && target.closest('button, a, [role=button]') === null) return event.preventDefault(), writeIn(search.thread)
-      if (step === 0) return
+      if (step === 0 || direct !== undefined) return
       const found = stream[index === -1 ? (step === 1 ? 0 : stream.length - 1) : Math.min(Math.max(index + step, 0), stream.length - 1)]
       if (found === undefined) return
       event.preventDefault()
@@ -540,18 +583,18 @@ function BoardStream() {
                 </button>
               )}
             </label>
-            <button type="button" onClick={() => setEditing(isFolded)} title={ruleText} aria-pressed={!isFolded} className={cn('flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] hover:bg-accent hover:text-foreground', isFolded ? 'text-muted-foreground' : 'bg-accent text-foreground')}>
+            {direct === undefined && <button type="button" onClick={() => setEditing(isFolded)} title={ruleText} aria-pressed={!isFolded} className={cn('flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] hover:bg-accent hover:text-foreground', isFolded ? 'text-muted-foreground' : 'bg-accent text-foreground')}>
               <ListFilter className="size-3.5" />
               <span className="max-sm:hidden">Filter</span>
-            </button>
-            <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} />
+            </button>}
+            {direct === undefined ? <ChannelMenu menu={channelMenu} isDynamic={isDynamic} isChanged={isChanged} isSaved={search.channel !== undefined} /> : <DirectMenu items={directItems} />}
           </div>
         }
       >
-        <ContextMenu items={channelMenu.items}>
+        <ContextMenu items={direct === undefined ? channelMenu.items : directItems}>
         <h1 className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
           {isDynamic && <ListFilter className="size-4 shrink-0 text-muted-foreground" />}
-          <span className="truncate">{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span>
+          {direct === undefined ? <span className="truncate">{search.channel === undefined ? 'New dynamic channel' : isDynamic ? search.channel : `#${search.channel}`}</span> : <DirectTitle agent={direct} />}
         </h1>
         </ContextMenu>
       </Header>
@@ -570,16 +613,18 @@ function BoardStream() {
               </button>
             </div>
           )}
-          <div role="tablist" className="flex shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
+          {direct === undefined && <div role="tablist" className="flex shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
             {([false, true] as const).map((isClosed) => (
               <button key={String(isClosed)} type="button" role="tab" data-closed={isClosed} aria-selected={(search.finished === true) === isClosed} onClick={() => void navigate({ search: (before) => ({ ...before, finished: isClosed ? true : undefined }), replace: true })} className={tabLook((search.finished === true) === isClosed)}>
                 {isClosed ? 'Closed' : 'Open'}
                 <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{isClosed ? listing.counts.closed : listing.counts.open}</span>
               </button>
             ))}
-          </div>
+          </div>}
           <div ref={streamRef} className="min-h-0 flex-1 overflow-y-auto pt-5 pb-2">
+          <div className={cn(direct !== undefined && 'flex min-h-full flex-col justify-end')}>
             {listing.isPending && listing.threads.length === 0 && <Loading shape="posts" rows={5} />}
+            {direct !== undefined && isListed && older === 0 && words === '' && <DirectStart agent={direct} />}
             {listing.error !== null && <p className="px-4 py-3 text-destructive">{listing.error.message}</p>}
             {older > 0 && isSettled && (
               <button
@@ -602,26 +647,34 @@ function BoardStream() {
                   <span className="h-px flex-1 bg-border" />
                   <span className="h-px flex-1 bg-border" />
                 </div>
-                <span className="pointer-events-none sticky top-2 z-10 -mt-[30px] mb-1.5 flex justify-center max-md:-top-5 max-md:my-0 max-md:border-b max-md:border-border max-md:bg-background max-md:py-1.5">
+                <span className="pointer-events-none sticky -top-3 z-10 -mt-[18px] -mb-1.5 flex justify-center max-md:-top-5 max-md:my-0 max-md:border-b max-md:border-border max-md:bg-background max-md:py-1.5">
                   <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-sm">{day}</span>
                 </span>
-                {threads.map((each) => (
+                {threads.map((each, index) => (
+                  <Fragment key={each.message.id}>
+                  {each.message.id === newFrom && <NewLine />}
                   <StreamMessage
-                    key={each.message.id}
+                    isDirect={direct !== undefined}
+                    isGoingOn={direct !== undefined && each.message.id !== newFrom && (each.message.answersTo ?? []).length === 0 && goesOn(threads[index - 1]?.message, each.message)}
+                    isAsking={each.message.id === asked.asking?.id}
                     showChannel={onlyChannel === undefined}
                     each={each}
                     isSelected={each.message.id === search.thread}
-                    isUnread={(marks.get(each.message.id)?.unread ?? 0) > 0}
+                    isUnread={direct === undefined && (marks.get(each.message.id)?.unread ?? 0) > 0}
                     level={levelOf(each.message.id)}
                     openThread={open}
                     isArriving={isArriving(each.message)}
                   />
+                  </Fragment>
                 ))}
               </section>
             ))}
-            {!listing.isPending && !listing.isPlaceholder && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{words === '' && search.rules === undefined ? (search.finished === true ? 'No closed threads.' : 'No open threads.') : 'No thread matches this filter.'}</p>}
+            {direct !== undefined && thinkingOn(stream).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
+            {(direct === undefined || words !== '') && isListed && listing.error === null && shown.length === 0 && <p className="px-6 py-16 text-center text-[13px] text-muted-foreground/70">{words === '' && search.rules === undefined ? (search.finished === true ? 'No closed threads.' : 'No open threads.') : 'No thread matches this filter.'}</p>}
           </div>
-          {search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
+          </div>
+          {direct !== undefined && search.channel !== undefined && <DirectComposer key={search.channel} channel={search.channel} agent={direct} asked={asked} onSent={toEnd} />}
+          {direct === undefined && search.channel !== undefined && !isDynamic && search.rules === undefined && !search.channel.includes(':') && <ChannelComposer channel={search.channel} onPosted={(id) => open(id)} />}
         </div>
         {screens.shown !== undefined && <OpenThread id={screens.shown} isWriting={screens.shown !== at.walked} onClose={() => open(undefined)} move={screens.move} />}
       </div>

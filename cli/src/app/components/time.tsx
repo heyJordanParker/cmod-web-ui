@@ -19,6 +19,9 @@ function TimeCard({ at }: { readonly at: string }) {
 
 const isTime = (at: string) => !Number.isNaN(Date.parse(at))
 
+/** The hour and minute of a message, for a pointer that rests on it. */
+export const ClockTime = ({ at }: { readonly at: string }) => <time dateTime={at}>{isTime(at) ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : at}</time>
+
 /** A row's age. A pointer that rests on it shows the card, and a press still goes to the row. */
 export function Age({ at }: { readonly at: string }) {
   useMinute()

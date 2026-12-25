@@ -33,9 +33,9 @@ function personAuthor(): Pick<BoardMessage, 'author' | 'by'> {
   return { author: { kind: 'person', handle: 'person', name: 'You' }, by: { actor: 'person' } }
 }
 
-function postingOf({ key, at, channel, thread, to, text }: Outgoing): Posting {
+function postingOf({ key, at, channel, thread, to, text, answers }: Outgoing): Posting {
   const id = `pending-${key}`
-  const posting: Posting = { saved: undefined, message: { id, channel, text, re: thread, replyTo: to, thread: thread ?? id, labels: {}, reactions: {}, createdAt: at, editedAt: null, deleted: false, attachments: [], ...personAuthor() } }
+  const posting: Posting = { saved: undefined, message: { id, channel, text, re: thread, replyTo: to, thread: thread ?? id, labels: {}, reactions: {}, createdAt: at, editedAt: null, deleted: false, attachments: [], ...(answers === undefined ? {} : { answersTo: [...answers] }), ...personAuthor() } }
   postings.set(key, posting)
   return posting
 }
@@ -48,18 +48,25 @@ export function takePosted({ key, id, version }: Extract<ServerEvent, { type: 'p
   redraw()
 }
 
-const drawsOf = ({ channel, thread }: Outgoing, posting: Posting): Draw[] =>
+const threadOf = (post: string): string => post.split('-')[0] ?? post
+
+const answersIn = (threads: readonly string[], at: string): Draw => ({ key: ['board', 'inbox', 'activity'], draw: (rows: readonly ActivityItem[], queryKey) => threads.reduce((now, thread) => answered(thread, at)(now, (queryKey[3] ?? 'unread') as ActivityView), rows) })
+
+const drawsOf = ({ channel, thread, answers = [] }: Outgoing, posting: Posting): Draw[] =>
   thread === null
-    ? [{ key: ['board', 'threads'], draw: (list, [, , channels, labels]) => startedIn(posting, channels as string[], labels as string[])(list) }]
+    ? [
+        { key: ['board', 'threads'], draw: (list, [, , channels, labels]) => startedIn(posting, channels as string[], labels as string[])(list) },
+        ...(answers.length === 0 ? [] : [answersIn(answers.map(threadOf), posting.message.createdAt)]),
+      ]
     : [
         { key: ['board', 'thread', thread], isExact: true, draw: repliedIn(posting) },
         { key: ['board', 'threads'], draw: repliedInList(posting) },
-        { key: ['board', 'inbox', 'activity'], draw: (rows: readonly ActivityItem[], queryKey) => answered(thread, posting.message.createdAt)(rows, (queryKey[3] ?? 'unread') as ActivityView) },
+        answersIn([thread], posting.message.createdAt),
       ]
 
 async function post({ key, channel, thread, to, text, answers }: Outgoing): Promise<BoardMessage> {
-  const json = { ...(await written({ text })), key }
-  return thread === null ? read(api.board.threads.$post({ json: { channel, ...json } })) : read(api.board.threads[':id'].replies.$post({ param: { id: to ?? thread }, json: { ...json, ...(answers === undefined ? {} : { answers: [answers] }) } }))
+  const json = { ...(await written({ text })), key, ...(answers === undefined ? {} : { answers: [...answers] }) }
+  return thread === null ? read(api.board.threads.$post({ json: { channel, ...json } })) : read(api.board.threads[':id'].replies.$post({ param: { id: to ?? thread }, json }))
 }
 
 /** T3 Code's outbox: a message leaves its box into a list on this device, and stays there until the server took it. Only a refusal puts it back in the box. */
@@ -98,10 +105,10 @@ function sendNew(message: Omit<Outgoing, 'key' | 'at'>): Promise<BoardMessage> {
 }
 
 /** Sends a reply, which stands in its thread at once and leaves its box. `answers` is the question it ends, and every other one in the thread stays. */
-export const sendReply = ({ thread, channel, to = null, answers, body, from = null }: { readonly thread: string; readonly channel: string; readonly to?: string | null; readonly answers?: string | undefined; readonly body: Body; readonly from?: From | null }): Promise<BoardMessage> => sendNew({ channel, thread, to, text: body.text, from, ...(answers === undefined ? {} : { answers }) })
+export const sendReply = ({ thread, channel, to = null, answers, body, from = null }: { readonly thread: string; readonly channel: string; readonly to?: string | null; readonly answers?: readonly string[] | undefined; readonly body: Body; readonly from?: From | null }): Promise<BoardMessage> => sendNew({ channel, thread, to, text: body.text, from, ...(answers === undefined ? {} : { answers: [...answers] }) })
 
-/** Starts a thread, which stands in the lists of its channel at once and leaves its box. */
-export const startThread = (channel: string, body: Body, from: From): Promise<BoardMessage> => sendNew({ channel, thread: null, to: null, text: body.text, from })
+/** Starts a thread, which stands in the lists of its channel at once and leaves its box. A message in a direct message names the questions it answers. */
+export const startThread = (channel: string, body: Body, from: From | null, answers?: readonly string[]): Promise<BoardMessage> => sendNew({ channel, thread: null, to: null, text: body.text, from, ...(answers === undefined ? {} : { answers: [...answers] }) })
 
 const said = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 

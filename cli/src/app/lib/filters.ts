@@ -7,7 +7,7 @@ export type Listed = BoardThreads['threads'][number]
 
 const activity = (each: Listed) => (each.last ?? each.message).createdAt
 
-export function useFilterThreads(rules: readonly Rule[], { showFinished = false, hideReminded = false }: { readonly showFinished?: boolean; readonly hideReminded?: boolean } = {}) {
+export function useFilterThreads(rules: readonly Rule[], { showFinished = false, isWhole = false, hideReminded = false }: { readonly showFinished?: boolean; /** Whether open and closed threads stand in one list. */ readonly isWhole?: boolean; readonly hideReminded?: boolean } = {}) {
   usePending()
   const marks = useShown({ ...queries.readMarks(), enabled: hideReminded })
   const now = new Date().toISOString()
@@ -21,7 +21,7 @@ export function useFilterThreads(rules: readonly Rule[], { showFinished = false,
       const closed = all.filter((each) => endOf(each.message) !== undefined)
       const open = all.filter((each) => endOf(each.message) === undefined)
       return {
-        threads: showFinished ? closed : open,
+        threads: isWhole ? all : showFinished ? closed : open,
         counts: { open: open.length, closed: closed.length },
         isPending: answers.some((answer) => answer.isPending),
         isPlaceholder: answers.some((answer) => answer.isPlaceholderData),

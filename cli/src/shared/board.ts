@@ -39,6 +39,8 @@ export const boardMessageSchema = z.looseObject({
   deleted: z.boolean(),
   attachments: z.array(z.looseObject({ id: z.string(), name: z.string(), type: z.string(), size: z.number() })),
   author: z.looseObject({ kind: z.string(), handle: z.string(), name: z.string() }),
+  /** The questions its sender said it answers. */
+  answersTo: z.array(z.string()).optional(),
   by: z.looseObject({ actor: z.string() }),
   task: taskSchema.optional(),
   /** How a post with no task ended. A task says it in its state. */

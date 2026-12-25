@@ -10,6 +10,7 @@ import { answer } from '../held.js'
 import { readMarks, readPosts, readThread } from '../marks.js'
 import { sizesIn } from '../picture-sizes.js'
 import { namesNow } from '../names.js'
+import { folderOf } from '../looks.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadList, threadsList } from '../../shared/changes.js'
 import { labelOf } from '../../shared/labels.js'
@@ -25,6 +26,9 @@ const id = zValidator('param', z.object({ id: z.string().min(1) }))
 const postKey = z.string().min(1).max(200).optional()
 
 const attachmentIds = z.array(z.string().min(1)).max(10).optional()
+
+/** The questions a post answers. An empty list answers none, and with no list the Board decides by where the post stands. */
+const answeredIds = z.array(z.string().min(1)).optional()
 
 const attachmentSchema = z.looseObject({ id: z.string(), name: z.string(), type: z.string(), size: z.number() })
 
@@ -106,6 +110,11 @@ export const boardRoute = new Hono()
   .post('/channels/:path/rename', channelPath, zValidator('json', z.object({ to: z.string().trim().min(1) })), async (c) => c.json(await call(channelAnswer, board, 'renameChannel', [pressed, c.req.valid('param').path, c.req.valid('json').to])))
   .post('/channels/:path/archive', channelPath, async (c) => c.json(await call(channelAnswer, board, 'archiveChannel', [pressed, c.req.valid('param').path])))
   .delete('/channels/:path', channelPath, async (c) => c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'deleteChannel', [pressed, c.req.valid('param').path])))
+  .post('/directs', zValidator('json', z.union([z.object({ agent: z.string().min(1) }), z.object({ agentType: z.string().min(1), project: z.string().min(1).nullable() })])), async (c) => {
+    const given = c.req.valid('json')
+    const direct = 'agent' in given ? given : { agentType: given.agentType, cwd: await folderOf(given.project) }
+    return c.json(await call(channelAnswer, board, 'openDirect', [pressed, direct]))
+  })
   .get('/threads', zValidator('query', z.object({ channel: labelQuery, label: labelQuery })), async (c) => {
     const { channel, label } = c.req.valid('query')
     const [channels, labels] = [listOf(channel) ?? [], listOf(label) ?? []]
@@ -127,11 +136,11 @@ export const boardRoute = new Hono()
     await readPosts(c.req.valid('json').posts)
     return c.json({ ok: true })
   })
-  .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
-    const { channel, text, labels, attachments, key } = c.req.valid('json')
-    return c.json(await call(boardMessageSchema, board, 'post', [typed, channel, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
+  .post('/threads', zValidator('json', z.object({ channel: z.string().min(1), text: z.string().trim().min(1), answers: answeredIds, labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
+    const { channel, text, answers, labels, attachments, key } = c.req.valid('json')
+    return c.json(await call(boardMessageSchema, board, 'post', [typed, channel, { text, ...(answers === undefined ? {} : { answers }), ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
   })
-  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), answers: z.array(z.string().min(1)).optional(), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
+  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), answers: answeredIds, labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
     const { text, answers, labels, attachments, key } = c.req.valid('json')
     return c.json(await call(boardMessageSchema, board, 'reply', [typed, c.req.valid('param').id, { text, ...(answers === undefined ? {} : { answers }), ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
   })

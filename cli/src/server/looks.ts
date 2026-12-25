@@ -1,3 +1,4 @@
+import { HTTPException } from 'hono/http-exception'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -177,6 +178,15 @@ export async function looksNow(): Promise<Looks> {
   if (held !== undefined && isBehind(held) && reading === undefined) readLooksAgain()
   const { agents, authors, checkouts } = held ?? (await refresh())
   return { agents: agents.map((agent) => ({ name: agent.name, description: agent.description, project: agent.project, roles: agent.roles, ...shownLook(agent) })), authors, checkouts: Object.fromEntries(checkouts) }
+}
+
+/** The folder an agent's file is in: its project's main checkout, or the home folder for one every project shares. */
+export async function folderOf(project: string | null): Promise<string> {
+  if (project === null) return homedir()
+  const { checkouts } = held ?? (await refresh())
+  const folder = [...checkouts].find(([repository]) => projectOf(repository) === project)?.[1]
+  if (folder === undefined) throw new HTTPException(404, { message: `This computer has no checkout of ${project}.` })
+  return folder
 }
 
 /** Every role, each once: the ones every project shares, then each project's own. */

@@ -1,3 +1,4 @@
+import { agentIn, channelLabel } from '../../shared/direct.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
@@ -65,7 +66,7 @@ function useRowItems(row: ActivityItem, { done, snoozed, select }: RowActs): Act
     null,
     { label: 'Copy link', icon: <Copy />, onSelect: () => copyLinkTo(threadPath(row.thread)) },
     { label: 'Open in new tab', icon: <ExternalLink />, onSelect: () => window.open(threadPath(row.thread), '_blank', 'noopener') },
-    { label: 'Open channel', icon: <Hash />, onSelect: () => void navigate({ to: '/board', search: { channel: row.first.channel } }) },
+    { label: agentIn(row.first.channel) === undefined ? 'Open channel' : 'Open conversation', icon: <Hash />, onSelect: () => void navigate({ to: '/board', search: { channel: row.first.channel } }) },
   ]
 }
 
@@ -118,7 +119,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
               <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
                 {row.why !== null && label === undefined && <span className={cn('shrink-0', isUnread && row.why !== 'follow' && 'font-medium text-primary')}>{whyNames[row.why]}</span>}
                 {label !== undefined && <span className={cn('shrink-0 rounded-md px-1.5 py-px text-[11px] font-semibold', row.why === 'question' ? 'bg-needs/15 text-needs' : 'bg-foreground/8 text-foreground')}>{label.name}</span>}
-                <span className="truncate">#{row.first.channel}</span>
+                <span className="truncate">{channelLabel(row.first.channel)}</span>
                 {row.saved !== null && <Bookmark className="ml-auto size-3 shrink-0 fill-current text-primary" aria-label="Saved" />}
                 <span className={cn('shrink-0 tabular-nums', row.saved === null && 'ml-auto')}>{time}</span>
               </div>

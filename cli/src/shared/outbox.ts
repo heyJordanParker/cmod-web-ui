@@ -9,8 +9,8 @@ const outgoingSchema = z.object({
   /** The reply it answers, or null for the first post. */
   to: z.string().nullable(),
   text: z.string(),
-  /** The question it answers. Without one, the Board takes the question it stands under. */
-  answers: z.string().optional(),
+  /** The questions it answers, or none for a message about something else. Left out, the Board takes the question it stands under. Version 1.73.1 kept one id. */
+  answers: z.union([z.array(z.string()), z.string().transform((id) => [id])]).optional(),
   /** The message box it left, and the words as they stood there. A press on an answer leaves none. */
   from: z.object({ box: z.string(), draft: z.string() }).nullable(),
 })

@@ -7,6 +7,7 @@ import { followStream } from './stream.js'
 import { changeTyping } from './typing.js'
 import { noticeTooOld } from '../components/notice.js'
 import { checkVersion } from './version.js'
+import { queries } from './query.js'
 
 type Notifier = (event: Extract<ServerEvent, { type: 'notify' }>) => void
 
@@ -99,6 +100,8 @@ function apply(event: ServerEvent) {
         if (event.event !== 'label.changed') void readAgain(event.event.startsWith('item.') ? ['board', 'inbox'] : ['board'])
         return
       }
+      const { queryKey: listed } = queries.channels()
+      if (queryClient.getQueryData(listed)?.some((each) => each.channel === channel) === false) void queryClient.invalidateQueries({ queryKey: listed })
       if (event.event === 'message.edited' || event.event === 'message.deleted') void queryClient.invalidateQueries({ queryKey: ['post'] })
       void readAgain(['board', 'inbox'])
       void queryClient.invalidateQueries({ queryKey: ['board', 'project'], predicate: ({ queryKey }) => queryKey[3] === channel })
