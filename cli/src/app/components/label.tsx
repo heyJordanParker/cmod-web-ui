@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
+import { asksPerson } from '../../shared/activity.js'
 import { endOf, type BoardMessage, type Task } from '../../shared/board.js'
 import { labelDefinitions, labelOf } from '../../shared/labels.js'
 import { sendReply } from '../lib/send.js'
@@ -32,7 +33,7 @@ export function LabelPills({ message }: { readonly message: BoardMessage }) {
 }
 
 export function useBoardPress(message: BoardMessage, thread: string): Press {
-  const answer = useMutation({ mutationFn: (text: string) => sendReply({ thread, channel: message.channel, body: { text } }) })
+  const answer = useMutation({ mutationFn: (text: string) => sendReply({ thread, channel: message.channel, answers: asksPerson(message) ? message.id : undefined, body: { text } }) })
   return { answer: (label) => answer.mutate(message.by.actor === 'person' ? label : `@[${message.by.actor}] ${label}`), isPending: answer.isPending }
 }
 

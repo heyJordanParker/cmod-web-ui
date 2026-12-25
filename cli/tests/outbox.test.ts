@@ -18,6 +18,12 @@ test('a page that opens again finds each message on its way, the oldest first', 
   expect(tab().read(['cmod-web-ui:draft:thread:th_a', ...stored.keys()])).toEqual([reply('first', '2026-12-25T12:00:00Z'), reply('second', '2026-12-25T12:01:00Z')])
 })
 
+test('a reply a page sends again after a refresh still names the question it answers', () => {
+  const { stored, tab } = browser()
+  tab().put({ ...reply('one', '2026-12-25T12:00:00Z'), answers: 'th_a-2' })
+  expect(tab().read([...stored.keys()]).map((each) => each.answers)).toEqual(['th_a-2'])
+})
+
 test('a message refused in two tabs goes back in its box once', () => {
   const { tab } = browser()
   tab().put(reply('one', '2026-12-25T12:00:00Z'))

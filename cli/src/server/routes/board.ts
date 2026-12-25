@@ -131,9 +131,9 @@ export const boardRoute = new Hono()
     const { channel, text, labels, attachments, key } = c.req.valid('json')
     return c.json(await call(boardMessageSchema, board, 'post', [typed, channel, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
   })
-  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
-    const { text, labels, attachments, key } = c.req.valid('json')
-    return c.json(await call(boardMessageSchema, board, 'reply', [typed, c.req.valid('param').id, { text, ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
+  .post('/threads/:id/replies', id, zValidator('json', z.object({ text: z.string().trim().min(1), answers: z.array(z.string().min(1)).optional(), labels: z.record(z.string(), z.string()).optional(), attachments: attachmentIds, key: postKey })), async (c) => {
+    const { text, answers, labels, attachments, key } = c.req.valid('json')
+    return c.json(await call(boardMessageSchema, board, 'reply', [typed, c.req.valid('param').id, { text, ...(answers === undefined ? {} : { answers }), ...(labels === undefined ? {} : { labels }), ...(attachments === undefined ? {} : { attachments }), ...(key === undefined ? {} : { id: key }) }]))
   })
   .post('/attachments', zValidator('json', z.object({ data: z.string().min(1), name: z.string().trim().min(1), type: z.string().optional() })), async (c) => c.json(await call(attachmentSchema, board, 'upload', [pressed, c.req.valid('json')])))
   .post('/threads/:id/typing', id, async (c) => {
