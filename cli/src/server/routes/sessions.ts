@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { messageSchema, mostMessages, sessionSchema } from '../../shared/schemas.js'
 import { messagesHolding } from '../messages.js'
 import type { RefusedPrompt } from '../../shared/refused.js'
-import { pressed, typed } from '../callers.js'
+import { pressed, typed, viewed } from '../callers.js'
 import { call } from '../cmod.js'
 import { callSession, heldSession, noteDeviceVisit } from '../devices.js'
 import { liveSessions, noteVisit } from '../live.js'
@@ -24,7 +24,7 @@ export const sessions = new Hono()
   .get('/', async (c) => c.json(await answer('sessions', liveSessions)))
   .post('/', zValidator('json', z.object({ folder: z.string().trim().min(1), prompt: z.string().trim().min(1), agent: z.string().min(1).optional(), id: z.uuid().optional() })), async (c) => {
     const { folder, prompt, agent, id } = c.req.valid('json')
-    const started = await call(z.looseObject({ id: z.string() }), 'cmod/Sessions', 'start', [{ cwd: folder, prompt, ...(id === undefined ? {} : { id }), ...(agent === undefined ? {} : { agentType: agent }) }])
+    const started = await call(z.looseObject({ id: z.string() }), 'cmod/Sessions', 'start', [{ cwd: folder, prompt, as: typed, ...(id === undefined ? {} : { id }), ...(agent === undefined ? {} : { agentType: agent }) }])
     return c.json({ session: started.id })
   })
   .get('/:id', async (c) => c.json(await sessionOf(c.req.param('id'))))
@@ -44,16 +44,17 @@ export const sessions = new Hono()
   })
   .post('/:id/answer', zValidator('json', z.object({ question: z.string(), choice: z.number().int().min(0) })), async (c) => {
     const id = c.req.param('id')
-    await callSession(z.unknown(), 'cmod/Sessions', 'answer', id, [id, c.req.valid('json')])
+    await callSession(z.unknown(), 'cmod/Sessions', 'answer', id, [id, c.req.valid('json'), { ...caller, as: pressed }])
     return c.json({ ok: true })
   })
   .post('/:id/stop', async (c) => {
     await callSession(z.unknown(), 'cmod/Sessions', 'abort', c.req.param('id'), [c.req.param('id'), null, { ...caller, as: pressed }])
     return c.json({ ok: true })
   })
-  .post('/:id/visit', zValidator('json', z.object({ at: z.iso.datetime().optional() })), async (c) => {
-    const [id, at] = [c.req.param('id'), c.req.valid('json').at ?? new Date().toISOString()]
-    await callSession(z.unknown(), 'cmod/Sessions', 'visit', id, [id, at])
+  .post('/:id/visit', zValidator('json', z.object({ at: z.iso.datetime().optional(), isPressed: z.boolean().default(false) })), async (c) => {
+    const { at = new Date().toISOString(), isPressed } = c.req.valid('json')
+    const id = c.req.param('id')
+    await callSession(z.unknown(), 'cmod/Sessions', 'visit', id, [id, at, { ...caller, as: isPressed ? pressed : viewed }])
     noteVisit(id, at)
     noteDeviceVisit(id, at)
     noteAgentVisit(id, at)

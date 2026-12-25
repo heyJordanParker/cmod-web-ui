@@ -19,7 +19,7 @@ function visit(id: string, at: string, isPressed: boolean) {
       { key: queries.agents().queryKey, isExact: true, draw: (listed: Agents) => withFields(listed, { agents: eachRow(listed.agents, (agent) => (agent.id === id ? withFields(agent, { isUnread: agent.at > at }) : agent)) as Agents['agents'] }) },
     ],
     ...(isPressed && { refused: 'Read mark not changed' }),
-    send: () => read(api.sessions[':id'].visit.$post({ param: { id }, json: { at } })),
+    send: () => read(api.sessions[':id'].visit.$post({ param: { id }, json: { at, isPressed } })),
   })
 }
 
