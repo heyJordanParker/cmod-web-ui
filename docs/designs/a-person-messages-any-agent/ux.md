@@ -18,7 +18,7 @@
 + Sees: its thread beside the conversation, as in a channel
 + Goes to: the thread
 + ## Get a question in a direct message
-+ Sees: it in the conversation, and as a row in Activity
++ Sees: it in the conversation, and as a row in Activity. The next message they write there answers it, and the row's label turns grey.
 + Goes to: stays
 + ## Right click an agent under Direct messages, or press its three dots
 + Sees: Mark as read, Notifications, and Close conversation. Closing takes it off the list and deletes nothing. The next message, from either side, brings it back.
