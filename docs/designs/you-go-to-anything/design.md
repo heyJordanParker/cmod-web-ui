@@ -110,7 +110,7 @@ flowchart TD
 ```
 
 - **The boundary:** each thing is matched where it is held: names in the page, text in cmod, and the 74,694 file names on the server.
-- **cmod alone decides what matches.** It answers threads, and the words near a typo it found them by. A row stands once it does. `lines` then finds where those words stand, for the row's second line and the post it opens. It drops no thread. Return waits for it, so it always opens the words. The server keeps those threads for a minute, because the next word finds mostly the same. A busy cmod serve took up to 2 seconds in my runs.
+- **cmod alone decides what matches.** It answers threads, and the words near a typo it found them by. A row stands once it does. `lines` then finds where those words stand, for the row's second line and the post it opens. It drops no thread. Return opens the thread at once, and it moves to the words once `lines` answers. The server keeps those threads for a minute. A busy cmod serve took up to 2 seconds in my runs.
 - **Files:** `git ls-files` of the main checkout of each repository a session worked in, read again when that checkout's index changed. That took 10.8 seconds, so it runs in the background, and a search uses what is there.
 - **Load:** a search leaves the page once he stops typing for 120 ms, and from two letters on.
 - **Typos in names:** a word of four letters or more may have one letter wrong, and one of eight or more two. It is tried only when nothing closer matches.
@@ -253,6 +253,7 @@ none
 - A typed letter is drawn within 50 ms while a search runs.
 
 ## Revisions
-3. Files stand over posts, Return always opens the words, and conversations keep what cmod finds near a typo.
+4. Return never waits.
+3. Files stand over posts, and conversations keep what is near a typo.
 2. Conversations are searched only when he asks. What runs comes first.
 1. The first design.
