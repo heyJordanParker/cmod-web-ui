@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.84.0] - 2026-12-26
+
 ### Changed
 
 - Every post with replies has one row under it that folds and opens them, also the replies said to you. What you folded opens again when somebody answers you there.
