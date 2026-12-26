@@ -18,17 +18,37 @@ function titleIn(message: { readonly text: string; readonly references?: Titled[
   return title
 }
 
-const none: readonly ThreadTitle[] = []
+const listed = new WeakMap<object, ThreadTitle>()
 
-/** Every thread by its title, the newest first. The list of threads follows each change and ends at the newest 500, and the server names the rest. */
-export function useThreadTitles(): readonly ThreadTitle[] {
+/** The newest 500 threads by their titles, which follow each change. The @ list holds these. */
+export function useNewestTitles(): readonly ThreadTitle[] {
   const sessions = useMentionables()
   const newest = useQuery(queries.threads([], [])).data
-  const all = useQuery(queries.titles()).data ?? none
   const named = useMemo(() => JSON.stringify(sessions.map(({ id, agent, title }) => [id, agent, title])), [sessions])
+  return useMemo(
+    () =>
+      (newest?.threads ?? []).map((thread) => {
+        const title = titleIn(thread.message, sessions, named)
+        const kept = listed.get(thread)
+        if (kept?.title === title) return kept
+        const row: ThreadTitle = { id: thread.message.id, channel: thread.message.channel, title, at: (thread.last ?? thread.message).createdAt, stage: thread.message.labels['stage'] }
+        listed.set(thread, row)
+        return row
+      }),
+    [newest, sessions, named],
+  )
+}
+
+const none: readonly ThreadTitle[] = []
+
+const newerFirst = (a: ThreadTitle, b: ThreadTitle) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)
+
+/** Every thread by its title, the newest first. Only the open menu of cmd+P holds it, because the server's list is a million letters. */
+export function useThreadTitles(): readonly ThreadTitle[] {
+  const newest = useNewestTitles()
+  const all = useQuery(queries.titles()).data ?? none
   return useMemo(() => {
-    const rows = (newest?.threads ?? []).map(({ message, last }): ThreadTitle => ({ id: message.id, channel: message.channel, title: titleIn(message, sessions, named), at: (last ?? message).createdAt, stage: message.labels['stage'] }))
-    const isListed = new Set(rows.map(({ id }) => id))
-    return [...rows, ...all.filter(({ id }) => !isListed.has(id))].sort((a, b) => b.at.localeCompare(a.at))
-  }, [newest, all, sessions, named])
+    const isListed = new Set(newest.map(({ id }) => id))
+    return [...newest, ...all.filter(({ id }) => !isListed.has(id))].sort(newerFirst)
+  }, [newest, all])
 }

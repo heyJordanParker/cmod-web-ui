@@ -1,4 +1,4 @@
-import { ranked, searched, type Searched } from './known.js'
+import { ranked, scored, searched, titled } from './known.js'
 import { byPicks, type Picks } from './picks.js'
 
 export type Option = { readonly id: string; readonly label: string; readonly hint?: string | undefined; readonly words?: string | undefined }
@@ -51,21 +51,18 @@ export const suggested = <Each extends Option>(commands: readonly Each[], picks:
 
 const wordsOf = ({ label, words }: Option) => (words === undefined ? label : `${label} ${words}`)
 
-const searchedThreads = new WeakMap<Command, Searched<Command>>()
-
-/** The menu holds every thread, and its rows stay the same objects, so what a search needs of one is made once. */
-function searchedThread(command: Command): Searched<Command> {
-  const kept = searchedThreads.get(command) ?? { ...searched([command], wordsOf)[0]!, isSentence: true }
-  searchedThreads.set(command, kept)
-  return kept
-}
-
 export function rowsFor(line: Line, commands: readonly Command[], query: string, picks: Picks = {}): readonly (Option & { readonly group?: string })[] {
   const slot = slotOf(line)
   if (slot !== undefined) return ranked(query, searched(slot.options, wordsOf), () => 0)
   const used = new Set(line.clauses.map((clause) => clause.command.id))
   const left = commands.filter((command) => !used.has(command.id) && (line.clauses.length === 0 || command.isPlace !== true))
   const isThread = ({ id }: Command) => id.startsWith('thread:')
-  const rows = ranked(query, [...searched(left.filter((command) => !isThread(command)), wordsOf), ...left.filter(isThread).map(searchedThread)], byPicks<Command>(picks, pickOf, () => 0))
+  const newer = byPicks<Command>(picks, pickOf, () => 0)
+  const threads = left.filter(isThread)
+  const named = scored(query, searched(left.filter((command) => !isThread(command)), wordsOf), newer)
+  // A typo counts only when no name of either kind has the words.
+  const both = [...named, ...(query.trim() === '' ? threads.map((row) => ({ row, score: 1 })) : titled(query, threads, ({ label }) => label))]
+  const closest = both.some(({ score }) => score < 5) ? both.filter(({ score }) => score < 5) : both
+  const rows = closest.sort((a, b) => a.score - b.score || newer(a.row, b.row)).map(({ row }) => row)
   return [...rows.filter((row) => row.isEnded !== true), ...rows.filter((row) => row.isEnded === true)]
 }

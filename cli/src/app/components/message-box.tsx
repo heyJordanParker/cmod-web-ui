@@ -15,7 +15,7 @@ import { countPick } from '../lib/picks.js'
 import { isPlainBox, keepPlain } from '../lib/plain-box.js'
 import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
-import { useThreadTitles } from '../lib/titles.js'
+import { useNewestTitles } from '../lib/titles.js'
 import { cn } from '../lib/utils.js'
 import type { Attachments } from './attach.js'
 import { BlockKeys, canLink, FormatBar } from './format-bar.js'
@@ -29,7 +29,7 @@ function useKnown(): Known {
   const names = useDirectory()
   const sessions = useMentionables()
   const channels = useQuery(queries.channels()).data
-  const threads = useThreadTitles()
+  const threads = useNewestTitles()
   return useMemo(
     () => ({
       names,

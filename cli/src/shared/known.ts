@@ -26,7 +26,7 @@ const mostLetters = 128
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /** A row with the forms of its text that a search looks through. */
-export type Searched<Row> = { readonly row: Row; readonly text: string; readonly squashed: string; readonly words: readonly string[]; /** A sentence, whose words' first letters match almost anything. */ readonly isSentence?: boolean }
+export type Searched<Row> = { readonly row: Row; readonly text: string; readonly squashed: string; readonly words: readonly string[] }
 
 export const searched = <Row>(rows: readonly Row[], textOf: (row: Row) => string): Searched<Row>[] =>
   rows.map((row) => {
@@ -50,13 +50,13 @@ const startsWords = (words: readonly string[], wanted: string) => {
 
 const holdsWords = (words: readonly string[], typed: readonly string[]) => typed.every((each) => words.some((word) => word.startsWith(each)))
 
-const closeness = ({ squashed, words, isSentence = false }: Searched<unknown>, wanted: string, typed: readonly string[], worst: number): number | undefined => {
+const closeness = ({ squashed, words }: Searched<unknown>, wanted: string, typed: readonly string[], worst: number): number | undefined => {
   if (wanted === '') return 1
   if (squashed === wanted) return 0
   if (squashed.startsWith(wanted)) return 1
   if (squashed.includes(wanted)) return 2
   if (worst >= 3 && holdsWords(words, typed)) return 3
-  return worst >= 4 && !isSentence && startsWords(words, wanted) ? 4 : undefined
+  return worst >= 4 && startsWords(words, wanted) ? 4 : undefined
 }
 
 /** A longer text after an @ is a sentence, so no typo is looked for in it. */
@@ -65,8 +65,9 @@ const longestTypo = 40
 /**
  * What matches a query, the closest first: the whole name, its start, the letters inside it, each typed word in any order, then the first letters of its words.
  * `worst` is the last of these that counts, from 0 to 4. Only when nothing does, what matches it with a typo.
+ * Each comes with how close it is, and a typo is the furthest.
  */
-export const ranked = <Row>(query: string, rows: readonly Searched<Row>[], newer: (a: Row, b: Row) => number, worst = 4): Row[] => {
+export const scored = <Row>(query: string, rows: readonly Searched<Row>[], newer: (a: Row, b: Row) => number, worst = 4): { readonly row: Row; readonly score: number }[] => {
   const wanted = squash(query.trimStart().slice(0, mostLetters))
   const typed = wordsIn(query.slice(0, mostLetters))
   const close = rows
@@ -75,9 +76,36 @@ export const ranked = <Row>(query: string, rows: readonly Searched<Row>[], newer
       return score === undefined || score > worst ? [] : [{ row: each.row, score }]
     })
     .sort((a, b) => a.score - b.score || newer(a.row, b.row))
-    .map((each) => each.row)
   if (close.length > 0 || worst < 3 || wanted.length < 4 || query.length > longestTypo) return close
-  return near(rows, ({ text }) => text, query).map(({ row }) => row).sort(newer)
+  return near(rows, ({ text }) => text, query).map(({ row }) => ({ row, score: 5 })).sort((a, b) => newer(a.row, b.row))
+}
+
+/** The rows of `scored` alone. */
+export const ranked = <Row>(query: string, rows: readonly Searched<Row>[], newer: (a: Row, b: Row) => number, worst = 4): Row[] => scored(query, rows, newer, worst).map(({ row }) => row)
+
+const between = '[^\\p{L}\\p{N}]*'
+
+/**
+ * Titles that hold what is typed, the closest first: its letters together, then each of its words in any order. Only when none does, those that hold them with a typo.
+ * The Board holds thousands of titles and this runs at each letter, so it reads them as they are and makes nothing of them first.
+ */
+export function titled<Row>(query: string, rows: readonly Row[], titleOf: (row: Row) => string): { readonly row: Row; readonly score: number }[] {
+  const typed = wordsIn(query.slice(0, mostLetters))
+  if (typed.length === 0) return []
+  const together = new RegExp(typed.join('').split('').join(between), 'iu')
+  const scoreOf = (title: string) => {
+    const at = title.search(together)
+    if (at !== -1) return at === 0 ? 1 : 2
+    const lower = title.toLowerCase()
+    if (!typed.every((word) => lower.includes(word))) return undefined
+    return holdsWords(wordsIn(lower), typed) ? 3 : undefined
+  }
+  const found = rows.flatMap((row) => {
+    const score = scoreOf(titleOf(row))
+    return score === undefined ? [] : [{ row, score }]
+  })
+  if (found.length > 0 || typed.join('').length < 4) return found.sort((a, b) => a.score - b.score)
+  return near(rows, titleOf, query).map((row) => ({ row, score: 5 }))
 }
 
 const mostThreads = 50
