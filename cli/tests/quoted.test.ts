@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Element, Nodes } from 'hast'
 import type { BoardMessage } from '../src/shared/board.js'
-import { linesOfQuote, postOfQuote } from '../src/app/lib/quoted.js'
+import { forwarding, linesOfQuote, postOfQuote } from '../src/app/lib/quoted.js'
 import { markdownOf, quotedIn, treeOf, withQuotesEnded } from '../src/app/lib/text.js'
 
 const post = (id: string, text: string, more: Partial<BoardMessage> = {}) => ({ id, thread: 'th_1', text, re: 'th_1', replyTo: null, createdAt: `2026-12-26T10:0${id.at(-1)}:00Z`, author: { kind: 'person', handle: 'person', name: 'Jordan' }, ...more }) as BoardMessage
@@ -56,5 +56,33 @@ describe('a quote finds the message it repeats', () => {
   test('two words are found only in the message the reply answers', () => {
     expect(postOfQuote(quoteIn('> fold it'), post('p5', '', agent), posts)).toBeUndefined()
     expect(postOfQuote(quoteIn('> fold it'), post('p5', '', { ...agent, replyTo: 'p2' }), posts)).toBe('p2')
+  })
+})
+
+describe('a forwarded post is a quote with nothing but its source', () => {
+  const original = post('th_abcdefghijkl-7rm4pj', 'The menu is @[person+ag_1] too long. #proposal', { ...agent, channel: 'copium' })
+  const words = forwarding('check this', original, 'jarvis')
+
+  test('it holds the message and names the original, and repeats none of it', () => {
+    expect(words).toBe('check this\n\n> <cite>jarvis in copium, @th_abcdefghijkl-7rm4pj</cite>')
+  })
+
+  test('with no message it is the source alone', () => {
+    expect(forwarding(' ', original, 'jarvis')).toBe('> <cite>jarvis in copium, @th_abcdefghijkl-7rm4pj</cite>')
+  })
+
+  test('a direct message says so, and a name can call nobody', () => {
+    expect(forwarding('', { ...original, channel: 'dm/ag_1' }, '#1 <b>@jarvis')).toBe('> <cite>1 bjarvis in a direct message, @th_abcdefghijkl-7rm4pj</cite>')
+  })
+
+  test('it finds the original, whoever wrote it and wherever it stands', () => {
+    const quote = quoteIn(words)
+    expect(quote.parts).toEqual([])
+    expect(postOfQuote(quote, post('p5', words), [])).toBe(original.id)
+    expect(postOfQuote(quote, post('p5', words), [original])).toBe(original.id)
+  })
+
+  test('a quote with no words and no source is of nothing', () => {
+    expect(postOfQuote({ parts: [], named: undefined }, post('p5', ''), [post('p1', message)])).toBeUndefined()
   })
 })

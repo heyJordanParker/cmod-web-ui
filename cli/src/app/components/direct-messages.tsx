@@ -1,11 +1,11 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
-import { BellOff, CheckCheck, Ellipsis, Loader2, Pencil, Plus, Search, X } from 'lucide-react'
+import { BellOff, CheckCheck, Ellipsis, Hash, Loader2, Pencil, Plus, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { directsIn } from '../../shared/direct.js'
-import { choicesFor } from '../../shared/known.js'
+import { choicesFor, type Choice } from '../../shared/known.js'
 import { mentionIdOf } from '../../shared/mentions.js'
 import { openDirect, startDirect, useAgentName } from '../lib/directs.js'
 import { useDrafts } from '../lib/drafts.js'
@@ -147,20 +147,55 @@ export function MessageAnAgent({ isOpen, setOpen, onNavigate }: { readonly isOpe
 
 const item = 'flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11'
 
+const noChannels: readonly string[] = []
+
+type Idle = { readonly name: string; readonly project: string | null }
+
+/** Whom a message can go to: the agents and channels that match, in the order of the @ list, then the agents no session runs as. */
+export function useReceivers(wanted: string, channels: readonly string[] = noChannels): { readonly choices: readonly Choice[]; readonly idle: readonly Idle[] } {
+  const names = useDirectory()
+  const sessions = useMentionables()
+  const picks = useShown(queries.picks()).data ?? {}
+  const looks = useShown(queries.looks()).data
+  const known = useMemo(() => ({ names, sessions, channels, threads: [] }), [names, sessions, channels])
+  const choices = choicesFor(wanted, known, new Date(), picks).filter((each) => each.kind === 'agent' || each.kind === 'channel')
+  const running = new Set(sessions.map((each) => looks?.authors[mentionIdOf(each)]))
+  const idle = (looks?.agents ?? []).filter((each, index) => !running.has(index) && each.name.toLowerCase().includes(wanted.trim().toLowerCase()) && !choices.some(({ kind, label }) => kind === 'agent' && label === each.name))
+  return { choices, idle }
+}
+
+export const idleKey = ({ name, project }: Idle): string => `file ${project ?? ''} ${name}`
+
+export const ReceiverRow = ({ choice, query, onPick }: { readonly choice: Choice; readonly query: string; readonly onPick: () => void }) => (
+  <Command.Item value={`${choice.kind}:${choice.id}`} onSelect={onPick} className={item}>
+    {choice.kind === 'channel' ? <Hash className="size-5 shrink-0 p-0.5 text-muted-foreground" /> : <AgentTile id={choice.id} size="row" />}
+    <span className="max-w-3/4 shrink-0 truncate">
+      <Underlined label={choice.label} query={query} />
+    </span>
+    <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground">{choice.detail}</span>
+  </Command.Item>
+)
+
+export const IdleRow = ({ agent, query, isPicked = false, onPick }: { readonly agent: Idle; readonly query: string; readonly isPicked?: boolean; readonly onPick: () => void }) => (
+  <Command.Item value={idleKey(agent)} onSelect={onPick} className={item}>
+    <NamedTile name={agent.name} project={agent.project} />
+    <span className="max-w-3/4 shrink-0 truncate">
+      <Underlined label={agent.name} query={query} />
+    </span>
+    <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+      {isPicked && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
+      <span className="truncate">{agent.project === null ? 'Not running' : `${agent.project.split('/').at(-1)} · Not running`}</span>
+    </span>
+  </Command.Item>
+)
+
 function AgentPicker({ onPick }: { readonly onPick: (channel: string) => void }) {
   const [query, setQuery] = useState('')
   /** The row that was picked. The field then holds what the person types on, until the box of the conversation takes it. */
   const [picked, setPicked] = useState<{ readonly key: string; readonly query: string } | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
-  const names = useDirectory()
-  const sessions = useMentionables()
-  const picks = useShown(queries.picks()).data ?? {}
-  const looks = useShown(queries.looks()).data
   const wanted = picked?.query ?? query
-  const known = useMemo(() => ({ names, sessions, channels: [], threads: [] }), [names, sessions])
-  const agents = choicesFor(wanted, known, new Date(), picks).filter((each) => each.kind === 'agent')
-  const running = new Set(sessions.map((each) => looks?.authors[mentionIdOf(each)]))
-  const idle = (looks?.agents ?? []).filter((each, index) => !running.has(index) && each.name.toLowerCase().includes(wanted.trim().toLowerCase()) && !agents.some(({ label }) => label === each.name))
+  const { choices, idle } = useReceivers(wanted)
   const pick = (key: string, channel: () => string | Promise<string>) => {
     if (picked !== null) return
     flushSync(() => (setPicked({ key, query }), setQuery(''), setRefused(null)))
@@ -176,30 +211,12 @@ function AgentPicker({ onPick }: { readonly onPick: (channel: string) => void })
       <Command.List className="command-menu-list">
         <div className="p-1.5">
           <Command.Empty className="px-3 py-6 text-center text-[13px] text-muted-foreground">Nothing matches.</Command.Empty>
-          {agents.map((each) => (
-            <Command.Item key={each.id} value={each.id} onSelect={() => pick(each.id, () => (countPick({ kind: 'agent', id: each.id }), openDirect(each.id)))} className={item}>
-              <AgentTile id={each.id} size="row" />
-              <span className="max-w-3/4 shrink-0 truncate">
-                <Underlined label={each.label} query={wanted} />
-              </span>
-              <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground">{each.detail}</span>
-            </Command.Item>
+          {choices.map((each) => (
+            <ReceiverRow key={each.id} choice={each} query={wanted} onPick={() => pick(each.id, () => (countPick({ kind: 'agent', id: each.id }), openDirect(each.id)))} />
           ))}
-          {idle.map(({ name, project }) => {
-            const key = `file ${project ?? ''} ${name}`
-            return (
-              <Command.Item key={key} value={key} onSelect={() => pick(key, () => startDirect(name, project))} className={item}>
-                <NamedTile name={name} project={project} />
-                <span className="max-w-3/4 shrink-0 truncate">
-                  <Underlined label={name} query={wanted} />
-                </span>
-                <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  {picked?.key === key && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
-                  <span className="truncate">{project === null ? 'Not running' : `${project.split('/').at(-1)} · Not running`}</span>
-                </span>
-              </Command.Item>
-            )
-          })}
+          {idle.map((each) => (
+            <IdleRow key={idleKey(each)} agent={each} query={wanted} isPicked={picked?.key === idleKey(each)} onPick={() => pick(idleKey(each), () => startDirect(each.name, each.project))} />
+          ))}
         </div>
       </Command.List>
     </Command>

@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Added
+
+- Forward, on every post, sends it to agents and channels with a message of yours. What arrives shows the whole post, its files, and the way back to it.
+
 ## [1.79.0] - 2026-12-26
 
 ### Added

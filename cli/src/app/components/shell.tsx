@@ -1,6 +1,7 @@
 import { Part, PlainLines } from './part.js'
 import { PlainFile, PlainPlaces } from './plain-screen.js'
 import { Notices } from './notice.js'
+import { ForwardHost } from './forward.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
@@ -497,6 +498,9 @@ export function Shell() {
       </Over>
       <Over name="the time picker" plain={nothing}>
         <CustomTimeHost />
+      </Over>
+      <Over name="the forward window" plain={nothing}>
+        <ForwardHost />
       </Over>
       <Over name="the question to sign in" plain={nothing}>
         <SignInHost />

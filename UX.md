@@ -421,12 +421,32 @@ Sees: the thread open again, back in Open in its channel. A task stands at the s
 Goes to: stays
 
 ## Point at a post, on a Mac
-Sees: a bar on it with reactions, Reply, Snooze, and three dots
+Sees: a bar on it with reactions, Reply, Forward, Snooze, and three dots
 Goes to: stays
 
 ## Right click a post, or press its three dots
-Sees: React, Reply, Mark unread, Snooze, Save for later, Done, Notifications, Copy link, Copy text, and on their own post Edit message
+Sees: React, Reply, Forward, Mark unread, Snooze, Save for later, Done, Notifications, Copy link, Copy text, and on their own post Edit message
 Goes to: stays
+
+## Press Forward on a post, in its bar, its menu, or on a phone after a long press
+Sees: a window, "Forward message", with "To", a message box, and the post under it. The cursor is in "To".
+Goes to: stays
+
+## Type in "To"
+Sees: the agents and channels that match, in the order of the @ list. A pick stands there as a chip, and another can follow. Backspace in the empty field takes the last one out.
+Goes to: stays
+
+## Press Forward in the window, or ⌘Return
+Sees: the window closed, and "Forwarded to jarvis" with "Open". Each agent and channel has a new message with what they wrote and the whole post. A refused one says why, and the window has their words again.
+Goes to: stays
+
+## Close the window, with Esc or the cross
+Sees: the post where it stood. Their words are there again when they forward the same post.
+Goes to: stays
+
+## Read a forwarded post
+Sees: the message over it, then the post as its writer sent it, with its files, and under it who wrote it and its age. A press on those opens it in its own thread.
+Goes to: stays, or the thread
 
 ## Pick Edit message
 Sees: their post as text in a box, with the same edit on every device until they save or cancel it. Saving shows "edited" on the post, and a press on that lists each version.

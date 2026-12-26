@@ -5,11 +5,14 @@ import type { BoardMessage, BoardThread } from '../../shared/board.js'
 import { PostFiles } from '../lib/files.js'
 import { queries, queryClient } from '../lib/query.js'
 import { linesOfQuote, postOfQuote, type Lines } from '../lib/quoted.js'
-import { quotedIn } from '../lib/text.js'
+import { quotedIn, withoutFrontMatter } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
+import { LinkOrigin } from './file-preview.js'
+import { useBoardPress } from './label.js'
 import { Markdown } from './markdown.js'
 import { useOpenReference } from './mention.js'
-import { useAuthor } from './post.js'
+import { Attachments, useAuthor } from './post.js'
+import { PlaceProvider, PressProvider } from './press.js'
 import { Age } from './time.js'
 
 /** The post whose text is drawn, for the quotes in it. */
@@ -19,8 +22,8 @@ export const Quoting = QuotingContext.Provider
 
 const nothing = { parts: [], named: undefined }
 
-/** The post a quote repeats, with the lines it takes from it. */
-function useQuoted(quote: Element | undefined): { readonly post: BoardMessage; readonly lines: readonly Lines[] } | undefined {
+/** The post a quote repeats, with the lines it takes from it, or no lines when it is the whole post. */
+function useQuoted(quote: Element | undefined): { readonly post: BoardMessage; readonly lines: readonly Lines[] | undefined } | undefined {
   const quoting = useContext(QuotingContext)
   const quoted = useMemo(() => (quote === undefined || quoting === null ? nothing : quotedIn(quote)), [quote, quoting])
   const id = useMemo(() => {
@@ -30,19 +33,59 @@ function useQuoted(quote: Element | undefined): { readonly post: BoardMessage; r
   }, [quoted, quoting])
   const post = useQuery({ ...queries.post(id ?? ''), enabled: id !== undefined }).data?.post
   return useMemo(() => {
-    const lines = post === undefined || post.author.kind !== 'person' ? undefined : linesOfQuote(post, quoted.parts)
-    return post === undefined || lines === undefined ? undefined : { post, lines }
+    if (post === undefined || post.deleted) return undefined
+    if (quoted.parts.length === 0) return { post, lines: undefined }
+    const lines = post.author.kind !== 'person' ? undefined : linesOfQuote(post, quoted.parts)
+    return lines === undefined ? undefined : { post, lines }
   }, [post, quoted])
 }
 
 export function PostQuote({ quote, children }: { readonly quote: Element | undefined; readonly children: ReactNode }) {
   const quoted = useQuoted(quote)
-  return quoted === undefined ? <blockquote>{children}</blockquote> : <Quote {...quoted} />
+  if (quoted === undefined) return <blockquote>{children}</blockquote>
+  return quoted.lines === undefined ? <WholePost post={quoted.post} /> : <Quote post={quoted.post} lines={quoted.lines} />
+}
+
+/** Who wrote a quoted post and when. A press on it goes there. */
+function Source({ post }: { readonly post: BoardMessage }) {
+  const author = useAuthor(post)
+  const open = useOpenReference()
+  return (
+    <button type="button" onClick={() => open(post.id)} className="hover:text-foreground hover:underline">
+      {author} · <Age at={post.createdAt} />
+    </button>
+  )
+}
+
+/** A forwarded post, as its writer sent it. What a person answers in it goes to the original. */
+export function WholePost({ post }: { readonly post: BoardMessage }) {
+  const place = useMemo(() => ({ post: post.id }), [post.id])
+  const press = useBoardPress(post, post.thread)
+  return (
+    <blockquote className="post-quote">
+      <PressProvider value={press}>
+        <PlaceProvider value={place}>
+          <LinkOrigin value={{ session: post.author.handle }}>
+            <PostFiles value={post.attachments}>
+              <QuotingContext value={null}>
+                <div className="text-foreground">
+                  <Markdown text={withoutFrontMatter(post.text)} from={post} />
+                </div>
+              </QuotingContext>
+            </PostFiles>
+          </LinkOrigin>
+          <Attachments message={post} />
+        </PlaceProvider>
+      </PressProvider>
+      <footer className="mt-1 text-[13px] select-none">
+        <Source post={post} />
+      </footer>
+    </blockquote>
+  )
 }
 
 function Quote({ post, lines }: { readonly post: BoardMessage; readonly lines: readonly Lines[] }) {
   const [isOpen, setOpen] = useState(false)
-  const author = useAuthor(post)
   const open = useOpenReference()
   const written = post.text.split('\n')
   const part = (from: number, to: number) => written.slice(from, to + 1).join('\n')
@@ -72,9 +115,7 @@ function Quote({ post, lines }: { readonly post: BoardMessage; readonly lines: r
         </QuotingContext>
       </PostFiles>
       <footer className="mt-1 flex items-center gap-3 text-[13px] select-none">
-        <button type="button" onClick={() => open(post.id)} className="hover:text-foreground hover:underline">
-          {author} · <Age at={post.createdAt} />
-        </button>
+        <Source post={post} />
         {!isWhole && (
           <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="font-medium text-primary hover:underline">
             {isOpen ? 'Show less' : 'Show more'}

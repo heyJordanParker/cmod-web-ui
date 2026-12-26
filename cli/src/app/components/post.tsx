@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
-import { AlarmClock, Bookmark, Check, Copy, CircleDot, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
+import { AlarmClock, Bookmark, Check, Copy, CircleDot, Forward, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { PostFiles, sizeOf } from '../lib/files.js'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
@@ -17,6 +17,7 @@ import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { AgentTile } from './agent-look.js'
 import { useNames } from '../lib/names.js'
+import { askForward } from '../lib/forward.js'
 import { inboxAct, notifyAboutThread, react } from '../lib/thread-acts.js'
 import { plainOf, withoutFrontMatter } from '../lib/text.js'
 
@@ -72,6 +73,7 @@ export function messageItems({ react, mark, settle, reminders, copyLink }: Pick<
   return [
     { label: 'React', icon: <SmilePlus />, items: Object.entries(glyphs).map(([emoji, glyph]) => ({ label: glyph, onSelect: () => react.mutate({ emoji, remove: false }) })) },
     ...(onReply === undefined ? [] : [{ label: replyName, icon: <MessageSquareText />, onSelect: onReply }]),
+    { label: 'Forward', icon: <Forward />, onSelect: () => askForward(message) },
     { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
     { label: 'Snooze', icon: <AlarmClock />, items: reminders },
     ...(message.re === null
@@ -158,6 +160,7 @@ export function MessageActions({ message, actions, level, isOwn, isSheetOpen, on
           </DropdownMenuContent>
         </DropdownMenu>
         {onReply !== undefined && action(replyName, <MessageSquareText />, onReply)}
+        {action('Forward', <Forward />, () => askForward(message))}
         {action('Mark unread', <CircleDot />, () => mark.mutate('unread'))}
         <DropdownMenu>
           <Tooltip>
@@ -245,6 +248,9 @@ function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onRep
               <MessageSquareText className="size-5 text-muted-foreground" /> {replyName}
             </button>
           )}
+          <button type="button" className={sheetItem} onClick={then(() => askForward(message))}>
+            <Forward className="size-5 text-muted-foreground" /> Forward
+          </button>
           <button type="button" className={sheetItem} onClick={then(() => actions.mark.mutate('unread'))}>
             <CircleDot className="size-5 text-muted-foreground" /> Mark unread
           </button>

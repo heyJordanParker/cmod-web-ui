@@ -67,6 +67,11 @@ function followConnection(): () => void {
   }
 }
 
+/** Says what was done somewhere else, with the way there. */
+export function noticeOpen(title: string, open: () => void): void {
+  const id = notices.add({ title, timeout: 6000, actionProps: { children: 'Open', onClick: () => (notices.close(id), open()) } })
+}
+
 export const noticeRefused = (what: string, why: string): void => void notices.add({ title: what, description: why, timeout: 8000 })
 
 function Shown() {

@@ -1,4 +1,5 @@
 import type { BoardMessage } from '../../shared/board.js'
+import { agentIn } from '../../shared/direct.js'
 import { byLine, type Quoted } from './text.js'
 
 /** The first and the last line of a part of a post, counted from 0. */
@@ -77,9 +78,16 @@ function whole(lines: readonly string[], [from, to]: Lines): [number, number] {
 
 const isOfPerson = (post: BoardMessage) => post.author.kind === 'person'
 
-/** The post of a person whose words a quote repeats: the one it names, else the one its post answers, else the newest one before it in the thread. */
+/** What a forwarded post says: the message over it, and a quote with nothing but its source. The Board counts each tag and hashtag of a post, so it repeats none of the original's. */
+export function forwarding(message: string, { id, channel }: Pick<BoardMessage, 'id' | 'channel'>, author: string): string {
+  const place = agentIn(channel) === undefined ? channel : 'a direct message'
+  const source = `> <cite>${author.replace(/[<>@#]/g, '')} in ${place}, @${id}</cite>`
+  return message.trim() === '' ? source : `${message.trim()}\n\n${source}`
+}
+
+/** The post a quote is of. One with only a source is the whole post it names. One with words is of a person's post: the one it names, else the one its post answers, else the newest one before it in the thread. */
 export function postOfQuote({ parts, named }: Quoted, quoting: BoardMessage, posts: readonly BoardMessage[]): string | undefined {
-  if (parts.length === 0) return undefined
+  if (parts.length === 0) return named
   if (named !== undefined && !posts.some((post) => post.id === named)) return named
   const before = posts.filter((post) => post.createdAt < quoting.createdAt && isOfPerson(post)).toReversed()
   const isLong = parts.reduce((sum, part) => sum + wordsOf(part).split(' ').length, 0) >= enoughWords
