@@ -19,7 +19,7 @@ An agent that builds the web app runs the suite. On 12-26 it failed 7 tests in o
 1. bun stops a test after 5 clock seconds. The stopped tests start git, and used about one processor second.
 2. `package.json` runs `bun test` as it comes, so that limit is the verdict. Two tests of ours read the clock in the same way.
 3. The tests that start git wait for a processor and for nothing else: 24 tests gave theirs up 7,400 times because their share was over, and about 500 times by themselves.
-4. A third of their own work was not theirs. An agent's session hands git a hook, `cmod telemetry commit`, so each commit of a test started cmod and recorded a cost.
+4. A third of their own work was not theirs. An agent's session hands git a hook, `cmod telemetry commit`, so each commit of a test started cmod, which records nothing for a repository in a temporary folder.
 
 **Root cause:** nobody decided what a stopped test means, so the clock decided it.
 **Also causes:** the limits of 1,000 and 200 clock ms in `mentions.test.ts` and `silent-machine.test.ts`.
