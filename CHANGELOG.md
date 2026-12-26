@@ -2,6 +2,17 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Added
+
+- A part of a screen that can't be drawn shows its words as plain text, and everything around it works on. A message box becomes a plain text box with what you wrote.
+
+### Changed
+
+- The message box holds your text in one place, so typing is faster. Text you write on another device enters the open box and leaves your cursor where it was.
+- No release goes out before your own posts were typed into it.
+
 ## [1.77.2] - 2026-12-26
 
 ### Fixed
