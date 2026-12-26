@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Changed
+
+- The pool in the sidebar holds only its week, which stands still while you work. Point at it for the agents that run, how fast they spend now, the next refill, and each account.
+
 ## [1.82.0] - 2026-12-26
 
 ### Changed

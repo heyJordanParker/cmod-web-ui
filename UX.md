@@ -869,7 +869,15 @@ Sees: the sessions, or the channels. The choice stays.
 Goes to: stays
 
 ## Look at Pool at the foot of the sidebar
-Sees: how much of the week's pool is used, as a number and a bar, then how far the week is over or under an even pace, how fast the agents spend now, when the next refill comes, and how many agents run. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
+Sees: how much of the week's pool is used, as a number and a bar, and under it how far the week is over or under an even pace. Nothing there changes from one minute to the next. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
+Goes to: stays
+
+## Point at Pool
+Sees: a popup beside it, with how many agents run, how fast they spend now, when the next refill comes and what it adds, and each account with its bar, its refill, and its agents
+Goes to: stays
+
+## Press Pool
+Sees: the same and more, on a page
 Goes to: Usage
 
 ## Look at Pool while oneclaude restarts, as in its update

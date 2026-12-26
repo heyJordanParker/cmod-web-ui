@@ -30,3 +30,8 @@ export function barParts(used: number, even: number | undefined) {
   const pace = clamped(even)
   return { fill: Math.min(shown, pace), over: Math.round(Math.max(0, shown - pace) * 1e9) / 1e9, track: pace, isNearlyEmpty: used >= nearlyEmpty }
 }
+
+const weekMs = 7 * 24 * 60 * 60 * 1000
+
+/** How much of an account's week an even spend has used by now. */
+export const evenOf = (resetsAt: string | undefined, now: string) => (resetsAt === undefined ? undefined : Math.min(1, Math.max(0, 1 - (Date.parse(resetsAt) - Date.parse(now)) / weekMs)))

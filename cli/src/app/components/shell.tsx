@@ -25,8 +25,7 @@ import { baseSection, directSection, moved, sectionMoved, sectionsOf } from '../
 import { agentIn } from '../../shared/direct.js'
 import { DirectMessages, MessageAnAgent } from './direct-messages.js'
 import { AgentsNav } from './agents-nav.js'
-import { until } from '../../shared/pool-bar.js'
-import { PoolBar, PoolPace } from './pool-bar.js'
+import { PoolMeter } from './pool-meter.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { OpenArtifact } from './artifact.js'
 import { FilePreview } from './file-preview.js'
@@ -44,34 +43,6 @@ import { AppContextMenu, ContextMenu, MenuActions, sidebarModeKey, type Action }
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 import { Loading } from './loading.js'
 
-
-function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
-  const usage = useShown(queries.usage())
-  const pool = usage.data?.reading?.status.pool
-  if (pool === undefined)
-    return (
-      <Link to="/usage" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
-        <Gauge className="size-4" />
-        <span className="flex-1">Usage</span>
-        {usage.data?.problem != null && <span className="text-xs text-warning">Pool unread</span>}
-      </Link>
-    )
-  const now = usage.data?.reading?.status.now ?? ''
-  return (
-    <Link to="/usage" onClick={onNavigate} className="flex flex-col gap-1.5 rounded-control px-2.5 py-2 text-xs text-muted-foreground tabular-nums hover:bg-accent" activeProps={{ className: 'bg-accent' }}>
-      <span className="flex items-baseline justify-between">
-        <span>Pool</span>
-        <span className="text-foreground">{Math.round(pool.used * 100)}%</span>
-      </span>
-      <PoolBar used={pool.used} even={pool.even} className="h-1" />
-      <span>
-        <PoolPace pool={pool} />{' · '}
-        {pool.next_refill !== undefined && `next refill in ${until(pool.next_refill, now)} · `}
-        {pool.agents} {pool.agents === 1 ? 'agent' : 'agents'}
-      </span>
-    </Link>
-  )
-}
 
 function Count({ channel }: { readonly channel: string }) {
   const listing = useFilterThreads([{ channels: [channel], labels: [] }], { hideReminded: true })

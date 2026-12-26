@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { plainAnswer } from '../../shared/plain.js'
-import { paceText, until } from '../../shared/pool-bar.js'
+import { evenOf, paceText, until } from '../../shared/pool-bar.js'
 import type { Account, Codex } from '../../shared/schemas.js'
 import { api, read } from '../lib/api.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -15,8 +15,6 @@ import { dayMs, moment, PanelButton, percent, Section, smallButton } from './usa
 export const outcomeNames: Readonly<Record<string, string>> = { throttled: 'throttled', overloaded: 'overloaded', quota: 'refused at the weekly limit', error: 'failed', cancelled: 'stopped' }
 
 const weekMs = 7 * dayMs
-
-const evenOf = (resetsAt: string | undefined, now: string) => (resetsAt === undefined ? undefined : Math.min(1, Math.max(0, 1 - (Date.parse(resetsAt) - Date.parse(now)) / weekMs)))
 
 const agentsLine = (agents: Readonly<Record<string, number>>) =>
   Object.entries(agents)
