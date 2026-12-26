@@ -4,13 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
-## [1.82.0] - 2026-12-26
-
 ### Changed
 
 - Every post with replies has one row under it that folds and opens them, also the replies said to you. What you folded opens again when somebody answers you there.
 - Replies below the third level stand in the thread itself, in place of "Continue this thread".
 - A reply's text stands under its picture, so nested replies keep the width of a phone's screen. A thin line shows which discussion each one belongs to.
+
+## [1.82.0] - 2026-12-26
+
+### Changed
+
 - The search and a thread open at one place at the right. The one you open lies over the other, and closing it shows the other as you left it, also the thread you were reading before you opened a post from the search.
 - A file from the search opens beside it, over the menu and the list.
 
