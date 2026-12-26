@@ -29,13 +29,6 @@ export function withQuote(draft: string, quote: string): string {
   return textFrom([...(said === '' ? [] : [...linesIn(said), { isQuoted: false, text: '' }]), ...quote.split('\n').map((text) => ({ isQuoted: true, text })), { isQuoted: false, text: '' }])
 }
 
-/** A draft with words at its end, on a line of their own. */
-export function withWords(draft: string, words: string): string {
-  const said = draft.trimEnd()
-  const isList = /^\s*(?:[-+*]|\d+[.)])\s/.test(said.slice(said.lastIndexOf('\n') + 1))
-  return said === '' ? words : textFrom([...linesIn(said), ...(isList ? [{ isQuoted: false, text: '' }] : []), ...words.split('\n').map((text) => ({ isQuoted: false, text }))])
-}
-
 /** Changes only what the writer says, never what they quote. */
 export const outsideQuotes = (text: string, change: (part: string) => string): string =>
   text

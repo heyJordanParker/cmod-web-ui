@@ -148,9 +148,11 @@ export async function follow(): Promise<void> {
   cmod.listen('cmod/Board', 'Event', (payload) => {
     const { type, message, payload: woke } = payload as { readonly type: string; readonly message?: { readonly id?: string; readonly channel?: string; readonly thread?: string }; readonly payload?: { readonly thread?: string; readonly reader?: string; readonly key?: unknown; readonly kind?: string } }
     if (type.startsWith('artifact.')) {
-      const id = (payload as { readonly payload?: { readonly id?: unknown } }).payload?.id
+      const about = (payload as { readonly payload?: { readonly id?: unknown; readonly answer?: { readonly artifact?: unknown } } }).payload
+      const id = about?.answer?.artifact ?? about?.id
       if (typeof id === 'string') tell({ type: 'artifact', id })
-      return
+      // An answer given on a post changes that post's thread too.
+      if (type !== 'artifact.answered' || message === undefined) return
     }
     if (type === 'label.changed' && woke?.kind === 'name') return forgetNames(() => tell({ type: 'names' }))
     if (type === 'thread.status') {

@@ -17,7 +17,7 @@ import { folderOf } from '../looks.js'
 import { linkedIn, postsOf } from '../posts.js'
 import { threadList, threadsList } from '../../shared/changes.js'
 import { labelOf } from '../../shared/labels.js'
-import { artifactSchema } from '../../shared/artifacts.js'
+import { artifactAnswerSchema, artifactSchema } from '../../shared/artifacts.js'
 
 const board = 'cmod/Board'
 
@@ -155,7 +155,16 @@ export const boardRoute = new Hono()
     const { emoji, remove } = c.req.valid('json')
     return c.json(await call(ok, board, 'react', [pressed(), c.req.valid('param').id, emoji, { remove: remove === true }]))
   })
-  .get('/artifacts/:id', id, async (c) => c.json(await call(artifactSchema, board, 'artifactRead', [app(), c.req.valid('param').id])))
+  .get('/artifacts/:id', id, zValidator('query', z.object({ version: z.coerce.number().int().positive().optional() })), async (c) => {
+    const { version } = c.req.valid('query')
+    return c.json(await call(artifactSchema, board, 'artifactRead', [app(), c.req.valid('param').id, ...(version === undefined ? [] : [{ version }])]))
+  })
+  .get('/artifacts/:id/answers', id, async (c) => c.json((await call(z.array(artifactAnswerSchema), board, 'artifactAnswers', [app(), c.req.valid('param').id])).filter(({ by }) => by.kind === 'person')))
+  .post('/artifacts/:id/answers/:place', zValidator('param', z.object({ id: z.string().min(1), place: z.string().min(1) })), zValidator('json', z.object({ key: z.string().min(1).max(200), version: z.number().int().positive(), text: z.string().trim().min(1), items: z.record(z.string(), z.string()) })), async (c) => {
+    const { id, place } = c.req.valid('param')
+    const { key, ...given } = c.req.valid('json')
+    return c.json(await call(artifactAnswerSchema, board, 'artifactAnswer', [pressed(), id, { id: key, ...given, on: place.startsWith('th_') ? { post: place } : { session: place } }]))
+  })
   .get('/attachments/:id', id, async (c) => {
     const file = await call(downloadSchema, board, 'download', [app(), c.req.valid('param').id])
     return c.body(Buffer.from(file.data, 'base64'), 200, { 'content-type': file.type || 'application/octet-stream', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`, ...(file.type === 'application/pdf' ? {} : { 'content-security-policy': file.type === 'text/html' ? 'sandbox allow-scripts' : 'sandbox' }), 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=31536000, immutable' })

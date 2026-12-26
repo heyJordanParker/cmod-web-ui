@@ -68,7 +68,9 @@ export const queries = {
     queryOptions({ queryKey: ['usage', 'table', query], queryFn: () => read(api.usage.table.$get({ query })) }),
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
   names: () => queryOptions({ queryKey: ['names'], queryFn: () => read(api.board.names.$get()), staleTime: 60_000 }),
-  artifact: (id: string) => queryOptions({ queryKey: ['artifact', id], queryFn: () => read(api.board.artifacts[':id'].$get({ param: { id } })), retry: untilAnswered }),
+  artifact: (id: string) => queryOptions({ queryKey: ['artifact', id], queryFn: () => read(api.board.artifacts[':id'].$get({ param: { id }, query: {} })), retry: untilAnswered }),
+  artifactVersion: (id: string, version: number) => queryOptions({ queryKey: ['artifact', id, 'version', version], queryFn: () => read(api.board.artifacts[':id'].$get({ param: { id }, query: { version: String(version) } })), retry: untilAnswered }),
+  artifactAnswers: (id: string) => queryOptions({ queryKey: ['artifact', id, 'answers'], queryFn: () => read(api.board.artifacts[':id'].answers.$get({ param: { id } })), retry: untilAnswered }),
   channels: () => queryOptions({ queryKey: ['board', 'channels'], queryFn: () => read(api.board.channels.$get()) }),
   threads: (channels: readonly string[], labels: readonly string[]) =>
     queryOptions({

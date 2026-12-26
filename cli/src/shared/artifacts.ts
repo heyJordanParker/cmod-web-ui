@@ -2,7 +2,7 @@ import { artifactPage, type ArtifactTheme, type ArtifactThemeMessage } from '@cm
 import { z } from 'zod'
 
 /** An artifact's newest version, whole. */
-export const artifactSchema = z.looseObject({ id: z.string(), title: z.string(), type: z.enum(['text/html', 'text/markdown']), version: z.number(), text: z.string() })
+export const artifactSchema = z.looseObject({ id: z.string(), title: z.string(), type: z.enum(['text/html', 'text/markdown', 'application/json']), version: z.number(), text: z.string() })
 
 export type Artifact = z.infer<typeof artifactSchema>
 
@@ -12,6 +12,16 @@ const placed = 'artifact:'
 export const artifactIn = (src: string): string | undefined => (src.startsWith(placed) && src.length > placed.length ? src.slice(placed.length) : undefined)
 
 const storedItems = z.record(z.string(), z.string())
+
+/** Where a person answered an artifact: the post or the session that places it. */
+export const answeredOnSchema = z.union([z.object({ post: z.string() }), z.object({ session: z.string() })])
+
+export type AnsweredOn = z.infer<typeof answeredOnSchema>
+
+/** An answer a person sent from an artifact. The Board keeps it as no message, with all it held. */
+export const artifactAnswerSchema = z.looseObject({ id: z.string(), artifact: z.string(), version: z.number(), text: z.string(), items: storedItems, on: answeredOnSchema, by: z.looseObject({ kind: z.string() }), createdAt: z.string() })
+
+export type ArtifactAnswer = z.infer<typeof artifactAnswerSchema>
 
 /** What a page in its frame tells the app: its height, all it stored, the words of a button, or that the person pressed something in it, left it, or pressed Esc. */
 export const pageMessageSchema = z.discriminatedUnion('type', [

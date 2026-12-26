@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { artifactIn, framedPage, isDeleted, pageMessageSchema, shortReason } from '../src/shared/artifacts.js'
-import { withWords } from '../src/shared/quotes.js'
 import { plainOf, saidIn, titleOf } from '../src/app/lib/text.js'
 
 const theme = { appearance: 'dark', colors: { background: '#000', 'chart-1': 'oklch(0.571 0.21 264)' } } as const
@@ -49,15 +48,4 @@ test('an artifact that is not read says why in one short line', () => {
   expect(shortReason('artifact not found: ar_abcdefghijkl')).toBe('This was deleted')
   expect(isDeleted('artifact not found: ar_abcdefghijkl')).toBe(true)
   expect(isDeleted('Mac Studio is off, and it holds version 2 of ar_abcdefghijkl.')).toBe(false)
-})
-
-describe('the words of a pressed button', () => {
-  test('stand in an empty box alone, and under what is written already', () => {
-    expect(withWords('', 'Show the slow ones')).toBe('Show the slow ones')
-    expect(withWords('First this.\n', 'Then that')).toBe('First this.\nThen that')
-  })
-
-  test('are no part of a quote above them', () => {
-    expect(withWords('> the index', 'Add it')).toBe('> the index\n\nAdd it')
-  })
 })

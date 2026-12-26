@@ -10,14 +10,14 @@ import { useAgentName } from '../lib/directs.js'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, CheckCheck, Bookmark, ChevronDown, Ellipsis, Hand, ListFilter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { useMemo, useReducer, memo, useEffect, useState, useCallback, useLayoutEffect, Fragment, useRef } from 'react'
 import { type BoardMessage, type BoardThreads, type Rule, type ThreadLevel } from '../../shared/board.js'
 import { nowhere, placed } from '../../shared/place.js'
 import { isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf } from '../../shared/skills.js'
-import { FillProvider } from '../components/press.js'
+import { PlaceProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
 import { PostFiles } from '../lib/files.js'
 import { AttachedFiles, useAttachments } from '../components/attach.js'
@@ -35,7 +35,6 @@ import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { useLevelItems, useThreadLevels } from '../components/notification-settings.js'
 import { read } from '../lib/api.js'
 import { useDraft, useDrafts } from '../lib/drafts.js'
-import { withWords } from '../../shared/quotes.js'
 import { useArrived } from '../lib/arrived.js'
 import { Asking } from '../components/asked.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
@@ -123,13 +122,7 @@ function Folded({ text, from, isSelected }: { readonly text: string; readonly fr
 
 const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, level, isArriving, openThread, showChannel, isDirect = false, isGoingOn = false, isAsking = false }: { /** Whether it stands in a direct message, where a press opens no thread. */ readonly isDirect?: boolean; /** Whether it stands under the picture and name of the message before it. */ readonly isGoingOn?: boolean; /** Whether the message box holds its answers. */ readonly isAsking?: boolean; readonly each: Listed; readonly isSelected: boolean; readonly isUnread: boolean; readonly level: ThreadLevel; readonly isArriving: boolean; readonly openThread: (id: string) => void; readonly showChannel: boolean }) {
   const onOpen = () => openThread(each.message.id)
-  const fill = (words: string) => {
-    const { drafts, write } = useDrafts.getState()
-    const key = isDirect ? `channel:${message.channel}` : `thread:${message.id}`
-    write(key, withWords(drafts[key]?.text ?? '', words))
-    if (isDirect) document.querySelector<HTMLElement>(`[data-draft="${CSS.escape(key)}"] [contenteditable]`)?.focus({ preventScroll: true })
-    else onOpen()
-  }
+  const place = useMemo(() => ({ post: each.message.id }), [each.message.id])
   const { message, replies, last } = each
   const author = useAuthor(message)
   const waiting = isWaitingOnYou(message.task) ? (message.task?.blocked?.reason ?? '') : undefined
@@ -173,9 +166,9 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
           {isUnread && <span className="size-2 shrink-0 self-center rounded-full bg-primary" aria-label="Unread" />}
         </div>}
         {isDirect && message.answersTo?.map((id) => <AnsweredQuestion key={id} id={id} />)}
-        <FillProvider value={fill}>
+        <PlaceProvider value={place}>
           <PostFiles value={message.attachments}><Folded text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} isSelected={isSelected} /></PostFiles>
-        </FillProvider>
+        </PlaceProvider>
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">
             <Hand className="mt-0.5 size-3.5 shrink-0" />

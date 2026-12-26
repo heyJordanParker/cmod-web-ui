@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { answeredOnSchema } from './artifacts.js'
 
 const outgoingSchema = z.object({
   key: z.string(),
@@ -49,6 +50,23 @@ const promptSchema = z.object({
 /** A prompt the person sent a session, until cmod took or refused it. */
 export type Prompt = z.infer<typeof promptSchema>
 
+const answeringSchema = z.object({
+  /** The answer's id on the Board, which takes it once. */
+  key: z.string(),
+  at: z.string(),
+  artifact: z.string(),
+  version: z.number(),
+  on: answeredOnSchema,
+  /** The answer in words, for the agent. */
+  text: z.string(),
+  items: z.record(z.string(), z.string()),
+  /** The draft it left, which has it back once it is refused. A page's own button leaves none. */
+  draft: z.string().nullable(),
+})
+
+/** An answer the person sent from an artifact, until the server took or refused it. */
+export type Answering = z.infer<typeof answeringSchema>
+
 type Store = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /** What is on its way from this browser, each under its own key, because every open tab shares it. */
@@ -70,6 +88,8 @@ const onTheirWay = <Each extends { readonly key: string; readonly at: string }>(
 export const outboxIn = onTheirWay('cmod-web-ui:sending:', outgoingSchema)
 
 export const promptsIn = onTheirWay('cmod-web-ui:prompting:', promptSchema)
+
+export const answeringIn = onTheirWay('cmod-web-ui:answering:', answeringSchema)
 
 export const startsIn = onTheirWay('cmod-web-ui:starting:', startSchema)
 

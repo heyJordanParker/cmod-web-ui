@@ -308,8 +308,32 @@ Goes to: stays
 Sees: their words and picks. From another thread on the Mac, also the open tab and the place in it. What they entered on two devices is there on both, answer by answer, and the last change counts where they changed the same one. It never changes under them until they have touched nothing in it for 5 seconds.
 Goes to: stays
 
-## Send what a button of an artifact wrote in the message box
-Sees: the artifact still holding their words and picks, so they can change one and answer again
+## Read an agent's options
+Sees: a tab for each question and one for Submit, with a filled box on each question they answered. Under them stand the question, its options, each with a line about it, a field for "Something else", and how many are answered. One question alone has no tabs.
+Goes to: stays
+
+## Press an option
+Sees: it open in place, with its details drawn as in a post, a diagram, a picture, or an artifact included, and a field to comment on it. Closed again, an option with a comment shows a mark.
+Goes to: stays
+
+## Press the box beside an option
+Sees: it picked. It takes the place of the pick before, unless the question takes several. A second press takes it back. Their picks and comments are there again after a reload, and on every device.
+Goes to: stays
+
+## Press Submit over an agent's options
+Sees: each question with their answer and comments, and "No answer yet" in red where one is missing. A press on one goes back to it.
+Goes to: stays
+
+## Send their picks
+Sees: the options as they sent them, with "Sent 14:20" and "Answer again" beside the title. The message box stays as it was, and the thread gets no message. The question counts as answered in Activity. A refused answer stands in the options again, and a notice says why.
+Goes to: stays
+
+## Press "Answer again"
+Sees: the options open again, from the picks they sent
+Goes to: stays
+
+## Have an agent change its options
+Sees: the new ones, not answered yet, with "Sent 14:20" for the answer before, which opens it as they sent it. Picks they have not sent stay on the version they were made in, with "Open the newer version" over them.
 Goes to: stays
 
 ## Switch between light and dark with an artifact in view
@@ -341,11 +365,11 @@ Sees: the same page over the whole app, with what they set in it kept. The cross
 Goes to: stays
 
 ## Press a button of an artifact that answers
-Sees: its words in the box a quote from that post goes to, under what they had written, and nothing sent. In full screen, the page goes back to its place first. In a channel, the thread opens with the words in its box. In a session's conversation, they go to the session's box.
-Goes to: stays, or the thread
+Sees: "Sent 14:20" beside its title. The agent has the answer, the message box stays as it was, and the page still holds their words and picks.
+Goes to: stays
 
 ## Press the full screen icon of an artifact in a terminal
-Sees: the web app with the artifact full screen, from its start, over the conversation it is in. A button that answers closes it and writes in that session's box.
+Sees: the web app with the artifact full screen, from its start, over the conversation it is in. A button that answers sends it to that session.
 Goes to: the session
 
 ## Copy a text that holds a chip
@@ -747,7 +771,7 @@ Sees: the session's turn end
 Goes to: stays
 
 ## Open a session that waits on a permission or a question
-Sees: a card over the box with what it wants to run or asks, and its choices as buttons. One with no choices says "Answer it in its terminal."
+Sees: a card over the box with what it wants to run or asks, and its choices as a list, drawn as an agent's options, each with the line about it when there is one. A press on one answers. One with no choices says "Answer it in its terminal."
 Goes to: stays
 
 ## Press the three dots over a session

@@ -10,7 +10,9 @@ import { promptOf } from '../../shared/prompts.js'
 import { sessionPath } from '../../shared/links.js'
 import { dismissed, reasonsOf, withRefused, type RefusedPrompt } from '../../shared/refused.js'
 import { mostMessages, type Message, type Session } from '../../shared/schemas.js'
-import { FillProvider, PressProvider, useSessionFill } from '../components/press.js'
+import { Box, optionList } from '../components/options.js'
+import { describedIn } from '../../shared/options.js'
+import { PlaceProvider, PressProvider } from '../components/press.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { Markdown } from '../components/markdown.js'
@@ -166,7 +168,7 @@ export function Conversation({ session }: { readonly session: Session }) {
   const isPinned = useRef(at === undefined ? [null, 'end'].includes(keptScroll(place)) : keptScroll(place) === 'end')
   const hasEarlier = (messages.data?.length ?? 0) >= last && last < mostMessages
   const send = useMutation({ mutationFn: (prompt: string) => sendPrompt(session.id, prompt, null) })
-  const fill = useSessionFill(session.id)
+  const answeredOn = useMemo(() => ({ session: session.id }), [session.id])
   const press = useMemo(() => ({ answer: (label: string) => send.mutate(label), isPending: send.isPending }), [send])
 
   useKeptScroll(scroller, place, {
@@ -195,7 +197,7 @@ export function Conversation({ session }: { readonly session: Session }) {
 
   return (
     <PressProvider value={press}>
-    <FillProvider value={fill}>
+    <PlaceProvider value={answeredOn}>
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
@@ -235,7 +237,7 @@ export function Conversation({ session }: { readonly session: Session }) {
         </div>
       </div>
     </div>
-    </FillProvider>
+    </PlaceProvider>
     </PressProvider>
   )
 }
@@ -247,6 +249,7 @@ function WaitingCard({ session }: { readonly session: Session }) {
   })
   if (session.process?.status !== 'waiting' || session.waitingFor === undefined) return null
   const { tool: wanted, input, question = '', choices = [] } = session.waitingFor
+  const described = describedIn(input)
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-needs/30 bg-needs/5 p-4">
       <div className="flex items-start gap-2.5">
@@ -259,16 +262,14 @@ function WaitingCard({ session }: { readonly session: Session }) {
       {choices.length === 0 && <p className="text-[13px] text-muted-foreground">Answer it in its terminal.</p>}
       {answer.isError && <p className="text-[13px] text-destructive">{answer.error.message}</p>}
       {choices.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className={cn(optionList, 'bg-background')}>
           {choices.map((choice, index) => (
-            <button
-              key={choice}
-              type="button"
-              disabled={answer.isPending}
-              onClick={() => answer.mutate({ question, choice: index })}
-              className={cn('rounded-control px-3 py-1.5 text-[13px] disabled:opacity-50', index === 0 ? 'bg-primary text-primary-foreground hover:brightness-110' : 'border border-border bg-background hover:bg-accent')}
-            >
-              {choice}
+            <button key={choice} type="button" disabled={answer.isPending} onClick={() => answer.mutate({ question, choice: index })} className="flex min-h-11 w-full cursor-pointer items-center gap-3 px-3.5 py-2 text-left hover:bg-accent disabled:opacity-50">
+              <Box isOn={answer.isPending && answer.variables.choice === index} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{choice}</span>
+                {described.get(choice) !== undefined && <span className="block text-[13.5px] leading-snug text-muted-foreground">{described.get(choice)}</span>}
+              </span>
             </button>
           ))}
         </div>

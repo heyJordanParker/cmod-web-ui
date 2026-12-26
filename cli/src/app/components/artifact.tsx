@@ -2,14 +2,18 @@ import { artifactColors, type ArtifactTheme } from '@cmodjs/core/artifacts.js'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Loader2, Maximize2, X } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { isDeleted, pageDraft, pageMessageSchema, shortReason, themeMessage, type Artifact } from '../../shared/artifacts.js'
+import { itemsIn } from '../../shared/options.js'
 import { answerInPage, useDraft, useDrafts } from '../lib/drafts.js'
+import { sendAnswer } from '../lib/send.js'
 import { keepPageHeight, pageHeight, queries } from '../lib/query.js'
 import { keptPage, leavePage, newPage, showPage, type Page } from '../lib/pages.js'
 import { cn } from '../lib/utils.js'
 import { Markdown } from './markdown.js'
-import { FillProvider, useFill, useSessionFill } from './press.js'
+import { Options, OptionsState, useAnswered, useAnswers } from './options.js'
+import { PlaceProvider, usePlace } from './press.js'
+import { ClockTime } from './time.js'
 
 const light = matchMedia('(prefers-color-scheme: light)')
 
@@ -39,7 +43,7 @@ function useIsReached(isAtOnce: boolean) {
   return { box, isReached }
 }
 
-/** A page fills the message box only after the person pressed something in it, never by itself. Browsers let a press count for as long. */
+/** A page answers only after the person pressed something in it, never by itself. Browsers let a press count for as long. */
 const pressLasts = 5_000
 
 /** How long what another copy of a page stored rests before this one draws it, and how long the person has touched nothing in this one. */
@@ -52,7 +56,7 @@ const slotClass = (isShown: boolean) => cn(!isShown && 'pointer-events-none abso
 function Frame({ page, title, isShown, onHeight, onEscape, onUse, onLeave }: { readonly page: Page; readonly title: string; readonly isShown: boolean; readonly onHeight: (height: number) => void; readonly onEscape: () => void; readonly onUse: () => void; readonly onLeave: () => void }) {
   const slot = useRef<HTMLDivElement>(null)
   const appearance = useAppearance()
-  const fill = useFill()
+  const place = usePlace()
   // Hears the page before it can say anything: an effect after the paint missed the height of a page that loads at once.
   useLayoutEffect(() => {
     const hear = (event: MessageEvent) => {
@@ -74,14 +78,12 @@ function Frame({ page, title, isShown, onHeight, onEscape, onUse, onLeave }: { r
         page.stored = JSON.stringify(said.items)
         answerInPage(pageDraft(page.artifact), before, page.stored)
       }
-      if (said?.type === 'artifact.reply' && said.text.trim() !== '' && page.usedAt !== undefined && event.timeStamp - page.usedAt < pressLasts && fill !== null) {
-        onEscape()
-        fill(said.text.trim())
-      }
+      if (said?.type === 'artifact.reply' && said.text.trim() !== '' && page.usedAt !== undefined && event.timeStamp - page.usedAt < pressLasts && place !== null)
+        void sendAnswer({ artifact: page.artifact, version: page.version, on: place, text: said.text.trim(), items: itemsIn(page.stored), draft: null }).catch(() => undefined)
     }
     window.addEventListener('message', hear)
     return () => window.removeEventListener('message', hear)
-  }, [page, fill, onHeight, onEscape, onUse, onLeave])
+  }, [page, place, onHeight, onEscape, onUse, onLeave])
   useLayoutEffect(() => {
     if (slot.current === null) return
     showPage(page, slot.current)
@@ -175,6 +177,10 @@ function Placed({ id, given, onClose }: { readonly id: string; readonly given: s
   const artifact = isReached ? read.data : undefined
   const title = read.data?.title ?? given
   const isText = artifact?.type === 'text/markdown'
+  const isOptions = artifact?.type === 'application/json'
+  const place = usePlace()
+  const answered = useAnswered(id, artifact?.version ?? 0, isOptions)
+  const pageAnswer = useAnswers(id, artifact?.type === 'text/html').at(-1)
   const widen = () => {
     const element = dialog.current
     if (element === null) return
@@ -200,11 +206,13 @@ function Placed({ id, given, onClose }: { readonly id: string; readonly given: s
           <>
             <div className="artifact-title select-none">
               <span className="min-w-0 flex-1 truncate">{title}</span>
+              {isOptions && <OptionsState answered={answered} />}
+              {artifact?.type === 'text/html' && pageAnswer !== undefined && <span className="shrink-0">Sent <ClockTime at={pageAnswer.createdAt} /></span>}
               <button type="button" onClick={isWide ? close : widen} aria-label={isWide ? 'Close' : 'Full screen'} title={isWide ? 'Close (Esc)' : 'Full screen'} className="shrink-0 rounded-md p-1.5 hover:bg-accent hover:text-foreground">
                 {isWide ? <X className="size-4" /> : <Maximize2 className="size-3.5" />}
               </button>
             </div>
-            <div className="artifact-scroll">{artifact === undefined ? <div className="artifact-body" style={{ height: pageHeight(id) ?? 160 }}>{spinner}</div> : isText ? <Text>{artifact.text}</Text> : <LivePage artifact={artifact} isUsed={isUsed} onEscape={close} onUse={use} onLeave={leave} />}</div>
+            <div className="artifact-scroll">{artifact === undefined ? <div className="artifact-body" style={{ height: pageHeight(id) ?? 160 }}>{spinner}</div> : isText ? <Text>{artifact.text}</Text> : isOptions ? <Options artifact={artifact} answered={answered} on={place} /> : <LivePage artifact={artifact} isUsed={isUsed} onEscape={close} onUse={use} onLeave={leave} />}</div>
           </>
         )}
       </dialog>
@@ -238,16 +246,16 @@ function Unread({ reason, onRetry, onClose }: { readonly reason: string; readonl
   )
 }
 
-/** The artifact a link opens full screen, over the page the person was on. Over a session, its buttons write in that session's box. */
+/** The artifact a link opens full screen, over the page the person was on. Over a session, an answer goes to that session. */
 export function OpenArtifact() {
   const { artifact } = useSearch({ strict: false })
   const { id: session } = useParams({ strict: false })
   const navigate = useNavigate()
-  const fill = useSessionFill(session)
+  const place = useMemo(() => (session === undefined ? null : { session }), [session])
   if (artifact === undefined) return null
   return (
-    <FillProvider value={session === undefined ? null : fill}>
+    <PlaceProvider value={place}>
       <Placed key={artifact} id={artifact} given="" onClose={() => void navigate({ to: '.', search: (before) => ({ ...before, artifact: undefined }) })} />
-    </FillProvider>
+    </PlaceProvider>
   )
 }

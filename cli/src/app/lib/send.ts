@@ -1,10 +1,11 @@
 import { answered, repliedIn, repliedInList, startedIn, type Posting } from '../../shared/early.js'
 import type { ActivityView } from '../../shared/activity.js'
 import type { ActivityItem, BoardMessage, BoardThread } from '../../shared/board.js'
+import type { ArtifactAnswer } from '../../shared/artifacts.js'
 import type { ServerEvent } from '../../shared/schemas.js'
 import { sendable } from '../../shared/attachments.js'
 import { create } from 'zustand'
-import { givenBack, outboxIn, promptsIn, startsIn, type Outgoing, type Prompt, type Start } from '../../shared/outbox.js'
+import { answeringIn, givenBack, outboxIn, promptsIn, startsIn, type Answering, type Outgoing, type Prompt, type Start } from '../../shared/outbox.js'
 import { isUnstarted, sentFrom, withUnsent, withUnstarted } from '../../shared/refused.js'
 import { isGuest, mustSignIn, ownStorage } from './account.js'
 import { api, read, untilTaken } from './api.js'
@@ -182,6 +183,36 @@ export async function startSession(asked: Omit<Start, 'key' | 'at'>): Promise<vo
   start(starting)
 }
 
+const answering = answeringIn(() => ownStorage)
+
+const answeredWith = ({ key, at, artifact, version, on, text, items }: Answering) => (answers: readonly ArtifactAnswer[]) => (answers.some(({ id }) => id === key) ? answers : [...answers, { id: key, artifact, version, on, text, items, by: { kind: 'person' }, createdAt: at }])
+
+async function sendAnswering(sent: Answering): Promise<void> {
+  const { key, artifact, version, on, text, items, draft } = sent
+  const place = 'post' in on ? on.post : on.session
+  try {
+    await change({
+      lane: `artifact ${artifact}`,
+      draws: [{ key: ['artifact', artifact, 'answers'], isExact: true, isWhole: true, draw: answeredWith(sent) }, ...('post' in on ? [answersIn([threadOf(on.post)], sent.at)] : [])],
+      refused: 'Not sent',
+      send: () => untilTaken(() => read(api.board.artifacts[':id'].answers[':place'].$post({ param: { id: artifact, place }, json: { key, version, text, items } }))),
+    })
+    answering.take(key)
+  } catch (error) {
+    if (answering.take(key) && draft !== null) useDrafts.getState().change(draft, (before) => (before.text === '' ? { text: JSON.stringify(items), at: Date.now() } : before))
+    throw error
+  }
+}
+
+/** Sends what a person answered in an artifact straight to the agent that placed it. It is no message, and leaves every message box as it was. */
+export async function sendAnswer(answer: Omit<Answering, 'key' | 'at'>): Promise<void> {
+  if (isGuest()) await mustSignIn('answer')
+  const sent = { ...answer, key: crypto.randomUUID(), at: new Date().toISOString() }
+  answering.put(sent)
+  if (sent.draft !== null) useDrafts.getState().write(sent.draft, '')
+  return sendAnswering(sent)
+}
+
 /** The texts on their way, whose files this device still holds. */
 export const outgoingTexts = (): string[] => [...outbox.read(ownStorage.keys()).map(({ text }) => text), ...starts.read(ownStorage.keys()).map(({ prompt }) => prompt), ...prompts.read(ownStorage.keys()).map(({ text }) => text)]
 
@@ -189,5 +220,6 @@ export const outgoingTexts = (): string[] => [...outbox.read(ownStorage.keys()).
 export function sendLeft(): void {
   for (const sent of prompts.read(ownStorage.keys())) prompt(sent).catch((error: unknown) => console.error(`cmod-web-ui could not send a prompt to ${sent.session}: ${said(error)}`))
   for (const starting of starts.read(ownStorage.keys())) start(starting)
+  for (const sent of answering.read(ownStorage.keys())) sendAnswering(sent).catch((error: unknown) => console.error(`cmod-web-ui could not send an answer to ${sent.artifact}: ${said(error)}`))
   for (const outgoing of outbox.read(ownStorage.keys())) send(outgoing).catch((error: unknown) => console.error(`cmod-web-ui could not send a message to ${outgoing.thread ?? outgoing.channel}: ${error instanceof Error ? error.message : String(error)}`))
 }

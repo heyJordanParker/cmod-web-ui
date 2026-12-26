@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { givenBack, outboxIn, type Outgoing } from '../src/shared/outbox.js'
+import { answeringIn, givenBack, outboxIn, type Outgoing } from '../src/shared/outbox.js'
 import { Refused, Unanswered } from '../src/app/lib/api.js'
 import { untilTaken } from '../src/app/lib/api.js'
 
@@ -48,4 +48,13 @@ test('a message the server refuses is sent once', async () => {
   const ask = () => ((tries += 1), Promise.reject(new Refused('The thread is gone.')))
   await expect(untilTaken(ask, { wait: async () => undefined })).rejects.toThrow('The thread is gone.')
   expect(tries).toBe(1)
+})
+
+test('an answer from an artifact is found again after a refresh, with all it held', () => {
+  const stored = new Map<string, string>()
+  const storage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key) }
+  const sent = { key: 'one', at: '2026-12-26T05:00:00Z', artifact: 'ar_a', version: 1, on: { post: 'th_a-2' }, text: 'Picked: The flow', items: { 'pick 0 0': '1' }, draft: 'page:ar_a@1' }
+  answeringIn(() => storage).put(sent)
+  expect(answeringIn(() => storage).read([...stored.keys()])).toEqual([sent])
+  expect(outboxIn(() => storage).read([...stored.keys()])).toEqual([])
 })

@@ -28,7 +28,8 @@ export function accepted(path: string): number | undefined {
   else {
     const thread = /th_[^/-]+/.exec(path)?.[0]
     forgetMarks(thread)
-    if (path.endsWith('/read') && path.startsWith('/api/board/threads/')) readAfter(number, (list) => list === 'marks' || (thread !== undefined && list === threadList(thread)))
+    if (thread === undefined && path.startsWith('/api/board/artifacts/')) readAfter(number, () => false)
+    else if (path.endsWith('/read') && path.startsWith('/api/board/threads/')) readAfter(number, (list) => list === 'marks' || (thread !== undefined && list === threadList(thread)))
     else if (path.startsWith('/api/board/inbox/')) readAfter(number, (list) => person.has(list) || (thread !== undefined && list === threadList(thread)))
     else if (path === '/api/board/sidebar') readAfter(number, () => false)
     else readAfter(number, (list, now) => mayHold(list, now, thread))
