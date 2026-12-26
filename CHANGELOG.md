@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Changed
+
+- The pool in the sidebar shows the next refill and how fast the agents spend now again. The pace of now changes every 5 seconds, and its digits roll to the new number.
+- The popup on the pool has the week's pace too.
+
 ## [1.84.0] - 2026-12-26
 
 ### Changed

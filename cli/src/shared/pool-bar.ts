@@ -3,9 +3,11 @@ export type Pace = 'under' | 'even' | 'over' | 'far over'
 /** What a pace says, with the terminal's limits: even within 5%, and far over from 25%. */
 export const paceOf = (ahead: number): Pace => (ahead > 0.25 ? 'far over' : ahead > 0.05 ? 'over' : ahead < -0.05 ? 'under' : 'even')
 
+export const paceParts = (ahead: number) => ({ points: Math.round(Math.abs(ahead) * 100), words: ahead < 0 ? 'under pace' : 'over pace' })
+
 export function paceText(ahead: number): string {
-  const points = Math.round(Math.abs(ahead) * 100)
-  return points === 0 ? 'on pace' : `${points}% ${ahead < 0 ? 'under' : 'over'} pace`
+  const { points, words } = paceParts(ahead)
+  return points === 0 ? 'on pace' : `${points}% ${words}`
 }
 
 /** How long until a time, in the terminal's words. */

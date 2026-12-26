@@ -873,11 +873,11 @@ Sees: the sessions, or the channels. The choice stays.
 Goes to: stays
 
 ## Look at Pool at the foot of the sidebar
-Sees: how much of the week's pool is used, as a number and a bar, and under it how far the week is over or under an even pace. Nothing there changes from one minute to the next. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
+Sees: how much of the week's pool is used, as a number and a bar, and under it how far the week is over or under an even pace, when the next refill comes, and how fast the agents spend now. The pace of now changes every 5 seconds, and its digits roll to the new number while everything else stands still. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
 Goes to: stays
 
 ## Point at Pool
-Sees: a popup beside it, with how many agents run, how fast they spend now, when the next refill comes and what it adds, and each account with its bar, its refill, and its agents
+Sees: a popup beside it, with how far the week is over or under pace, how fast the agents spend now, how many run, when the next refill comes and what it adds, and each account with its bar, its refill, and its agents
 Goes to: stays
 
 ## Press Pool

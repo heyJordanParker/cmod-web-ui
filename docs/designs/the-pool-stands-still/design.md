@@ -1,14 +1,24 @@
-# The pool stands still in the sidebar, and a popup holds what changes
+# The pool changes calmly in the sidebar, and a popup holds the rest
 
 ## Request
 > let's move the agents # & some rich context in a popup when I hover the pool
 > right now the constant changing is distracting
 > <cite>Jordan, 12-26</cite>
 
+> the next refill, and current pace should be visible in the main bar again
+> just make the current pace update slower (every 5 seconds) & transition ultra smoothly not jump
+>
+> keep the hover as is but also the weekly pace so it's an overview too
+> <cite>Jordan, 12-26</cite>
+
+- **"visible in the main bar again"**: both stand under the pool's bar, beside the week's pace.
+- **"every 5 seconds"**: the page takes the newest pace once in 5 seconds.
+- **"transition ultra smoothly not jump"**: each digit rolls to the next one, and nothing beside it moves.
+- **"also the weekly pace"**: the popup's first line.
 - **"the agents #"**: how many agents run, the last words under the pool's bar. It moves to the popup.
 - **"some rich context"**: what the pool knows beside that number. The popup holds the pace now, the next refill, and each account.
 - **"a popup when I hover the pool"**: it opens while the pointer rests on the pool, and leaves with it.
-- **"the constant changing is distracting"**: nothing in the sidebar's pool may change while he works.
+- **"the constant changing is distracting"**: the numbers jumped every second or two, and the line broke into two and back.
 
 ## Related requests
 > the pool shows overuse and underuse with the same yellow bar; it's confusing [...] plus the web one has less context than the CLI one
@@ -35,7 +45,7 @@ none
 The sidebar shows the week, the pace now, the refill, and the agents. An account's state is on the Usage page alone.
 
 ## Solution
-The sidebar keeps the percent, the bar, and how far the week is over pace. The rest moves to a popup, with a line for each account.
+The sidebar keeps the percent, the bar, the week's pace, the next refill, and the pace now. The pace now changes every 5 seconds, by digits that roll, and each fact has a place of its own, so none moves another. A popup holds all of it, with the agents and a line for each account.
 
 ## Ways
 A moves the number of agents alone. B moves all that changes within a day, and adds the accounts. C keeps the line and updates it once an hour.
@@ -51,7 +61,7 @@ A moves the number of agents alone. B moves all that changes within a day, and a
 He glances at the week, and points at it for the rest. He gives up nothing: each fact of the line is in the popup, and on the Usage page.
 
 ## UX
-He points at the pool. A popup opens beside it: 20 agents running, spending now 641% over pace, next refill in 1d 23h, which adds 16%. Under that stands each account with its percent, its bar, its refill, and its agents. He moves away, and it is gone. A press opens Usage, as today.
+He points at the pool. A popup opens beside it: this week 37% over pace, spending now 641% over pace, 20 agents running, next refill in 1d 23h, which adds 16%. Under that stands each account with its percent, its bar, its refill, and its agents. He moves away, and it is gone. A press opens Usage, as today.
 
 - **The popup** was asked for by him. It is the app's own, as a time's card, and opens at once.
 - **An account that is refused or signed out** says so in red.
@@ -62,11 +72,11 @@ He points at the pool. A popup opens beside it: 20 agents running, spending now 
 -Sees: how much of the week's pool is used, as a number and a bar, then how far the week is over or under an even pace, how fast the agents spend now, when the next refill comes, and how many agents run. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
 -Goes to: Usage
 +## Look at Pool at the foot of the sidebar
-+Sees: how much of the week's pool is used, as a number and a bar, and under it how far the week is over or under an even pace. Nothing there changes from one minute to the next. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
++Sees: how much of the week's pool is used, as a number and a bar, and under it how far the week is over or under an even pace, when the next refill comes, and how fast the agents spend now. The pace of now changes every 5 seconds, and its digits roll to the new number while everything else stands still. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
 +Goes to: stays
 +
 +## Point at Pool
-+Sees: a popup beside it, with how many agents run, how fast they spend now, when the next refill comes and what it adds, and each account with its bar, its refill, and its agents
++Sees: a popup beside it, with how far the week is over or under pace, how fast the agents spend now, how many run, when the next refill comes and what it adds, and each account with its bar, its refill, and its agents
 +Goes to: stays
 +
 +## Press Pool
@@ -77,13 +87,13 @@ He points at the pool. A popup opens beside it: 20 agents running, spending now 
 ## Architecture
 ```mermaid
 flowchart TD
-  P["oneclaude/Pool: owns the reading"] -->|"the reading the page holds today"| M["PoolMeter: the week, in the sidebar"]
+  P["oneclaude/Pool: owns the reading"] -->|"the reading the page holds today"| M["PoolMeter: the week, the refill, and the pace now, in the sidebar"]
   P --> D["PoolDetails, new: what changes, in the popup"]
   S["shared/pool-bar.ts: the words and limits of a pace, and now an account's even pace"] --> M
   S --> D
   S --> U["the Usage page"]
 ```
-No request is added. `evenOf`, which says how far an account's week should be, moves from the Usage page to `pool-bar.ts`, because two places use it now.
+No request is added. The digits are drawn by NumberFlow, `@number-flow/react`, which rolls each digit and turns that off for a person who asked their system for less motion. `evenOf`, which says how far an account's week should be, moves from the Usage page to `pool-bar.ts`, because two places use it now.
 
 1. **One Precedent?** T3 Code's pooled limits, which show a bar and open each account's part on hover.
 2. **Do the Modules' Precedents hold?** Yes.
@@ -224,8 +234,9 @@ none
 - A headless browser points at the pool, sees the popup, moves away, sees it gone, and presses the pool, which opens Usage with no popup.
 
 ## Done when
-- The sidebar's pool holds the percent, the bar, and the week's pace.
-- The popup holds the agents, the pace now, the refill, and each account.
+- The sidebar's pool holds the percent, the bar, the week's pace, the next refill, and the pace now, which changes every 5 seconds and moves nothing beside it.
+- The popup holds the week's pace, the agents, the pace now, the refill, and each account.
 
 ## Revisions
 1. The first.
+3. The refill and the pace now are back in the sidebar, as he asked, with digits that roll every 5 seconds. The popup has the week's pace too.
