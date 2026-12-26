@@ -4,6 +4,7 @@ import { lstat, readlink, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join } from 'node:path'
 import { changesSchema, diffSchema, fileAnswerSchema, firstHolding, isMarkdown, treeSchema, type AskedThread, type Commit, type FileAnswer } from '../shared/files.js'
+import { filesOf, git } from './checkout.js'
 import { connection, here, providersOf } from './cmod.js'
 import { deviceNames, sessionDevice } from './devices.js'
 
@@ -15,8 +16,6 @@ const mostPictureBytes = 20_000_000
 const pictures: Readonly<Record<string, string>> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' }
 
 const refuse = (problem: string, isMissing = false): FileAnswer => ({ problem, isMissing })
-
-const git = async (folder: string, ...args: readonly string[]) => (await $`git -C ${folder} -c core.quotePath=false ${args}`.quiet().nothrow()).stdout.toString()
 
 const dataOf = async (path: string, type: string) => `data:${type};base64,${Buffer.from(await Bun.file(path).arrayBuffer()).toString('base64')}`
 
@@ -56,8 +55,7 @@ async function rootOf(path: string): Promise<string> {
 }
 
 export async function treeHere(path: string) {
-  const listed = await git(await rootOf(path), 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
-  return { files: [...new Set(listed.split('\0'))].filter((file) => file !== '') }
+  return { files: await filesOf(await rootOf(path)) }
 }
 
 const newest = 100

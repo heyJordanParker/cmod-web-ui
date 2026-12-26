@@ -12,6 +12,7 @@ import { CodeBlock } from './rich.js'
 import { DiffView } from './diff-view.js'
 import { FileTree } from './file-tree.js'
 import { Button } from './ui/button.js'
+import { useSidebar } from './ui/sidebar.js'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 import { Loading } from './loading.js'
@@ -69,9 +70,10 @@ export function FilePreview() {
   return version === undefined ? null : <OpenVersion key={version} place={version} />
 }
 
-/** Covers the sidebar and the channel up to the open thread, until Esc or its button closes it. */
+/** Takes the room the open panels leave, until Esc or its button closes it. */
 export function Preview({ icon, title, detail, tools, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly tools?: ReactNode; readonly close: string; readonly children: ReactNode }) {
   const navigate = useNavigate()
+  const menu = useSidebar().state
   const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, line: undefined, from: undefined, diff: undefined, version: undefined }) }), [navigate])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -84,7 +86,7 @@ export function Preview({ icon, title, detail, tools, close, children }: { reado
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
   return (
-    <section aria-label={title} className="file-preview fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
+    <section aria-label={title} data-menu={menu} className="file-preview fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
       <div className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5">
         <span className="shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>
         <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center leading-tight">

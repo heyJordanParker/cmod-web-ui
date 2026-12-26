@@ -1,8 +1,9 @@
 import type { AskedPlaces } from '../shared/places.js'
+import { filesOf } from './checkout.js'
 import { FileIndex, type FoundFiles } from './file-index.js'
-import { filesHolding, readChanged, type Listed } from './file-search.js'
+import { filesHolding, readChanged } from './file-search.js'
 
-export type ToWorker = { readonly open: string } | { readonly checkouts: readonly Listed[] } | { readonly id: number; readonly asked: AskedPlaces; readonly from: number } | { readonly drop: number }
+export type ToWorker = { readonly open: string } | { readonly roots: readonly string[] } | { readonly id: number; readonly asked: AskedPlaces; readonly from: number } | { readonly drop: number }
 
 export type FromWorker = { readonly id: number; readonly answer?: Awaited<ReturnType<typeof filesHolding>>; readonly problem?: string } | { readonly isRead: true; readonly problem?: string }
 
@@ -20,6 +21,13 @@ let last: { readonly key: string; readonly found: FoundFiles } | undefined
 
 let before: Promise<void> = Promise.resolve()
 
+/** Lists the files here, because 90,000 names would stop the thread that answers every page for a second. */
+async function read(roots: readonly string[]): Promise<void> {
+  const checkouts = []
+  for (const root of roots) checkouts.push({ root, files: (await filesOf(root)).filter((file) => !file.endsWith('/')) })
+  await readChanged(index!, checkouts)
+}
+
 async function answer(id: number, asked: AskedPlaces, from: number): Promise<void> {
   // Lets the word in that the page asks for something else by now.
   await new Promise((resolve) => setImmediate(resolve))
@@ -36,6 +44,6 @@ async function answer(id: number, asked: AskedPlaces, from: number): Promise<voi
 self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
   if ('open' in data) index = new FileIndex(data.open)
   else if ('drop' in data) dropped.add(data.drop)
-  else if ('checkouts' in data) void readChanged(index!, data.checkouts).then(() => tell({ isRead: true }), (error: unknown) => tell({ isRead: true, problem: problemOf(error) }))
+  else if ('roots' in data) void read(data.roots).then(() => tell({ isRead: true }), (error: unknown) => tell({ isRead: true, problem: problemOf(error) }))
   else before = before.then(() => answer(data.id, data.asked, data.from))
 }

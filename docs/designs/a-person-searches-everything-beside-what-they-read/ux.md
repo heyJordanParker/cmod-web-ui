@@ -8,6 +8,15 @@ Controls, all from VS Code:
 - **"…"**, which shows "files to include" and "files to exclude". They take a project, a folder, or a pattern such as `*.ts`. For posts they take a channel.
 - **Two roots**, which fold as VS Code's do. The first says which computer's files it holds, as "Files on MacBook". Files say how many there are. Posts say how many are shown, with a "+" while there are more, because cmod counts none. Files folded, Posts stand on top.
 
+It differs from VS Code in three places. Posts are a second root, because Jordan wants everything searched. Replace is out, because the app changes no file. Regular expressions are out, because he asked for fuzzy, and such a pattern takes each letter as typed.
+
+## Who gets the room
+The window is shared as VS Code shares its own: the side bars keep their width, and the editors give way first.
+- **A panel has a width he drags.** The thread and the search are panels. A file has none: it takes what they leave, as an editor does. So it is no panel, and it keeps the place of the list it covers.
+- **A file, the thread, and the search never cover each other.** At 1440 px the file has 680, the thread 360, and the search 400.
+- **The menu stays while the file keeps 480 px beside it.** Under that, the file takes the menu's place, as every linked file does today. VS Code would make the editor narrower instead.
+- **The list of threads goes first**, once it and the thread don't both fit beside the search. It comes back where it was scrolled to.
+
 ## Sections
 ```diff
 +# Search pane

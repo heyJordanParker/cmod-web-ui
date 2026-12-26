@@ -2,7 +2,6 @@ import { mkdirSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { z } from 'zod'
-import { boardMessageSchema, threadSchema } from '../shared/board.js'
 import { filesNamed, namedFile, type FoundFile, type NamedFile } from '../shared/file-names.js'
 import { lineHolding, postHolding } from '../shared/held-words.js'
 import { heldLines, partsOf, type AskedPlaces, type FilePlaces, type Places, type ThreadPlaces } from '../shared/places.js'
@@ -11,7 +10,6 @@ import { accountNow } from './account.js'
 import { app } from './callers.js'
 import { call, cmodStore } from './cmod.js'
 import { sessionOf } from './devices.js'
-import type { Listed } from './file-search.js'
 import type { FromWorker, ToWorker } from './file-worker.js'
 import { treeHere } from './files.js'
 import { checkoutsNow } from './looks.js'
@@ -22,7 +20,9 @@ const mostThreads = 10
 
 const mostConversations = 10
 
-const matchesSchema = z.looseObject({ older: z.string().nullable(), threads: z.array(z.looseObject({ message: boardMessageSchema.extend({ title: z.string() }), last: boardMessageSchema.nullable() })), near: z.array(z.string()).default([]) })
+const foundSchema = z.object({ id: z.string(), channel: z.string(), title: z.string(), createdAt: z.string() })
+
+const matchesSchema = z.object({ older: z.string().nullable(), threads: z.array(z.object({ message: foundSchema, last: z.object({ createdAt: z.string() }).nullable() })), near: z.array(z.string()).default([]) })
 
 /** The threads that hold the words, and the words near them cmod found them by. */
 export async function threadsWith(query: string) {
@@ -30,7 +30,12 @@ export async function threadsWith(query: string) {
   return { threads: threads.map(({ message, last }) => ({ id: message.id, channel: message.channel, title: message.title, at: (last ?? message).createdAt })), near }
 }
 
-type Posts = z.infer<typeof threadSchema>['replies']
+/** Only what a search reads of a post, because checking all of a long thread takes longer than the search. */
+const postSchema = z.object({ id: z.string(), text: z.string(), createdAt: z.string(), deleted: z.boolean(), by: z.object({ actor: z.string() }) })
+
+const postsSchema = z.object({ message: postSchema, replies: z.array(postSchema) })
+
+type Posts = z.infer<typeof postsSchema>['replies']
 
 const readPosts = new Map<string, { readonly at: number; readonly posts: Promise<Posts> }>()
 
@@ -43,7 +48,7 @@ function postsOf(id: string): Promise<Posts> {
   const key = `${accountNow()} ${id}`
   const held = readPosts.get(key)
   if (held !== undefined) return held.posts
-  const posts = call(threadSchema, board, 'thread', [app(), id]).then(({ message, replies }) => [message, ...replies])
+  const posts = call(postsSchema, board, 'thread', [app(), id]).then(({ message, replies }) => [message, ...replies])
   readPosts.set(key, { at: now, posts })
   posts.catch(() => readPosts.delete(key))
   return posts
@@ -59,7 +64,8 @@ export const linesWith = async (threads: readonly string[], query: string, near:
     ),
   )
 
-const threadsAPage = 20
+/** As many as the panel shows at once, because each is read whole for its lines. The next page comes as the person scrolls. */
+const threadsAPage = 6
 
 /** One page of the threads that hold a search, each with every post that holds the most of it. It goes on until the page is full, because a channel or Match Case leaves some out. */
 export async function placesInPosts(asked: AskedPlaces, from: string | undefined, signal: AbortSignal): Promise<Places<ThreadPlaces>> {
@@ -126,11 +132,9 @@ export function readFiles(): void {
   if (reading !== undefined || Date.now() - readTo < 60_000) return
   reading = (async () => {
     const roots = [...new Set((await checkoutsNow()).values())].filter((root) => root !== homedir())
-    const checkouts: Listed[] = []
-    for (const root of roots) checkouts.push({ root, files: (await treeHere(root)).files.filter((file) => !file.endsWith('/')) })
     const problem = await new Promise<string | undefined>((resolve) => {
       onRead = resolve
-      fileWorker('reads').postMessage({ checkouts } satisfies ToWorker)
+      fileWorker('reads').postMessage({ roots } satisfies ToWorker)
     })
     if (problem !== undefined) throw new Error(problem)
   })()

@@ -31,7 +31,7 @@ He used revision 2 in 1.79.0, and wrote under a picture of an open thread:
 > <cite>Jordan, 12-26</cite>
 
 - **"this thing here is a PANEL"**: the thread at the right, with its title, its close button, and an edge to drag. The search becomes the same thing.
-- **"a proper, precedented PANEL system"**: T3 Code's right panel. One part of the app is every panel, and each stands at the right on every screen.
+- **"a proper, precedented PANEL system"**: VS Code's window. What a person looks through stands at an edge, what they read stands in the middle, side by side, and nothing covers anything.
 - **"not search overriding my menu"**: the channels and the sessions stay in view while he searches.
 
 ## Related requests
@@ -49,8 +49,6 @@ Jordan can't go through every place a word stands in. On 12-25 he looked for a r
 **Proof:** in the released app, "slop lint" gives ten threads and no file. In the prototype it gives each file and each post, and the pane stays.
 **Decided by:** the cmod-web-ui orchestrator.
 
-Revision 2 covered his menu, because the app had no panel. The thread was built with one of its own, so I put the search in the sidebar, as VS Code does by default.
-
 ## Why
 He finds each place himself, in seconds, and reads them one after the other.
 
@@ -64,7 +62,7 @@ none
 The app gets one panel, at the right of every screen, which the thread and the search both use. The search lists every file and every post that holds the words, with their lines, and opens each at its left. The menu stays.
 
 ## Ways
-D is T3 Code's right panel whole: one panel, with a tab for the thread and one for the search. E is this design: the same panel, and two of them stand side by side. F is revision 2, in the sidebar.
+D is T3 Code's right panel whole: one panel, with a tab for each thing in it. E is this design, VS Code's window: the search at the right edge, and what he reads side by side at its left. F is revision 2, in the sidebar.
 
 | What has to hold | D | E | F |
 |---|---|---|---|
@@ -80,11 +78,11 @@ D hides the results behind the post he opened, so he goes back to their tab for 
 He keeps the results in view while he reads each one. His menu stays as it was, and nothing he has goes. The pane does not hold conversations, which ⌘P searches on its last row as he decided on 12-26.
 
 ## UX
-Jordan reads a thread, and remembers "slop lint" from somewhere. He presses ⇧⌘F. A panel opens at the right edge, with the cursor in its field, and the thread moves over to its left. He types, and files come with their lines, then posts. He presses a line in a file, and it opens between his menu and the search, at that line. The down arrow and Return go to the next. A post opens in its thread, beside the search. Esc empties the field, and Esc again closes the panel.
+Jordan reads a thread, and remembers "slop lint" from somewhere. He presses ⇧⌘F. A panel opens at the right edge, with the cursor in its field, and the thread moves over to its left. He types, and files come with their lines, then posts. He presses a line in a file, and it opens at the left of the thread, at that line. The file, the thread, and the search all stay in view. The down arrow and Return go to the next. A post opens in its thread, beside the search. Esc empties the field, and Esc again closes the panel.
 
 Each change against 1.79.0, all asked for by Jordan:
 - **The search stands at the right.** It has the thread panel's bar, its close button, and its edge to drag. It starts 400 px wide and keeps the width he drags it to. It opens on every screen, Settings and a session too.
-- **The menu stays**, also while a file from the search is open.
+- **The menu stays** while he searches. Beside an open thread, a file takes the menu's place in a window under about 1950 px, as a linked file always does today.
 - **A narrow window and a phone** stand in [ux.md](ux.md).
 
 ## Architecture
@@ -101,11 +99,12 @@ flowchart TD
   P -->|"opens, between the menu and the search"| F["The file preview at a line"]
 ```
 
-The thread had a panel of its own, with its width and its edge inside it. That part becomes the app's one `Panel`, which knows nothing of threads, and the next thing that needs a place at the right uses it too.
+The thread had a panel of its own, with its width and its edge inside it. That part becomes the app's one `Panel`, which knows nothing of threads.
 
 How the index is filled and asked stands in [index.md](index.md), and what each search took in [measured.md](measured.md). No check refuses an agent anything.
 
-1. **One Precedent?** One for each of the two parts. The panel is T3 Code's right panel, the app's own Precedent: at the right of every screen, with an edge to drag and a width it keeps. It has no tabs, so two panels stand side by side, because a tab would hide the results behind the post he opened. The search in it is VS Code's Search view: key, field, toggles, words, order, and folding. It differs in three places. Posts are a second root, because he wants everything searched. Replace is out, because he asked for a search, and the app changes no file. Regular expressions are out, because he asked for fuzzy, and such a pattern takes each letter as typed.
+1. **One Precedent?** Yes, VS Code, for the search and for how the window is shared. The menu is the Primary Side Bar, the search is the Secondary one, and the thread and the file are the editors.
+   - The file is no panel. [ux.md](ux.md) says why, what gives way when, and where the search differs from VS Code's.
 2. **Do the Modules' Precedents hold?** Yes.
 3. **First principles?** A person looks at a few things at once: where they are, what they read, and what they look through. Each has its own place, and none covers another.
 4. **Does today's Architecture support it?** Yes.
@@ -215,7 +214,7 @@ Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the se
 ### Precedent
 T3 Code's web app. One line is added, and one stays:
 ```diff
-+- Deviation: two panels stand side by side at the right, where T3 Code shows one at a time behind tabs <- a person reads a result while the list of results stays.
++- Deviation: the window is shared as VS Code's is, with the search at the right edge and what a person reads side by side at its left, where T3 Code shows one panel at a time behind tabs <- a person reads a result while the list of results stays.
  - Deviation: the search pane copies VS Code's Search view, with posts under the files <- Jordan asked for it, and T3 Code has no search of texts.
 ```
 ### API
@@ -243,6 +242,7 @@ none. Posts are searched by cmod, and files by this app.
 - `bun test tests/search-files.test.ts` in `cli/`: a folder with a git checkout is indexed, and a word, a typo, a pattern, a changed file, and a deleted file each give the right places.
 - `bun test tests/places.test.ts`: the lines of a text that hold the words, with their marks.
 - `bun test tests/panel-width.test.ts`: how wide each panel is, and when a list no longer fits beside it.
+- A headless browser opens a file from the search beside a thread, at 1100, 1440, 2100, and 2560 px, and none of the three covers another.
 - A headless browser types "slop lint", opens a file at its line and a post, goes on with the arrow keys, and closes the pane. It does the same at the size of a phone.
 
 ## Done when
@@ -252,6 +252,7 @@ none. Posts are searched by cmod, and files by this app.
 - "breadgy" lists what holds "breadguy".
 
 ## Revisions
-3. The search is a panel at the right, in one panel system with the thread. Revision 2 put it over his menu, on a wrong reading of his answer.
-2. It shows how fast posts come, finds letters inside a word, names what differs from VS Code, and says which computer's files it holds. Revision 1 showed no speed for posts with their lines, and left the rest open.
+4. The window is shared as VS Code's is, a file no longer covers the open thread, and a search of posts does less work, as [measured.md](measured.md) says.
+3. The search is a panel at the right, where revision 2 put it over his menu.
+2. It shows how fast posts come, finds letters inside a word, and says which computer's files it holds.
 1. The first.

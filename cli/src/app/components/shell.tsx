@@ -4,7 +4,7 @@ import { Notices } from './notice.js'
 import { ForwardHost } from './forward.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
-import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
+import { Link, Outlet, useNavigate, useParams, useRouterState, useSearch } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, TextSearch, Trash2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
@@ -460,6 +460,7 @@ export function Shell() {
   useNotifications()
   useSessionKeys()
   const isSearching = usePane().isOpen
+  const { file, version } = useSearch({ strict: false }) as { readonly file?: string; readonly version?: string }
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'f' || !event.shiftKey || !(event.metaKey || event.ctrlKey) || event.altKey) return
@@ -470,7 +471,7 @@ export function Shell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <SidebarProvider storageKey="cmod-web-ui:sidebar-open" className={cn('h-dvh overflow-hidden bg-background', isSearching && 'is-searching')}>
+    <SidebarProvider storageKey="cmod-web-ui:sidebar-open" className={cn('h-dvh overflow-hidden bg-background', isSearching && 'is-searching', (file ?? version) !== undefined && 'is-previewing')}>
       <SidebarFrame collapsible="offcanvas" resizable={{ minWidth: 220, maxWidth: 480, storageKey: 'cmod-web-ui:sidebar-width' }} className="border-r border-sidebar-border">
         <Part name="the sidebar" plain={() => <PlainPlaces />}>
           <Sidebar />

@@ -952,7 +952,7 @@ Goes to: stays
 
 # File preview
 
-It covers the sidebar and the channel, beside the open thread. On a phone it covers the screen.
+It stands beside the open thread, in the place of the channel and the sidebar. With the search open, the sidebar stays wherever the file, the thread, and the search leave it room. On a phone the file covers the screen.
 
 ## Press a file a post or a reply links
 Sees: the file's name, where it is and when it changed, Markdown drawn with its headings and code in its colors
@@ -963,7 +963,7 @@ Sees: the files of its repository as a tree, with that folder open and marked
 Goes to: the file preview
 
 ## Open a file at a line, from the search
-Sees: the file with that line in view and marked, between the menu and the search
+Sees: the file with that line in view and marked, at the left of the open thread and the search. Neither is covered.
 Goes to: the file preview
 
 ## Press a file in the tree
