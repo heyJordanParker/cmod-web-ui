@@ -85,7 +85,7 @@ flowchart TD
 ```
 No request is added. `evenOf`, which says how far an account's week should be, moves from the Usage page to `pool-bar.ts`, because two places use it now.
 
-1. **One Precedent?** The hover card of T3 Code's context meter, which shows one number and opens the rest.
+1. **One Precedent?** T3 Code's pooled limits, which show a bar and open each account's part on hover.
 2. **Do the Modules' Precedents hold?** Yes.
 3. **First principles?** Each fact has one speed. What moves slowly may stay in view, and what moves fast is shown on request.
 4. **Does today's Architecture support it?** Yes. The page holds the whole reading.
