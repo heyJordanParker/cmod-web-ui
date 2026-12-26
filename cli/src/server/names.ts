@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import type { Named } from '../shared/mentions.js'
+import { person } from '../shared/account.js'
+import { actAs } from './account.js'
+import { app } from './callers.js'
 import { call } from './cmod.js'
 
 const directorySchema = z.looseObject({ agents: z.record(z.string(), z.string()), people: z.record(z.string(), z.string()), names: z.record(z.string(), z.string()) })
@@ -30,9 +33,9 @@ export const namesNow = (): Promise<Named[]> => {
   return reading
 }
 
-/** Every name the Board knows, each with the one agent or person it means. A post and the @ list read the same names. */
+/** Every name the Board knows, each with the one agent or person it means. A post and the @ list read the same names, and so does every account. */
 async function readNames(): Promise<Named[]> {
-  const { agents, people, names } = await call(directorySchema, 'cmod/Board', 'labels', [])
+  const { agents, people, names } = await call(directorySchema, 'cmod/Board', 'labels', [actAs(person, app)])
   const known = new Map<string, Named>()
   for (const id of Object.values(names)) {
     const name = people[id] ?? agents[id] ?? ''

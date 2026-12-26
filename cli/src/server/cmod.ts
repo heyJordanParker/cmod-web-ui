@@ -1,5 +1,5 @@
 import { homedir } from 'node:os'
-import { providers } from '@cmodjs/core/mod.js'
+import { providers, type ActingAccount } from '@cmodjs/core/mod.js'
 import { connect, type Connection } from '@cmodjs/core/rpc.js'
 import { RpcError, rpcCodes } from '@cmodjs/core/runtime/rpc.js'
 import { z } from 'zod'
@@ -32,7 +32,10 @@ async function restartWhenClosed(error: unknown): Promise<never> {
   throw error
 }
 
-export async function call<Schema extends z.ZodType>(schema: Schema, name: string, method: string, params: readonly unknown[]): Promise<z.infer<Schema>> {
+/** cmod refuses a Board call that names nobody. It takes only `versions` without a caller. */
+type ParamsOf<Name extends string, Method extends string> = Name extends 'cmod/Board' ? (Method extends 'versions' ? readonly [string] : readonly [ActingAccount, ...unknown[]]) : readonly unknown[]
+
+export async function call<Schema extends z.ZodType, Name extends string, Method extends string>(schema: Schema, name: Name, method: Method, params: ParamsOf<Name, Method>): Promise<z.infer<Schema>> {
   const answer = await (await connection()).call(name, method, params).catch(restartWhenClosed)
   return schema.parse(answer)
 }
