@@ -18,6 +18,7 @@ import { levelNames, pickedLevels, threadLevelNames } from '../components/notifi
 import { copyLinkTo } from './link.js'
 import { useShown } from './pending.js'
 import { queries } from './query.js'
+import { openPane } from './search-pane.js'
 import { assignTo, changeLabels, inboxAct, notifyAbout, notifyAboutThread, remindAt, unblockTask, type InboxAct } from './thread-acts.js'
 import { plainOf } from './text.js'
 import { useThreadTitles } from './titles.js'
@@ -78,6 +79,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
       return place(key, path.slice(path.lastIndexOf('/') + 1), 'Files', path.split('/').slice(-3, -1).join('/'), () => navigate({ to: '.', search: (before) => ({ ...before, file: path, from: undefined, diff: undefined, version: undefined }) }))
     })),
     place('new', 'New session', 'Pages', 'Page', () => navigate({ to: '/' })),
+    place('search', 'Search posts and files', 'Pages', '⇧⌘F', openPane),
     place('activity', 'Activity', 'Pages', 'Page', () => navigate({ to: '/board', search: { view: 'activity' } })),
     ...(meta?.sections.includes('usage') === true ? [place('usage', 'Usage', 'Pages', 'Page', () => navigate({ to: '/usage' }))] : []),
     place('mods', 'Mods', 'Pages', 'Settings', () => navigate({ to: '/settings/mods' })),

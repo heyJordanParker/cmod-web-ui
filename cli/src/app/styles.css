@@ -619,13 +619,26 @@ body {
   margin-block: 6px;
 }
 .message-card {
+  --message-lines: 5;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
+  border-left: 3px solid color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  border-radius: 6px;
+  padding: 10px 12px;
   color: var(--foreground);
 }
 :is(.message-box, .quotable) .message-card {
-  margin-block: 6px;
+  margin-block: 8px;
+}
+.message-box .message-card {
+  margin-block: 4px;
+  padding-block: 6px;
+}
+[data-forward] .message-card {
+  --message-lines: 6;
+}
+/* The line under a forwarded message takes no room until something is written on it. */
+[data-forward] .message-box > .node-quote + p:last-child:has(> br:only-child) {
+  height: 0;
 }
 .quote-bar {
   position: fixed;

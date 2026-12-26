@@ -11,7 +11,7 @@ import { encodeMentions } from '../../shared/mentions.js'
 import type { Audience } from '../../shared/skills.js'
 import { isGuest, mustSignIn, NotSignedIn } from '../lib/account.js'
 import { openDirect, startDirect } from '../lib/directs.js'
-import { draftText } from '../lib/drafts.js'
+import { draftText, useDrafts } from '../lib/drafts.js'
 import { closeForward, forward, forwardBox, useForwarded } from '../lib/forward.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
@@ -22,8 +22,9 @@ import { useAttachments } from './attach.js'
 import { Composer } from './composer.js'
 import { IdleRow, idleKey, ReceiverRow, useReceivers } from './direct-messages.js'
 import { useDirectory } from './mention.js'
-import { useAuthor, useMessageActions } from './post.js'
-import { WholePost } from './post-quote.js'
+import { useAuthor } from './post.js'
+import { ForwardedContext } from './post-quote.js'
+import { sourceOf } from '../lib/quoted.js'
 import { Button } from './ui/button.js'
 import { DialogPopup, DialogTitle } from './ui/dialog.js'
 
@@ -99,7 +100,12 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
   const author = useAuthor(post)
   const attached = useAttachments(box)
   const field = useRef<HTMLInputElement>(null)
-  const { copied, copyLink } = useMessageActions(post, post.thread)
+  // The message stands in the editor, as in Teams, under what the person writes.
+  useState(() => {
+    const { drafts, write } = useDrafts.getState()
+    const written = drafts[box]?.text ?? ''
+    if (!written.includes(`@${post.id}</cite>`)) write(box, `${written.trimEnd()}\n> ${sourceOf(post, author)}`)
+  })
   const [to, setTo] = useState<readonly Picked[]>([])
   const [isSending, setSending] = useState(false)
   const [refused, setRefused] = useState<string>()
@@ -144,14 +150,13 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
         >
           <DialogTitle className="text-lg leading-6">Forward message</DialogTitle>
           <To to={to} setTo={setTo} field={field} />
-          <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[30dvh] min-h-16" attached={attached} />
-          <div className="min-h-0 overflow-y-auto">
-            <WholePost post={post} />
-          </div>
+          <ForwardedContext value={post.id}>
+            <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[50dvh]" attached={attached} />
+          </ForwardedContext>
           {refused !== undefined && <p className="text-[13px] text-destructive">{refused}</p>}
           <div className="flex shrink-0 items-center justify-end gap-2">
-            <Button type="button" variant="outline" onClick={copyLink} className="mr-auto">
-              {copied ? 'Copied' : 'Copy link'}
+            <Button type="button" variant="outline" onClick={closeForward}>
+              Cancel
             </Button>
             <Button type="submit" disabled={to.length === 0 || isSending}>
               {isSending && <Loader2 className="size-3.5 animate-spin" />}

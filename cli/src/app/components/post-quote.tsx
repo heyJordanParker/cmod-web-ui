@@ -5,12 +5,12 @@ import type { BoardMessage, BoardThread } from '../../shared/board.js'
 import { PostFiles } from '../lib/files.js'
 import { queries, queryClient } from '../lib/query.js'
 import { linesOfQuote, postOfQuote, type Lines } from '../lib/quoted.js'
-import { quotedIn, withoutFrontMatter } from '../lib/text.js'
+import { quotedIn, saidIn, withoutFrontMatter } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
 import { LinkOrigin } from './file-preview.js'
 import { useBoardPress } from './label.js'
 import { Markdown } from './markdown.js'
-import { useOpenReference } from './mention.js'
+import { useMentionables, useOpenReference } from './mention.js'
 import { Attachments, Avatar, useAuthor } from './post.js'
 import { PlaceProvider, PressProvider } from './press.js'
 import { Age, TimeLabel } from './time.js'
@@ -59,11 +59,12 @@ function Source({ post }: { readonly post: BoardMessage }) {
   )
 }
 
-/** How much of a message its card shows before "Show more": five lines. */
-const folded = 7.5
+/** How much of a message its card shows before "Show more". `--message-lines` stands in the stylesheet, for each place a card is in. */
+const folded = 'calc(var(--message-lines) * 1.46668em)'
 
 /** A whole message inside another one: who wrote it, where, and when, over what it says. What a person answers in it goes to the original. */
-export function WholePost({ post, onRemove }: { readonly post: BoardMessage; readonly onRemove?: (() => void) | undefined }) {
+export function WholePost({ post, onRemove, isShort = false }: { readonly post: BoardMessage; readonly onRemove?: (() => void) | undefined; /** Whether it is one line of its words until it is opened. */ readonly isShort?: boolean }) {
+  const names = useMentionables()
   const place = useMemo(() => ({ post: post.id }), [post.id])
   const press = useBoardPress(post, post.thread)
   const author = useAuthor(post)
@@ -82,54 +83,59 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
     if (at.firstElementChild !== null) watcher.observe(at.firstElementChild)
     return () => watcher.disconnect()
   }, [most, post])
+  const more = (
+    <button type="button" aria-expanded={isWhole} onClick={() => setWhole(!isWhole)} className="text-[13px] font-medium whitespace-nowrap text-primary select-none hover:underline">
+      {isWhole ? 'Show less' : 'Show more'}
+    </button>
+  )
   return (
     <div className="message-card">
-      <div className="flex items-center gap-2 select-none">
-        <Avatar message={post} name={author} size="large" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2">
-            <button type="button" onClick={() => open(post.id)} className="truncate text-[15px] leading-5 font-bold text-foreground hover:underline">{author}</button>
-            <TimeLabel at={post.createdAt} className="shrink-0 text-xs text-muted-foreground" />
-          </div>
-          <button type="button" onClick={() => open(post.id)} className="block max-w-full truncate text-xs text-muted-foreground hover:text-foreground hover:underline">
-            Posted in {channelLabel(post.channel)}
-          </button>
-        </div>
+      <div className="flex items-center gap-2 text-xs text-muted-foreground select-none">
+        <Avatar message={post} name={author} size="small" />
+        <button type="button" onClick={() => open(post.id)} className="truncate text-[14px] font-semibold text-foreground hover:underline">{author}</button>
+        <button type="button" onClick={() => open(post.id)} className="min-w-0 shrink-[99] truncate hover:text-foreground hover:underline">{channelLabel(post.channel)}</button>
+        <TimeLabel at={post.createdAt} className="shrink-0" />
+        {isShort && <span className="ml-auto">{more}</span>}
         {onRemove !== undefined && (
-          <button type="button" aria-label="Take out the message" onClick={onRemove} className="self-start rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:p-2">
+          <button type="button" aria-label="Take out the message" onClick={onRemove} className={cn('-my-1 -mr-1 rounded-md p-1 hover:bg-accent hover:text-foreground pointer-coarse:p-2', !isShort && 'ml-auto')}>
             <X className="size-3.5" />
           </button>
         )}
       </div>
-      <PressProvider value={press}>
-        <PlaceProvider value={place}>
-          <LinkOrigin value={{ session: post.author.handle }}>
-            <div ref={body} className="mt-2 overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: `${most}em`, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 2.5em), transparent)' } : {}) }}>
-              <div>
-                <PostFiles value={post.attachments}>
-                  <QuotingContext value={null}>
-                    <Markdown text={withoutFrontMatter(post.text)} from={post} />
-                  </QuotingContext>
-                </PostFiles>
-                <Attachments message={post} />
+      {isShort && !isWhole ? (
+        <p className="truncate text-[15px] leading-[1.46668]">{saidIn(post.text, names, post.references)}</p>
+      ) : (
+        <PressProvider value={press}>
+          <PlaceProvider value={place}>
+            <LinkOrigin value={{ session: post.author.handle }}>
+              <div ref={body} className="mt-1.5 overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 2.5em), transparent)' } : {}) }}>
+                <div>
+                  <PostFiles value={post.attachments}>
+                    <QuotingContext value={null}>
+                      <Markdown text={withoutFrontMatter(post.text)} from={post} />
+                    </QuotingContext>
+                  </PostFiles>
+                  <Attachments message={post} />
+                </div>
               </div>
-            </div>
-          </LinkOrigin>
-        </PlaceProvider>
-      </PressProvider>
-      {(isLonger || isWhole) && (
-        <button type="button" aria-expanded={isWhole} onClick={() => setWhole(!isWhole)} className="mt-1.5 text-[13px] font-medium text-primary select-none hover:underline">
-          {isWhole ? 'Show less' : 'Show more'}
-        </button>
+            </LinkOrigin>
+          </PlaceProvider>
+        </PressProvider>
       )}
+      {!isShort && (isLonger || isWhole) && <div className="mt-1.5">{more}</div>}
     </div>
   )
 }
 
-/** The message a draft names, in the box it is written in. */
+/** The post a person forwards, which its window shows at length. */
+export const ForwardedContext = createContext<string | undefined>(undefined)
+
+/** The message a draft names, in the box it is written in. It stands there in two lines, as an attachment does, so two of them and the line under them fit. */
 export function NamedPost({ id, onRemove }: { readonly id: string; readonly onRemove: () => void }) {
   const post = useQuery(queries.post(id)).data?.post
-  return post === undefined || post.deleted ? <div className="message-card h-16 animate-pulse" /> : <WholePost post={post} onRemove={onRemove} />
+  const isForwarded = useContext(ForwardedContext) === id
+  if (post === undefined || post.deleted) return <div className="message-card h-16 animate-pulse" />
+  return <WholePost post={post} onRemove={onRemove} isShort={!isForwarded} />
 }
 
 function Quote({ post, lines }: { readonly post: BoardMessage; readonly lines: readonly Lines[] }) {

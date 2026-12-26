@@ -41,6 +41,11 @@ type Thread = Awaited<ReturnType<typeof readThread>>
 export const listedOf = (id: string): Threads['threads'][number] | undefined =>
   queryClient.getQueriesData<Threads>({ queryKey: ['board', 'threads'] }).flatMap(([, listing]) => listing?.threads.find((each) => each.message.id === id) ?? [])[0]
 
+const threadListed = (id: string) => {
+  const listed = listedOf(id)
+  return listed === undefined ? undefined : { message: listed.message, replies: [] }
+}
+
 const placesQuery = ({ text, isCase, isWord, within, without }: AskedPlaces, from: string | null) => ({ text, within, without, ...(isCase ? { isCase: '1' as const } : {}), ...(isWord ? { isWord: '1' as const } : {}), ...(from === null ? {} : { from }) })
 
 /** Waits until a person stops typing for a moment, as VS Code does, so the letters on the way to a word are not searched. */
@@ -113,8 +118,8 @@ export const queries = {
     return numbered(answer.list, numberOf(answer))
   }, placeholderData: () => (list === 'all' ? queryClient.getQueryData<Whole<typeof api.board.activity.$get>>(['board', 'inbox', 'activity']) : undefined) }),
   inboxSettings: () => queryOptions({ queryKey: ['board', 'settings'], queryFn: () => read(api.board.inbox.settings.$get()) }),
-  /** One post, from its thread when this page holds it. It is read again only when a post was edited. */
-  post: (id: string) => queryOptions({ queryKey: ['post', id], queryFn: () => readPost(id), initialData: () => postIn(queryClient.getQueryData<Thread>(['board', 'thread', id.split('-')[0] ?? id]), id), staleTime: Infinity }),
+  /** One post, from its thread or its channel's list when this page holds it. It is read again only when a post was edited. */
+  post: (id: string) => queryOptions({ queryKey: ['post', id], queryFn: () => readPost(id), initialData: () => postIn(queryClient.getQueryData<Thread>(['board', 'thread', id.split('-')[0] ?? id]), id) ?? postIn(threadListed(id), id), staleTime: Infinity }),
   thread: (id: string) =>
     queryOptions({
       queryKey: ['board', 'thread', id],
