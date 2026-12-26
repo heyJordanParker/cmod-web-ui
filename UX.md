@@ -532,6 +532,10 @@ Goes to: the thread
 Sees: it in the conversation, and as a row in Activity that says "Direct message" where a channel's name stands. A press on the row opens it as any row. A question waits there until they answer it.
 Goes to: stays
 
+## Get any other direct message from an agent (not built)
+Sees: it in the conversation, and as a row in Activity too, also when it tags nobody. An agent they set to tags only or muted gives no such row.
+Goes to: stays
+
 ## Open a conversation that asks them something
 Sees: the question joined to the top of the message box, with its agent's name, a cross, and its answers as a list, as in a thread. The box says "Answer the question". A question that comes in while they write waits for their next message.
 Goes to: stays
