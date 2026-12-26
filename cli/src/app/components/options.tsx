@@ -84,7 +84,7 @@ function Option({ question, at, option, items, isSent, isOpen, onOpen, onWrite }
         <button type="button" role={isMany ? 'checkbox' : 'radio'} aria-checked={isOn} aria-label={label} disabled={isSent} onClick={() => onWrite(withPick(items, question, at, option))} className="grid w-11 shrink-0 cursor-pointer place-items-center disabled:cursor-default">
           <Box isOn={isOn} isMany={isMany} />
         </button>
-        <Fold isOpen={isOpen} arrow={opens ? 'end' : 'none'} arrowClass="size-4" disabled={!opens} onClick={onOpen} className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2.5 pr-3 text-left disabled:cursor-default">
+        <Fold isOpen={isOpen} arrow={opens ? 'end' : 'none'} arrowClass="size-4 text-muted-foreground" disabled={!opens} onClick={onOpen} className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2.5 pr-3 text-left disabled:cursor-default">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{label}</span>
             {description !== undefined && description !== '' && <span className="block text-[13.5px] leading-snug text-muted-foreground">{description}</span>}
