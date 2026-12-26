@@ -10,7 +10,7 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 - Every post with replies has one row under it that folds and opens them, also the replies said to you. What you folded opens again when somebody answers you there.
 - Replies below the third level stand in the thread itself, in place of "Continue this thread".
-- A reply's text stands under its picture, so nested replies keep the width of a phone's screen.
+- On a phone, a post's text stands under its picture, so nested replies keep the width of the screen.
 
 ## [1.83.0] - 2026-12-26
 

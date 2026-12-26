@@ -120,8 +120,10 @@ const TypingRows = ({ thread }: { readonly thread: string }) => useTyping(thread
 
 const noActions: readonly Action[] = []
 
-/** How far in a post stands. Its text begins under its picture, so a level costs it 16 px. */
-const indents = ['pl-4 md:pl-5', 'pl-8 md:pl-9', 'pl-12 md:pl-13', 'pl-16 md:pl-17'] as const
+/** Where a post's text begins. On a phone it stands under the picture, and a level costs it 16 px. Elsewhere it stands beside the picture, and a level costs 32. */
+const indents = ['pl-4 md:pl-16', 'pl-8 md:pl-24', 'pl-12 md:pl-32', 'pl-16 md:pl-40'] as const
+/** Where a reply to a post begins, with its picture. */
+const replyIndents = ['pl-8 md:pl-16', 'pl-12 md:pl-24', 'pl-16 md:pl-32', 'pl-16 md:pl-40'] as const
 
 const MessageView = memo(function MessageView(props: Parameters<typeof PostView>[0]) {
   const { message, depth = 0 } = props
@@ -160,7 +162,9 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
     <Reply aria-hidden data-swipe-reply className="absolute top-3 left-4 size-5 text-primary opacity-0" />
     <div ref={row} {...bothHandlers(press.handlers, swipe.handlers)} data-message-id={message.id} className={cn('group relative flex touch-pan-y flex-col gap-1 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
         <div className="flex items-center gap-2">
-          <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
+          <span className={cn('shrink-0 md:self-start', depth === 0 ? 'md:-ml-11 md:mr-1 md:h-6' : 'md:-ml-8 md:h-5')}>
+            <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
+          </span>
           <span className={cn('flex min-w-0 flex-wrap items-baseline gap-x-2', to !== undefined && 'max-w-3/5 shrink-0')}>
             <span className="max-w-full truncate text-[15px] font-bold text-foreground">{author}</span>
             <RoleBadges id={message.author.handle} />
@@ -493,7 +497,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                   return <RepliesRow key={`replies ${line.under}`} line={line} unread={unread} onTurn={() => (stay(), turn(line.fold, !line.isOpen))} />
                 case 'box':
                   return (
-                    <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', indents[Math.min(line.depth + 1, deepest)])}>
+                    <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', replyIndents[line.depth])}>
                       <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`reply:${line.under.id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: line.under.id, body: { text }, from: { box: `reply:${line.under.id}`, draft: text } }), answer(undefined))} />}><ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} /></Part>
                     </div>
                   )

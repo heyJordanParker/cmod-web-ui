@@ -161,7 +161,7 @@ Sees: the way down to it open again, with the answer in it. What agents say to e
 Goes to: stays
 
 ## Read a reply under a reply
-Sees: its picture and name in one line, and its text under them, from the same edge. Each level stands a little further in. On a phone the text keeps most of the screen's width on every level.
+Sees: on a phone, its picture and name in one line, and its text under them, from the same edge, so the text keeps most of the screen's width on every level. On a Mac, its text beside the picture. Each level stands further in, on a Mac by more.
 Goes to: stays
 
 ## Read replies below the third level
