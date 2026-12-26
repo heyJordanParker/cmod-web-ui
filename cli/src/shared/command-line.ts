@@ -1,10 +1,11 @@
 import { ranked } from './mentions.js'
+import { byPicks, type Picks } from './picks.js'
 
 export type Option = { readonly id: string; readonly label: string; readonly hint?: string | undefined; readonly words?: string | undefined }
 
 export type Slot = { readonly prompt: string; readonly options: readonly Option[]; readonly areAgents?: boolean }
 
-export type Command = Option & { readonly group: string; readonly slots: readonly Slot[]; readonly isPlace?: boolean; readonly run: (picked: readonly Option[]) => unknown }
+export type Command = Option & { readonly group: string; readonly slots: readonly Slot[]; readonly isPlace?: boolean; readonly isEnded?: boolean; readonly run: (picked: readonly Option[]) => unknown }
 
 export type Clause = { readonly command: Command; readonly picked: readonly Option[] }
 
@@ -36,11 +37,27 @@ export const chipsOf = ({ clauses, open }: Line): (readonly Option[])[] => [...c
 
 export const canRun = ({ clauses, open }: Line): boolean => open === null && clauses.length > 0
 
-export function rowsFor(line: Line, commands: readonly Command[], query: string): readonly (Option & { readonly group?: string })[] {
+/** The key a command or a place counts its picks under. A place's id says what it is. */
+export const pickOf = ({ id }: Option): string => (id.includes(':') ? id : `command:${id}`)
+
+const mostSuggested = 5
+
+/** What the menu shows before anything is typed: the few places and commands picked most and latest. */
+export const suggested = <Each extends Option>(commands: readonly Each[], picks: Picks): Each[] =>
+  commands
+    .filter((command) => picks[pickOf(command)] !== undefined)
+    .sort(byPicks(picks, pickOf, () => 0))
+    .slice(0, mostSuggested)
+
+export function rowsFor(line: Line, commands: readonly Command[], query: string, picks: Picks = {}): readonly (Option & { readonly group?: string })[] {
   const slot = slotOf(line)
   const wordsOf = ({ label, words }: Option) => (words === undefined ? label : `${label} ${words}`)
   if (slot !== undefined) return ranked(query, slot.options, wordsOf, () => 0)
   const used = new Set(line.clauses.map((clause) => clause.command.id))
   const left = commands.filter((command) => !used.has(command.id) && (line.clauses.length === 0 || command.isPlace !== true))
-  return ranked(query, left, wordsOf, () => 0)
+  const newer = byPicks<Command>(picks, pickOf, () => 0)
+  const isThread = ({ id }: Command) => id.startsWith('thread:')
+  // A thread's title is a sentence, so the first letters of its words match almost anything.
+  const rows = [...ranked(query, left.filter((command) => !isThread(command)), wordsOf, newer), ...ranked(query, left.filter(isThread), wordsOf, newer, 2)]
+  return [...rows.filter((row) => row.isEnded !== true), ...rows.filter((row) => row.isEnded === true)]
 }

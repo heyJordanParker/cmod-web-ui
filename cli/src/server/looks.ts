@@ -180,6 +180,9 @@ export async function looksNow(): Promise<Looks> {
   return { agents: agents.map((agent) => ({ name: agent.name, description: agent.description, project: agent.project, roles: agent.roles, ...shownLook(agent) })), authors, checkouts: Object.fromEntries(checkouts) }
 }
 
+/** The main checkout on this computer of each repository, by the repository's address. */
+export const checkoutsNow = async (): Promise<ReadonlyMap<string, string>> => (held ?? (await refresh())).checkouts
+
 /** The folder an agent's file is in: its project's main checkout, or the home folder for one every project shares. */
 export async function folderOf(project: string | null): Promise<string> {
   if (project === null) return homedir()

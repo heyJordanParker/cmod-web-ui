@@ -1,5 +1,6 @@
 import { channelLabel } from './direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
+import { near } from './near.js'
 import { byPicks, type Picks } from './picks.js'
 import { keyOf } from './project.js'
 import { outsideQuotes } from './quotes.js'
@@ -258,13 +259,18 @@ const closeness = (text: string, wanted: string, worst: number): number | undefi
   return worst >= 3 && startsWords(text, wanted) ? 3 : undefined
 }
 
+/** A longer text after an @ is a sentence, so no typo is looked for in it. */
+const longestTypo = 40
+
+/** What matches a query, the closest first. Only when nothing does, what matches it with a typo. */
 export const ranked = <Each>(query: string, rows: readonly Each[], textOf: (row: Each) => string, newer: (a: Each, b: Each) => number, worst = 3) => {
   const wanted = squash(query)
-  return rows
+  const close = rows
     .map((row) => ({ row, score: closeness(textOf(row), wanted, worst) }))
     .filter((each): each is { row: Each; score: number } => each.score !== undefined && each.score <= worst)
     .sort((a, b) => a.score - b.score || newer(a.row, b.row))
     .map((each) => each.row)
+  return close.length > 0 || worst < 3 || wanted.length < 4 || query.length > longestTypo ? close : near(rows, textOf, query).sort(newer)
 }
 
 const mostThreads = 50

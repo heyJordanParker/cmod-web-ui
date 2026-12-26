@@ -79,6 +79,9 @@ const holderOf = (session: string) => [...devices.values()].find((device) => dev
 
 export const heldSession = (session: string): Session | undefined => holderOf(session)?.listed.find((listed) => listed.id === session)
 
+/** One session, also one that ended. */
+export const sessionOf = async (id: string): Promise<Session> => heldSession(id) ?? (await call(sessionSchema, 'cmod/Sessions', 'session', [id]))
+
 export function noteDeviceVisit(session: string, at: string): void {
   const device = holderOf(session)
   if (device !== undefined) device.listed = device.listed.map((listed) => (listed.id === session ? { ...listed, visitedAt: at } : listed))

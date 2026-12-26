@@ -37,3 +37,4 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: the menu of diffs lists the commits of the open file or folder, where T3 Code lists the branch's <- a person sees what changed in the file they read.
 - Deviation: a linked commit opens beside its thread, where T3 Code opens GitHub <- a person judges a change where they read about it.
 - Deviation: the update sign stands in a box of its own above the sidebar's footer, where T3 Code has it inside <- Jordan chose it.
+- Deviation: what the menu of ⌘P shows before typing, its order, and its bar copy Raycast <- Jordan asked for "raycast style & UX".

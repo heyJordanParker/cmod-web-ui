@@ -41,6 +41,10 @@ export const listedOf = (id: string): Threads['threads'][number] | undefined =>
   queryClient.getQueriesData<Threads>({ queryKey: ['board', 'threads'] }).flatMap(([, listing]) => listing?.threads.find((each) => each.message.id === id) ?? [])[0]
 
 export const queries = {
+  postsWith: (text: string) => queryOptions({ queryKey: ['search', 'posts', text], queryFn: () => read(api.search.posts.$get({ query: { text } })), staleTime: 30_000, gcTime: 60_000 }),
+  filesWith: (text: string) => queryOptions({ queryKey: ['search', 'files', text], queryFn: () => read(api.search.files.$get({ query: { text } })), staleTime: 30_000, gcTime: 60_000 }),
+  linesHolding: (text: string, thread: readonly string[], near: readonly string[]) => queryOptions({ queryKey: ['search', 'lines', text, thread, near], queryFn: () => read(api.search.lines.$get({ query: { text, thread: [...thread], near: [...near] } })), staleTime: 30_000, gcTime: 60_000 }),
+  conversationsWith: (text: string) => queryOptions({ queryKey: ['search', 'conversations', text], queryFn: () => read(api.search.conversations.$get({ query: { text } })), staleTime: 30_000, gcTime: 60_000 }),
   picks: () => queryOptions({ queryKey: ['picks'], queryFn: () => read(api.picks.$get()) }),
   meta: () => queryOptions({ queryKey: ['meta'], queryFn: () => read(api.meta.$get()) }),
   sessions: () => queryOptions({ queryKey: ['sessions'], queryFn: (): Promise<Whole<typeof api.sessions.$get>> => wholeList('sessions', () => read(api.sessions.$get()))(), ...heldOptions('sessions') }),
