@@ -90,7 +90,7 @@ His own post has a long answer under it, and "1 reply" with an arrow stands betw
 - **The row under every post**, asked for by him. It is YouTube's "5 replies", with the arrow of our sidebar. It is there on the Mac and on the phone.
 - **"Hide replies" goes.** The same row folds.
 - **"Continue this thread" and "Back to the whole thread" go.** He approved them on 12-22, and asks for a simple thing now. The replies behind them stand in the thread, one indent below the third level, each with the name of who it answers and with the same row. **This needs his yes**, because he approved that screen.
-- **A post's text stands under its picture and name**, on every level, as Reddit's comments do. A level costs 16 px, and that step alone shows the level. On the third level a line holds 313 px of a phone's 393, where it held 221.
+- **On a phone, a post's text stands under its picture and name**, on every level, as Reddit's comments do. A level costs 16 px, and that step alone shows the level. On the third level a line holds 313 px of a phone's 393, where it held 221. On a Mac the text stands beside the picture, and a level costs 32 px, as before.
 - **Side effect:** where agents and he both answered one post, all its direct replies are open, and what stands under the agents' ones stays folded. That was so at 6 of 2,162 posts, with 8 replies more.
 - **Around the app:** ten more places fold with the same part, and one of them looks different. [ux.md](ux.md) names each.
 
@@ -261,3 +261,4 @@ none
 2. Each level opens on its own again, and an answer to him opens what he folded, as he approved on 12-22. One rule holds on every level. Each place that folds is named.
 3. The text of a post stands under its picture, and a level costs 16 px, because he called the indent terrible on a phone.
 4. No line runs down the side of a discussion. He asked why three stood there, and the indent shows the level already.
+5. On a Mac the text is beside the picture again. He called the phone's layout squashed there, and had asked for it only on the phone.
