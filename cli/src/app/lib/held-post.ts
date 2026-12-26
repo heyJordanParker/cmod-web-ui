@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { z } from 'zod'
+import { isWaiting } from './panes.js'
 
 /** Where a thread stands: at its end, or with a post this far under the top edge. */
 const placeSchema = z.union([z.literal('end'), z.object({ post: z.string(), from: z.number() })])
@@ -19,8 +20,7 @@ export function heldPlace(place: string): Place | undefined {
   return kept === null ? undefined : placeSchema.safeParse(JSON.parse(kept)).data
 }
 
-/** Forgets every place of a thread the person left. */
-export function forgetPlaces(thread: string): void {
+function forgetPlaces(thread: string): void {
   for (const key of Object.keys(sessionStorage)) if (key.startsWith(`${prefix}${thread} `)) sessionStorage.removeItem(key)
 }
 
@@ -116,11 +116,17 @@ export const keptOpened = (thread: string): ReadonlySet<string> => new Set(z.arr
 
 export const keepOpened = (thread: string, opened: ReadonlySet<string>): void => sessionStorage.setItem(openedKey(thread), JSON.stringify([...opened]))
 
+/** Forgets where a person stood in a thread, and what they opened there. */
+export function forgetThread(thread: string): void {
+  forgetPlaces(thread)
+  sessionStorage.removeItem(openedKey(thread))
+}
+
+/** A thread that waits under a pane keeps its place, and any other one starts fresh. */
 export const useLeaving = (thread: string): void =>
   useEffect(
     () => () => {
-      forgetPlaces(thread)
-      sessionStorage.removeItem(openedKey(thread))
+      if (!isWaiting(thread)) forgetThread(thread)
     },
     [thread],
   )

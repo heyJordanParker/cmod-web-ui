@@ -544,12 +544,7 @@ function BoardStream() {
       if (target.closest('input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
       const index = stream.findIndex((each) => each.message.id === search.thread)
       const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-      if (event.key === 'Escape' && !event.shiftKey && search.thread !== undefined) {
-        event.preventDefault()
-        open(undefined)
-        return
-      }
-      if (event.key === 'Escape' && !event.shiftKey && search.channel !== undefined) {
+      if (event.key === 'Escape' && !event.shiftKey && search.thread === undefined && search.channel !== undefined) {
         event.preventDefault()
         channelMenu.markRead()
         return

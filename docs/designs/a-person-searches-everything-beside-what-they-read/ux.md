@@ -10,19 +10,35 @@ Controls, all from VS Code:
 
 It differs from VS Code in three places. Posts are a second root, because Jordan wants everything searched. Replace is out, because the app changes no file. Regular expressions are out, because he asked for fuzzy, and such a pattern takes each letter as typed.
 
-## Who gets the room
-The window is shared as VS Code shares its own: the side bars keep their width, and the editors give way first.
-- **A panel has a width he drags.** The thread and the search are panels. A file has none: it takes what they leave, as an editor does. So it is no panel, and it keeps the place of the list it covers.
-- **A file, the thread, and the search never cover each other.** At 1440 px the file has 680, the thread 360, and the search 400.
-- **The menu stays while the file keeps 480 px beside it.** Under that, the file takes the menu's place, as every linked file does today. VS Code would make the editor narrower instead.
-- **The list of threads goes first**, once it and the thread don't both fit beside the search. It comes back where it was scrolled to.
+## Where things open
+- **One place at the right.** The thread and the search are panes, and both open there. The newest lies on top.
+- **Closing one shows the one under it**, with its text and its place kept. That holds for a second thread too: a post opened from the search leaves the thread he read before under both, and it comes back with its channel and its place.
+- **One width.** He drags it once for every pane.
+- **A file is a pane too, at the left**, over the menu and the list, as he asked for it on 12-21: "a pane overlaps the sidebar". He reads it beside the thread that links it, so it has its own place. It follows the same rules: the same bar, the same Esc, and closing it shows what it covered. A post opened from the search leaves it where it is.
+- **On a phone** each covers the screen, and the arrow goes back to the one under it.
 
 ## Sections
 ```diff
++# Pane
++
++What opens over a screen: a thread or the search at the right, and a file at the left, over the menu and the list. Each has the same bar, and those at the right are as wide as they drag them.
++
++## Open a thread or the search while the other is open
++Sees: it over the other, at the same place. The other keeps its text, its place, and what was open in it.
++Goes to: stays
++
++## Open a post from the search while a thread lies under it
++Sees: the post's thread over the search. The thread they read before waits under both, and an open file stays at the left.
++Goes to: the thread
++
++## Close a pane, with its cross or Esc
++Sees: the one under it as they left it, or the screen when there is none. A thread that waited comes back with its channel, at the line they read. On a phone the arrow at the left closes it.
++Goes to: stays
++
 +# Search pane
 +
 +## Press ⇧⌘F, or the icon beside Search in the sidebar
-+Sees: a panel at the right, as a thread's, with the cursor in its field, and what they searched last. Selected text stands in it. The menu stays. An open thread stands at its left, and takes the room of the list of threads where the three don't fit. On a phone the search covers the screen.
++Sees: a pane at the right, with the cursor in its field, and what they searched last. Selected text stands in it. An open thread lies under it, and the menu stays. On a phone the search covers the screen.
 +Goes to: stays
 +
 +## Type in the field
@@ -30,7 +46,7 @@ The window is shared as VS Code shares its own: the side bars keep their width, 
 +Goes to: stays
 +
 +## Press a line, or move with the arrow keys and press Return
-+Sees: the file at that line, or the thread at that post, at the left of the search. The search stays, with that line marked. On a phone the place takes the screen, and the icon brings the search back as it was.
++Sees: the file at that line, over the menu and the list, with the search beside it and that line marked. A post opens in its thread, over the search. Closing the thread shows the search as it was.
 +Goes to: the file preview, or the thread
 +
 +## Press Files or Posts
@@ -46,6 +62,6 @@ The window is shared as VS Code shares its own: the side bars keep their width, 
 +Goes to: stays
 +
 +## Press Esc in the pane, or its cross
-+Sees: the field empty, and at the next Esc the panel closed. Its cross closes it at once.
++Sees: the field empty, and at the next Esc the pane closed. Its cross closes it at once.
 +Goes to: stays
 ```

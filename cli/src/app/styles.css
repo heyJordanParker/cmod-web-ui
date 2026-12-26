@@ -906,37 +906,7 @@ body {
 }
 @media (min-width: 1024px) {
   .file-preview {
-    right: var(--open-thread, max(0px, 100vw - 760px));
-  }
-  /* Between the menu and the open panels. The menu is covered only where the file would keep less than 480px. */
-  .is-searching .file-preview {
-    --panels: calc(var(--open-search, 0px) + var(--open-thread, 0px));
-    left: clamp(0px, (100vw - var(--sidebar-width) - var(--panels) - 480px) * 999, var(--sidebar-width));
-    right: var(--panels);
-  }
-  .is-searching .file-preview[data-menu='collapsed'] {
-    left: 0;
-  }
-}
-/* The list a panel leaves no room for keeps its place in it, unseen, for when the panel closes. */
-@media (min-width: 1024px) {
-  [data-panel-alone] {
-    position: relative;
-  }
-  [data-panel-alone] > :not([data-panel]) {
-    position: absolute;
-    inset: 0;
-    visibility: hidden;
-  }
-  [data-panel-alone] > [data-panel] {
-    flex: 1 1 0;
-    border-left: 0;
-  }
-  /* A file takes the place of that list, so the panel keeps its own width beside it. */
-  .is-previewing [data-panel-alone] > [data-panel] {
-    flex: none;
-    margin-left: auto;
-    border-left-width: 1px;
+    right: var(--open-pane, max(0px, 100vw - 760px));
   }
 }
 @keyframes file-preview-in {

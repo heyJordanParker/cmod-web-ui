@@ -277,7 +277,6 @@ export function ActivityScreen() {
       if (key === 'ArrowDown') return does(() => step(1))
       if (key === 'ArrowUp') return does(() => step(-1))
       if (key === 'Escape' && selected.size > 0) return does(() => setSelected(new Set()))
-      if (key === 'Escape' && search.thread !== undefined) return does(() => openThread(undefined))
       const row = rows.find((each) => each.thread === here)
       if (row === undefined) return
       if (key === 'Enter') return does(() => acts.open(row))

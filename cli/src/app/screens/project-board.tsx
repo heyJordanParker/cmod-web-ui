@@ -129,15 +129,6 @@ export function ProjectBoardScreen() {
     for (const column of row.children) watcher.observe(column)
     return () => watcher.disconnect()
   }, [isRead])
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.shiftKey || thread === undefined || (event.target as HTMLElement).closest('input, textarea, [contenteditable=true], [role=dialog], [role=menu]') !== null) return
-      event.preventDefault()
-      open(undefined)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  })
   const strip = useRef<HTMLElement>(null)
   useEffect(() => {
     strip.current?.querySelector('[data-on=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' })

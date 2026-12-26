@@ -31,8 +31,18 @@ He used revision 2 in 1.79.0, and wrote under a picture of an open thread:
 > <cite>Jordan, 12-26</cite>
 
 - **"this thing here is a PANEL"**: the thread at the right, with its title, its close button, and an edge to drag. The search becomes the same thing.
-- **"a proper, precedented PANEL system"**: VS Code's window. What a person looks through stands at an edge, what they read stands in the middle, side by side, and nothing covers anything.
+- **"a proper, precedented PANEL system"**: one part of the app that every pane is, at one place.
 - **"not search overriding my menu"**: the channels and the sessions stay in view while he searches.
+
+He used revision 5 in 1.80.0, where the file, the thread, and the search stood side by side:
+
+> We can't stack 300 panes one next to the other. That's absurd UX.
+>
+> it should just overlap on top & act as a normal pane (& we should have a pane in the app as a concept)
+> <cite>Jordan, 12-26</cite>
+
+- **"overlap on top"**: the search lies over the open thread, at the same place.
+- **"a pane in the app as a concept"**: whatever opens at the right is a pane, with the same bar, width, and rules.
 
 ## Related requests
 none. The ⌘P menu, which he asked for in the same post, stays as it is.
@@ -59,36 +69,38 @@ none
 ⌘P finds names, ten threads by their words, and conversations on its last row.
 
 ## Solution
-The app gets one panel, at the right of every screen, which the thread and the search both use. The search lists every file and every post that holds the words, with their lines, and opens each at its left. The menu stays.
+The app gets the pane: what opens over a screen, the thread and the search at the right, and a file at the left. The newest lies over the one before, and closing it shows that one again, also when both are threads. The search lists every file and every post that holds the words, with their lines.
 
 ## Ways
-D is T3 Code's right panel whole: one panel, with a tab for each thing in it. E is this design, VS Code's window: the search at the right edge, and what he reads side by side at its left. F is revision 2, in the sidebar.
+D gives each pane a tab, as T3 Code does. E puts them side by side, which 1.80.0 did. F lies them over each other at one place, as the sheet of a web framework such as Radix does.
 
 | What has to hold | D | E | F |
 |---|---|---|---|
-| "ON THE RIGHT" | yes | yes | no |
-| "The search is also a panel" | yes | yes | no |
-| "not search overriding my menu" | yes | yes | no |
-| "similarly to the vscode search": the results stay while he reads one | no | yes | yes |
-| ⌘P, and the search over a channel, stay | yes | yes | yes |
+| "ON THE RIGHT" | yes | yes | yes |
+| "The search is also a panel" | yes | yes | yes |
+| "not search overriding my menu" | yes | yes | yes |
+| "We can't stack 300 panes one next to the other" | yes | no | yes |
+| "it should just overlap on top" | no | no | yes |
+| The results are still there after he read a post | yes | yes | yes |
 
-D hides the results behind the post he opened, so he goes back to their tab for each next one. Who searches what stays as in revision 2: cmod the posts, and the web server the files.
+Who searches what stays as in revision 2: cmod the posts, and the web server the files.
 
 ## User's perspective
-He keeps the results in view while he reads each one. His menu stays as it was, and nothing he has goes. The pane does not hold conversations, which ⌘P searches on its last row as he decided on 12-26.
+He keeps the results in view while he reads each one, and nothing he has goes. Conversations stay on the last row of ⌘P, as he decided on 12-26.
 
 ## UX
-Jordan reads a thread, and remembers "slop lint" from somewhere. He presses ⇧⌘F. A panel opens at the right edge, with the cursor in its field, and the thread moves over to its left. He types, and files come with their lines, then posts. He presses a line in a file, and it opens at the left of the thread, at that line. The file, the thread, and the search all stay in view. The down arrow and Return go to the next. A post opens in its thread, beside the search. Esc empties the field, and Esc again closes the panel.
+Jordan reads a thread, and remembers "slop lint" from somewhere. He presses ⇧⌘F. The search opens over the thread, with the cursor in its field. He types, and files come with their lines, then posts. He presses a line in a file, and it opens beside the search. Esc closes the file. He presses a post, and its thread comes over the search. He closes it, and the results stand where he left them.
 
-Each change against 1.79.0, all asked for by Jordan:
-- **The search stands at the right.** It has the thread panel's bar, its close button, and its edge to drag. It starts 400 px wide and keeps the width he drags it to. It opens on every screen, Settings and a session too.
-- **The menu stays** while he searches. Beside an open thread, a file takes the menu's place in a window under about 1950 px, as a linked file always does today.
-- **A narrow window and a phone** stand in [ux.md](ux.md).
+Each change against 1.80.0, all asked for by Jordan:
+- **One pane at a time is seen at each place**, and those at the right share one width.
+- **Closing a pane shows the one under it.**
+- **A file lies over the menu and the list.**
+- **A phone** stands in [ux.md](ux.md).
 
 ## Architecture
 ```mermaid
 flowchart TD
-  A["Panel, new: a place at the right, its width, its edge"] -->|"holds"| P["Search: the words and the narrowing, on this device"]
+  A["Pane, new: the one place at the right, its width, and which pane is on top"] -->|"holds"| P["Search: the words and the narrowing, on this device"]
   A -->|"holds"| R
   P -->|"GET /api/search/places, new"| S["The web server's search"]
   M["The menu of cmd+P, as today"] -->|"as today"| S
@@ -96,21 +108,20 @@ flowchart TD
   S -->|"asks"| W["Files worker, new: owns the index of words in files"]
   W -->|"git ls-files, and the changed files"| G["The checkouts of this computer"]
   P -->|"opens"| R["The thread"]
-  P -->|"opens, between the menu and the search"| F["The file preview at a line"]
+  P -->|"opens, over the menu and the list"| F["The file preview at a line"]
 ```
 
-The thread had a panel of its own, with its width and its edge inside it. That part becomes the app's one `Panel`, which knows nothing of threads.
+The thread and the search each knew where they stand and how wide they are. `Pane` knows it now for both, and neither knows of the other. A thread that waits is kept as its address. One `useEscape` closes them all. The next thing that opens at the right is one more `Pane`.
 
 How the index is filled and asked stands in [index.md](index.md), and what each search took in [measured.md](measured.md). No check refuses an agent anything.
 
-1. **One Precedent?** Yes, VS Code, for the search and for how the window is shared. The menu is the Primary Side Bar, the search is the Secondary one, and the thread and the file are the editors.
-   - The file is no panel. [ux.md](ux.md) says why, what gives way when, and where the search differs from VS Code's.
+1. **One Precedent?** One for each of the two parts. The place at the right, its edge, and its kept width are T3 Code's right panel, the app's own Precedent. It has no tabs, because he wants what opens to lie on top. What stands in the search is VS Code's Search view, and [ux.md](ux.md) says where it differs.
 2. **Do the Modules' Precedents hold?** Yes.
-3. **First principles?** A person looks at a few things at once: where they are, what they read, and what they look through. Each has its own place, and none covers another.
+3. **First principles?** A person reads one thing at a time, and goes back to the one before. One place and an order hold both.
 4. **Does today's Architecture support it?** Yes.
 5. **One simple call for each action?** `/api/search/places` answers one kind, files or posts, from a place in the list on. The pane asks for both at once.
 
-Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the search's words and each panel's width in `localStorage`.
+Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the search's words and the pane's width in `localStorage`.
 
 ## cmod-web-ui, `cmod-web-ui`
 ### Capabilities
@@ -124,8 +135,8 @@ Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the se
  - A person can sign in to the web app once in each browser.
  - A person goes to any command, channel, thread, session, project, page, mod, or file with cmd+P or cmd+K, by its name.
  - A person finds words inside any post or conversation with cmd+P or cmd+K, also with a typo in them, and opens the place that holds them.
--- A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the left, narrows it, and opens each place at its right.
-+- A person searches every post, and every file in the repositories of the computer the app runs on, from a panel on the right, narrows it, and opens each place beside it.
+-- A person searches every post, and every file in the repositories of the computer the app runs on, from a panel on the right, narrows it, and opens each place beside it.
++- A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the right, narrows it, and opens each place from it.
  - A person runs a command with cmd+K, each argument picked in place, and several in one go.
  - A person reads a session's conversation back to its first turn, sends it a prompt, and stops its turn.
  - A person can read what a session ran, read, and edited, and what each call gave back.
@@ -143,7 +154,10 @@ Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the se
  - A person sees the account pool's week, each account with its pace, refill, and actions, the weekly resets, and the cost by period, on one Usage page.
  - A person can add an account to the pool, and sign in to one again.
  - A person can use a reset an account has, and retry one the pool refused.
- - A person can read cost and tokens by account, model, agent type, project, or time.
+ - A person can read cost and tokens by account, model, agent type, project, worktree, or time.
+ - A person can see what each day cost, split by project, worktree, model, agent type, or account.
+ - A person can see how much of their input came from the cache.
+ - A person can see how many requests each hour and each account had, and how many failed.
  - A person can have an agent optimize their usage.
  - A person turns each of our mods on or off, removes it, and sets its options in Settings.
  - A person reads the Log of every mod's failures and warnings, filtered by mod, and copies one.
@@ -214,7 +228,7 @@ Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the se
 ### Precedent
 T3 Code's web app. One line is added, and one stays:
 ```diff
-+- Deviation: the window is shared as VS Code's is, with the search at the right edge and what a person reads side by side at its left, where T3 Code shows one panel at a time behind tabs <- a person reads a result while the list of results stays.
++- Deviation: what opens at the right lies over what is open there, where T3 Code gives each a tab <- Jordan chose it, and closing one shows the one under it.
  - Deviation: the search pane copies VS Code's Search view, with posts under the files <- Jordan asked for it, and T3 Code has no search of texts.
 ```
 ### API
@@ -241,19 +255,17 @@ none. Posts are searched by cmod, and files by this app.
 ## Verification
 - `bun test tests/search-files.test.ts` in `cli/`: a folder with a git checkout is indexed, and a word, a typo, a pattern, a changed file, and a deleted file each give the right places.
 - `bun test tests/places.test.ts`: the lines of a text that hold the words, with their marks.
-- `bun test tests/panel-width.test.ts`: how wide each panel is, and when a list no longer fits beside it.
-- A headless browser opens a file from the search beside a thread, at 1100, 1440, 2100, and 2560 px, and none of the three covers another.
-- A headless browser types "slop lint", opens a file at its line and a post, goes on with the arrow keys, and closes the pane. It does the same at the size of a phone.
+- `bun test tests/pane`: how wide the pane is, which one is on top, that a thread waits under a post from the search, and that a refresh keeps the order.
+- A headless browser types "slop lint", opens a file at its line and a post, goes on with the arrow keys, and closes the pane. It does the same as a phone.
 
 ## Done when
 - ⇧⌘F opens the search at the right, on every screen, and the menu stays in view.
-- "slop lint" and a press show a file at its line beside the search, and a post in its thread beside it.
+- "slop lint" and a press show a file at its line beside the search, and a post in its thread over it.
+- Closing any pane shows the one under it as it was.
 - Ten searches in a row answer within 0.3 s each on his Mac, for files and for posts, by the clock of the page.
 - "breadgy" lists what holds "breadguy".
 
 ## Revisions
-5. [measured.md](measured.md) shows ten searches of posts under 0.3 s, and what each wait is made of. Revision 4 gave the times of a test user, whom cmod answers more slowly.
-4. The window is shared as VS Code's is, a file no longer covers the open thread, and a search of posts does less work, as [measured.md](measured.md) says.
-3. The search is a panel at the right, where revision 2 put it over his menu.
-2. It shows how fast posts come, finds letters inside a word, and says which computer's files it holds.
-1. The first.
+8. The thread he read before a post from the search comes back, and the file is a pane at its own place. Revision 7 lost both.
+6. The pane is a part of the app, and panes lie over each other. Revision 5 put them side by side, which he refused.
+5. Revisions 1 to 5 moved the search from the left to the right, and measured how fast posts come in [measured.md](measured.md).

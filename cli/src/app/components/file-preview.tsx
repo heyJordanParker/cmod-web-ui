@@ -7,12 +7,12 @@ import { queries } from '../lib/query.js'
 import { headingsOf, withoutFrontMatter } from '../lib/text.js'
 import { Age } from './time.js'
 import { Markdown } from './markdown.js'
+import { PaneBar, useEscape } from './pane.js'
 import { OpenVersion } from './post-versions.js'
 import { CodeBlock } from './rich.js'
 import { DiffView } from './diff-view.js'
 import { FileTree } from './file-tree.js'
 import { Button } from './ui/button.js'
-import { useSidebar } from './ui/sidebar.js'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 import { Loading } from './loading.js'
@@ -70,34 +70,16 @@ export function FilePreview() {
   return version === undefined ? null : <OpenVersion key={version} place={version} />
 }
 
-/** Takes the room the open panels leave, until Esc or its button closes it. */
-export function Preview({ icon, title, detail, tools, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly tools?: ReactNode; readonly close: string; readonly children: ReactNode }) {
+/** A pane that lies over the sidebar and the list, beside the one that is open at the right, until Esc or its cross closes it. */
+export function Preview({ icon, title, detail, tools, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly tools?: ReactNode; readonly children: ReactNode }) {
   const navigate = useNavigate()
-  const menu = useSidebar().state
   const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, line: undefined, from: undefined, diff: undefined, version: undefined }) }), [navigate])
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.shiftKey || document.querySelector('[role=dialog]:not([hidden]), [role=menu], [role=option]') !== null) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      onClose()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  useEscape(onClose, true)
   return (
-    <section aria-label={title} data-menu={menu} className="file-preview fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5">
-        <span className="shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span>
-        <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center leading-tight">
-          <span className="truncate text-[15px] font-bold">{title}</span>
-          <span className="truncate text-xs text-muted-foreground">{detail}</span>
-        </div>
+    <section aria-label={title} className="file-preview fixed inset-0 z-40 flex flex-col border-border bg-background lg:border-r lg:shadow-2xl">
+      <PaneBar icon={icon} title={title} detail={detail} onClose={onClose}>
         {tools}
-        <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label={close} title="Close (Esc)">
-          <X />
-        </Button>
-      </div>
+      </PaneBar>
       <div className="@container min-h-0 flex-1 overflow-y-auto">{children}</div>
     </section>
   )
@@ -144,7 +126,6 @@ function OpenFile({ path, line, from, diff }: { readonly path: string; readonly 
       icon={isFolder || isDiff ? <Folder /> : <FileText />}
       title={isDiff ? (file.root.split('/').at(-1) ?? file.root) : name}
       detail={file === undefined ? path : isDiff ? `on ${file.machine}` : <>{file.place} on {file.machine}, changed <Age at={file.changedAt} /></>}
-      close="Close the file"
       tools={
         file !== undefined && (
           <>

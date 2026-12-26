@@ -1,20 +1,19 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { ArrowLeft, CaseSensitive, ChevronRight, Ellipsis, FileText, MessageSquare, WholeWord, X } from 'lucide-react'
+import { CaseSensitive, ChevronRight, Ellipsis, FileText, MessageSquare, WholeWord } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { channelLabel } from '../../shared/direct.js'
-import { searchSize } from '../../shared/panel-width.js'
 import type { HeldLine } from '../../shared/places.js'
 import { useNames } from '../lib/names.js'
 import { queries } from '../lib/query.js'
-import { paneField, setPane, usePane } from '../lib/search-pane.js'
+import { fileIn, openThreadOver, usePanes } from '../lib/panes.js'
+import { focusField, paneField, setPane, usePane } from '../lib/search-pane.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile } from './agent-look.js'
 import { Loading } from './loading.js'
-import { Panel } from './panel.js'
+import { Pane, PaneBar } from './pane.js'
 import { Age } from './time.js'
-import { Button } from './ui/button.js'
 import { InputGroup, InputGroupInput } from './ui/input-group.js'
 import { Toggle } from './ui/toggle.js'
 
@@ -97,9 +96,9 @@ function More({ onNear }: { readonly onNear: () => void }) {
   return <div ref={end} className="h-px" />
 }
 
-/** VS Code's search, in a panel at the right: every file and every post that holds the words, with their lines. */
+/** VS Code's search, in a pane: every file and every post that holds the words, with their lines. */
 export function SearchPane() {
-  const { text: written, isCase, isWord, within, without, isMore, folded } = usePane()
+  const { text: written, isCase, isWord, within, without, isMore, folded, asks } = usePane()
   const text = written.trim()
   const asked = { text, isCase, isWord, within, without }
   const place = JSON.stringify(asked)
@@ -117,18 +116,19 @@ export function SearchPane() {
   }, [place])
   const close = () => setPane({ isOpen: false })
   const fold = (root: 'files' | 'posts') => setPane({ folded: folded.includes(root) ? folded.filter((each) => each !== root) : [...folded, root] })
-  const opened = (id: string) => {
-    setPicked(id)
-    if (matchMedia('(max-width: 1023px)').matches) setPane({ isOpen: false })
-    else if (matchMedia('(pointer: fine)').matches) requestAnimationFrame(() => document.getElementById(paneField)?.focus())
-  }
+  const isOnTop = usePanes().stack.at(-1)?.name === 'search'
+  useEffect(() => {
+    if (isOnTop) focusField()
+  }, [isOnTop])
   const openFile = (path: string, line: number) => {
     void navigate({ to: '.', search: (before) => ({ ...before, file: path, line, from: undefined, diff: undefined, version: undefined }) })
-    opened(`${path}:${line}`)
+    setPicked(`${path}:${line}`)
+    focusField()
   }
   const openPost = (channel: string, thread: string, post: string) => {
-    void navigate({ to: '/board', search: { channel, thread, ...(post === thread ? {} : { at: post }) } })
-    opened(post)
+    openThreadOver()
+    void navigate({ to: '/board', search: (before) => ({ ...fileIn(before), channel, thread, ...(post === thread ? {} : { at: post }) }) })
+    setPicked(post)
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return
@@ -155,19 +155,12 @@ export function SearchPane() {
   const isPending = isLong && reads.some((read) => read.isPending)
   const isNothing = isLong && problem == null && reads.every((read) => read.isSuccess && !read.isPlaceholderData) && fileGroups.length === 0 && postGroups.length === 0
   return (
-    <Panel name="search" size={searchSize} className="max-lg:fixed max-lg:inset-0 max-lg:z-30">
-      <div className="flex h-13 shrink-0 items-center gap-1 border-b border-border pr-3 pl-4 pt-[var(--safe-top,env(safe-area-inset-top))] max-lg:h-auto max-lg:min-h-13 max-lg:pl-3">
-        <Button variant="ghost-muted" size="icon-sm" onClick={close} aria-label="Back" className="-ml-1 lg:hidden">
-          <ArrowLeft />
-        </Button>
-        <span className="flex-1 text-[15px] font-bold">Search</span>
+    <Pane name="search" raisedBy={String(asks)} onClose={close}>
+      <PaneBar title="Search" onClose={close}>
         <Toggle variant="ghost" size="xs" pressed={isMore} onPressedChange={(isMore) => setPane({ isMore, ...(isMore ? {} : { within: '', without: '' }) })} aria-label="Toggle search details" title="Files to include and exclude">
           <Ellipsis />
         </Toggle>
-        <Button variant="ghost-muted" size="icon-sm" onClick={close} aria-label="Close the panel" title="Close (Esc)" className="max-lg:hidden">
-          <X />
-        </Button>
-      </div>
+      </PaneBar>
       <div className="flex shrink-0 flex-col gap-1.5 px-3 pt-3 pb-2">
         <InputGroup className="h-8 pr-1">
           <InputGroupInput id={paneField} autoFocus type="text" role="searchbox" size="sm" spellCheck={false} autoComplete="off" autoCapitalize="off" aria-label="Search posts and files" placeholder="Search" value={written} onChange={({ target }) => setPane({ text: target.value })} onKeyDown={onKeyDown} />
@@ -220,6 +213,6 @@ export function SearchPane() {
           </Root>
         )}
       </div>
-    </Panel>
+    </Pane>
   )
 }

@@ -480,8 +480,8 @@ Goes to: stays
 Sees: it in a frame under the post, with Expand and Open in a new tab
 Goes to: stays
 
-## Drag the edge of the thread
-Sees: it wider or narrower, and as wide the next time
+## Drag the edge of a pane
+Sees: it wider or narrower. Every pane then opens that wide.
 Goes to: stays
 
 # Channels
@@ -916,10 +916,26 @@ Goes to: the session
 Sees: Open, Mark as read or unread, and Move to another machine
 Goes to: stays
 
+# Pane
+
+What opens over a screen: a thread or the search at the right, and a file at the left, over the menu and the list. Each has the same bar, and those at the right are as wide as they drag them.
+
+## Open a thread or the search while the other is open
+Sees: it over the other, at the same place. The other keeps its text, its place, and what was open in it.
+Goes to: stays
+
+## Open a post from the search while a thread lies under it
+Sees: the post's thread over the search. The thread they read before waits under both, and an open file stays at the left.
+Goes to: the thread
+
+## Close a pane, with its cross or Esc
+Sees: the one under it as they left it, or the screen when there is none. A thread that waited comes back with its channel, at the line they read. On a phone the arrow at the left closes it.
+Goes to: stays
+
 # Search pane
 
 ## Press ⇧⌘F, or the icon beside Search in the sidebar
-Sees: a panel at the right, as a thread's, with the cursor in its field, and what they searched last. Selected text stands in it. The menu stays. An open thread stands at its left, and takes the room of the list of threads where the three don't fit. On a phone the search covers the screen.
+Sees: a pane at the right, with the cursor in its field, and what they searched last. Selected text stands in it. An open thread lies under it, and the menu stays. On a phone the search covers the screen.
 Goes to: stays
 
 ## Type in the field
@@ -927,7 +943,7 @@ Sees: every file that holds the words, by folder and name, with its lines under 
 Goes to: stays
 
 ## Press a line, or move with the arrow keys and press Return
-Sees: the file at that line, or the thread at that post, at the left of the search. The search stays, with that line marked. On a phone the place takes the screen, and the icon brings the search back as it was.
+Sees: the file at that line, over the menu and the list, with the search beside it and that line marked. A post opens in its thread, over the search. Closing the thread shows the search as it was.
 Goes to: the file preview, or the thread
 
 ## Drag the edge of the search
@@ -947,12 +963,12 @@ Sees: "files to include" and "files to exclude", which take a project, a folder,
 Goes to: stays
 
 ## Press Esc in the pane, or its cross
-Sees: the field empty, and at the next Esc the panel closed. Its cross closes it at once.
+Sees: the field empty, and at the next Esc the pane closed. Its cross closes it at once.
 Goes to: stays
 
 # File preview
 
-It stands beside the open thread, in the place of the channel and the sidebar. With the search open, the sidebar stays wherever the file, the thread, and the search leave it room. On a phone the file covers the screen.
+It lies over the sidebar and the list, beside the open pane. On a phone it covers the screen.
 
 ## Press a file a post or a reply links
 Sees: the file's name, where it is and when it changed, Markdown drawn with its headings and code in its colors
@@ -963,7 +979,7 @@ Sees: the files of its repository as a tree, with that folder open and marked
 Goes to: the file preview
 
 ## Open a file at a line, from the search
-Sees: the file with that line in view and marked, at the left of the open thread and the search. Neither is covered.
+Sees: the file with that line in view and marked, beside the search.
 Goes to: the file preview
 
 ## Press a file in the tree

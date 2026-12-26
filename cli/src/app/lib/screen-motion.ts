@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { raise } from './panes.js'
 import { cn } from './utils.js'
 
 /** On a phone a thread covers its list, so it slides over it, and back out. The phone's own back swipe already moves the page. */
@@ -12,6 +13,7 @@ export function useScreenMotion(open: string | undefined): { readonly shown: str
   const now = useRef(open)
   now.current = open
   const start = useCallback((next: string | undefined) => {
+    if (next !== undefined) raise('thread')
     const thread = next ?? now.current
     if (thread !== undefined && (next === undefined) !== (now.current === undefined) && isMoved()) setMoving({ to: next === undefined ? 'out' : 'in', thread })
   }, [])

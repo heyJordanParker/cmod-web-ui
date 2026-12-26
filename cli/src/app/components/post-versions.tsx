@@ -51,7 +51,7 @@ export function OpenVersion({ place }: { readonly place: string }) {
   const version = versions.data?.[number - 1]
   const before = versions.data?.[number - 2]
   return (
-    <Preview icon={<History />} title={`Version ${number}${versions.data === undefined ? '' : ` of ${versions.data.length}`}`} detail={version === undefined ? '' : <>{authorOf(version)}, <Age at={version.at} /></>} close="Close the version">
+    <Preview icon={<History />} title={`Version ${number}${versions.data === undefined ? '' : ` of ${versions.data.length}`}`} detail={version === undefined ? '' : <>{authorOf(version)}, <Age at={version.at} /></>}>
       {versions.isPending && <Loading rows={8} className="px-5 py-6 md:px-8" />}
       {versions.isError && <p className={`${line} text-destructive`}>{versions.error.message}</p>}
       {versions.isSuccess && version === undefined && <p className={`${line} text-destructive`}>This post has no version {number}.</p>}

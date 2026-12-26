@@ -8,7 +8,7 @@ For whoever judges [the design](design.md). All of it ran on Jordan's MacBook, o
 - **The first filling of the index:** 64,864 files in 85 s, in the background, with 35 s of processor time.
 
 ## Posts, by the clock of the page
-Ten searches in a row, each typed into the built panel as Jordan sees it, at a load of 41 on 12 cores:
+Ten searches in a row, each typed into the built pane as Jordan sees it, at a load of 41 on 12 cores:
 - **Posts:** 128 to 280 ms, with a middle of 209. A tenth of a second of each is the wait for the next letter.
 - **Files:** 118 to 227 ms, with the same wait.
 - **Over more searches:** 18 of 21 stayed under 0.3 s. The other three took 360, 512, and 593 ms.
@@ -18,6 +18,6 @@ The numbers of 301 to 2,559 ms, measured for revision 4, were a test user's. cmo
 
 ### What each wait is made of
 1. **cmod's search:** 20 to 280 ms. A word few posts hold takes the most, because cmod then looks for words close to it. That is what is left of the slow ones, and it is cmod's.
-2. **Reading the found threads:** 5 to 70 ms for most, and up to 350 ms when one is very long. Six threads are read where it was twenty, because the panel shows no more at once.
+2. **Reading the found threads:** 5 to 70 ms for most, and up to 350 ms when one is very long. Six threads are read where it was twenty, because the pane shows no more at once.
 3. **The web server's own work:** 3 to 53 ms of processor time. It checked every part of each post, up to 186 ms for one thread, and checks only what a search reads now.
 4. **Once a minute, a second more:** the server listed 88,059 names in the thread that answers every page. The files worker lists them now.

@@ -4,6 +4,7 @@ import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
+import { threadBefore } from '../lib/panes.js'
 import { linesOf, newIn, type Line } from '../../shared/tree.js'
 import { readPosts } from '../lib/thread-acts.js'
 import { useMutation } from '@tanstack/react-query'
@@ -62,8 +63,7 @@ import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { Age, TimeLabel } from '../components/time.js'
 import { plainOf, wholeOf, withoutFrontMatter } from '../lib/text.js'
-import { threadSize } from '../../shared/panel-width.js'
-import { Panel } from '../components/panel.js'
+import { Pane, PaneBar } from '../components/pane.js'
 import { PriorityMenu } from '../components/priority.js'
 import { Loading } from '../components/loading.js'
 
@@ -678,18 +678,17 @@ function DoneButton({ thread, inbox }: { readonly thread: string; readonly inbox
 
 function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly inbox?: InActivity | undefined; readonly id: string; readonly message?: BoardMessage; readonly taskItems?: readonly Action[]; readonly onClose: () => void }) {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 pt-[calc(var(--safe-top,env(safe-area-inset-top))+0.375rem)] pb-1.5 lg:pr-3 lg:pl-5">
-      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Back to the threads" className="-ml-1 lg:hidden">
-        <ArrowLeft />
-      </Button>
-      <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center leading-tight">
-        <span className="text-[15px] font-bold">Thread</span>
-        {message !== undefined && (
-          <Link to="/board" search={{ channel: message.channel, thread: id }} className="w-fit max-w-full truncate text-xs text-muted-foreground no-underline hover:text-foreground hover:underline">
+    <PaneBar
+      title="Thread"
+      detail={
+        message !== undefined && (
+          <Link to="/board" search={{ channel: message.channel, thread: id }} className="no-underline hover:text-foreground hover:underline">
             {channelLabel(message.channel)}
           </Link>
-        )}
-      </div>
+        )
+      }
+      onClose={onClose}
+    >
       {inbox?.buttons}
       {message !== undefined && (
         <>
@@ -698,19 +697,24 @@ function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly i
           <ThreadMenu message={message} thread={id} taskItems={taskItems} />
         </>
       )}
-      <Button variant="ghost-muted" size="icon-sm" onClick={onClose} aria-label="Close the panel" title="Close (Esc)" className="max-lg:hidden">
-        <X />
-      </Button>
-    </div>
+    </PaneBar>
   )
 }
 
 export function OpenThread({ id, onClose, inbox, move, isWriting = true }: { /** False when the keys that walk a list opened it, so they go on walking. */ readonly isWriting?: boolean; readonly move?: Move; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
+  const { at } = useSearch({ strict: false }) as { readonly at?: string }
+  const navigate = useNavigate()
+  /** The thread that was read before this one comes back where it stood. Without one, the screen closes this one. */
+  const close = () => {
+    const address = threadBefore()
+    if (address === undefined) return onClose()
+    void navigate({ href: address })
+  }
   return (
-    <Panel name="thread" size={threadSize} move={move} isAloneWhenNarrow>
-      <Part key={id} name="a thread" of={id} plain={() => <PlainThread id={id} onClose={onClose} />}>
-        <ThreadPane id={id} onClose={onClose} inbox={inbox} isWriting={isWriting} />
+    <Pane name="thread" raisedBy={`${id} ${at ?? ''}`} onClose={close} move={move}>
+      <Part key={id} name="a thread" of={id} plain={() => <PlainThread id={id} onClose={close} />}>
+        <ThreadPane id={id} onClose={close} inbox={inbox} isWriting={isWriting} />
       </Part>
-    </Panel>
+    </Pane>
   )
 }
