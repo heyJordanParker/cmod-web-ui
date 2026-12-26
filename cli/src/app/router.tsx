@@ -66,11 +66,12 @@ export const projectBoardRoute = createRoute({
   component: ProjectBoardScreen,
 })
 
-const usageDefaults = { period: 'today', by: 'account', units: 'cost' } as const
+const usageDefaults = { period: 'week', by: 'project', units: 'cost' } as const
 
 const usageSearch = z.object({
   period: z.enum(['today', 'yesterday', 'week', 'month', 'quarter']).default(usageDefaults.period),
-  by: z.enum(['account', 'model', 'agent', 'project', 'time']).default(usageDefaults.by),
+  by: z.enum(['account', 'model', 'agent', 'project', 'worktree', 'time']).default(usageDefaults.by),
+  project: z.string().optional(),
   units: z.enum(['cost', 'tokens']).default(usageDefaults.units),
 })
 

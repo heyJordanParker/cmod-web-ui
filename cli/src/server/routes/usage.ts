@@ -10,6 +10,8 @@ const pool = 'oneclaude/Pool'
 
 const account = z.object({ account: z.string().min(1) })
 
+const historySchema = z.object({ now: z.string(), accounts: z.array(z.object({ name: z.string(), hours: z.array(z.object({ at: z.string(), requests: z.number(), outcomes: z.record(z.string(), z.number()) })) })), log: z.array(z.object({ at: z.string(), level: z.string(), text: z.string() })) }).nullable()
+
 let last: PoolView | undefined
 
 /** The pool as oneclaude reads it now, and as it was read last while oneclaude's program is away, as in its update. */
@@ -24,7 +26,8 @@ async function poolNow(): Promise<PoolView> {
 
 export const usageRoute = new Hono()
   .get('/', async (c) => c.json(await poolNow()))
-  .get('/table', zValidator('query', z.object({ period: z.enum(['quarter', 'month', 'week', 'yesterday', 'today']), by: z.enum(['account', 'model', 'agent', 'project', 'time']), units: z.enum(['cost', 'tokens']) })), async (c) => c.json(await callHere(usageTableSchema, pool, 'usage', [c.req.valid('query')])))
+  .get('/table', zValidator('query', z.object({ period: z.enum(['quarter', 'month', 'week', 'yesterday', 'today']), by: z.enum(['account', 'model', 'agent', 'project', 'worktree', 'time']), units: z.enum(['cost', 'tokens']), project: z.string().optional() })), async (c) => c.json(await callHere(usageTableSchema, pool, 'usage', [c.req.valid('query')])))
+  .get('/history', async (c) => c.json(await callHere(historySchema, pool, 'history', [])))
   .post('/retry', zValidator('json', account), async (c) => (await callHere(z.unknown(), pool, 'retry', [c.req.valid('json')]), c.json({ ok: true })))
   .post('/panel', zValidator('json', z.object({ page: z.enum(['dashboard', 'sign-in']) })), async (c) => {
     await callHere(z.unknown(), pool, 'openPanel', [c.req.valid('json')])

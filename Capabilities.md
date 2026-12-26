@@ -27,7 +27,10 @@
 - A person sees the account pool's week, each account with its pace, refill, and actions, the weekly resets, and the cost by period, on one Usage page.
 - A person can add an account to the pool, and sign in to one again.
 - A person can use a reset an account has, and retry one the pool refused.
-- A person can read cost and tokens by account, model, agent type, project, or time.
+- A person can read cost and tokens by account, model, agent type, project, worktree, or time.
+- A person can see what each day cost, split by project, worktree, model, agent type, or account.
+- A person can see how much of their input came from the cache.
+- A person can see how many requests each hour and each account had, and how many failed.
 - A person can have an agent optimize their usage.
 - A person turns each of our mods on or off, removes it, and sets its options in Settings.
 - A person reads the Log of every mod's failures and warnings, filtered by mod, and copies one.

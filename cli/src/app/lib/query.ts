@@ -78,8 +78,10 @@ export const queries = {
   machines: () => queryOptions({ queryKey: ['machines'], queryFn: () => read(api.machines.$get()) }),
   candidates: () => queryOptions({ queryKey: ['machines', 'candidates'], queryFn: () => read(api.machines.candidates.$get()) }),
   usage: () => queryOptions({ queryKey: ['usage'], queryFn: () => read(api.usage.$get()) }),
-  usageTable: (query: { readonly period: 'quarter' | 'month' | 'week' | 'yesterday' | 'today'; readonly by: 'account' | 'model' | 'agent' | 'project' | 'time'; readonly units: 'cost' | 'tokens' }) =>
+  usageTable: (query: { readonly period: 'quarter' | 'month' | 'week' | 'yesterday' | 'today'; readonly by: 'account' | 'model' | 'agent' | 'project' | 'worktree' | 'time'; readonly units: 'cost' | 'tokens'; readonly project?: string | undefined }) =>
     queryOptions({ queryKey: ['usage', 'table', query], queryFn: () => read(api.usage.table.$get({ query })) }),
+  /** Under a name of its own, because it is 180 KB and each news of the pool reads what starts with `usage` again. */
+  requests: () => queryOptions({ queryKey: ['requests'], queryFn: () => read(api.usage.history.$get()), staleTime: 60_000 }),
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
   names: () => queryOptions({ queryKey: ['names'], queryFn: () => read(api.board.names.$get()), staleTime: 60_000 }),
   artifact: (id: string) => queryOptions({ queryKey: ['artifact', id], queryFn: () => read(api.board.artifacts[':id'].$get({ param: { id }, query: {} })), retry: untilAnswered }),
