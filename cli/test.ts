@@ -7,6 +7,9 @@ import { join } from 'node:path'
 
 const secondLimit = 120_000
 
+// An agent's session hands git a hook that records what each commit cost. The commits of a test cost nothing, so its git runs without that hook.
+const env = { ...process.env, GIT_CONFIG_COUNT: '0' }
+
 type Ran = { readonly name: string; readonly file: string; readonly seconds: number; readonly isStopped: boolean; readonly isFailed: boolean }
 
 const plain = (text: string) => text.replace(/&(lt|gt|quot|apos|amp);/g, (_, name: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[name] ?? '')
@@ -16,7 +19,7 @@ async function run(args: readonly string[]): Promise<{ readonly code: number; re
   const folder = mkdtempSync(join(tmpdir(), 'suite-'))
   const report = join(folder, 'report.xml')
   try {
-    const code = await Bun.spawn([process.execPath, 'test', '--reporter=junit', `--reporter-outfile=${report}`, ...args], { stdio: ['inherit', 'inherit', 'inherit'] }).exited
+    const code = await Bun.spawn([process.execPath, 'test', '--reporter=junit', `--reporter-outfile=${report}`, ...args], { env, stdio: ['inherit', 'inherit', 'inherit'] }).exited
     const text = (await Bun.file(report).exists()) ? await Bun.file(report).text() : ''
     const tests = text.split('<testcase ').slice(1).map((each) => {
       const valueOf = (name: string) => plain(new RegExp(`(?:^| )${name}="([^"]*)"`).exec(each)?.[1] ?? '')
@@ -36,9 +39,19 @@ if (stopped.length === 0) process.exit(first.code)
 const files = [...new Set(stopped.map(({ file }) => file))]
 console.log(`\nbun stopped ${stopped.length} at its limit. ${files.join(', ')} ${files.length === 1 ? 'runs' : 'run'} once more, with two minutes for a test.\n`)
 const second = await run([`--timeout=${secondLimit}`, ...files.map((file) => `./${file}`)])
-for (const { name, file, seconds } of stopped) {
-  const again = second.tests.find((each) => each.name === name && each.file === file)
-  if (again?.isFailed === false && again.seconds < seconds) console.log(`${file}, "${name}": stopped after ${seconds.toFixed(1)} s, then passed in ${again.seconds.toFixed(1)} s. Find what it waited for, unless the other tests ran as slowly the first time.`)
+
+/** How much slower the other tests of a file ran the first time. A busy computer slows them all, and a test that waits for something slows alone. */
+const slowdownOf = (file: string): number => {
+  const others = first.tests.filter((each) => each.file === file && !each.isFailed)
+  const sum = (tests: readonly Ran[]) => tests.filter((each) => others.some(({ name }) => each.file === file && each.name === name)).reduce((total, { seconds }) => total + seconds, 0)
+  return others.length === 0 ? 1 : sum(others) / sum(second.tests)
 }
+
+const waited = stopped.filter(({ name, file, seconds }) => {
+  const again = second.tests.find((each) => each.name === name && each.file === file)
+  return again?.isFailed === false && again.seconds * slowdownOf(file) < seconds
+})
+for (const { name, file, seconds } of waited) console.log(`(fail) ${file}, "${name}": stopped after ${seconds.toFixed(1)} s, and passed the second time. The other tests of the file did not slow as much, so find what it waited for.`)
+
 const isWrong = first.tests.some(({ isFailed, isStopped }) => isFailed && !isStopped)
-process.exit(isWrong ? 1 : second.code)
+process.exit(isWrong || waited.length > 0 ? 1 : second.code)
