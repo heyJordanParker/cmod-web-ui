@@ -17,6 +17,7 @@ import { isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf } from '../../shared/skills.js'
+import { Quoting } from '../components/post-quote.js'
 import { PlaceProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
 import { PostFiles } from '../lib/files.js'
@@ -167,7 +168,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
         </div>}
         {isDirect && message.answersTo?.map((id) => <AnsweredQuestion key={id} id={id} />)}
         <PlaceProvider value={place}>
-          <PostFiles value={message.attachments}><Folded text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} isSelected={isSelected} /></PostFiles>
+          <PostFiles value={message.attachments}><Quoting value={message}><Folded text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} isSelected={isSelected} /></Quoting></PostFiles>
         </PlaceProvider>
         {waiting !== undefined && (
           <p className="flex items-start gap-1.5 text-[13px] text-warning-foreground">

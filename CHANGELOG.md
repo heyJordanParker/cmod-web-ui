@@ -2,6 +2,16 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Added
+
+- A quote of your message shows its real lines. Press it to read the whole message there, or press it with ⌘ held to go to it. On a phone, press your name under the quote to go.
+
+### Fixed
+
+- A line written right under a quote no longer stands inside the quote.
+
 ## [1.75.1] - 2026-12-26
 
 ### Changed

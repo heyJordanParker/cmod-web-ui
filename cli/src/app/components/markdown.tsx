@@ -8,10 +8,11 @@ import { pictureSrc } from '../../shared/pictures.js'
 import { Hashtag } from './label.js'
 import { toneOf } from '../lib/constructs.js'
 import { checkVersion } from '../lib/version.js'
-import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/text.js'
+import { calloutMark, markdownOf, rehypePlugins, remarkPlugins, withQuotesEnded } from '../lib/text.js'
 import { Reference } from './mention.js'
 import { noticeTooOld } from './notice.js'
 import { PostButton } from './press.js'
+import { PostQuote } from './post-quote.js'
 import { ArtifactView } from './artifact.js'
 import { CodeBlock, DiffBlock, MermaidBlock, Picture } from './rich.js'
 import { Pill } from './pill.js'
@@ -51,10 +52,10 @@ const Pre: Components['pre'] = ({ node, children }) => {
   return language === 'mermaid' ? <MermaidBlock code={text} title={title} /> : <CodeBlock code={text} language={language} title={title} />
 }
 
-const Blockquote: Components['blockquote'] = ({ children }) => {
+const Blockquote: Components['blockquote'] = ({ node, children }) => {
   const blocks = Children.toArray(children).filter((child) => !(typeof child === 'string' && child.trim() === ''))
   const marked = calloutMark.exec(textOf(blocks[0]).trimStart())
-  if (marked === null) return <blockquote>{children}</blockquote>
+  if (marked === null) return <PostQuote quote={node}>{children}</PostQuote>
   const kind = (marked[1] ?? 'note').toLowerCase()
   const title = marked[2]?.trim() || kind.charAt(0).toUpperCase() + kind.slice(1)
   return (
@@ -124,7 +125,7 @@ const keptMost = 500
 const drawn = new Map<string, ReactElement>()
 
 function drawnOf(text: string, references: readonly FoundRef[] | undefined, skills: ReadonlyMap<string, unknown>): ReactElement {
-  const key = markdownOf(text, references, skills)
+  const key = withQuotesEnded(markdownOf(text, references, skills))
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
   const element = ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => ((name === 'href' && url.startsWith('attachment:')) || name === 'src' && artifactIn(url) !== undefined ? url : defaultUrlTransform(name === 'src' ? pictureSrc(url) : url)), children: key })

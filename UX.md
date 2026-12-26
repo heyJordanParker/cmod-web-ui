@@ -256,6 +256,18 @@ Goes to: stays
 Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it. Its text holds no icon: a tag, a linked file, and a file's pill are their name, a picture's pill holds that picture small, and an icon its writer placed is left out.
 Goes to: stays
 
+## Read a quote of a person's message
+Sees: the lines of that message the quote takes, each whole, as the message draws them, also when the writer cut or shortened them. "…" stands where lines between them are left out. Under them stand who wrote it and its age, in the place of the source the writer typed, and "Show more" when the message holds more. A quote whose message is not found, and one of an agent, stands as its writer typed it.
+Goes to: stays
+
+## Press a quote of a person's message, or "Show more" under it
+Sees: the whole message in its place, with the quoted lines bright and the others grey. A second press, or "Show less", shows only the quoted lines again. A press that selects text changes nothing.
+Goes to: stays
+
+## Press a quote with ⌘ held, or the name and age under it
+Sees: the quoted message in its own thread, highlighted
+Goes to: the thread
+
 ## Read a post with a file in its text
 Sees: the pill at its place, with the same preview, and the file whole under the text, as before
 Goes to: stays

@@ -50,6 +50,13 @@ const noSkills: ReadonlyMap<string, unknown> = new Map()
 export const markdownOf = (text: string, references?: readonly FoundRef[], skills = noSkills): string =>
   outsideLinks(linkHashtags(linkSkills(linkReferences(text, references), skills)), (part) => part.replace(starInWord, '\\*'))
 
+const underQuote = /^(>.*)\n(?=[^>\s])/gm
+
+const isInCode = (text: string, at: number) => (text.slice(0, at).match(/^\s*(?:```|~~~)/gm) ?? []).length % 2 === 1
+
+/** Markdown takes a line right under a quote into the quote, and its writer meant it as their own. */
+export const withQuotesEnded = (text: string): string => text.replace(underQuote, (whole, line: string, at: number) => (isInCode(text, at) ? whole : `${line}\n\n`))
+
 const reader = unified().use(remarkParse).use(remarkPlugins).use(remarkRehype).freeze()
 
 /** Reads the HTML tags in a text too, which takes most of the time and which most texts have none of. */
@@ -59,7 +66,7 @@ const keptMost = 2000
 
 const kept = new Map<string, Root>()
 
-function treeOf(markdown: string): Root {
+export function treeOf(markdown: string): Root {
   const known = kept.get(markdown)
   if (known !== undefined) return known
   const read = markdown.includes('<') ? htmlReader : reader
@@ -153,16 +160,13 @@ const enough = 250
 /** Reads this much of a post first, up to the end of a paragraph, because a row shows only its start. */
 const firstPart = 500
 
-/** Markdown takes a line right under a quote into the quote, and its writer meant it as their own. */
-const underQuote = /^(>.*)\n(?=[^>\s])/gm
-
 /** What the writer of a post says in it, as plain words: without the agents they send it to, the words they quote, and code, unless it holds nothing else. */
 export function saidIn(text: string, names: Names, references?: readonly FoundRef[]): string {
   const shown = withoutFrontMatter(text).replace(receivers, '')
   for (let upTo = firstPart; ; upTo *= 4) {
     const end = shown.indexOf('\n\n', upTo)
     const part = end === -1 ? shown : shown.slice(0, end)
-    const own = oneLine(wordsOf(treeOf(markdownOf(part, within(text, references, part)).replace(underQuote, '$1\n\n')), names, false))
+    const own = oneLine(wordsOf(treeOf(withQuotesEnded(markdownOf(part, within(text, references, part)))), names, false))
     if (own.length >= enough || (end === -1 && own !== '')) return own
     if (end === -1) return plainOf(text, names, references)
   }
@@ -185,4 +189,38 @@ export const headingsOf = (text: string): { readonly level: number; readonly tit
   }
   find(treeOf(markdownOf(text)))
   return found
+}
+
+/** What a quote says, a part for each of its lines and for what stands on each side of three dots, and the post its cite names. */
+export type Quoted = { readonly parts: readonly string[]; readonly named: string | undefined }
+
+const refIn = (node: Nodes): Ref | undefined => (node.type === 'element' && node.tagName === 'a' ? refOf(String(node.properties['href'] ?? '')) : undefined)
+
+/** Gives each piece of text with the line it starts at, without the names it links and the source a quote gives. */
+function eachText(node: Nodes, visit: (value: string, line: number) => void): void {
+  if (node.type === 'text') visit(node.value, node.position?.start.line ?? 1)
+  else if (node.type === 'root' || (node.type === 'element' && node.tagName !== 'cite' && refIn(node) === undefined)) for (const child of node.children) eachText(child, visit)
+}
+
+function linesFrom(node: Nodes): string[] {
+  const lines: string[] = []
+  eachText(node, (value, line) => {
+    for (const [index, part] of value.split('\n').entries()) lines[line - 1 + index] = (lines[line - 1 + index] ?? '') + part
+  })
+  return Array.from(lines, (line) => line ?? '')
+}
+
+/** What each line of a text says, without its marks and the names it links. */
+export const byLine = (text: string, references?: readonly FoundRef[]): readonly string[] => linesFrom(treeOf(markdownOf(text, references)))
+
+/** Reads a quote out of the text it is drawn from. */
+export function quotedIn(quote: Element): Quoted {
+  let named: string | undefined
+  const find = (node: Nodes, isCite: boolean): void => {
+    const ref = refIn(node)
+    if (isCite && ref?.kind === 'thread') named = ref.id
+    if (node.type === 'element') for (const child of node.children) find(child, isCite || node.tagName === 'cite')
+  }
+  find(quote, false)
+  return { parts: linesFrom(quote).flatMap((line) => line.split(/\.{3}|…/)).filter((part) => /[\p{L}\p{N}]/u.test(part)), named }
 }

@@ -23,6 +23,7 @@ import { CloseButton } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
 import { PlaceProvider, PressProvider } from '../components/press.js'
 import { Reference, useDirectory, useOpenReference } from '../components/mention.js'
+import { Quoting } from '../components/post-quote.js'
 import { QuoteBar } from '../components/quote-bar.js'
 import { useSelecting } from '../lib/selected.js'
 import { bothHandlers, useSwipe } from '../lib/useSwipe.js'
@@ -182,7 +183,7 @@ const MessageView = memo(function MessageView({ message, thread, audience, isHig
         ) : (
           <div data-quotable={message.id} className="quotable text-[15px] leading-[1.46668] text-foreground">
             <LinkOrigin value={{ session: message.author.handle }}>
-              <PostFiles value={message.attachments}><Markdown text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} /></PostFiles>
+              <PostFiles value={message.attachments}><Quoting value={message}><Markdown text={withoutFrontMatter(isAsking ? withoutAnswers(message.text) : message.text)} from={message} /></Quoting></PostFiles>
             </LinkOrigin>
           </div>
         )}
