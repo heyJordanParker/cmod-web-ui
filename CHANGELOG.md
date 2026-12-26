@@ -2,6 +2,26 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.74.0] - 2026-12-26
+
+### Added
+
+- You can message any agent directly, as in Slack. "Message an agent" in the sidebar lists every agent, also one that does not run, and its answer comes in the same conversation.
+- You sign in once in each browser. Any other browser reads everything and changes nothing.
+- The sidebar says how far the week is over or under an even pace, how fast the agents spend now, when the next refill comes, and how many agents run.
+
+### Changed
+
+- The color of each usage bar goes with the words beside it. Yellow and red mean over pace, for the pool and for each account.
+- "Update ready" stands in a box of its own, above Pool and Settings.
+- Notifications are turned on in Settings, and the button is gone from the sidebar.
+- A picture in a post is at most 480 px wide. A press still opens it whole.
+
+### Fixed
+
+- A tag in a message box is one word. Option with an arrow, Backspace, or Delete, and a double click, stop at its edge or take it whole.
+- Agents that run come first when you search for one, and an agent you closed is found again by any part of its name.
+
 ## [1.73.1] - 2026-12-25
 
 ### Fixed
