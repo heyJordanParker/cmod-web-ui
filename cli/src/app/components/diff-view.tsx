@@ -82,7 +82,7 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
           options={{ ...diffOptions, disableLineNumbers: false, diffStyle: layout, collapsed: folded }}
           renderHeaderPrefix={() => (
             <Button size="icon-micro" variant="ghost" aria-expanded={!folded} aria-label={`${folded ? 'Expand' : 'Collapse'} ${each.file.name}`} onClick={() => turn(each.key, folded)}>
-              <FoldArrow isOpen={!folded} className="size-4" />
+              <FoldArrow isOpen={!folded} className="size-4 text-muted-foreground" />
             </Button>
           )}
           disableWorkerPool

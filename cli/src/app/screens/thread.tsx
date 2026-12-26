@@ -399,8 +399,6 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
     if (posts.length > 0) void readPosts(id, posts)
   }, [isReady, lines, unread, isReadOnly])
   const answer = useCallback((post: string | undefined) => (stay(), setAnswering(post)), [stay])
-  /** A sent reply stands in view, also under a post whose replies were folded. */
-  const sent = (post: string) => (answer(undefined), folds[post] === false && turn(post, true))
   /** Opens the box of a refused reply again, unless another reply is being written. */
   const reopen = (post: string) => (stay(), setAnswering((open) => open ?? post))
   /** A reply to the first post is written in the box at the end. */
@@ -496,11 +494,11 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                     </Fragment>
                   )
                 case 'replies':
-                  return <RepliesRow key={`replies ${line.under}`} line={line} unread={unread} onTurn={() => (stay(), turn(line.under, !line.isOpen))} />
+                  return <RepliesRow key={`replies ${line.under}`} line={line} unread={unread} onTurn={() => (stay(), turn(line.fold, !line.isOpen))} />
                 case 'box':
                   return (
                     <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', indents[line.depth + 1])}>
-                      <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`reply:${line.under.id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: line.under.id, body: { text }, from: { box: `reply:${line.under.id}`, draft: text } }), sent(line.under.id))} />}><ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => sent(line.under.id)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} /></Part>
+                      <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`reply:${line.under.id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: line.under.id, body: { text }, from: { box: `reply:${line.under.id}`, draft: text } }), answer(undefined))} />}><ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} /></Part>
                     </div>
                   )
               }

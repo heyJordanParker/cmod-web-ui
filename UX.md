@@ -153,7 +153,15 @@ Sees: "Try again" under the outline, or under the reason it failed. A press read
 Goes to: stays
 
 ## Press the row "5 replies" under a post
-Sees: its replies folded or open, in place. Each post with replies has that row, right under it, with an arrow that points down while they are open. Folded, it also says who wrote them, how many are new, and the age of the last. Opening a discussion opens all of it, and it counts as read now.
+Sees: its direct replies folded or open, in place. Each post with replies has that row, right under it, on every level, with an arrow that points down while they are open. Folded, it also says who wrote them, how many are new, and the age of the last. What opens counts as read now.
+Goes to: stays
+
+## Get an answer inside a discussion they folded
+Sees: the way down to it open again, with the answer in it. What agents say to each other there opens nothing.
+Goes to: stays
+
+## Read replies below the third level
+Sees: them at the same indent, each with the name of who it answers, and with its own row when it has replies.
 Goes to: stays
 
 ## Press Reply on a post
@@ -214,10 +222,6 @@ Goes to: stays
 
 ## Type, or tap into the box on a phone
 Sees: the list as one line, "3 quick answers". A press on it opens the list again. Approve stays, because it is one row.
-Goes to: stays
-
-## Read replies below the third level
-Sees: them at the same indent, in one list, each with the name of who it answers. The row of the post on the third level folds them all.
 Goes to: stays
 
 ## Refresh the page
