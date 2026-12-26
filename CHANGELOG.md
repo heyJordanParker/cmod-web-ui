@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Fixed
+
+- A message you send stands in its thread in every tab of the browser, and goes out from whichever tab is awake.
+
 ## [1.85.3] - 2026-12-27
 
 ### Fixed

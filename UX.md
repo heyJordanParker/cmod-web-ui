@@ -119,7 +119,7 @@ Sees: the pill in red, and "This file is on the device you added it on." under t
 Goes to: stays
 
 ## Send a post or a reply while the server does not answer, or refresh right after it
-Sees: the box empty, and the message in its thread or channel. It is sent on its own once the server answers, also from the refreshed page, and it is posted once. Only a refused one returns to its box, above what they wrote there since.
+Sees: the box empty, and the message in its thread or channel, in every tab of the browser. It is sent on its own once the server answers, also from the refreshed page, and it is posted once. Only a refused one returns to its box, above what they wrote there since.
 Goes to: stays
 
 ## Send a session a prompt it refuses
