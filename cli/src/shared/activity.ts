@@ -6,10 +6,10 @@ export type ActivityView = (typeof activityViews)[number]
 
 export const viewNames: Readonly<Record<ActivityView, string>> = { unread: 'Unread', all: 'All', saved: 'Saved', snoozed: 'Snoozed', done: 'Done' }
 
-/** Why a thread reaches a person: an agent waits on their answer, tagged them, or replied in a thread they follow. */
-export type Why = 'question' | 'tag' | 'follow'
+/** Why a thread reaches a person: an agent waits on their answer, tagged them, wrote to them in a direct message, or replied in a thread they follow. */
+export type Why = 'question' | 'tag' | 'direct' | 'follow'
 
-export const whyNames: Readonly<Record<Why, string>> = { question: 'Waits on you', tag: 'Mentioned you', follow: 'Thread reply' }
+export const whyNames: Readonly<Record<Why, string>> = { question: 'Waits on you', tag: 'Mentioned you', direct: 'New message', follow: 'Thread reply' }
 
 type Post = Pick<BoardMessage, 'by' | 'references'>
 
@@ -23,9 +23,9 @@ type Row = Pick<ActivityItem, 'thread' | 'why' | 'since' | 'isUnread' | 'isAnswe
 /** Whether a row still needs the person. An open question does until they reply, and a reaction answers any other row. */
 export const isUnanswered = ({ isUnread, isAnswered, why }: Pick<Row, 'isUnread' | 'isAnswered' | 'why'>): boolean => isUnread && (why === 'question' || !isAnswered)
 
-const order: readonly (Why | null)[] = ['question', 'tag', 'follow']
+const order: readonly (Why | null)[] = ['question', 'tag', 'direct', 'follow']
 
-/** What Unread lists: what is not answered first, the longest wait for an answer on top, then tags and followed threads, and under them what the person answered and did not clear yet. */
+/** What Unread lists: what is not answered first, the longest wait for an answer on top, then tags, direct messages, and followed threads, and under them what the person answered and did not clear yet. */
 export const unreadRows = <Each extends Row>(rows: readonly Each[]): Each[] => {
   const unread = rows.filter((row) => row.isUnread)
   const waiting = unread.filter(isUnanswered).toSorted((a, b) => order.indexOf(a.why) - order.indexOf(b.why) || (a.why === 'question' ? (a.since ?? '').localeCompare(b.since ?? '') : b.at.localeCompare(a.at)))

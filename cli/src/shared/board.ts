@@ -91,7 +91,7 @@ export const inboxItemSchema = z.looseObject({ thread: z.string(), snoozed: z.st
 
 export const inboxPageSchema = z.looseObject({ items: z.array(inboxItemSchema), older: z.string().nullable() })
 
-export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), post: boardMessageSchema, why: z.enum(['question', 'tag', 'follow']).nullable(), question: z.object({ since: z.string() }).nullable(), isUnread: z.boolean(), isAnswered: z.boolean(), snoozed: z.string().nullable(), saved: z.string().nullable(), cleared: z.string().nullable() })
+export const activityItemSchema = z.object({ thread: z.string(), first: boardMessageSchema.nullable(), post: boardMessageSchema, why: z.enum(['question', 'tag', 'direct', 'follow']).nullable(), question: z.object({ since: z.string() }).nullable(), isUnread: z.boolean(), isAnswered: z.boolean(), snoozed: z.string().nullable(), saved: z.string().nullable(), cleared: z.string().nullable() })
 
 export const levels = ['all', 'mentions', 'mute'] as const
 

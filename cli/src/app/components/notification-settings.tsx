@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { Bell, BellOff, BellRing, Check } from 'lucide-react'
-import { threadLevels, type Level, type ThreadLevel } from '../../shared/board.js'
+import { levels, threadLevels, type Level, type ThreadLevel } from '../../shared/board.js'
+import { agentIn } from '../../shared/direct.js'
 import { comesBackAt, pauseTimes } from '../../shared/reminders.js'
 import { notifyAbout, notifyAboutThread } from '../lib/thread-acts.js'
 import { useShown } from '../lib/pending.js'
@@ -12,13 +13,13 @@ import { noticeState } from './notice.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 
 /** What a channel's choices are called. */
-export const levelNames: Readonly<Record<Level, string>> = { all: 'All new posts', mentions: 'Tags', mute: 'Mute' }
+export const levelNames: Readonly<Record<Level, string>> = { all: 'All messages', mentions: 'Tags', mute: 'Mute' }
 
 /** Discord's names for what a thread notifies about. */
 export const threadLevelNames: Readonly<Record<ThreadLevel, string>> = { all: 'All messages', mentions: 'Only @mentions', nothing: 'Nothing' }
 
-/** A channel's new posts reach nobody by themselves, so a person picks between its tags and nothing. */
-export const pickedLevels = ['mentions', 'mute'] as const satisfies readonly Level[]
+/** A channel's new posts reach nobody by themselves, so a person picks between its tags and nothing. A direct message reaches them until they pick less. */
+export const pickedLevels = (channel: string | undefined): readonly Level[] => (agentIn(channel) === undefined ? ['mentions', 'mute'] : levels)
 
 /** YouTube's three bells: it rings for everything, stands still for some, and is crossed out for nothing. */
 export const bellOf = (level: Level | ThreadLevel) => (level === 'mute' || level === 'nothing' ? <BellOff /> : level === 'all' ? <BellRing /> : <Bell />)
@@ -41,8 +42,8 @@ export function useInboxSettings() {
 export function useLevelItems(channel: string | undefined): { readonly level: Level; readonly item: Action } {
   const settings = useInboxSettings()
   const setLevel = useMutation({ mutationFn: (level: Level) => notifyAbout(channel ?? '', level) })
-  const level = (channel === undefined ? undefined : settings?.levels[channel]) ?? 'mentions'
-  return { level, item: levelsItem(level, pickedLevels, levelNames, setLevel.mutate) }
+  const level = (channel === undefined ? undefined : settings?.levels[channel]) ?? (agentIn(channel) === undefined ? 'mentions' : 'all')
+  return { level, item: levelsItem(level, pickedLevels(channel), levelNames, setLevel.mutate) }
 }
 
 export function usePauseItem(): { readonly paused: string | null; readonly item: Action } {

@@ -55,7 +55,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
   }
   return [
     ...(thread === undefined ? [] : onThread(thread)),
-    { id: 'notify', label: 'Notify me about', group: 'Commands', slots: [{ prompt: 'Which channel', options: channelOptions }, { prompt: 'How much', options: pickedLevels.map((level) => ({ id: level, label: levelNames[level] })) }], run: ([channel, level]) => channel !== undefined && level !== undefined && notifyAbout(channel.id, level.id as Level) },
+    { id: 'notify', label: 'Notify me about', group: 'Commands', slots: [{ prompt: 'Which channel', options: channelOptions }, { prompt: 'How much', options: pickedLevels(undefined).map((level) => ({ id: level, label: levelNames[level] })) }], run: ([channel, level]) => channel !== undefined && level !== undefined && notifyAbout(channel.id, level.id as Level) },
     ...channels.map((each) => {
       const agent = agentIn(each.channel)
       const open = () => navigate({ to: '/board', search: { channel: each.channel } })

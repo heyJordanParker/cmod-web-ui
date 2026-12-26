@@ -2,6 +2,13 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.74.1] - 2026-12-26
+
+### Changed
+
+- Notifications of a direct message are on "All messages" until you pick "Tags" or "Mute".
+- Activity can show an agent's direct message that tags nobody, as "New message". The rows come with the next version of cmod.
+
 ## [1.74.0] - 2026-12-26
 
 ### Added

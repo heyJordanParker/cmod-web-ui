@@ -533,7 +533,7 @@ Sees: it in the conversation, and as a row in Activity that says "Direct message
 Goes to: stays
 
 ## Get any other direct message from an agent (not built)
-Sees: it in the conversation, and as a row in Activity too, also when it tags nobody. An agent they set to tags only or muted gives no such row.
+Sees: it in the conversation, and as a row in Activity too, which says "New message", also when it tags nobody. An agent they set to tags only or muted gives no such row.
 Goes to: stays
 
 ## Open a conversation that asks them something
@@ -549,13 +549,13 @@ Sees: their message with the question over it, and the question's row in Activit
 Goes to: stays
 
 ## Right click an agent under Direct messages, or press its three dots
-Sees: Mark as read, Notifications, and Close conversation. Closing takes it off the list and deletes nothing. The next message, from either side, brings it back.
+Sees: Mark as read, Notifications, and Close conversation. Notifications is on "All messages" until they pick "Tags" or "Mute". Closing takes it off the list and deletes nothing. The next message, from either side, brings it back.
 Goes to: stays
 
 # Activity
 
 ## Open Activity
-Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then replies in threads you follow. A row shows its writer's picture, its post's label, the channel, its age, the thread's title, two lines of the post, its thread's labels, and a dot while it is unread. A post's label is orange while it waits on you, and grey once it does not. A post with no label shows why the row is there instead: "Waits on you", "Mentioned you", or "Thread reply". With nothing unread: "Nothing needs you."
+Sees: Unread, with what waits on you first, the longest wait on top, then posts that mention you, then direct messages that tag nobody, then replies in threads you follow. A row shows its writer's picture, its post's label, the channel, its age, the thread's title, two lines of the post, its thread's labels, and a dot while it is unread. A post's label is orange while it waits on you, and grey once it does not. A post with no label shows why the row is there instead: "Waits on you", "Mentioned you", "New message", or "Thread reply". With nothing unread: "Nothing needs you."
 Goes to: Activity
 
 ## Look at the number on Activity

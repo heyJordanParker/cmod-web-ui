@@ -3,18 +3,18 @@ import { asksPerson, isUnanswered, nextRow, rowAfter, unansweredAfter, unreadCou
 
 const row = (thread: string, why: Why, at: string, more: { since?: string; isUnread?: boolean; isAnswered?: boolean; channel?: string } = {}) => ({ thread, why, at, since: more.since ?? null, isUnread: more.isUnread ?? true, isAnswered: more.isAnswered ?? false, first: { channel: more.channel ?? 'dent' } })
 
-const rows = [row('follow', 'follow', '9'), row('tag', 'tag', '5'), row('newer tag', 'tag', '6', { channel: 'cmod' }), row('new question', 'question', '8', { since: '8' }), row('old question', 'question', '7', { since: '2' }), row('cleared tag', 'tag', '9', { isUnread: false }), row('answered', 'tag', '7', { isAnswered: true }), row('answered later', 'follow', '8', { isAnswered: true })]
+const rows = [row('follow', 'follow', '9'), row('direct', 'direct', '1'), row('tag', 'tag', '5'), row('newer tag', 'tag', '6', { channel: 'cmod' }), row('new question', 'question', '8', { since: '8' }), row('old question', 'question', '7', { since: '2' }), row('cleared tag', 'tag', '9', { isUnread: false }), row('answered', 'tag', '7', { isAnswered: true }), row('answered later', 'follow', '8', { isAnswered: true })]
 
 describe('the Unread list', () => {
   const ids = unreadRows(rows).map((each) => each.thread)
 
   test('holds the longest wait first, then tags, then followed threads, and under them what was answered and not cleared', () => {
-    expect(ids).toEqual(['old question', 'new question', 'newer tag', 'tag', 'follow', 'answered later', 'answered'])
+    expect(ids).toEqual(['old question', 'new question', 'newer tag', 'tag', 'direct', 'follow', 'answered later', 'answered'])
   })
 
   test('is as long as the red number says, and each channel counts its own rows', () => {
-    expect(unreadCount(rows)).toBe(7)
-    expect([...unreadIn(rows)]).toEqual([['dent', 6], ['cmod', 1]])
+    expect(unreadCount(rows)).toBe(8)
+    expect([...unreadIn(rows)]).toEqual([['dent', 7], ['cmod', 1]])
   })
 
   test('keeps the open row in its place when its answer sorts it lower, until another opens', () => {
@@ -35,7 +35,7 @@ describe('the Unread list', () => {
 
   test('after an answer opens the next row that is not answered, then the first one, then none', () => {
     const list = unreadRows(rows)
-    expect(unansweredAfter(list, 'tag')?.thread).toBe('follow')
+    expect(unansweredAfter(list, 'tag')?.thread).toBe('direct')
     expect(unansweredAfter(list, 'follow')?.thread).toBe('old question')
     expect(unansweredAfter([row('a', 'tag', '1'), row('b', 'tag', '1', { isAnswered: true })], 'a')).toBeUndefined()
   })
