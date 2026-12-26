@@ -60,7 +60,7 @@ flowchart TD
 
 What lies on top is read from the page's roles, because the windows and menus of Base UI set them and nothing else knows all of them.
 
-1. **One Precedent?** T3 Code moves its lists in the same way: the picked row stays with the list.
+1. **One Precedent?** Each list keeps the keys of the app it copies, such as Linear's for Activity. The step they share is ours, because T3 Code writes it in each list too.
 2. **Do the Modules' Precedents hold?** Yes.
 3. **First principles?** The rows, the picked one, and the key give the next one.
 4. **Does today's Architecture support it?** Yes.
@@ -203,4 +203,5 @@ none
 - The six lists use `row-step.ts`, and the four places use `screen-keys.ts`.
 
 ## Revisions
+2. T3 Code has no shared step, which the first one claimed.
 1. The first.
