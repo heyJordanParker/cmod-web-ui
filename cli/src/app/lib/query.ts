@@ -40,7 +40,10 @@ type Thread = Awaited<ReturnType<typeof readThread>>
 export const listedOf = (id: string): Threads['threads'][number] | undefined =>
   queryClient.getQueriesData<Threads>({ queryKey: ['board', 'threads'] }).flatMap(([, listing]) => listing?.threads.find((each) => each.message.id === id) ?? [])[0]
 
+export type Search = { readonly text: string; readonly isCase: boolean; readonly isWord: boolean; readonly within: string; readonly without: string; readonly kind: 'all' | 'files' | 'posts'; readonly most: number }
+
 export const queries = {
+  everything: ({ text, isCase, isWord, within, without, kind, most }: Search) => queryOptions({ queryKey: ['search', 'everything', text, isCase, isWord, within, without, kind, most], queryFn: ({ signal }) => read(api.search.$get({ query: { text, ...(isCase ? { case: '1' as const } : {}), ...(isWord ? { word: '1' as const } : {}), within, without, ...(kind === 'all' ? {} : { kind }), most: String(most) } }, { init: { signal } })), staleTime: 10_000, gcTime: 60_000 }),
   postsWith: (text: string) => queryOptions({ queryKey: ['search', 'posts', text], queryFn: () => read(api.search.posts.$get({ query: { text } })), staleTime: 30_000, gcTime: 60_000 }),
   filesWith: (text: string) => queryOptions({ queryKey: ['search', 'files', text], queryFn: () => read(api.search.files.$get({ query: { text } })), staleTime: 30_000, gcTime: 60_000 }),
   linesHolding: (text: string, thread: readonly string[], near: readonly string[]) => queryOptions({ queryKey: ['search', 'lines', text, thread, near], queryFn: () => read(api.search.lines.$get({ query: { text, thread: [...thread], near: [...near] } })), staleTime: 30_000, gcTime: 60_000 }),

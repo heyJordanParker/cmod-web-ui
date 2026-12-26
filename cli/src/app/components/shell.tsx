@@ -4,7 +4,7 @@ import { Notices } from './notice.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
+import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, TextSearch, Trash2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
@@ -29,6 +29,8 @@ import { PoolBar, PoolPace } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { OpenArtifact } from './artifact.js'
 import { FilePreview } from './file-preview.js'
+import { SearchPane } from './search-pane.js'
+import { openPane, usePane } from '../lib/search-pane.js'
 import { CustomTimeHost } from './remind.js'
 import { useLevelItems, usePauseItem } from './notification-settings.js'
 import { MarkAllRead, useMarkAllReadKey, useMarkChannelRead } from './mark-all-read.js'
@@ -371,6 +373,7 @@ function Sidebar() {
   const chosen = useMode()
   const mode = sections.has('board') ? chosen : 'agents'
   const isBehind = useIsBehind()
+  const isSearching = usePane().isOpen
   return (
     <nav className="flex h-full flex-col">
       <div className="flex h-13 shrink-0 items-center gap-2 px-3">
@@ -382,11 +385,15 @@ function Sidebar() {
           <SquarePen className="size-4" />
         </Link>
       </div>
-      <div className="px-2 pb-2">
-        <button type="button" onClick={openCommandMenu} className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+      {isSearching ? <SearchPane onNavigate={onNavigate} /> : <>
+      <div className="flex items-center gap-0.5 px-2 pb-2">
+        <button type="button" onClick={openCommandMenu} className="flex flex-1 items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
           <Search className="size-4" />
           <span className="flex-1 text-left">Search</span>
           <kbd className="font-sans text-xs text-muted-foreground/70">⌘K</kbd>
+        </button>
+        <button type="button" onClick={openPane} aria-label="Search posts and files" title="Search posts and files (⇧⌘F)" className="rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+          <TextSearch className="size-4" />
         </button>
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -396,6 +403,7 @@ function Sidebar() {
         </div>
         {isBehind && <UpdateSign />}
       </div>
+      </>}
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
@@ -453,8 +461,18 @@ export function Shell() {
   const isGuest = useIsGuest()
   useNotifications()
   useSessionKeys()
+  const isSearching = usePane().isOpen
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'f' || !event.shiftKey || !(event.metaKey || event.ctrlKey) || event.altKey) return
+      event.preventDefault()
+      openPane()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   return (
-    <SidebarProvider storageKey="cmod-web-ui:sidebar-open" className="h-dvh overflow-hidden bg-background">
+    <SidebarProvider storageKey="cmod-web-ui:sidebar-open" className={cn('h-dvh overflow-hidden bg-background', isSearching && 'is-searching')}>
       <SidebarFrame collapsible="offcanvas" resizable={{ minWidth: 220, maxWidth: 480, storageKey: 'cmod-web-ui:sidebar-width' }} className="border-r border-sidebar-border">
         <Part name="the sidebar" plain={() => <PlainPlaces />}>
           <Sidebar />

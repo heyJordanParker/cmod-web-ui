@@ -11,12 +11,40 @@ import { call } from './cmod.js'
 import { sessionOf } from './devices.js'
 import { treeHere } from './files.js'
 import { checkoutsNow } from './looks.js'
+import type { Question, Results } from './search-worker.js'
 
 const board = 'cmod/Board'
 
 const mostThreads = 10
 
 const mostConversations = 10
+
+const questions = new Map<number, (results: Results) => void>()
+
+let asking = 0
+
+let worker: Worker | undefined
+
+/** Asks the search worker, which keeps the index off the thread that answers every page. */
+export function resultsFor(asked: Question, signal: AbortSignal): Promise<Results> {
+  if (worker === undefined) {
+    worker = new Worker(new URL('./search-worker.ts', import.meta.url).href)
+    worker.onmessage = ({ data }: MessageEvent<{ readonly id: number; readonly results: Results }>) => {
+      questions.get(data.id)?.(data.results)
+      questions.delete(data.id)
+    }
+  }
+  const id = ++asking
+  return new Promise((resolve, reject) => {
+    questions.set(id, resolve)
+    worker!.postMessage({ id, asked })
+    signal.addEventListener('abort', () => {
+      if (!questions.delete(id)) return
+      worker!.postMessage({ id })
+      reject(new Error('The page asks for something else by now.'))
+    })
+  })
+}
 
 const matchesSchema = z.looseObject({ threads: z.array(z.looseObject({ message: boardMessageSchema.extend({ title: z.string() }), last: boardMessageSchema.nullable() })), near: z.array(z.string()).default([]) })
 

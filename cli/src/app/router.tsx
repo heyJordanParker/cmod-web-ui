@@ -19,7 +19,7 @@ import { ModsScreen, NotificationsScreen, SettingsLayout } from './screens/setti
 import { InstructionsScreen } from './screens/instructions.js'
 import { UsageScreen } from './screens/usage.js'
 
-const rootRoute = createRootRoute({ component: Shell, errorComponent: PlainApp, validateSearch: z.object({ artifact: z.string().optional(), file: z.string().optional(), from: z.string().optional(), diff: z.string().optional(), version: z.string().optional() }) })
+const rootRoute = createRootRoute({ component: Shell, errorComponent: PlainApp, validateSearch: z.object({ artifact: z.string().optional(), file: z.string().optional(), line: z.number().int().optional(), from: z.string().optional(), diff: z.string().optional(), version: z.string().optional() }) })
 
 const newRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: NewSessionScreen })
 

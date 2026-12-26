@@ -64,15 +64,15 @@ function MarkdownFile({ text }: { readonly text: string }) {
 }
 
 export function FilePreview() {
-  const { file, from, diff, version } = useSearch({ strict: false }) as { readonly file?: string; readonly from?: string; readonly diff?: string; readonly version?: string }
-  if (file !== undefined) return <OpenFile path={file} from={from} diff={diff} />
+  const { file, line, from, diff, version } = useSearch({ strict: false }) as { readonly file?: string; readonly line?: number; readonly from?: string; readonly diff?: string; readonly version?: string }
+  if (file !== undefined) return <OpenFile path={file} line={line} from={from} diff={diff} />
   return version === undefined ? null : <OpenVersion key={version} place={version} />
 }
 
 /** Covers the sidebar and the channel up to the open thread, until Esc or its button closes it. */
 export function Preview({ icon, title, detail, tools, close, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly tools?: ReactNode; readonly close: string; readonly children: ReactNode }) {
   const navigate = useNavigate()
-  const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, from: undefined, diff: undefined, version: undefined }) }), [navigate])
+  const onClose = useCallback(() => void navigate({ to: '.', search: (before) => ({ ...before, file: undefined, line: undefined, from: undefined, diff: undefined, version: undefined }) }), [navigate])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.shiftKey || document.querySelector('[role=dialog]:not([hidden]), [role=menu], [role=option]') !== null) return
@@ -105,7 +105,7 @@ type Opened = Awaited<ReturnType<NonNullable<ReturnType<typeof queries.file>['qu
 
 const treeKept = 'file-tree'
 
-function Content({ file, from }: { readonly file: Exclude<Opened, { kind: 'folder' }>; readonly from: string | undefined }) {
+function Content({ file, from, line }: { readonly line: number | undefined; readonly file: Exclude<Opened, { kind: 'folder' }>; readonly from: string | undefined }) {
   if (file.kind === 'picture') return <ZoomablePicture src={file.src} name={file.name} />
   if (file.kind === 'pdf') return <iframe src={file.src} title={file.name} className="size-full" />
   return (
@@ -114,14 +114,14 @@ function Content({ file, from }: { readonly file: Exclude<Opened, { kind: 'folde
         <MarkdownFile text={withoutFrontMatter(file.text)} />
       ) : (
         <div className="px-4 py-4">
-          <CodeBlock code={file.text} language={file.name.split('.').at(-1) ?? ''} title={file.name} />
+          <CodeBlock code={file.text} language={file.name.split('.').at(-1) ?? ''} title={file.name} line={line} />
         </div>
       )}
     </LinkOrigin>
   )
 }
 
-function OpenFile({ path, from, diff }: { readonly path: string; readonly from: string | undefined; readonly diff: string | undefined }) {
+function OpenFile({ path, line, from, diff }: { readonly path: string; readonly line: number | undefined; readonly from: string | undefined; readonly diff: string | undefined }) {
   const navigate = useNavigate()
   const read = useQuery({ ...queries.file(path, from), placeholderData: (before) => before })
   const file = read.data
@@ -184,7 +184,7 @@ function OpenFile({ path, from, diff }: { readonly path: string; readonly from: 
               )}
             </aside>
           )}
-          {!isFolder && <div key={file.path} className={isTreeShown ? '@container hidden min-w-0 flex-1 overflow-y-auto @2xl:block' : '@container min-w-0 flex-1 overflow-y-auto'}>{isNext ? <Loading rows={8} className="px-5 py-6 md:px-8" /> : <Content file={file} from={from} />}</div>}
+          {!isFolder && <div key={file.path} className={isTreeShown ? '@container hidden min-w-0 flex-1 overflow-y-auto @2xl:block' : '@container min-w-0 flex-1 overflow-y-auto'}>{isNext ? <Loading rows={8} className="px-5 py-6 md:px-8" /> : <Content file={file} from={from} line={line} />}</div>}
         </div>
       )}
     </Preview>
