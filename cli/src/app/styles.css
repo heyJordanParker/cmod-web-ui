@@ -636,6 +636,13 @@ body {
 [data-forward] .message-card {
   --message-lines: 6;
 }
+/* An empty line over a quote only parts it from what stands above. It takes the room of a gap until something is written on it. */
+.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {
+  height: 2px;
+}
+.message-box :is(.node-quote, blockquote) + p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {
+  margin-bottom: -6px;
+}
 /* The line under a forwarded message takes no room until something is written on it. */
 [data-forward] .message-box > .node-quote + p:last-child:has(> br:only-child) {
   height: 0;
