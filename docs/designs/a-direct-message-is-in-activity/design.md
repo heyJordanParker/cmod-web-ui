@@ -51,9 +51,9 @@ The Notifications menu of a direct message holds "All messages", "Tags", and "Mu
  UX.md
  ## Open Activity
 -... "Waits on you", "Mentioned you", or "Thread reply".
-+... "Waits on you", "Mentioned you", "New message", or "Thread reply".
++... then posts that mention you, then direct messages that tag nobody, then replies in threads you follow. ... "Waits on you", "Mentioned you", "New message", or "Thread reply".
 +## Get any other direct message from an agent
-+Sees: it in the conversation, and as a row in Activity too, which says "New message", also when it tags nobody.
++Sees: it in the conversation, and as a row in Activity too, which says "New message", also when it tags nobody. An agent they set to tags only or muted gives no such row.
  ## Right click an agent under Direct messages
 +Notifications is on "All messages" until they pick "Tags" or "Mute".
 ```
@@ -145,7 +145,13 @@ An app that does not know `direct` refuses the whole list, so this version runs 
 - A person reacts to a message, replies in its thread or right under it, marks it unread, or has it come back later.
 - A person sees what needs their answer above everything else unread, and answers one and gets the next, from the keyboard or the phone.
 - A person can read the key of an action beside it, in its menu or on its button.
-- A person gets a row in Activity only when an agent asks or tags them, or a thread they follow has a new reply, and it stays until they mark it Done or snooze it.
+
+```diff
+-- A person gets a row in Activity only when an agent asks or tags them, or a thread they follow has a new reply, and it stays until they mark it Done or snooze it.
++- A person gets a row in Activity only when an agent asks them, tags them, or writes them a direct message, or a thread they follow has a new reply, and it stays until they mark it Done or snooze it.
++- A person gets a row in Activity for every direct message an agent writes them, unless they set that conversation to tags only or muted it.
+```
+
 - A person sees in an Activity row what its post is, a Proposal, a Question, Options, an Answer, or a Report, and its thread's stage, due date, verdict, and goal.
 - A person sees the result of every press at once, and a press the server refuses goes back and says why.
 - A person finds the thread they just had open when they go back to Activity on the phone.
@@ -161,8 +167,6 @@ An app that does not know `direct` refuses the whole list, so this version runs 
 - A person sees each project's roles and the role each session works in.
 - A person can see an agent's roles beside its name, on its row and on each post.
 - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
-
-- A person gets a row in Activity for every direct message an agent writes them, unless they set that conversation to tags only or muted it.
 ### Precedent
 T3 Code's web app, with no new deviation.
 ### API
@@ -196,3 +200,4 @@ none. cmod's Board owns which message gives a row, and this app draws it.
 
 ## Revisions
 1. The first design.
+2. The line that says when a row comes names direct messages too, and the UX keeps the agent he quiets.
