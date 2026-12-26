@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.79.0] - 2026-12-26
+
+### Added
+
+- ⇧⌘F opens a search of every post and every file in the place of the sidebar's list. Each line opens at its right, and the search stays open. Match case, match whole word, and files to include and exclude narrow it.
+
 ## [1.78.0] - 2026-12-26
 
 ### Added
