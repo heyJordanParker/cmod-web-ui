@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
-import { AlarmClock, Bookmark, Check, Copy, CircleDot, Forward, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
+import { AlarmClock, Bookmark, Check, Copy, CircleDot, Forward, Link2, MessageSquareText, Paperclip, Pencil, Quote, SmilePlus } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { PostFiles, sizeOf } from '../lib/files.js'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
@@ -69,10 +69,11 @@ export function useMessageActions(message: BoardMessage, thread: string) {
   return { react, mark, settle, reminders: remindChoices(remind.mutate, thread), copied, copyLink }
 }
 
-export function messageItems({ react, mark, settle, reminders, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'settle' | 'reminders' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined, level: ThreadLevel = 'mentions', replyName = 'Reply in thread'): Action[] {
+export function messageItems({ react, mark, settle, reminders, copyLink }: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'settle' | 'reminders' | 'copyLink'>, message: BoardMessage, isOwn: boolean, onReply: (() => void) | undefined, onEdit: (() => void) | undefined, level: ThreadLevel = 'mentions', replyName = 'Reply in thread', onQuote?: () => void): Action[] {
   return [
     { label: 'React', icon: <SmilePlus />, items: Object.entries(glyphs).map(([emoji, glyph]) => ({ label: glyph, onSelect: () => react.mutate({ emoji, remove: false }) })) },
     ...(onReply === undefined ? [] : [{ label: replyName, icon: <MessageSquareText />, onSelect: onReply }]),
+    ...(onQuote === undefined ? [] : [{ label: 'Quote', icon: <Quote />, onSelect: onQuote }]),
     { label: 'Forward', icon: <Forward />, onSelect: () => askForward(message) },
     { label: 'Mark unread', icon: <CircleDot />, onSelect: () => mark.mutate('unread') },
     { label: 'Snooze', icon: <AlarmClock />, items: reminders },
@@ -131,7 +132,7 @@ export function useLongPress(onPress: () => void) {
 
 export const pressable = 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'
 
-export function MessageActions({ message, actions, level, isOwn, isSheetOpen, onSheetChange, onReply, replyName = 'Reply in thread', onEdit }: { readonly replyName?: string; readonly message: BoardMessage; readonly actions: ReturnType<typeof useMessageActions>; readonly level?: ThreadLevel | undefined; readonly isOwn: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
+export function MessageActions({ message, actions, level, isOwn, isSheetOpen, onSheetChange, onReply, replyName = 'Reply in thread', onEdit, onQuote }: { readonly onQuote?: (() => void) | undefined; readonly replyName?: string; readonly message: BoardMessage; readonly actions: ReturnType<typeof useMessageActions>; readonly level?: ThreadLevel | undefined; readonly isOwn: boolean; readonly isSheetOpen: boolean; readonly onSheetChange: (isOpen: boolean) => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }) {
   const { react, mark, copied, copyLink } = actions
   const action = (label: string, icon: ReactNode, onClick?: () => void) => (
     <Tooltip>
@@ -160,6 +161,7 @@ export function MessageActions({ message, actions, level, isOwn, isSheetOpen, on
           </DropdownMenuContent>
         </DropdownMenu>
         {onReply !== undefined && action(replyName, <MessageSquareText />, onReply)}
+        {onQuote !== undefined && action('Quote', <Quote />, onQuote)}
         {action('Forward', <Forward />, () => askForward(message))}
         {action('Mark unread', <CircleDot />, () => mark.mutate('unread'))}
         <DropdownMenu>
@@ -183,14 +185,14 @@ export function MessageActions({ message, actions, level, isOwn, isSheetOpen, on
         {action(copied ? 'Copied' : 'Copy link', copied ? <Check /> : <Link2 />, copyLink)}
         {isOwn && onEdit !== undefined && action('Edit message', <Pencil />, onEdit)}
       </div>
-      <ActionSheet isOpen={isSheetOpen} message={message} isOwn={isOwn} level={level} actions={{ react, mark, reminders: actions.reminders, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} replyName={replyName} onEdit={onEdit} />
+      <ActionSheet isOpen={isSheetOpen} message={message} isOwn={isOwn} level={level} actions={{ react, mark, reminders: actions.reminders, copyLink }} onClose={() => onSheetChange(false)} onReply={onReply} replyName={replyName} onEdit={onEdit} onQuote={onQuote} />
     </>
   )
 }
 
 const sheetItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[15px] active:bg-accent'
 
-type SheetProps = { readonly replyName: string; readonly message: BoardMessage; readonly level?: ThreadLevel | undefined; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }
+type SheetProps = { readonly onQuote?: (() => void) | undefined; readonly replyName: string; readonly message: BoardMessage; readonly level?: ThreadLevel | undefined; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }
 
 function ActionSheet({ isOpen, ...props }: SheetProps & { readonly isOpen: boolean }) {
   return (
@@ -206,7 +208,7 @@ function ActionSheet({ isOpen, ...props }: SheetProps & { readonly isOpen: boole
 }
 
 /** The rows of the sheet, which start over each time it opens. */
-function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onReply, replyName, onEdit }: SheetProps) {
+function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onReply, replyName, onEdit, onQuote }: SheetProps) {
   const [page, setPage] = useState<'remind' | 'notify'>()
   const then = (does: () => void) => () => {
     does()
@@ -246,6 +248,11 @@ function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onRep
           {onReply !== undefined && (
             <button type="button" className={sheetItem} onClick={then(onReply)}>
               <MessageSquareText className="size-5 text-muted-foreground" /> {replyName}
+            </button>
+          )}
+          {onQuote !== undefined && (
+            <button type="button" className={sheetItem} onClick={then(onQuote)}>
+              <Quote className="size-5 text-muted-foreground" /> Quote
             </button>
           )}
           <button type="button" className={sheetItem} onClick={then(() => askForward(message))}>

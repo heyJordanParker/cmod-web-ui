@@ -78,6 +78,12 @@ function whole(lines: readonly string[], [from, to]: Lines): [number, number] {
 
 const isOfPerson = (post: BoardMessage) => post.author.kind === 'person'
 
+/** A whole message as a quote with nothing but its source, which the page draws as the message. */
+export function sourceOf({ id, channel }: Pick<BoardMessage, 'id' | 'channel'>, author: string): string {
+  const place = agentIn(channel) === undefined ? channel : 'a direct message'
+  return `<cite>${author.replace(/[<>@#]/g, '')} in ${place}, @${id}</cite>`
+}
+
 /** What a forwarded post says: the message over it, and a quote with nothing but its source. The Board counts each tag and hashtag of a post, so it repeats none of the original's. */
 export function forwarding(message: string, { id, channel }: Pick<BoardMessage, 'id' | 'channel'>, author: string): string {
   const place = agentIn(channel) === undefined ? channel : 'a direct message'

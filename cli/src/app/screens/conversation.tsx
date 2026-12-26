@@ -24,8 +24,8 @@ import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { useDirectory } from '../components/mention.js'
-import { AttachedFiles, useAttachments } from '../components/attach.js'
-import { MessageBox } from '../components/message-box.js'
+import { useAttachments } from '../components/attach.js'
+import { Composer } from '../components/composer.js'
 import { useShown } from '../lib/pending.js'
 import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
@@ -237,7 +237,7 @@ export function Conversation({ session }: { readonly session: Session }) {
         <div className="mx-auto flex max-w-3xl flex-col gap-2">
           <WaitingCard session={session} />
           <Part name="the message box of a session" of={session.id} plain={() => <PlainComposer draft={`session:${session.id}`} label="Message this session" action="Send" onSend={(text) => void sendPrompt(session.id, text, text)} />}>
-            <Composer session={session} />
+            <PromptBox session={session} />
           </Part>
         </div>
       </div>
@@ -285,7 +285,7 @@ function WaitingCard({ session }: { readonly session: Session }) {
 
 const noneRefused: readonly RefusedPrompt[] = []
 
-function Composer({ session }: { readonly session: Session }) {
+function PromptBox({ session }: { readonly session: Session }) {
   const directory = useDirectory()
   const box = `session:${session.id}`
   const refused = useQuery(queries.refused(session.id)).data ?? noneRefused
@@ -336,22 +336,18 @@ function Composer({ session }: { readonly session: Session }) {
         </div>
       ))}
       {send.isSuccess && reasons.length === 0 && send.data.state === 'queued' && isWorking(session) && <p className="px-1 text-xs text-muted-foreground">Sent. It reaches {plainOf(session.title, [])} when its turn ends.</p>}
-      <div data-message-card {...attached.zone} className="flex flex-col gap-1 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-        <MessageBox id="prompt" draft={box} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" attached={attached} />
-        <AttachedFiles attached={attached} />
-        <div className="flex items-center gap-2">
-          <span className="ml-auto" />
-          {isWorking(session) && (
-            <button type="button" onClick={() => stop.mutate()} title="Stop" className="flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <Square className="size-3 fill-current" />
-              Stop
-            </button>
-          )}
-          <SendButton draft={box} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
-            <ArrowUp className="size-4" />
-          </SendButton>
-        </div>
-      </div>
+      <Composer id="prompt" draft={box} placeholder={`Message ${plainOf(session.title, []) || 'this session'}`} audience={{ session: session.id }} className="min-h-6" attached={attached}>
+        <span className="ml-auto" />
+        {isWorking(session) && (
+          <button type="button" onClick={() => stop.mutate()} title="Stop" className="flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+            <Square className="size-3 fill-current" />
+            Stop
+          </button>
+        )}
+        <SendButton draft={box} title="Send" className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
+          <ArrowUp className="size-4" />
+        </SendButton>
+      </Composer>
     </form>
   )
 }

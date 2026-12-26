@@ -21,7 +21,8 @@ import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { audienceOf, type Audience } from '../../shared/skills.js'
 import { Markdown } from '../components/markdown.js'
 import { PostFiles } from '../lib/files.js'
-import { AttachedFiles, useAttachments } from '../components/attach.js'
+import { useAttachments } from '../components/attach.js'
+import { Composer } from '../components/composer.js'
 import { isDone, LabelChip, LabelPills, placeOf, stateNames, useBoardPress } from '../components/label.js'
 import { CloseButton } from '../components/close-thread.js'
 import { useQuickAnswers } from '../components/answers.js'
@@ -32,7 +33,7 @@ import { QuoteBar } from '../components/quote-bar.js'
 import { useSelecting } from '../lib/selected.js'
 import { bothHandlers, useSwipe } from '../lib/useSwipe.js'
 import { withQuote } from '../../shared/quotes.js'
-import { MessageBox } from '../components/message-box.js'
+import { sourceOf } from '../lib/quoted.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { encodeMentions, nameOf, refsIn } from '../../shared/mentions.js'
 import { isUnanswered } from '../../shared/activity.js'
@@ -144,6 +145,7 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
   const author = useAuthor(message)
   const [isSheetOpen, setSheetOpen] = useState(false)
   const reply = onReply === undefined ? undefined : () => onReply(message.id)
+  const quoteWhole = () => onQuote(message.id, sourceOf(message, author))
   const press = useLongPress(() => editing === null && setSheetOpen(true))
   const row = useRef<HTMLDivElement>(null)
   const swipe = useSwipe(row, editing === null && reply !== undefined, () => reply?.(), 'reply')
@@ -157,7 +159,7 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
     <SkillNames value={names}>
     <PressProvider value={boardPress}>
     <PlaceProvider value={place}>
-    <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, reply, onEdit, level, 'Reply'), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
+    <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, reply, onEdit, level, 'Reply', quoteWhole), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div className="relative overflow-x-clip">
     <Reply aria-hidden data-swipe-reply className="absolute top-3 left-4 size-5 text-primary opacity-0" />
     <div ref={row} {...bothHandlers(press.handlers, swipe.handlers)} data-message-id={message.id} className={cn('group relative flex touch-pan-y flex-col gap-1 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
@@ -202,7 +204,7 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
         )}
         <Attachments message={message} />
         <Reactions message={message} />
-      {editing === null && <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={reply} replyName="Reply" onEdit={onEdit} />}
+      {editing === null && <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={reply} replyName="Reply" onEdit={onEdit} onQuote={quoteWhole} />}
       <QuoteBar post={message.id} onQuote={(text) => onQuote(message.id, text)} onMore={() => setSheetOpen(true)} />
     </div>
     </div>
@@ -573,25 +575,20 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
         if (isNext) onNext?.()
       }}
     >
-      <div data-message-card {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        {quick.list}
-        <div className="flex flex-col gap-2 p-2">
-          <MessageBox draft={draftKey} onType={tellTyping} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} attached={attached} />
-          <AttachedFiles attached={attached} />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground/70"><span className="invisible group-focus-within/box:visible pointer-coarse:hidden">{quick.hint}</span></span>
-            {onCancel !== undefined && (
-              <Button type="button" variant="ghost-muted" size="sm" onClick={onCancel} className="ml-auto">
-                Cancel
-              </Button>
-            )}
-            {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
-            <SendButton draft={draftKey} title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-              {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
-              Reply
-            </SendButton>
-          </div>
-        </div>
+      <div className="mx-auto max-w-3xl">
+        <Composer draft={draftKey} onType={tellTyping} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} attached={attached} top={quick.list}>
+          <span className="mr-auto min-w-0 truncate text-xs text-muted-foreground/70"><span className="invisible group-focus-within/box:visible pointer-coarse:hidden">{quick.hint}</span></span>
+          {onCancel !== undefined && (
+            <Button type="button" variant="ghost-muted" size="sm" onClick={onCancel} className="ml-auto">
+              Cancel
+            </Button>
+          )}
+          {closes !== undefined && <span className="ml-auto"><CloseButton message={closes} /></span>}
+          <SendButton draft={draftKey} title={onNext === undefined ? undefined : 'Reply (↵), or reply and open the next (⌘↵)'} className="press flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+            {reply.isPending && <Loader2 className="size-3.5 animate-spin" />}
+            Reply
+          </SendButton>
+        </Composer>
       </div>
     </form>
   )

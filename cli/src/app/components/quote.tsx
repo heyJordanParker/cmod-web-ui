@@ -1,8 +1,18 @@
 import { mergeAttributes, Node } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
 import { Markdown } from './markdown.js'
+import { NamedPost } from './post-quote.js'
 
-function QuoteView({ node }: ReactNodeViewProps) {
+const wholeOf = /^> <cite>[^<]*[@#](th_[a-z0-9-]+)<\/cite>$/
+
+function QuoteView({ node, deleteNode }: ReactNodeViewProps) {
+  const named = wholeOf.exec(String(node.attrs['written']).trim())?.[1]
+  if (named !== undefined)
+    return (
+      <NodeViewWrapper className="message-quote" data-whole contentEditable={false}>
+        <NamedPost id={named} onRemove={() => deleteNode()} />
+      </NodeViewWrapper>
+    )
   return (
     <NodeViewWrapper className="message-quote" contentEditable={false}>
       <Markdown text={String(node.attrs['written'])} />

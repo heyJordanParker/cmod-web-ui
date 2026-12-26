@@ -18,11 +18,11 @@ import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile, NamedTile } from './agent-look.js'
 import { AskedDialog, Asking } from './asked.js'
-import { AttachedFiles, useAttachments } from './attach.js'
+import { useAttachments } from './attach.js'
+import { Composer } from './composer.js'
 import { IdleRow, idleKey, ReceiverRow, useReceivers } from './direct-messages.js'
 import { useDirectory } from './mention.js'
-import { MessageBox } from './message-box.js'
-import { useAuthor } from './post.js'
+import { useAuthor, useMessageActions } from './post.js'
 import { WholePost } from './post-quote.js'
 import { Button } from './ui/button.js'
 import { DialogPopup, DialogTitle } from './ui/dialog.js'
@@ -65,8 +65,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
   }
   return (
     <Command loop shouldFilter={false} label="To" className="relative">
-      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 focus-within:border-primary/60" onClick={() => field.current?.focus()}>
-        <span className="text-[13px] text-muted-foreground">To</span>
+      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 py-1.5 focus-within:border-primary/60" onClick={() => field.current?.focus()}>
         {to.map((each) => (
           <span key={each.key} data-receiver={each.name} className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary/12 py-0.5 pr-0.5 pl-1.5 text-[13px] font-medium text-primary">
             {each.tile}
@@ -76,7 +75,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
             </button>
           </span>
         ))}
-        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'An agent or a channel' : ''} className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
+        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'An agent or a channel' : ''} aria-label="To" className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
       </div>
       {isListed && (
         <Command.List onPointerDown={(event) => event.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
@@ -100,6 +99,7 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
   const author = useAuthor(post)
   const attached = useAttachments(box)
   const field = useRef<HTMLInputElement>(null)
+  const { copied, copyLink } = useMessageActions(post, post.thread)
   const [to, setTo] = useState<readonly Picked[]>([])
   const [isSending, setSending] = useState(false)
   const [refused, setRefused] = useState<string>()
@@ -130,7 +130,7 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
       <DialogPopup initialFocus={field} className="max-w-xl" closeButtonSize="icon-sm">
         <form
           data-forward={post.id}
-          className="flex min-h-0 flex-col gap-3 p-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="flex min-h-0 flex-col gap-4 p-5 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           onSubmit={(event) => {
             event.preventDefault()
             void send()
@@ -142,19 +142,16 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
             void send()
           }}
         >
-          <DialogTitle className="text-base">Forward message</DialogTitle>
+          <DialogTitle className="text-lg leading-6">Forward message</DialogTitle>
           <To to={to} setTo={setTo} field={field} />
-          <div data-message-card {...attached.zone} className={cn('flex shrink-0 flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-            <MessageBox draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-40" attached={attached} />
-            <AttachedFiles attached={attached} />
-          </div>
-          <div className="prose-cmod max-h-[40dvh] min-h-16 overflow-y-auto text-[15px] leading-[1.46668]">
+          <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[30dvh] min-h-16" attached={attached} />
+          <div className="min-h-0 overflow-y-auto">
             <WholePost post={post} />
           </div>
           {refused !== undefined && <p className="text-[13px] text-destructive">{refused}</p>}
           <div className="flex shrink-0 items-center justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={closeForward}>
-              Cancel
+            <Button type="button" variant="outline" onClick={copyLink} className="mr-auto">
+              {copied ? 'Copied' : 'Copy link'}
             </Button>
             <Button type="submit" disabled={to.length === 0 || isSending}>
               {isSending && <Loader2 className="size-3.5 animate-spin" />}

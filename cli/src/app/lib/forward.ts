@@ -23,7 +23,7 @@ const names = new Intl.ListFormat('en')
 
 /** Posts it to each place, and says where it went. A refused one says so itself, and its message is in the window again. */
 export async function forward({ post, author, message, draft, to, open }: Forward): Promise<void> {
-  const text = forwarding(message, post, author)
+  const text = message.includes(`@${post.id}</cite>`) ? message.trim() : forwarding(message, post, author)
   const sent = await Promise.allSettled(to.map(({ channel }) => startThread(channel, { text }, { box: forwardBox(post.id), draft })))
   const arrived = to.flatMap(({ name, channel }, index) => {
     const each = sent[index]

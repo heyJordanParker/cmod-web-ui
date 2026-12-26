@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Element } from 'hast'
-import { createContext, Fragment, useContext, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { BoardMessage, BoardThread } from '../../shared/board.js'
 import { PostFiles } from '../lib/files.js'
 import { queries, queryClient } from '../lib/query.js'
@@ -11,9 +11,11 @@ import { LinkOrigin } from './file-preview.js'
 import { useBoardPress } from './label.js'
 import { Markdown } from './markdown.js'
 import { useOpenReference } from './mention.js'
-import { Attachments, useAuthor } from './post.js'
+import { Attachments, Avatar, useAuthor } from './post.js'
 import { PlaceProvider, PressProvider } from './press.js'
-import { Age } from './time.js'
+import { Age, TimeLabel } from './time.js'
+import { X } from 'lucide-react'
+import { channelLabel } from '../../shared/direct.js'
 
 /** The post whose text is drawn, for the quotes in it. */
 const QuotingContext = createContext<BoardMessage | null>(null)
@@ -57,31 +59,77 @@ function Source({ post }: { readonly post: BoardMessage }) {
   )
 }
 
-/** A forwarded post, as its writer sent it. What a person answers in it goes to the original. */
-export function WholePost({ post }: { readonly post: BoardMessage }) {
+/** How much of a message its card shows before "Show more": five lines. */
+const folded = 7.5
+
+/** A whole message inside another one: who wrote it, where, and when, over what it says. What a person answers in it goes to the original. */
+export function WholePost({ post, onRemove }: { readonly post: BoardMessage; readonly onRemove?: (() => void) | undefined }) {
   const place = useMemo(() => ({ post: post.id }), [post.id])
   const press = useBoardPress(post, post.thread)
+  const author = useAuthor(post)
+  const open = useOpenReference()
+  const body = useRef<HTMLDivElement>(null)
+  const [isWhole, setWhole] = useState(false)
+  const [isLonger, setLonger] = useState(false)
+  const most = isWhole ? undefined : folded
+  useLayoutEffect(() => {
+    const at = body.current
+    if (at === null) return
+    const measure = () => setLonger(at.scrollHeight > at.clientHeight + 4)
+    measure()
+    const watcher = new ResizeObserver(measure)
+    watcher.observe(at)
+    if (at.firstElementChild !== null) watcher.observe(at.firstElementChild)
+    return () => watcher.disconnect()
+  }, [most, post])
   return (
-    <blockquote className="post-quote">
+    <div className="message-card">
+      <div className="flex items-center gap-2 select-none">
+        <Avatar message={post} name={author} size="large" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            <button type="button" onClick={() => open(post.id)} className="truncate text-[15px] leading-5 font-bold text-foreground hover:underline">{author}</button>
+            <TimeLabel at={post.createdAt} className="shrink-0 text-xs text-muted-foreground" />
+          </div>
+          <button type="button" onClick={() => open(post.id)} className="block max-w-full truncate text-xs text-muted-foreground hover:text-foreground hover:underline">
+            Posted in {channelLabel(post.channel)}
+          </button>
+        </div>
+        {onRemove !== undefined && (
+          <button type="button" aria-label="Take out the message" onClick={onRemove} className="self-start rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:p-2">
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
       <PressProvider value={press}>
         <PlaceProvider value={place}>
           <LinkOrigin value={{ session: post.author.handle }}>
-            <PostFiles value={post.attachments}>
-              <QuotingContext value={null}>
-                <div className="text-foreground">
-                  <Markdown text={withoutFrontMatter(post.text)} from={post} />
-                </div>
-              </QuotingContext>
-            </PostFiles>
+            <div ref={body} className="mt-2 overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: `${most}em`, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 2.5em), transparent)' } : {}) }}>
+              <div>
+                <PostFiles value={post.attachments}>
+                  <QuotingContext value={null}>
+                    <Markdown text={withoutFrontMatter(post.text)} from={post} />
+                  </QuotingContext>
+                </PostFiles>
+                <Attachments message={post} />
+              </div>
+            </div>
           </LinkOrigin>
-          <Attachments message={post} />
         </PlaceProvider>
       </PressProvider>
-      <footer className="mt-1 text-[13px] select-none">
-        <Source post={post} />
-      </footer>
-    </blockquote>
+      {(isLonger || isWhole) && (
+        <button type="button" aria-expanded={isWhole} onClick={() => setWhole(!isWhole)} className="mt-1.5 text-[13px] font-medium text-primary select-none hover:underline">
+          {isWhole ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </div>
   )
+}
+
+/** The message a draft names, in the box it is written in. */
+export function NamedPost({ id, onRemove }: { readonly id: string; readonly onRemove: () => void }) {
+  const post = useQuery(queries.post(id)).data?.post
+  return post === undefined || post.deleted ? <div className="message-card h-16 animate-pulse" /> : <WholePost post={post} onRemove={onRemove} />
 }
 
 function Quote({ post, lines }: { readonly post: BoardMessage; readonly lines: readonly Lines[] }) {

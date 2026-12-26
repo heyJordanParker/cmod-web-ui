@@ -19,10 +19,10 @@ import { canTakeCursor } from '../lib/thread-box.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile } from './agent-look.js'
 import { useQuickAnswers } from './answers.js'
-import { AttachedFiles, useAttachments } from './attach.js'
+import { useAttachments } from './attach.js'
+import { Composer } from './composer.js'
 import { isPickingAgent } from './direct-messages.js'
 import { useDirectory } from './mention.js'
-import { MessageBox } from './message-box.js'
 import { SendButton } from './part.js'
 import { RoleBadges } from './role-badges.js'
 
@@ -112,20 +112,12 @@ export function DirectComposer({ channel, agent, asked: { asking, takeOff }, onS
       }}
       data-draft={box}
     >
-      <div data-message-card {...attached.zone} className={cn('flex flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        {asking !== undefined && <Answered question={asking} onTakeOff={takeOff} />}
-        {quick.list}
-        <div className="flex flex-col gap-2 p-2">
-          <MessageBox draft={box} placeholder={asking === undefined ? `Message ${name}` : 'Answer the question'} audience={{ channel, agent }} isFocusedFirst={canTakeCursor() && !isPickingAgent()} attached={attached} />
-          <AttachedFiles attached={attached} />
-          <div className="flex items-center justify-end gap-2">
-            <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">{quick.hint}</span>
-            <SendButton draft={box} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-              Send
-            </SendButton>
-          </div>
-        </div>
-      </div>
+      <Composer draft={box} placeholder={asking === undefined ? `Message ${name}` : 'Answer the question'} audience={{ channel, agent }} isFocusedFirst={canTakeCursor() && !isPickingAgent()} attached={attached} top={<>{asking !== undefined && <Answered question={asking} onTakeOff={takeOff} />}{quick.list}</>}>
+        <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">{quick.hint}</span>
+        <SendButton draft={box} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+          Send
+        </SendButton>
+      </Composer>
     </form>
   )
 }

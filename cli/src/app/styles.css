@@ -614,6 +614,19 @@ body {
   pointer-events: none;
   user-select: none;
 }
+.message-quote[data-whole] {
+  pointer-events: auto;
+  margin-block: 6px;
+}
+.message-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--foreground);
+}
+:is(.message-box, .quotable) .message-card {
+  margin-block: 6px;
+}
 .quote-bar {
   position: fixed;
   inset: 0 auto auto 0;

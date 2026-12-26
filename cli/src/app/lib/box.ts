@@ -73,6 +73,17 @@ type BoxOptions = {
   readonly onFail: (error: unknown, text: string, wasFocused: boolean) => void
 }
 
+/** Whether a person wrote nothing over a message they forward. */
+const isBlank = (text: string) => text === '' || /^\n+> <cite>[^\n]*<\/cite>\n*$/.test(text)
+
+/** The message a copied link opens. */
+const postLinked = (text: string): string | undefined => {
+  const named = /^@(th_[a-z0-9]+(?:-[a-z0-9]+)?)$/.exec(text)?.[1]
+  if (named !== undefined || !/^https?:\/\/\S+$/.test(text)) return named
+  const { searchParams } = new URL(text)
+  return searchParams.get('at') ?? searchParams.get('thread') ?? undefined
+}
+
 type Change = { readonly from: number; readonly to: number; readonly text: string }
 
 /** The one part of a text that another version of it changes. */
@@ -253,7 +264,7 @@ export function openBox({ text: first, knows: given, label, id, className, isFoc
     return rows.found
   }
 
-  const look = createStore<Look>()(() => ({ isEmpty: first === '', isFocused: false, isLinking: false, list: null }))
+  const look = createStore<Look>()(() => ({ isEmpty: isBlank(first), isFocused: false, isLinking: false, list: null }))
   const show = (next: Partial<Look>) => {
     const now = look.getState()
     const isSame = (Object.keys(next) as (keyof Look)[]).every((key) => now[key] === next[key])
@@ -359,6 +370,14 @@ export function openBox({ text: first, knows: given, label, id, className, isFoc
     const text = event.clipboardData === null ? '' : isCode ? event.clipboardData.getData('text/plain') : pastedText(event.clipboardData, schema)
     if (text === '') return false
     if (isCode) return view.pasteText(text)
+    const linked = $from.parent.content.size === 0 && $from.depth === 1 ? postLinked(text.trim()) : undefined
+    if (linked !== undefined) {
+      const at = $from.before()
+      const after = tr.replaceWith(at, $from.after(), [schema.nodes['quote']!.create({ written: `> <cite>@${linked}</cite>` }), schema.nodes['paragraph']!.create()])
+      after.setSelection(TextSelection.create(after.doc, at + 2))
+      view.dispatch(after.scrollIntoView())
+      return true
+    }
     if (!empty && $from.sameParent($to) && isLinkable(text.trim())) {
       view.dispatch(tr.addMark(from, to, schema.marks['link']!.create({ href: text.trim() })))
       return true
@@ -490,7 +509,7 @@ export function openBox({ text: first, knows: given, label, id, className, isFoc
     onTransaction: () => {
       const next = listIn(editor.state)
       const now = look.getState().list
-      show({ isEmpty: textOf(editor.state.doc) === '', ...(isSameList(now, next) ? {} : { list: next }) })
+      show({ isEmpty: isBlank(textOf(editor.state.doc)), ...(isSameList(now, next) ? {} : { list: next }) })
     },
     onUpdate: () => {
       const next = textOf(editor.state.doc)

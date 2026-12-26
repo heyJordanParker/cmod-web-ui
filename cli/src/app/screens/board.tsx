@@ -24,9 +24,10 @@ import { Quoting } from '../components/post-quote.js'
 import { PlaceProvider } from '../components/press.js'
 import { Markdown } from '../components/markdown.js'
 import { PostFiles } from '../lib/files.js'
-import { AttachedFiles, useAttachments } from '../components/attach.js'
+import { useAttachments } from '../components/attach.js'
+import { Composer } from '../components/composer.js'
 import { useDirectory } from '../components/mention.js'
-import { MessageBox } from '../components/message-box.js'
+import { quoteIn } from '../lib/quote-message.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
 import { Header } from '../components/shell.js'
@@ -135,9 +136,10 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
   const actions = useMessageActions(message, message.id)
   const isOwn = message.by.actor === 'person'
   const { names } = useSkillsOf(message.text, audienceOf(message))
+  const quote = showChannel ? undefined : () => quoteIn(`channel:${message.channel}`, message, author)
   return (
     <SkillNames value={names}>
-    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, level)} isTouchSheet>
+    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, level, 'Reply in thread', quote)} isTouchSheet>
     <div
       role="button"
       onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
@@ -192,7 +194,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
           </button>
         )}
       </div>
-      <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} />
+      <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} onQuote={quote} />
     </div>
     </ContextMenu>
     </SkillNames>
@@ -219,16 +221,12 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       }}
       data-draft={box}
     >
-      <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-        <MessageBox draft={box} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} attached={attached} />
-        <AttachedFiles attached={attached} />
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-          <SendButton draft={box} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-            Post
-          </SendButton>
-        </div>
-      </div>
+      <Composer draft={box} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} attached={attached}>
+        <span className="text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
+        <SendButton draft={box} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+          Post
+        </SendButton>
+      </Composer>
     </form>
   )
 }
@@ -267,27 +265,23 @@ function BoardHome() {
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
-          <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
-            <MessageBox draft="home" placeholder="Write a message. The first line is its title." audience={{ channel }} attached={attached} />
-            <AttachedFiles attached={attached} />
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-w-0 items-center gap-1 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
-                <span aria-hidden>#</span>
-                <NativeSelect unstyled value={channel} onChange={(event) => setPicked(event.target.value)} aria-label="Channel" className="h-6.5 max-w-56 text-foreground">
-                  {postable.length === 0 && <NativeSelectOption value="">No channel yet</NativeSelectOption>}
-                  {postable.map((each) => (
-                    <NativeSelectOption key={each} value={each}>
-                      {each}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </label>
-              <span className="ml-auto text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
-              <SendButton draft="home" isReady={canPost} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
-                Post
-              </SendButton>
-            </div>
-          </div>
+          <Composer draft="home" placeholder="Write a message. The first line is its title." audience={{ channel }} attached={attached}>
+            <label className="flex min-w-0 items-center gap-1 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
+              <span aria-hidden>#</span>
+              <NativeSelect unstyled value={channel} onChange={(event) => setPicked(event.target.value)} aria-label="Channel" className="h-6.5 max-w-56 text-foreground">
+                {postable.length === 0 && <NativeSelectOption value="">No channel yet</NativeSelectOption>}
+                {postable.map((each) => (
+                  <NativeSelectOption key={each} value={each}>
+                    {each}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <span className="ml-auto text-xs text-muted-foreground/70 pointer-coarse:hidden">↵ posts · ⇧↵ new line</span>
+            <SendButton draft="home" isReady={canPost} className="press rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
+              Post
+            </SendButton>
+          </Composer>
         </form>
       </div>
     </div>

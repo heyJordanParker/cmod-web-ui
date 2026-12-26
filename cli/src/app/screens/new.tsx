@@ -9,8 +9,8 @@ import { encodeMentions } from '../../shared/mentions.js'
 import { NamedTile } from '../components/agent-look.js'
 import { startingAs } from '../../shared/start-as.js'
 import { useDirectory } from '../components/mention.js'
-import { AttachedFiles, useAttachments } from '../components/attach.js'
-import { MessageBox } from '../components/message-box.js'
+import { useAttachments } from '../components/attach.js'
+import { Composer } from '../components/composer.js'
 import { Header } from '../components/shell.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { Input } from '../components/ui/input.js'
@@ -84,10 +84,8 @@ export function NewSessionScreen() {
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">What should Claude work on?</h2>
-          <div data-message-card {...attached.zone} className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
-            <MessageBox isFocusedFirst draft={newSessionBox} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" attached={attached} />
-            <AttachedFiles attached={attached} />
-            <div className="flex flex-wrap items-center gap-2">
+          <Composer isFocusedFirst draft={newSessionBox} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" attached={attached}>
+            <div className="mr-auto flex min-w-0 flex-wrap items-center gap-2">
               <label className="flex min-w-0 items-center gap-0.5 rounded-control ps-2 text-[13px] text-muted-foreground hover:bg-accent focus-within:bg-accent">
                 <Folder className="size-3.5 shrink-0" />
                 <Input unstyled size="sm" nativeInput list="folders" value={folder} placeholder={folders[0] ?? 'Folder'} onChange={(event) => setFolder(event.target.value)} className="w-56 text-foreground" aria-label="Folder" />
@@ -130,11 +128,11 @@ export function NewSessionScreen() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
-              <SendButton draft={newSessionBox} isReady={canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
-                <ArrowUp className="size-4" />
-              </SendButton>
             </div>
-          </div>
+            <SendButton draft={newSessionBox} isReady={canStart} title="Start" className="ml-auto flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-30">
+              <ArrowUp className="size-4" />
+            </SendButton>
+          </Composer>
           {!isStarting && reason !== undefined && <p className="text-center text-[13px] text-destructive">{reason}</p>}
           {isStarting && <p className="text-center text-[13px] text-muted-foreground">Starting the session…</p>}
           {hasMachines && chosenMachine !== here && chosenMachine !== '' && <p className="text-center text-xs text-muted-foreground/70">On another machine, anyhost uses that machine's clone of the folder's repository.</p>}
