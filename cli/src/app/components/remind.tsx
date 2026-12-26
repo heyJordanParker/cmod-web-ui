@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
+import { create } from 'zustand'
 import { comesBackAt, customReminder, dayOf, reminderTimes, reminderUnits, timeOf, type CustomReminder } from '../../shared/reminders.js'
 import { pauseUntil, remindAt } from '../lib/thread-acts.js'
 import { cn } from '../lib/utils.js'
@@ -10,14 +11,9 @@ import { Input } from './ui/input.js'
 
 type Asked = { readonly thread: string } | { readonly pause: true } | null
 
-let asked: Asked = null
-const listeners = new Set<() => void>()
-const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
+const useAsked = create<{ readonly asked: Asked }>(() => ({ asked: null }))
 
-const ask = (to: Asked) => {
-  asked = to
-  for (const listener of listeners) listener()
-}
+const ask = (asked: Asked) => useAsked.setState({ asked })
 
 export const askCustomReminder = (thread: string) => ask({ thread })
 
@@ -119,6 +115,6 @@ function CustomPause() {
 }
 
 export function CustomTimeHost() {
-  const shown = useSyncExternalStore(subscribe, () => asked)
+  const shown = useAsked((state) => state.asked)
   return <Asking>{shown !== null && ('thread' in shown ? <CustomReminder key={shown.thread} thread={shown.thread} /> : <CustomPause />)}</Asking>
 }

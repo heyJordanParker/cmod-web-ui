@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
 import { Bell, BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { OptionSpec } from '../../shared/schemas.js'
 import { OverList } from '../components/over-list.js'
 import { Header } from '../components/shell.js'
@@ -11,7 +11,7 @@ import { Input } from '../components/ui/input.js'
 import { Switch } from '../components/ui/switch.js'
 import { signOut, useIsGuest } from '../lib/account.js'
 import { api, read } from '../lib/api.js'
-import { allowNotifications, notificationState } from '../lib/notifications.js'
+import { allowNotifications, permissionOf } from '../lib/notifications.js'
 import { cn } from '../lib/utils.js'
 import { eachRow, withFields } from '../../shared/early.js'
 import type { ModRow } from '../../server/mods.js'
@@ -91,12 +91,12 @@ const notificationsAre = {
 } as const
 
 export function NotificationsScreen() {
-  const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
+  const [permission, setPermission] = useState(permissionOf)
   return (
     <SettingsPage title="Notifications" description="A session that needs you and a snoozed thread that comes back can notify you.">
       <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
         <span className="flex-1">{notificationsAre[permission]}</span>
-        {permission === 'default' && <Button onClick={() => void allowNotifications()}>Turn on notifications</Button>}
+        {permission === 'default' && <Button onClick={() => void allowNotifications().then(setPermission)}>Turn on notifications</Button>}
       </div>
     </SettingsPage>
   )

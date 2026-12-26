@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { create } from 'zustand'
 import { accountIn, isTestUser, person } from '../../shared/account.js'
 
 /** Who this browser is signed in as, or undefined for a guest. Every tab reads the one cookie. */
@@ -9,20 +9,11 @@ export const isGuest = (): boolean => accountNow() === undefined
 /** Whether what a page does by itself, such as marking a session as read, may change what is real. */
 export const isPerson = (): boolean => accountNow() === person
 
-const listeners = new Set<() => void>()
+/** Another tab can sign in or out, so a page reads the cookie again as a person comes back to it. */
+const useSignedIn = create(() => ({ isGuest: isGuest() }))
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => useSignedIn.setState({ isGuest: isGuest() }))
 
-const tell = () => listeners.forEach((listener) => listener())
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  document.addEventListener('visibilitychange', listener)
-  return () => {
-    listeners.delete(listener)
-    document.removeEventListener('visibilitychange', listener)
-  }
-}
-
-export const useIsGuest = (): boolean => useSyncExternalStore(subscribe, isGuest)
+export const useIsGuest = (): boolean => useSignedIn((state) => state.isGuest)
 
 const started = accountNow()
 
@@ -44,14 +35,14 @@ export type Pressed = 'reply' | 'post' | 'prompt' | 'answer' | 'other'
 
 type Asked = { readonly pressed: Pressed; readonly answer: Promise<boolean>; readonly settle: (isSignedIn: boolean) => void }
 
-let asked: Asked | undefined
+const useQuestion = create<{ readonly asked: Asked | undefined }>(() => ({ asked: undefined }))
 
-export const useAsked = (): Asked | undefined => useSyncExternalStore(subscribe, () => asked)
+export const useAsked = (): Asked | undefined => useQuestion((state) => state.asked)
 
 export function settleAsked(isSignedIn: boolean): void {
-  asked?.settle(isSignedIn)
-  asked = undefined
-  tell()
+  useQuestion.getState().asked?.settle(isSignedIn)
+  useQuestion.setState({ asked: undefined })
+  useSignedIn.setState({ isGuest: isGuest() })
 }
 
 export class NotSignedIn extends Error {}
@@ -59,11 +50,12 @@ export class NotSignedIn extends Error {}
 /** Asks a guest to sign in, and goes on once they did. */
 export async function mustSignIn(pressed: Pressed): Promise<void> {
   if (!isGuest()) return
+  let { asked } = useQuestion.getState()
   if (asked === undefined) {
     let settle: (isSignedIn: boolean) => void = () => undefined
     const answer = new Promise<boolean>((done) => (settle = done))
     asked = { pressed, answer, settle }
-    tell()
+    useQuestion.setState({ asked })
   }
   if (!(await asked.answer)) throw new NotSignedIn('You are reading as a guest.')
 }

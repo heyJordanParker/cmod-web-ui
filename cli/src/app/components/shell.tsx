@@ -6,7 +6,8 @@ import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { create } from 'zustand'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
 import { useIsGuest } from '../lib/account.js'
@@ -57,21 +58,16 @@ type Mode = 'agents' | 'board'
 
 const modeKey = sidebarModeKey
 const lastPageKey = 'cmod-web-ui:last-page'
-const modeListeners = new Set<() => void>()
-const modeNow = (): Mode => (localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents')
+const useChosenMode = create<{ readonly mode: Mode }>(() => ({ mode: localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents' }))
 const setMode = (mode: Mode) => {
   localStorage.setItem(modeKey, mode)
-  for (const listener of modeListeners) listener()
-}
-const onMode = (listener: () => void) => {
-  modeListeners.add(listener)
-  return () => void modeListeners.delete(listener)
+  useChosenMode.setState({ mode })
 }
 const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', ...(JSON.parse(localStorage.getItem(lastPageKey) ?? '{}') as Partial<Record<Mode, string>>) })
 
 function useMode(): Mode {
   useKeptBoardPlace()
-  const mode = useSyncExternalStore(onMode, modeNow)
+  const mode = useChosenMode((state) => state.mode)
   const href = useRouterState({ select: (state) => state.location.href })
   const isBoardPage = useRouterState({ select: (state) => state.location.pathname === '/board' })
   useEffect(() => {

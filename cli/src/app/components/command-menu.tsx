@@ -3,7 +3,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { ArrowRightLeft, AtSign, Bell, BellOff, Bookmark, Check, CircleDot, Clock, CornerDownLeft, Cpu, Gauge, Hash, Inbox, Layers, Link, MessageSquare, File, Folder, ScrollText, Search, Settings2, SquarePen, Unlock, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { create } from 'zustand'
 import { canRun, chipsOf, emptyLine, pickCommand, pickOf, pickOption, rowsFor, slotOf, stepBack, suggested, type Command as Choice, type Line } from '../../shared/command-line.js'
 import { cutTo } from '../../shared/held-words.js'
 import { cn } from '../lib/utils.js'
@@ -16,21 +17,11 @@ import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Kbd, KbdGroup } from './ui/kbd.js'
 import { Underlined } from './suggestion-list.js'
 
-let isOpen = false
+const useMenu = create(() => ({ isOpen: false }))
 
-const listeners = new Set<() => void>()
-
-function setOpen(next: boolean) {
-  isOpen = next
-  for (const listener of listeners) listener()
-}
+const setOpen = (isOpen: boolean) => useMenu.setState({ isOpen })
 
 export const openCommandMenu = () => setOpen(true)
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
 
 export const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
@@ -54,14 +45,14 @@ function RowIcon({ id }: { readonly id: string }) {
 }
 
 export function CommandMenu() {
-  const open = useSyncExternalStore(subscribe, () => isOpen)
+  const open = useMenu((state) => state.isOpen)
   // Read ahead, so the suggestions stand there as the menu opens.
   useQuery(queries.picks())
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if ((event.key === 'k' || event.key === 'p') && !event.shiftKey && !event.altKey && (isMac ? event.metaKey : event.ctrlKey)) {
         event.preventDefault()
-        setOpen(!isOpen)
+        setOpen(!useMenu.getState().isOpen)
       }
     }
     window.addEventListener('keydown', onKey)
