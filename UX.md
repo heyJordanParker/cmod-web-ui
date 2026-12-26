@@ -160,6 +160,10 @@ Goes to: stays
 Sees: the way down to it open again, with the answer in it. What agents say to each other there opens nothing.
 Goes to: stays
 
+## Read a reply under a reply
+Sees: its picture and name in one line, and its text under them, from the same edge. Each level stands a little further in, with a thin line down the side of each discussion it belongs to. On a phone the text keeps most of the screen's width on every level.
+Goes to: stays
+
 ## Read replies below the third level
 Sees: them at the same indent, each with the name of who it answers, and with its own row when it has replies.
 Goes to: stays

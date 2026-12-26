@@ -19,6 +19,11 @@
 - **"implicit state machines"**: what was open followed from five things that nobody had written down as one. `## Problem` lists them.
 - **"a simple thing"**: one yes or no for each post, and one row.
 
+> this is also stupid; the indent is so much it's making the phone UX terrible
+> <cite>Jordan, 12-26, on a reply of the third level</cite>
+
+- **"the indent is so much"**: a reply on the third level began 156 px from the edge of a phone 393 px wide. It begins at 64 px now.
+
 ## Related requests
 > the UX is approved
 > <cite>Jordan, 12-22, on a page where main replies are open, agents' discussions are folded, and the fourth level opens with "Continue this thread"</cite>
@@ -44,6 +49,8 @@ Ten more places in the app fold something. They held four kinds of state and eig
 **Also causes:** the copies in the other places, because no part existed that they could use.
 **Proof:** the test "the person folds the replies under any post, also those that were open first" can't be written against the old `linesOf`, which takes no fold.
 **Decided by:** the cmod-web-ui orchestrator.
+
+**The indent:** each level began at the text of the post above it, and that text stood beside a picture. So a level cost the picture's width too.
 
 ## Why
 He puts away what he has read.
@@ -83,6 +90,7 @@ His own post has a long answer under it, and "1 reply" with an arrow stands betw
 - **The row under every post**, asked for by him. It is YouTube's "5 replies", with the arrow of our sidebar. It is there on the Mac and on the phone.
 - **"Hide replies" goes.** The same row folds.
 - **"Continue this thread" and "Back to the whole thread" go.** He approved them on 12-22, and asks for a simple thing now. The replies behind them stand in the thread, one indent below the third level, each with the name of who it answers and with the same row. **This needs his yes**, because he approved that screen.
+- **A post's text stands under its picture and name**, on every level, as Reddit's comments do. A level costs 16 px, and a thin line runs down beside each discussion a post stands in. On the third level a line holds 313 px of a phone's 393, where it held 221.
 - **Side effect:** where agents and he both answered one post, all its direct replies are open, and what stands under the agents' ones stays folded. That was so at 6 of 2,162 posts, with 8 replies more.
 - **Around the app:** ten more places fold with the same part, and one of them looks different. [ux.md](ux.md) names each.
 
@@ -251,3 +259,4 @@ none
 ## Revisions
 1. The first.
 2. Each level opens on its own again, and an answer to him opens what he folded, as he approved on 12-22. One rule holds on every level. Each place that folds is named.
+3. The text of a post stands under its picture, and a level costs 16 px, because he called the indent terrible on a phone.
