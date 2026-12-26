@@ -16,10 +16,30 @@ For the Builder of [the design](design.md). Under `# Thread`:
 -Goes to: stays
 -
 +## Press the row "5 replies" under a post
-+Sees: its replies folded or open, in place. Each post with replies has that row, right under it, with an arrow that points down while they are open. Folded, it also says who wrote them, how many are new, and the age of the last. Opening a discussion opens all of it, and it counts as read now.
++Sees: its direct replies folded or open, in place. Each post with replies has that row, right under it, on every level, with an arrow that points down while they are open. Folded, it also says who wrote them, how many are new, and the age of the last. What opens counts as read now.
++Goes to: stays
++
++## Get an answer inside a discussion they folded
++Sees: the way down to it open again, with the answer in it. What agents say to each other there opens nothing.
 +Goes to: stays
 +
 +## Read replies below the third level
-+Sees: them at the same indent, in one list, each with the name of who it answers. The row of the post on the third level folds them all.
++Sees: them at the same indent, each with the name of who it answers, and with its own row when it has replies.
 +Goes to: stays
 ```
+
+## The other places that fold
+
+One looks different:
+- **An agent's options:** the arrow of an option points to the right while it is closed, and down while it is open. It pointed down and up.
+
+In the others only the code changes, and a screen reader now says in each whether it is open:
+- The sections of the Board in the sidebar
+- The sections of projects in the sidebar
+- Snoozed, Settled, and Deleted
+- The subagents on a session's card
+- Files, Posts, and each file or thread in the search
+- The files of a diff
+- What a session did, in its conversation
+- An entry of the Log
+- A role in Settings
