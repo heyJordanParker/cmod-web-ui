@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.81.0] - 2026-12-26
+
 ### Changed
 
 - Usage starts with what used the week: the total, each day split in colors, and each project with its share and its cached part. Press a project for its worktrees, or split by worktree, model, agent type, account, or time.
