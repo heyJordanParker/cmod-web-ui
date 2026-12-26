@@ -252,6 +252,7 @@ none. Posts are searched by cmod, and files by this app.
 - "breadgy" lists what holds "breadguy".
 
 ## Revisions
+5. [measured.md](measured.md) shows ten searches of posts under 0.3 s, and what each wait is made of. Revision 4 gave the times of a test user, whom cmod answers more slowly.
 4. The window is shared as VS Code's is, a file no longer covers the open thread, and a search of posts does less work, as [measured.md](measured.md) says.
 3. The search is a panel at the right, where revision 2 put it over his menu.
 2. It shows how fast posts come, finds letters inside a word, and says which computer's files it holds.
