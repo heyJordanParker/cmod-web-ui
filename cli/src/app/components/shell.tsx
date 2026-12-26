@@ -5,7 +5,7 @@ import { ForwardHost } from './forward.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, TextSearch, Trash2 } from 'lucide-react'
+import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
@@ -358,14 +358,11 @@ function Sidebar() {
           <SquarePen className="size-4" />
         </Link>
       </div>
-      <div className="flex items-center gap-0.5 px-2 pb-2">
+      <div className="flex px-2 pb-2">
         <button type="button" onClick={openCommandMenu} className="flex flex-1 items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
           <Search className="size-4" />
           <span className="flex-1 text-left">Search</span>
           <kbd className="font-sans text-xs text-muted-foreground/70">⌘K</kbd>
-        </button>
-        <button type="button" onClick={() => (onNavigate(), openPane())} aria-label="Search posts and files" title="Search posts and files (⇧⌘F)" className="rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
-          <TextSearch className="size-4" />
         </button>
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">

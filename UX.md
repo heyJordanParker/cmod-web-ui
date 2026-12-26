@@ -946,7 +946,7 @@ Goes to: stays
 
 # Search pane
 
-## Press ⇧⌘F, or the icon beside Search in the sidebar
+## Press ⇧⌘F, or pick "Search posts and files" in ⌘K
 Sees: a pane at the right, with the cursor in its field, and what they searched last. Selected text stands in it. An open thread lies under it, and the menu stays. On a phone the search covers the screen.
 Goes to: stays
 

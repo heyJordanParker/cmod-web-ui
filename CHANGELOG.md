@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Removed
+
+- The icon beside Search in the sidebar. ⇧⌘F opens the search of posts and files, and so does "Search posts and files" in ⌘K, also on a phone.
+
 ## [1.85.0] - 2026-12-26
 
 ### Changed
