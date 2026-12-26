@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { beforeEach, expect, test } from 'bun:test'
+import { mkdtemp, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { keepLateFiles, serveAssets, type Assets } from '../src/server/assets.js'
@@ -10,8 +10,6 @@ let folder = ''
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'late-files-'))
 })
-
-afterEach(() => rm(folder, { recursive: true }))
 
 const version = (name: string): Assets => new Map([['index.html', new Blob(['page'])], ['index-a.js', new Blob(['app'])], [name, new Blob([`draws ${name}`])]])
 

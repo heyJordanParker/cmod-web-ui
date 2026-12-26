@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { beforeAll, describe, expect, test } from 'bun:test'
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { agentsIn, authorsOf, checkoutsOf } from '../src/server/looks.js'
@@ -7,12 +7,6 @@ import { instructionsOf } from '../src/server/routes/instructions.js'
 import { lookOf, withLook, type Look } from '../src/shared/looks.js'
 
 const git = (folder: string, ...args: string[]) => Bun.spawnSync(['git', '-C', folder, ...args]).stdout.toString().trim()
-
-const homes: string[] = []
-
-afterAll(() => {
-  for (const each of homes) rmSync(each, { recursive: true, force: true })
-})
 
 const jarvis = '---\nname: jarvis\ndescription: Decides\ncolor: orange\nicon: lightbulb\nmodel: opus\n---\n\nDecide.\n'
 
@@ -24,11 +18,7 @@ const sent = (bytes: Buffer, type: string) => `data:image/${type};base64,${bytes
 
 const lightbulb: Look = { color: 'orange', icon: 'lightbulb', picture: null }
 
-const newHome = () => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'looks-')))
-  homes.push(home)
-  return home
-}
+const newHome = () => realpathSync(mkdtempSync(join(tmpdir(), 'looks-')))
 
 /** One repository that every test starts from a copy of, because making one takes six runs of git. */
 const start = join(newHome(), 'parkerlabs')

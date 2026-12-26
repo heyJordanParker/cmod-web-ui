@@ -1,5 +1,5 @@
 import { $ } from 'bun'
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,7 +10,7 @@ let folder = ''
 let checkout = ''
 
 beforeAll(async () => {
-  folder = await realpath(await mkdtemp(join(tmpdir(), 'cmod-web-ui-files-')))
+  folder = await realpath(await mkdtemp(join(tmpdir(), 'files-')))
   checkout = join(folder, 'shop')
   await mkdir(join(checkout, 'docs'), { recursive: true })
   await $`git init -q ${checkout}`.quiet()
@@ -22,8 +22,6 @@ beforeAll(async () => {
   await writeFile(join(folder, 'outside.md'), '# Outside\n')
   await symlink(join(folder, 'outside.md'), join(checkout, 'docs', 'escape.md'))
 })
-
-afterAll(() => rm(folder, { recursive: true }))
 
 const read = async (path: string) => {
   const answer = await readFileHere(join(checkout, path))
