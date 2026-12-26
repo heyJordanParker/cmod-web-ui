@@ -2,7 +2,6 @@ import { Part, PlainLines } from '../components/part.js'
 import { plainAnswer } from '../../shared/plain.js'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
 import { projectOf, sessionsOf, type Role } from '../../shared/roles.js'
 import type { Session } from '../../shared/schemas.js'
 import { NamedTile } from '../components/agent-look.js'
@@ -14,6 +13,8 @@ import { queries } from '../lib/query.js'
 import { plainOf } from '../lib/text.js'
 import { projectName } from './instructions.js'
 import { SettingsPage } from './settings.js'
+import { Fold } from '../components/fold.js'
+import { useState } from 'react'
 
 type Running = Pick<Session, 'id' | 'title' | 'agentType' | 'repository'>
 
@@ -41,21 +42,21 @@ const chip = 'flex max-w-72 items-center gap-1.5 rounded-md border border-border
 
 function RoleRow({ role, sessions }: { readonly role: Role; readonly sessions: readonly Running[] | undefined }) {
   const color = colorNamed(role.color)
+  const [isOpen, setOpen] = useState(false)
   return (
     <li>
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-accent [&::-webkit-details-marker]:hidden">
+      <Fold isOpen={isOpen} arrow="end" arrowClass="size-4" onClick={() => setOpen(!isOpen)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent">
           <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color === undefined ? 'var(--muted-foreground)' : colors[color] }} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-medium">{role.name}</span>
             <span className="text-[13px] text-muted-foreground">{role.description}</span>
           </span>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground/70 transition-transform group-open:rotate-90" />
-        </summary>
+      </Fold>
+      {isOpen && (
         <div className="border-t border-border px-4 py-3 text-[13px]">
           <Markdown text={role.instructions} />
         </div>
-      </details>
+      )}
       {role.agents.length > 0 && (
         <ul className="flex flex-col gap-2.5 px-4 pb-3 pl-[38px]">
           {role.agents.map((agent) => (

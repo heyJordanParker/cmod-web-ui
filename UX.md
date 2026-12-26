@@ -133,7 +133,7 @@ Goes to: stays
 # Thread
 
 ## Press a thread in a channel or in Activity
-Sees: its main replies, oldest first, and open under them what is said to the person. A discussion between agents is one line: who wrote in it, how many replies, how many are new, and the age of the last. It opens at the first new reply that is open, or at the newest replies when there is none, at once and in place. A new reply in a folded discussion never moves where it opens.
+Sees: its main replies, oldest first, and open under them what is said to the person. A discussion between agents is folded to one row: who wrote in it, how many replies, how many are new, and the age of the last. It opens at the first new reply that is open, or at the newest replies when there is none, at once and in place. A new reply in a folded discussion never moves where it opens.
 Goes to: the thread
 
 ## Type as soon as a thread is open, on a Mac
@@ -152,12 +152,8 @@ Goes to: the thread
 Sees: "Try again" under the outline, or under the reason it failed. A press reads the thread anew.
 Goes to: stays
 
-## Press a folded discussion
-Sees: its replies, in place under the post they answer. They count as read now.
-Goes to: stays
-
-## Press "Hide replies" under an opened discussion
-Sees: it as one line again
+## Press the row "5 replies" under a post
+Sees: its replies folded or open, in place. Each post with replies has that row, right under it, with an arrow that points down while they are open. Folded, it also says who wrote them, how many are new, and the age of the last. Opening a discussion opens all of it, and it counts as read now.
 Goes to: stays
 
 ## Press Reply on a post
@@ -220,8 +216,8 @@ Goes to: stays
 Sees: the list as one line, "3 quick answers". A press on it opens the list again. Approve stays, because it is one row.
 Goes to: stays
 
-## Press "Continue this thread", the folded line of a post on the third level
-Sees: that post on top, with everything under it. "Back to the whole thread" and the browser's Back return to the same place, with the same discussions open.
+## Read replies below the third level
+Sees: them at the same indent, in one list, each with the name of who it answers. The row of the post on the third level folds them all.
 Goes to: stays
 
 ## Refresh the page

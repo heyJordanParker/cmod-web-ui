@@ -14,6 +14,7 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ### Changed
 
+- Every post with replies has one row under it that folds and opens them, also the replies said to you. A discussion opens whole, at every level.
 - The search and a thread open at one place at the right. The one you open lies over the other, and closing it shows the other as you left it, also the thread you were reading before you opened a post from the search.
 - A file from the search opens beside it, over the menu and the list.
 
