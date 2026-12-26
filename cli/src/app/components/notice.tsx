@@ -73,7 +73,8 @@ export function noticeOpen(title: string, open: () => void): void {
   const id = notices.add({ title, timeout: 6000, actionProps: { children: 'Open', onClick: () => (notices.close(id), open()) } })
 }
 
-export const noticeRefused = (what: string, why: string): void => void notices.add({ title: what, description: why, timeout: 8000 })
+/** The same refusal again is the same notice, however often it is pressed. */
+export const noticeRefused = (what: string, why: string): void => void notices.add({ id: `refused ${what} ${why}`, title: what, description: why, timeout: 8000 })
 
 function Shown() {
   const { toasts } = Toast.useToastManager()

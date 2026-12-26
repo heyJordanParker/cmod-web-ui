@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { zValidator } from '@hono/zod-validator'
+import { zValidator } from '../validator.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { faultSchema, promptOf, type Fault } from '../../shared/fault.js'

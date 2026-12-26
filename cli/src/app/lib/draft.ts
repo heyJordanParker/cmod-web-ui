@@ -6,7 +6,7 @@ import remarkParse from 'remark-parse'
 import { unified, type Processor } from 'unified'
 import { placeOf } from '../../shared/attachments.js'
 import { fold, walk } from '../../shared/walk.js'
-import { calloutMark } from './text.js'
+import { calloutMark, starInWord } from './text.js'
 
 type Mark = NonNullable<JSONContent['marks']>[number]
 type InlineOf = (line: string) => JSONContent[]
@@ -120,6 +120,22 @@ function withPlaces(this: Processor): void {
 
 const reader = unified().use(remarkParse).use(remarkGfm).use(withPlaces).freeze()
 
+const partsIn = (node: Nodes): readonly Nodes[] => ('children' in node ? node.children : [])
+
+/** Stands for a star between two letters while Markdown reads the text. It is as long as the star, so every place in the text stays right. */
+const ownStar = '\u{E000}'
+
+/** A text as Markdown reads it, where a star between two letters styles nothing, as in a post. */
+function treeOf(text: string): Root {
+  const tree = reader.parse(text.replace(starInWord, ownStar))
+  walk<Nodes>([tree], (node) => {
+    if ('value' in node) node.value = node.value.replaceAll(ownStar, '*')
+    if ('url' in node) node.url = node.url.replaceAll(ownStar, '*')
+    return partsIn(node)
+  })
+  return tree
+}
+
 const styleOf = (node: PhrasingContent, raw: string): Styled | undefined => {
   if (node.type === 'strong' && raw.startsWith('**')) return 'bold'
   if (node.type === 'emphasis' && raw.startsWith('*')) return 'italic'
@@ -133,8 +149,6 @@ const isNamedLink = (node: Link, raw: string) => raw.startsWith('[') && raw.ends
 const drawable = new Set(['text', 'strong', 'emphasis', 'delete', 'inlineCode', 'paragraph', 'list', 'listItem', 'code'])
 
 const isOwnLink = (node: Link, raw: string) => raw === node.url || isNamedLink(node, raw)
-
-const partsIn = (node: Nodes): readonly Nodes[] => ('children' in node ? node.children : [])
 
 const isDrawable = (node: Nodes, text: string): boolean => drawable.has(node.type) || (node.type === 'link' && isOwnLink(node, text.slice(node.position!.start.offset, node.position!.end.offset)))
 
@@ -166,7 +180,7 @@ const ownLines = (node: Nodes, lines: readonly string[]): readonly string[] => {
 
 function passageOf(text: string): Passage {
   const lines = text.split('\n')
-  const tree = reader.parse(text)
+  const tree = treeOf(text)
   const quotes: Quoted[] = []
   walk<Nodes>([tree], (node) => {
     if (node.type !== 'blockquote') return node.type === 'root' || node.type === 'list' || node.type === 'listItem' ? node.children : []

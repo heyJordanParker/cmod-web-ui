@@ -67,7 +67,7 @@ Sees: a field for the address in the place of the buttons, with the address a li
 Goes to: stays
 
 ## Type **bold**, *italic*, ~~struck~~, `code`, or [words](address)
-Sees: the words drawn that way once the last sign is typed. Backspace right after it brings the signs back.
+Sees: the words drawn that way once the last sign is typed. Backspace right after it brings the signs back. A star between two letters stays a star.
 Goes to: stays
 
 ## Type "- ", "1. ", "> ", or "# " at the start of a line, or three backticks and a new line
@@ -683,7 +683,7 @@ Sees: the row of the last snooze back in its place
 Goes to: stays
 
 ## Press anything the server refuses
-Sees: what it changed go back, and a notice with the reason, at the top right, or at the bottom on a phone, and at the top of it while the keyboard is up. A refused text returns to its box.
+Sees: what it changed go back, and one notice with the reason in words, also after several presses, at the top right, or at the bottom on a phone, and at the top of it while the keyboard is up. A refused text returns to its box.
 Goes to: stays
 
 ## Pick Select in a row's menu, by a right click, the three dots, or a long press on a phone

@@ -1,4 +1,4 @@
-import { zValidator } from '@hono/zod-validator'
+import { zValidator } from '../validator.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { HTTPException } from 'hono/http-exception'
@@ -29,7 +29,7 @@ const id = zValidator('param', z.object({ id: z.string().min(1) }))
 /** The key the page made for a post it draws early. cmod posts a key once, and gives it back on the post's event. */
 const postKey = z.string().min(1).max(200).optional()
 
-const attachmentIds = z.array(z.string().min(1)).max(10).optional()
+const attachmentIds = z.array(z.string().min(1)).optional()
 
 /** The questions a post answers. An empty list answers none, and with no list the Board decides by where the post stands. */
 const answeredIds = z.array(z.string().min(1)).optional()
