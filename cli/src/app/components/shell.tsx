@@ -374,7 +374,6 @@ function Sidebar() {
   const chosen = useMode()
   const mode = sections.has('board') ? chosen : 'agents'
   const isBehind = useIsBehind()
-  const isSearching = usePane().isOpen
   return (
     <nav className="flex h-full flex-col">
       <div className="flex h-13 shrink-0 items-center gap-2 px-3">
@@ -386,14 +385,13 @@ function Sidebar() {
           <SquarePen className="size-4" />
         </Link>
       </div>
-      {isSearching ? <SearchPane onNavigate={onNavigate} /> : <>
       <div className="flex items-center gap-0.5 px-2 pb-2">
         <button type="button" onClick={openCommandMenu} className="flex flex-1 items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
           <Search className="size-4" />
           <span className="flex-1 text-left">Search</span>
           <kbd className="font-sans text-xs text-muted-foreground/70">⌘K</kbd>
         </button>
-        <button type="button" onClick={openPane} aria-label="Search posts and files" title="Search posts and files (⇧⌘F)" className="rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button type="button" onClick={() => (onNavigate(), openPane())} aria-label="Search posts and files" title="Search posts and files (⇧⌘F)" className="rounded-control p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
           <TextSearch className="size-4" />
         </button>
       </div>
@@ -404,7 +402,6 @@ function Sidebar() {
         </div>
         {isBehind && <UpdateSign />}
       </div>
-      </>}
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
@@ -480,13 +477,20 @@ export function Shell() {
         </Part>
         <SidebarRail />
       </SidebarFrame>
-      <SidebarInset className={cn('h-dvh min-h-0 overflow-hidden', isGuest && '[--safe-top:0px]')}>
-        <GuestBar />
-        <Outlet />
-        <Part name="the notices" plain={nothing}>
-          <Notices />
-        </Part>
-      </SidebarInset>
+      <div className="flex min-w-0 flex-1">
+        <SidebarInset className={cn('h-dvh min-h-0 overflow-hidden', isGuest && '[--safe-top:0px]')}>
+          <GuestBar />
+          <Outlet />
+          <Part name="the notices" plain={nothing}>
+            <Notices />
+          </Part>
+        </SidebarInset>
+        {isSearching && (
+          <Part name="the search" plain={nothing}>
+            <SearchPane />
+          </Part>
+        )}
+      </div>
       <Over name="the file preview" plain={() => <PlainFile />}>
         <FilePreview />
       </Over>

@@ -62,10 +62,8 @@ import { listedOf, queries, queryClient } from '../lib/query.js'
 import { assignTo, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { Age, TimeLabel } from '../components/time.js'
 import { plainOf, wholeOf, withoutFrontMatter } from '../lib/text.js'
-import { threadWidth, threadWidthBounds } from '../../shared/thread-width.js'
-import { useResizeDrag } from '../hooks/useResizeDrag.js'
-import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
-import { z } from 'zod'
+import { threadSize } from '../../shared/panel-width.js'
+import { Panel } from '../components/panel.js'
 import { PriorityMenu } from '../components/priority.js'
 import { Loading } from '../components/loading.js'
 
@@ -632,8 +630,6 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
   )
 }
 
-const threadWidthKey = 'cmod-web-ui:thread-width'
-
 function ThreadMenu({ message, thread, taskItems }: { readonly message: BoardMessage; readonly thread: string; readonly taskItems: readonly Action[] }) {
   const { mark, settle, reminders, copyLink } = useMessageActions(message, thread)
   const level = useThreadLevels()(thread)
@@ -711,88 +707,10 @@ function ThreadBar({ id, message, taskItems = [], onClose, inbox }: { readonly i
 
 export function OpenThread({ id, onClose, inbox, move, isWriting = true }: { /** False when the keys that walk a list opened it, so they go on walking. */ readonly isWriting?: boolean; readonly move?: Move; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity }) {
   return (
-    <ThreadPanel move={move}>
+    <Panel name="thread" size={threadSize} move={move} isAloneWhenNarrow>
       <Part key={id} name="a thread" of={id} plain={() => <PlainThread id={id} onClose={onClose} />}>
         <ThreadPane id={id} onClose={onClose} inbox={inbox} isWriting={isWriting} />
       </Part>
-    </ThreadPanel>
-  )
-}
-
-/** The Board's thread panel on the right. Its left edge drags to resize it, as the sidebar's right edge does, and the width is kept. */
-function ThreadPanel({ children, move }: { children: ReactNode; move: Move | undefined }) {
-  const panel = useRef<HTMLDivElement>(null)
-  const [saved, setSaved] = useState(() => getLocalStorageItem(threadWidthKey, z.number()))
-  const [boardWidth, setBoardWidth] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth))
-  useLayoutEffect(() => {
-    const board = panel.current?.parentElement
-    if (!board) return
-    setBoardWidth(board.getBoundingClientRect().width)
-    const page = document.documentElement.style
-    const watcher = new ResizeObserver(() => {
-      setBoardWidth(board.getBoundingClientRect().width)
-      page.setProperty('--open-thread', `${panel.current?.offsetWidth ?? 0}px`)
-    })
-    watcher.observe(board)
-    if (panel.current !== null) watcher.observe(panel.current)
-    return () => {
-      watcher.disconnect()
-      page.removeProperty('--open-thread')
-    }
-  }, [])
-  const resize = useResizeDrag<HTMLDivElement>((event) => {
-    const node = panel.current
-    const board = node?.parentElement
-    if (!node || !board || event.pointerType === 'touch') return null
-    const bounds = threadWidthBounds(board.getBoundingClientRect().width)
-    // React wrote this value; a drag that ends without a move puts it back, since React sees no change to write.
-    const before = node.style.getPropertyValue('--thread-width')
-    return {
-      width: node.getBoundingClientRect().width,
-      edge: 'left',
-      bounds,
-      resize(width) {
-        node.style.setProperty('--thread-width', `${width}px`)
-        return width
-      },
-      finish(width, moved) {
-        if (!moved) {
-          node.style.setProperty('--thread-width', before)
-          return
-        }
-        setSaved(width)
-        try {
-          setLocalStorageItem(threadWidthKey, width, z.number())
-        } catch {}
-      },
-      cleanup(committed) {
-        if (!committed) node.style.setProperty('--thread-width', before)
-      },
-    }
-  })
-  const width = threadWidth(saved, boardWidth)
-  return (
-    <div ref={panel} onAnimationEnd={(event) => event.target === panel.current && move?.onEnd()} style={{ ['--thread-width' as string]: `${width}px` }} className={cn('flex min-h-0 w-full min-w-0 flex-col border-border bg-background lg:relative lg:w-(--thread-width) lg:shrink-0 lg:border-l', move === undefined ? 'relative' : 'max-lg:absolute max-lg:inset-0 max-lg:z-10', move?.to !== undefined && `screen-over-${move.to}`)}>
-      <div
-        ref={resize.ref}
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize the thread panel"
-        title="Drag to resize the thread panel"
-        onPointerDown={resize.onPointerDown}
-        onPointerMove={resize.onPointerMove}
-        onPointerUp={resize.onPointerUp}
-        onPointerCancel={resize.onPointerCancel}
-        onLostPointerCapture={resize.onLostPointerCapture}
-        onDoubleClick={() => {
-          setSaved(null)
-          try {
-            localStorage.removeItem(threadWidthKey)
-          } catch {}
-        }}
-        className="absolute inset-y-0 -left-1 z-20 hidden w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-primary/50 lg:block"
-      />
-      {children}
-    </div>
+    </Panel>
   )
 }

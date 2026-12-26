@@ -4,7 +4,7 @@
 > I also want an advanced search in a left pane that I can open if needed that works similarly to the vscode search.
 > <cite>Jordan, 12-25</cite>
 
-- **"left pane that I can open if needed"**: VS Code's Search view takes the place of the side bar's list, and closes again. Here it takes the place of the channels.
+- **"left pane that I can open if needed"**: it opens on a key and closes again. He has since put it at the right, below.
 - **"works similarly to the vscode search"**: one field, Match Case, Match Whole Word, "files to include", "files to exclude", letters found anywhere in a word, and each file with its lines under it. The pane stays open while each line opens beside it.
 
 > All searhc needs to be fuzzy, EXTREMELY fast, and have excellent UX.
@@ -13,20 +13,26 @@
 - **"fuzzy"**: a word with a letter wrong finds what is close to it, by the rule cmod and the ⌘P menu use.
 - **"EXTREMELY fast"**: results, with their lines, within 0.3 s of a typed letter.
 
-He tried the prototype, and answered whether the search stands in the sidebar or beside it, and whether files or posts stand on top:
+He tried a prototype in the sidebar, and answered:
 
 > It opens on the RIGHT in the f*cking MODAL we already have for posts, modeling the f*cking precedent.
 >
 > and I don't f*cking know what's on top. FOLLOW THE F*CKING PRECEDENT.
->
-> OR FIND A BETTER UFCKING PRECEDENT.
->
-> I'm not f*cking babysitting internal tools.
 > <cite>Jordan, 12-26</cite>
 
-- **"It opens on the RIGHT in the MODAL we already have for posts"**: what a person opens from the search stands at its right, in the panels the app has: a post in the thread's panel, a file in the file preview. VS Code does the same, with Search at the left.
-- **"FOLLOW THE PRECEDENT"**: the order is VS Code's, by folder and file name. VS Code has no posts, so they stand under the files as the second root, as Posts stand under Files in the ⌘P menu he approved.
-- **"I'm not babysitting internal tools"**: he is asked nothing more. Every choice left is made here.
+- **"It opens on the RIGHT"**: the search opens at the right, as a thread does. Revision 2 took this for what a person opens from the search, which was wrong.
+- **"what's on top"**: files by folder and name, as in VS Code. Posts stand under them, as in the ⌘P menu.
+
+He used revision 2 in 1.79.0, and wrote under a picture of an open thread:
+
+> THIS HSOULD BE ON THE RIGHT FUCKIHNG SIDE FOR FUCKS SAKE
+>
+> this thing here is as PANEL. The SERACH is also a PANEL. We need a proper, precedented PANEL system, not search overriding my menu.
+> <cite>Jordan, 12-26</cite>
+
+- **"this thing here is a PANEL"**: the thread at the right, with its title, its close button, and an edge to drag. The search becomes the same thing.
+- **"a proper, precedented PANEL system"**: T3 Code's right panel. One part of the app is every panel, and each stands at the right on every screen.
+- **"not search overriding my menu"**: the channels and the sessions stay in view while he searches.
 
 ## Related requests
 none. The ⌘P menu, which he asked for in the same post, stays as it is.
@@ -35,14 +41,15 @@ none. The ⌘P menu, which he asked for in the same post, stays as it is.
 Jordan can't go through every place a word stands in. On 12-25 he looked for a repository he had linked, and found neither the post nor the file.
 
 ### Cause
-1. He looks for all places of a word. The menu gives ten threads and closes at the first pick.
-2. The menu is made to go to one place. No screen is made to go through many.
-3. Nothing in the app reads the text inside files.
+1. He looks for all places of a word. The ⌘P menu goes to one place, and closes at the first pick.
+2. Nothing in the app reads the text inside files.
 
 **Root cause:** the app has one way to search, made for going to a place whose name is known. Nobody decided how a person goes through every place.
 **Also causes:** nothing else, searched in every project's designs and on the Board.
 **Proof:** in the released app, "slop lint" gives ten threads and no file. In the prototype it gives each file and each post, and the pane stays.
 **Decided by:** the cmod-web-ui orchestrator.
+
+Revision 2 covered his menu, because the app had no panel. The thread was built with one of its own, so I put the search in the sidebar, as VS Code does by default.
 
 ## Why
 He finds each place himself, in seconds, and reads them one after the other.
@@ -54,63 +61,57 @@ none
 ⌘P finds names, ten threads by their words, and conversations on its last row.
 
 ## Solution
-A search pane takes the place of the sidebar's list. It lists every file and every post that holds the words, with their lines, and opens each at its right.
+The app gets one panel, at the right of every screen, which the thread and the search both use. The search lists every file and every post that holds the words, with their lines, and opens each at its left. The menu stays.
 
 ## Ways
-A keeps one index of files and posts in the web server. B is a third view of the sidebar over the same index. C is this design: cmod searches the posts, and the web server only the files.
+D is T3 Code's right panel whole: one panel, with a tab for the thread and one for the search. E is this design: the same panel, and two of them stand side by side. F is revision 2, in the sidebar.
 
-| What has to hold | A | B | C |
+| What has to hold | D | E | F |
 |---|---|---|---|
-| "a left pane that I can open if needed" | yes | yes | yes |
-| "similarly to the vscode search" | yes | yes | yes |
-| "It opens on the RIGHT" in the panels we have | no | yes | yes |
-| "fuzzy" | yes | yes | yes |
-| "EXTREMELY fast" | yes | yes | yes |
-| One owner for the search of posts | no | no | yes |
+| "ON THE RIGHT" | yes | yes | no |
+| "The search is also a panel" | yes | yes | no |
+| "not search overriding my menu" | yes | yes | no |
+| "similarly to the vscode search": the results stay while he reads one | no | yes | yes |
 | ⌘P, and the search over a channel, stay | yes | yes | yes |
 
-- **A, at the right:** it puts a file over the whole screen, the pane included.
-- **A and B, one owner:** both copy every post into a second index. cmod's own search now gives a page of posts with their lines in 0.07 to 0.35 s, so the copy has no use.
+D hides the results behind the post he opened, so he goes back to their tab for each next one. Who searches what stays as in revision 2: cmod the posts, and the web server the files.
 
 ## User's perspective
-He keeps the results in view while he reads each one. The sidebar comes back as it was, and nothing he has goes. The pane does not hold conversations, which ⌘P searches on its last row as he decided on 12-26.
+He keeps the results in view while he reads each one. His menu stays as it was, and nothing he has goes. The pane does not hold conversations, which ⌘P searches on its last row as he decided on 12-26.
 
 ## UX
-Jordan remembers "slop lint" from somewhere. He presses ⇧⌘F. The channels give way to a field with the cursor in it. He types, and files come with their lines, then posts. He presses a line in a file, and it opens at the right of the pane, at that line. The down arrow and Return go to the next. A post opens in its thread, at the right. Esc empties the field, and Esc again brings the channels back.
+Jordan reads a thread, and remembers "slop lint" from somewhere. He presses ⇧⌘F. A panel opens at the right edge, with the cursor in its field, and the thread moves over to its left. He types, and files come with their lines, then posts. He presses a line in a file, and it opens between his menu and the search, at that line. The down arrow and Return go to the next. A post opens in its thread, beside the search. Esc empties the field, and Esc again closes the panel.
 
-Each change against today, all asked for by Jordan:
-- **The pane.** From VS Code, in the sidebar, 220 to 480 px wide as the sidebar is. On a phone it fills the sidebar the menu button opens, and a pick closes it.
-- **The icon beside Search in the sidebar, and ⇧⌘F.** VS Code's key. With text selected, the field holds that text, as in VS Code.
-- **A file at a line.** The file preview scrolls to the line and marks it. While the pane is open, the preview starts at its right edge.
-
-The pane's controls are VS Code's: Match Case, Match Whole Word, "…" for the files to include and exclude, and two roots that fold, "Files on MacBook" and Posts. No control goes or moves. The sections for `UX.md`, with what each press shows, stand in [ux.md](ux.md).
+Each change against 1.79.0, all asked for by Jordan:
+- **The search stands at the right.** It has the thread panel's bar, its close button, and its edge to drag. It starts 400 px wide and keeps the width he drags it to. It opens on every screen, Settings and a session too.
+- **The menu stays**, also while a file from the search is open.
+- **A narrow window and a phone** stand in [ux.md](ux.md).
 
 ## Architecture
 ```mermaid
 flowchart TD
-  P["Search pane, new: holds the words and the narrowing, on this device"] -->|"GET /api/search/places, new"| S["The web server's search"]
+  A["Panel, new: a place at the right, its width, its edge"] -->|"holds"| P["Search: the words and the narrowing, on this device"]
+  A -->|"holds"| R
+  P -->|"GET /api/search/places, new"| S["The web server's search"]
   M["The menu of cmd+P, as today"] -->|"as today"| S
   S -->|"threads by text, as today"| B["cmod/Board: owns the posts and their search"]
   S -->|"asks"| W["Files worker, new: owns the index of words in files"]
   W -->|"git ls-files, and the changed files"| G["The checkouts of this computer"]
-  P -->|"opens"| R["The thread's panel, and the file preview at a line"]
+  P -->|"opens"| R["The thread"]
+  P -->|"opens, between the menu and the search"| F["The file preview at a line"]
 ```
 
-The app could go to a place and not go through places, because it never read a file's text. Now each text has one searcher: cmod for posts, and the worker for files. The worker stands apart from the server because one search of files takes the thread it runs on, and the server answers every page.
+The thread had a panel of its own, with its width and its edge inside it. That part becomes the app's one `Panel`, which knows nothing of threads, and the next thing that needs a place at the right uses it too.
 
-How the index is filled, kept fresh, and asked stands in [index.md](index.md). A search of files takes 1 to 75 ms of processor time.
+How the index is filled and asked stands in [index.md](index.md), and what each search took in [measured.md](measured.md). No check refuses an agent anything.
 
-- **Letters inside a word:** the index holds each word's letters in threes, so "review" finds `filePreview`.
-- **Posts:** cmod gives 20 threads, and the server reads each whole for its lines. A page with every line took 65 to 347 ms in eight searches, with nothing kept. A page goes on over more threads until it is full, so Match Case or a channel leaves none nearly empty. The runs stand in [measured.md](measured.md).
-- **No check refuses an agent anything.**
-
-1. **One Precedent?** Yes, VS Code's Search view: place, key, field, toggles, words, order, and folding. It differs in three places. Posts are a second root, because he wants everything searched. Replace is out, because he asked for a search, and the app changes no file. Regular expressions are out, because he asked for fuzzy, and such a pattern takes each letter as typed.
-2. **Do the Modules' Precedents hold?** Yes. T3 Code stays for the app, and the menu of ⌘P stays Raycast's.
-3. **First principles?** Three facts: which files stand here, which words each holds, and which posts hold the words. Git owns the first, the worker works out the second, and cmod answers the third.
-4. **Does today's Architecture support it?** Yes. The posts need no new part, and the files get the one they never had.
+1. **One Precedent?** One for each of the two parts. The panel is T3 Code's right panel, the app's own Precedent: at the right of every screen, with an edge to drag and a width it keeps. It has no tabs, so two panels stand side by side, because a tab would hide the results behind the post he opened. The search in it is VS Code's Search view: key, field, toggles, words, order, and folding. It differs in three places. Posts are a second root, because he wants everything searched. Replace is out, because he asked for a search, and the app changes no file. Regular expressions are out, because he asked for fuzzy, and such a pattern takes each letter as typed.
+2. **Do the Modules' Precedents hold?** Yes.
+3. **First principles?** A person looks at a few things at once: where they are, what they read, and what they look through. Each has its own place, and none covers another.
+4. **Does today's Architecture support it?** Yes.
 5. **One simple call for each action?** `/api/search/places` answers one kind, files or posts, from a place in the list on. The pane asks for both at once.
 
-Decisions: none added. [0009](../../architecture/decisions/0009-a-search-goes-once-through-its-text.md) rejects a worker in the page, where Return would wait for it. This one is in the server, and no typed letter waits for it. Data: `files.sqlite`, under 450 MB on his Mac, and the pane's words in `localStorage`.
+Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the search's words and each panel's width in `localStorage`.
 
 ## cmod-web-ui, `cmod-web-ui`
 ### Capabilities
@@ -124,7 +125,8 @@ Decisions: none added. [0009](../../architecture/decisions/0009-a-search-goes-on
  - A person can sign in to the web app once in each browser.
  - A person goes to any command, channel, thread, session, project, page, mod, or file with cmd+P or cmd+K, by its name.
  - A person finds words inside any post or conversation with cmd+P or cmd+K, also with a typo in them, and opens the place that holds them.
-+- A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the left, narrows it, and opens each place at its right.
+-- A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the left, narrows it, and opens each place at its right.
++- A person searches every post, and every file in the repositories of the computer the app runs on, from a panel on the right, narrows it, and opens each place beside it.
  - A person runs a command with cmd+K, each argument picked in place, and several in one go.
  - A person reads a session's conversation back to its first turn, sends it a prompt, and stops its turn.
  - A person can read what a session ran, read, and edited, and what each call gave back.
@@ -189,6 +191,7 @@ Decisions: none added. [0009](../../architecture/decisions/0009-a-search-goes-on
  - A person swipes a post to reply to it.
  - A person can read the whole message a quote of a person comes from, in place, and go to it.
  - A person reacts to a message, replies in its thread or right under it, marks it unread, or has it come back later.
+ - A person forwards any post to agents and channels, with a message of their own.
  - A person sees what needs their answer above everything else unread, and answers one and gets the next, from the keyboard or the phone.
  - A person can read the key of an action beside it, in its menu or on its button.
  - A person gets a row in Activity only when an agent asks them, tags them, or writes them a direct message, or a thread they follow has a new reply, and it stays until they mark it Done or snooze it.
@@ -210,9 +213,10 @@ Decisions: none added. [0009](../../architecture/decisions/0009-a-search-goes-on
  - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
 ```
 ### Precedent
-T3 Code's web app. One line is added:
+T3 Code's web app. One line is added, and one stays:
 ```diff
-+- Deviation: the search pane copies VS Code's Search view, with posts under the files <- Jordan asked for it, and T3 Code has no search of texts.
++- Deviation: two panels stand side by side at the right, where T3 Code shows one at a time behind tabs <- a person reads a result while the list of results stays.
+ - Deviation: the search pane copies VS Code's Search view, with posts under the files <- Jordan asked for it, and T3 Code has no search of texts.
 ```
 ### API
 ```diff
@@ -238,13 +242,16 @@ none. Posts are searched by cmod, and files by this app.
 ## Verification
 - `bun test tests/search-files.test.ts` in `cli/`: a folder with a git checkout is indexed, and a word, a typo, a pattern, a changed file, and a deleted file each give the right places.
 - `bun test tests/places.test.ts`: the lines of a text that hold the words, with their marks.
+- `bun test tests/panel-width.test.ts`: how wide each panel is, and when a list no longer fits beside it.
 - A headless browser types "slop lint", opens a file at its line and a post, goes on with the arrow keys, and closes the pane. It does the same at the size of a phone.
 
 ## Done when
-- ⇧⌘F, "slop lint", and a press show a file at its line at the right of the pane, and a post in its thread.
+- ⇧⌘F opens the search at the right, on every screen, and the menu stays in view.
+- "slop lint" and a press show a file at its line beside the search, and a post in its thread beside it.
 - Ten searches in a row answer within 0.3 s each on his Mac, for files and for posts, by the clock of the page.
 - "breadgy" lists what holds "breadguy".
 
 ## Revisions
+3. The search is a panel at the right, in one panel system with the thread. Revision 2 put it over his menu, on a wrong reading of his answer.
 2. It shows how fast posts come, finds letters inside a word, names what differs from VS Code, and says which computer's files it holds. Revision 1 showed no speed for posts with their lines, and left the rest open.
 1. The first.

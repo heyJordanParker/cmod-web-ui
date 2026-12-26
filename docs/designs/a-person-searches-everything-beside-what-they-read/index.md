@@ -8,3 +8,6 @@ For the Builder of [the design](design.md).
 - **Speed:** a search takes 1 to 75 ms of processor time over 450 MB of files. A search the page no longer waits for is dropped before it starts.
 - **Typos:** `startsNear` in `shared/near.ts`, the rule of ⌘P. It is asked only when no file holds the words.
 - **Posts:** cmod's `threads` with the text, 20 at a time, and `postsOf`, which already holds the threads it read. Every post with the words is listed, not only the first.
+
+## Why a worker
+[0009](../../architecture/decisions/0009-a-search-goes-once-through-its-text.md) rejects a worker in the page, where Return would wait for it. This one is in the server, and no typed letter waits for it.

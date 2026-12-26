@@ -919,7 +919,7 @@ Goes to: stays
 # Search pane
 
 ## Press ⇧⌘F, or the icon beside Search in the sidebar
-Sees: a field in the place of the channels or sessions, with the cursor in it, and what they searched last. Selected text stands in it.
+Sees: a panel at the right, as a thread's, with the cursor in its field, and what they searched last. Selected text stands in it. The menu stays. An open thread stands at its left, and takes the room of the list of threads where the three don't fit. On a phone the search covers the screen.
 Goes to: stays
 
 ## Type in the field
@@ -927,8 +927,12 @@ Sees: every file that holds the words, by folder and name, with its lines under 
 Goes to: stays
 
 ## Press a line, or move with the arrow keys and press Return
-Sees: the file at that line, or the thread at that post, at the right of the pane. The pane stays, with that line marked. On a phone it covers the screen.
+Sees: the file at that line, or the thread at that post, at the left of the search. The search stays, with that line marked. On a phone the place takes the screen, and the icon brings the search back as it was.
 Goes to: the file preview, or the thread
+
+## Drag the edge of the search
+Sees: it wider or narrower, and as wide the next time
+Goes to: stays
 
 ## Press Files or Posts
 Sees: that list folded, or open again. A file or a thread folds the same way.
@@ -943,7 +947,7 @@ Sees: "files to include" and "files to exclude", which take a project, a folder,
 Goes to: stays
 
 ## Press Esc in the pane, or its cross
-Sees: the field empty, and at the next Esc the channels or sessions as they were
+Sees: the field empty, and at the next Esc the panel closed. Its cross closes it at once.
 Goes to: stays
 
 # File preview
@@ -958,8 +962,8 @@ Goes to: the file preview
 Sees: the files of its repository as a tree, with that folder open and marked
 Goes to: the file preview
 
-## Open a file at a line, from the search pane
-Sees: the file with that line in view and marked. While the pane is open, the file stands at its right.
+## Open a file at a line, from the search
+Sees: the file with that line in view and marked, between the menu and the search
 Goes to: the file preview
 
 ## Press a file in the tree

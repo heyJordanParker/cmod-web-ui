@@ -910,7 +910,28 @@ body {
   }
   .is-searching .file-preview {
     left: var(--sidebar-width);
-    right: var(--open-thread, 0px);
+    right: var(--open-search, 0px);
+  }
+}
+/* Room for the search, the thread, and a file between them and the sidebar. */
+@media (min-width: 1800px) {
+  .is-searching .file-preview {
+    right: calc(var(--open-search, 0px) + var(--open-thread, 0px));
+  }
+}
+/* The list a panel leaves no room for keeps its place in it, unseen, for when the panel closes. */
+@media (min-width: 1024px) {
+  [data-panel-alone] {
+    position: relative;
+  }
+  [data-panel-alone] > :not([data-panel]) {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+  [data-panel-alone] > [data-panel] {
+    flex: 1 1 0;
+    border-left: 0;
   }
 }
 @keyframes file-preview-in {

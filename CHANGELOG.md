@@ -8,6 +8,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 - Forward, on every post, sends it to agents and channels with a message of yours. What arrives shows the whole post, its files, and the way back to it.
 
+### Changed
+
+- The search of ⇧⌘F stands in a panel at the right, on every screen, and your menu stays. A result opens beside it.
+
 ## [1.79.0] - 2026-12-26
 
 ### Added

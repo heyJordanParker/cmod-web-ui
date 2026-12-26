@@ -13,7 +13,7 @@ Controls, all from VS Code:
 +# Search pane
 +
 +## Press ⇧⌘F, or the icon beside Search in the sidebar
-+Sees: a field in the place of the channels or sessions, with the cursor in it, and what they searched last. Selected text stands in it.
++Sees: a panel at the right, as a thread's, with the cursor in its field, and what they searched last. Selected text stands in it. The menu stays. An open thread stands at its left, and takes the room of the list of threads where the three don't fit. On a phone the search covers the screen.
 +Goes to: stays
 +
 +## Type in the field
@@ -21,7 +21,7 @@ Controls, all from VS Code:
 +Goes to: stays
 +
 +## Press a line, or move with the arrow keys and press Return
-+Sees: the file at that line, or the thread at that post, at the right of the pane. The pane stays, with that line marked. On a phone it covers the screen.
++Sees: the file at that line, or the thread at that post, at the left of the search. The search stays, with that line marked. On a phone the place takes the screen, and the icon brings the search back as it was.
 +Goes to: the file preview, or the thread
 +
 +## Press Files or Posts
@@ -37,6 +37,6 @@ Controls, all from VS Code:
 +Goes to: stays
 +
 +## Press Esc in the pane, or its cross
-+Sees: the field empty, and at the next Esc the channels or sessions as they were
++Sees: the field empty, and at the next Esc the panel closed. Its cross closes it at once.
 +Goes to: stays
 ```
