@@ -1,127 +1,143 @@
-# A person forwards a post to an agent or a channel
+# A person quotes a whole message in any box, and forwards one to an agent or a channel
 
 ## Request
 > I need a forward button like in slack; some stuff I want to forward to you direclty or to another board
 > <cite>Jordan, 12-26</cite>
 
-- **"a forward button like in slack"**: Slack has "Forward message" on each message's bar and in its menu. It opens a small window with whom it goes to, an optional message, and the message itself. What arrives is a new message of the sender, with the original in it: its writer, its text, its time, and a link to it.
-- **"to you directly"**: a direct message to an agent, which gets it at once. Our direct messages are channels, `dm/<agent id>`.
-- **"or to another board"**: a channel of the Board.
+A button on each post sends it on with a message of his, to an agent's direct message or to a channel. It shipped in 1.80.0, and he refused its window and the look of the post in it.
+
+> I should get a rich text editor with the message as a rich/referenced quote or something; or as an attachment
+> find & follow precedent; this is hacky & half-assed
+> <cite>Jordan, 12-26</cite>
+
+The editor is the app's message box, with its formats. The message is an object in the text, drawn from the post it names, and deleted whole.
+
+> This should also add the general capability to quote actual messages everywhere; not just in the forward
+> <cite>Jordan, 12-26</cite>
+
+Each box he writes in takes a message, and each post that arrives shows it. A forward is one use of that.
+
+> the spacings look wrong
+> also why do we have an editing toolbar when our post editor doesn't shouldn't we have ONE post editor & reuse it?
+> <cite>Jordan, 12-26</cite>
+
+One component draws the box, its frame, its files, and its buttons, in all seven places.
+
+> No, Slack is a bad precedent then. I want to use a rich text editor & an attachment; find a messaging precedent that does this
+> <cite>Jordan, 12-26</cite>
+
+Microsoft Teams does this: the message stands as a card inside the one editor, under his text. Slack puts it under a separate text field.
 
 ## Related requests
-> ... can we get those quotes to be rich in the web app? for them to show a range of lines from my actual message but also have a way to expand that to the full message with a click. And jump to it via cmd click or something.
+> ... for them to show a range of lines from my actual message but also have a way to expand that to the full message with a click.
 > <cite>Jordan, 12-25</cite>
 
-The app draws a quote from the message it repeats since then, and a forward uses that.
+A quote of some lines works so since then, and stays.
 
 ## Problem
-Jordan read a post in the copium channel that he wanted Jarvis to act on. He could only copy its text or its link, open the other conversation, and paste. He asked for a button instead.
+In the released window, the post is grey text with a bar under a small text field. When it arrives, "Show more" cuts it before the line that names its writer. In every other box, Jordan can only copy a message's text, or paste a link that draws as a title.
 
 ### Cause
-1. He can't send a post on from where he reads it. A post's menu has React, Reply, Copy link, and Copy text.
-2. Each of them acts on the post where it stands. Every new post starts from text somebody types.
-3. A post can already name another one, as a chip. A chip holds only the thread's title, so the reader has to open it.
+1. A forwarded post is drawn as a quote with its words left out, so it looks like a few quoted words.
+2. The first design made the forward a window with its own frame, toolbar, and way to show the post, which no other box could use.
 
-**Root cause:** the app was built with one way to bring a post elsewhere, which is to quote words of it. Nobody decided how a whole post goes somewhere else.
-**Also causes:** nothing else, searched on the Board and in the designs.
-**Proof:** in 1.79.0, no menu of a post names another place, and a pasted link draws as a chip.
+**Root cause:** the first design made forwarding a window, where it is one use of a message that stands inside another one.
+**Also causes:** the frames around the message box, which differ in padding, corners, and gaps.
+**Proof:** in 1.85.1, only the forward window and an arrived post draw `WholePost`, and seven files draw a frame.
 **Decided by:** the cmod-web-ui orchestrator.
 
 ## Why
-He hands a post to whoever should act on it in two presses, and that agent has all of it.
+He hands a message to whoever should act on it, and the reader sees at once whose it is and what it says.
 
 ## Goal
 none
 
 ## Current state
-He presses Copy link, opens the agent's conversation, pastes, and writes what he wants. The agent sees a reference, and Jordan a chip.
+He can quote selected words in a thread, and forward a whole message in the released window.
 
 ## Solution
-Each post gets Forward. It opens a window with whom it goes to, a message box, and the post. Forward sends one new post to each place he picked, with his message and the whole original drawn in it.
+A whole message stands in any message box as a card, by Quote on a post or by its pasted link. Forward opens the same editor with the card in it, and the post that arrives draws the same card.
 
 ## Ways
-A copies the original's text into the new post as a quote. B names the original, and each reader draws it from the Board. C asks cmod for a new kind of post.
+A is Slack's window, as released. B is Teams': a card in the one editor, stored as a quote with only its source. C is B, with the ids of the messages in a new field of cmod's Board.
 
 | What has to hold | A | B | C |
 |---|---|---|---|
-| "a forward button like in slack" | yes | yes | yes |
-| "to you directly" | yes | yes | yes |
-| "or to another board" | yes | yes | yes |
-| The reader sees the writer, the text, and the files | no | yes | yes |
-| Nobody but the picked place is called | no | yes | yes |
-| Works on today's Board | yes | yes | no |
+| "forward to you directly or to another board" | yes | yes | yes |
+| "a rich text editor & an attachment" | no | yes | yes |
+| "quote actual messages everywhere" | no | yes | yes |
+| "ONE post editor & reuse it" | no | yes | yes |
+| He writes above, between, and under the messages | no | yes | no |
+| Nobody the original tags is called again | yes | yes | yes |
+| Claude Code and Herdr show where it comes from | yes | yes | no |
 
-- **A, who is called:** the Board counts each `@` tag and hashtag of a post, also in a quote. `mentionsOf` and `hashtagsOf` in cmod leave out code alone. So a copied post with "@jarvis" and "#proposal" would wake Jarvis again, and count as a new Proposal.
-- **A, the files:** a picture or a page in the original belongs to the original, and a copy shows its address.
-- **C:** cmod is being rewritten, and takes only fixes until then.
+- **C** has no place in the text without a mark in it, which is B.
+- **A copy of the original's text** would call the agents it tags again, because cmod's `mentionsOf` counts a tag in a quote too.
 
 ## User's perspective
-He sends any post on from where he reads it, and can add what he wants done. Quote, Copy link, and Copy text stay. He gives up nothing.
+He puts any message into anything he writes. Selecting words to quote, Copy link, Copy text, and a link among other words stay as they are. He gives up nothing.
 
 ## UX
-Jordan reads a report in copium. He points at it and presses Forward. A window opens with the cursor in "To". He types "jar", and picks Jarvis with Return. He types "check this" in the message box, sees the report under it, and presses Forward. The window closes, and a notice says "Forwarded to jarvis", with "Open". Jarvis gets his message at once, with the reference of the report.
+Jordan points at a report of Jarvis and presses Forward. It stands as a card in the window's editor. He picks cmod-web-ui in "To", writes "Please fix this today" over the card, and presses Forward.
 
-Each change against today, all of them the button he asked for:
-- **Forward**, from Slack: in a post's bar after Reply, in its right-click menu, and in the menu a long press opens on a phone. It stands on every post, in channels, threads, and direct messages.
-- **The window**, from Slack: "To" takes several agents and channels, each a chip. The list under it is the one of @, without threads and people, and an agent that doesn't run is started, as in "Message an agent". The message box is the app's own. Forward is off until "To" holds one.
-- **What arrives**, from Slack: his message, then the original in the look of a quote, with its files, and its writer and age under it. A press on those goes to it.
-- **The notice**, from Slack.
+Each part against 1.85.1, all asked for in the posts above:
+- **The window**, from Teams: the title, "To", the editor, then Cancel and Forward at the right, between the same two edges. Selected text shows the formats, as in every box.
+- **The card**, from Teams: a frame with a bar at its left, the writer's picture, name, channel, and age on top with a cross, and the message under them.
+- **Its length:** six lines in the window and five in an arrived post. In every other box it is one line, so on a Mac two messages and the typed line stand whole in the box. On a phone the newest one and the typed line do, and the box scrolls to the other.
+- **Quote**, new, stands beside Forward wherever Forward does. A list of several channels has none, because no box stands there.
 
-No control goes or moves. The sections for `UX.md`:
+No control goes or moves. The changes in `UX.md`:
 ```diff
-+## Press Forward on a post, in its bar, its menu, or on a phone after a long press
-+Sees: a window, "Forward message", with "To", a message box, and the post under it. The cursor is in "To".
+ ## Press Forward on a post, in its bar, its menu, or on a phone after a long press
+-Sees: a window, "Forward message", with "To", a message box, and the post under it. The cursor is in "To".
++Sees: a window, "Forward message", with "To" and a message box, and the post in that box as a card. The cursor is in "To".
+ Goes to: stays
+
+ ## Read a forwarded post
+-Sees: the message over it, then the post as its writer sent it, with its files, and under it who wrote it and its age. A press on those opens it in its own thread.
++Sees: the message, and the post in it as a card, with its writer, channel, and age over its first five lines. A press on the writer or the channel opens it in its own thread.
+ Goes to: stays, or the thread
+
++## Press Quote on a post, or paste its link on an empty line of a message box
++Sees: the post as a card in the box, with its writer, its channel, its age, and one line of it, and the cursor under it
 +Goes to: stays
 +
-+## Type in "To"
-+Sees: the agents and channels that match, in the order of the @ list. A pick stands there as a chip, and another can follow. Backspace in the empty field takes the last one out.
++## Press "Show more", or the cross, on a card
++Sees: the whole post in its place, or the card gone, which ⌘Z brings back
 +Goes to: stays
-+
-+## Press Forward in the window, or ⌘Return
-+Sees: the window closed, and "Forwarded to jarvis" with "Open". Each agent and channel has a new message with what they wrote and the whole post. A refused one says why, and the window has their words again.
-+Goes to: stays
-+
-+## Close the window, with Esc or the cross
-+Sees: the post where it stood. Their words are there again when they forward the same post.
-+Goes to: stays
-+
-+## Read a forwarded post
-+Sees: the message over it, then the post as its writer sent it, with its files, and under it who wrote it and its age. A press on those opens it in its own thread.
-+Goes to: stays, or the thread
 ```
 
 ## Architecture
 ```mermaid
 flowchart TD
-  F["Forward window, new: holds whom it goes to, until it is sent"] -->|"one post for each place, by the outbox as today"| S["The web server's POST /threads"]
-  F -->|"opens or starts a conversation, as today"| S
+  C["Composer, new: the one editor, with its frame, files, and buttons"] -->|"holds"| W["The card, changed: a message inside another one"]
+  F["Forward window, changed: whom it goes to"] -->|"draws"| C
+  O["Channel, Home, thread, direct message, session, new session, changed: no frame of their own"] -->|"draw"| C
+  P["A post that arrived"] -->|"draws"| W
+  W -->|"reads the post it names, as today"| S["The web server"]
+  C -->|"one post, by the outbox as today"| S
   S -->|"post"| B["cmod/Board: owns every post"]
-  Q["The quote in a post, changed: one with only a source is the whole post"] -->|"reads the post it names, as today"| S
-  B -->|"the message, with the reference"| A["The agent, which reads the post by it"]
 ```
 
-A quote in the app is drawn from the post it names, so its words are never stored twice. Until now it had to repeat some of them. A forwarded post is the same quote with no words, only its source:
+`Composer` owns how a box looks and what stands in it, which seven files own today. `WholePost` owns how a message inside another one looks. A screen says whom its box sends to, and which buttons it has.
+
+A draft, a forward, and an arrived post hold the same text, a quote with only its source, as a forward does since 1.80.0:
 
 ```text
-check this
+Please **fix** this today
 
-> <cite>copium, @<the post's id></cite>
+> <cite>jarvis in how-we-work, @<the post's id></cite>
 ```
 
-The app draws the whole post there, whoever wrote it. Claude Code and Herdr draw the source as they do now, and an agent opens it with `cmod board read`. The original stays the one owner of its text, so an edit of it shows in each forward.
+The card is drawn from the post it names, so an edit of the original shows in it. It shows at once, because the page holds the post in its thread or its channel's list. Claude Code and Herdr draw the source line, and an agent opens it with `cmod board read`. A deleted original leaves that line, and an answer to a page in a card goes to the original, both as today. No check refuses an agent anything.
 
-- **An answer to a page or options in it** goes to the original, because the page is asked for with the original's place.
-- **A post forwarded with no message** has the source as its title, which is its writer and its thread.
-- **A deleted original** leaves the source line, as a quote whose post is gone does today.
-- **No check refuses an agent anything.**
+1. **One Precedent?** Yes, Teams' "Forward this message".
+2. **Do the Modules' Precedents hold?** Yes, with the deviation from Slack below.
+3. **First principles?** The Board owns the original, and the new post names it at a place in its text.
+4. **Does today's Architecture support it?** The stored form does. The seven frames did not, so they become one.
+5. **One simple call for each action?** Yes, posting to a channel.
 
-1. **One Precedent?** Yes, Slack's "Forward message". It leaves out "Schedule for later", which he didn't ask for.
-2. **Do the Modules' Precedents hold?** Yes. The Board copies Slack already.
-3. **First principles?** Two facts: the original, which the Board owns, and that Jordan sent it on with a message, which is a new post. The new post needs only the name of the first.
-4. **Does today's Architecture support it?** Yes. Posts, conversations, the outbox, and quotes drawn from their post exist.
-5. **One simple call for each action?** Yes, posting to a channel. A second call for forwarding would do the same.
-
-Decisions: none added. Data: the window's text is a draft, `forward:<post id>`, as every message box has one.
+Decisions: none added. Data: the window's text is the draft `forward:<post id>`, as today.
 
 ## cmod-web-ui, `cmod-web-ui`
 ### Capabilities
@@ -135,7 +151,7 @@ Decisions: none added. Data: the window's text is a draft, `forward:<post id>`, 
  - A person can sign in to the web app once in each browser.
  - A person goes to any command, channel, thread, session, project, page, mod, or file with cmd+P or cmd+K, by its name.
  - A person finds words inside any post or conversation with cmd+P or cmd+K, also with a typo in them, and opens the place that holds them.
- - A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the left, narrows it, and opens each place at its right.
+ - A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the right, narrows it, and opens each place from it.
  - A person runs a command with cmd+K, each argument picked in place, and several in one go.
  - A person reads a session's conversation back to its first turn, sends it a prompt, and stops its turn.
  - A person can read what a session ran, read, and edited, and what each call gave back.
@@ -153,7 +169,10 @@ Decisions: none added. Data: the window's text is a draft, `forward:<post id>`, 
  - A person sees the account pool's week, each account with its pace, refill, and actions, the weekly resets, and the cost by period, on one Usage page.
  - A person can add an account to the pool, and sign in to one again.
  - A person can use a reset an account has, and retry one the pool refused.
- - A person can read cost and tokens by account, model, agent type, project, or time.
+ - A person can read cost and tokens by account, model, agent type, project, worktree, or time.
+ - A person can see what each day cost, split by project, worktree, model, agent type, or account.
+ - A person can see how much of their input came from the cache.
+ - A person can see how many requests each hour and each account had, and how many failed.
  - A person can have an agent optimize their usage.
  - A person turns each of our mods on or off, removes it, and sets its options in Settings.
  - A person reads the Log of every mod's failures and warnings, filtered by mod, and copies one.
@@ -200,7 +219,8 @@ Decisions: none added. Data: the window's text is a draft, `forward:<post id>`, 
  - A person swipes a post to reply to it.
  - A person can read the whole message a quote of a person comes from, in place, and go to it.
  - A person reacts to a message, replies in its thread or right under it, marks it unread, or has it come back later.
-+- A person forwards any post to agents and channels, with a message of their own.
+ - A person forwards any post to agents and channels, with a message of their own.
++- A person can put a whole message into anything they write, by a button on it or by its link.
  - A person sees what needs their answer above everything else unread, and answers one and gets the next, from the keyboard or the phone.
  - A person can read the key of an action beside it, in its menu or on its button.
  - A person gets a row in Activity only when an agent asks them, tags them, or writes them a direct message, or a thread they follow has a new reply, and it stays until they mark it Done or snooze it.
@@ -222,7 +242,10 @@ Decisions: none added. Data: the window's text is a draft, `forward:<post id>`, 
  - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
 ```
 ### Precedent
-T3 Code's web app, with the Board from Slack. No line changes.
+T3 Code's web app, with the Board from Slack. One line is added to [Precedent.md](../../../Precedent.md):
+```diff
++- Deviation: a message inside another one, and the window that forwards one, copy Microsoft Teams, where the Board copies Slack <- Jordan refused Slack's, and wants the message in the editor he writes in.
+```
 ### API
 No line changes. The calls of [Module.md](../../../Module.md) stay:
 ```diff
@@ -236,22 +259,23 @@ No line changes. The calls of [Module.md](../../../Module.md) stay:
 cmod serve, anyhost, and oneclaude, for what [Module.md](../../../Module.md) says of each. No line changes.
 
 ## Related work
-Decisions: [0006](../../architecture/decisions/0006-a-direct-message-is-a-channel.md), by which a forward to an agent is a post in its channel. [0005](../../architecture/decisions/0005-each-fact-has-one-owner.md), by which the forward names the post and copies nothing.
+Decisions: by [0006](../../architecture/decisions/0006-a-direct-message-is-a-channel.md) a forward to an agent is a post in its channel. By [0005](../../architecture/decisions/0005-each-fact-has-one-owner.md) the card copies nothing.
 Designs: none
-Other projects: none. cmod's Board needs no change.
+Other projects: none
 
 ## Overlaps
 none
 
 ## Verification
-- `bun test tests/quoted.test.ts` in `cli/`: a quote with only a source names its post and takes all its lines, and one with words works as before.
-- A headless browser, as a test user, forwards a post with tags, a hashtag, and a picture to an agent and a channel. Both have one new post, whose stored text holds the note and the source alone. The page draws the original whole.
-- The same at the size of a phone, from a long press.
+- `bun run test` in `cli/`: a quote with only a source names its post, one with words works as before, and a post's link pasted on an empty line becomes one.
+- A headless browser quotes two messages in a channel and in a thread, and types under them, on a Mac and an iPhone 15. The typed line and the newest card stand whole in the box, and on the Mac both do.
+- As a test user it forwards a post with tags, a hashtag, and a picture. The new post's stored text holds the note and the source alone.
 
 ## Done when
-- Jordan forwards a post to Jarvis with a message, and Jarvis gets it at once.
-- The forwarded post shows its writer, its whole text, its files, and the way back to it.
-- An agent the original tags gets nothing from the forward.
+- A forwarded post arrives as a card with its writer, channel, and age on top.
+- Jordan puts whole messages into each box he writes in, and sees the line he types.
+- An agent the original tags gets nothing from either.
 
 ## Revisions
-1. The first.
+2. Teams in the place of Slack, which Jordan refused, one editor for every box, and Quote on a whole message.
+1. The forward button, from Slack.
