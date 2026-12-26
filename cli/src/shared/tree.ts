@@ -1,8 +1,10 @@
 import type { BoardMessage } from './board.js'
 import { isTag } from './activity.js'
 
-/** A reply and what stands under it. `isForPerson` says whether it, or anything under it, is said to the person. */
-type Branch = { readonly message: BoardMessage; readonly under: readonly Branch[]; readonly isForPerson: boolean }
+/** A reply and what stands under it. `said` is when the newest of them that is said to the person was posted. */
+type Branch = { readonly message: BoardMessage; readonly under: readonly Branch[]; readonly said: string | undefined }
+
+const newestSaid = (branches: readonly Branch[]) => branches.flatMap(({ said }) => said ?? []).toSorted().at(-1)
 
 type Replies = { readonly message: BoardMessage; readonly replies: readonly BoardMessage[] }
 
@@ -22,7 +24,8 @@ function treeOf({ message, replies }: Replies, linked?: string): readonly Branch
   const branchOf = (post: BoardMessage): Branch => {
     const below = (under.get(post.id) ?? []).map(branchOf)
     const answers = post.replyTo === message.id ? message : byId.get(post.replyTo ?? '')
-    return { message: post, under: below, isForPerson: isPersons(post) || isPersons(answers) || isTag(post) || post.id === linked || below.some((each) => each.isForPerson) }
+    const isSaid = isPersons(post) || isPersons(answers) || isTag(post) || post.id === linked
+    return { message: post, under: below, said: newestSaid(below) ?? (isSaid ? post.createdAt : undefined) }
   }
   return (under.get(null) ?? []).map(branchOf)
 }
@@ -30,11 +33,11 @@ function treeOf({ message, replies }: Replies, linked?: string): readonly Branch
 /** One line of a thread as it is drawn, from top to bottom: a post, the row that folds its replies, or the message box under it. `depth` is how far in it stands. */
 export type Line =
   | { readonly kind: 'post'; readonly post: BoardMessage; readonly depth: number; readonly to?: BoardMessage | undefined }
-  | { readonly kind: 'replies'; readonly under: string; readonly posts: readonly BoardMessage[]; readonly isOpen: boolean; readonly depth: number }
+  | { readonly kind: 'replies'; readonly fold: string; readonly under: string; readonly posts: readonly BoardMessage[]; readonly isOpen: boolean; readonly depth: number }
   | { readonly kind: 'box'; readonly under: BoardMessage; readonly depth: number }
 
 type Shown = {
-  /** Whether the replies of each post the person pressed are open. */
+  /** Whether the replies the person pressed are open, by the `fold` of their row. */
   readonly folds?: Readonly<Record<string, boolean>>
   /** The post a link names, in view with the way down to it. */
   readonly linked?: string | undefined
@@ -45,20 +48,21 @@ type Shown = {
 const postsOf = (branches: readonly Branch[]): BoardMessage[] => branches.flatMap(({ message, under }) => [message, ...postsOf(under)])
 
 /**
- * The replies of a post are open when the person opened them, or when something in them is said to the person. Opening them opens all that stands under them.
- * At the last indent the replies of a post are one list, with one row that folds it.
+ * Each post with replies has one row that folds them. They are open when the person opened them, or when something in them is said to the person.
+ * A fold is named by its post and the newest thing said to the person under it, so what they folded opens again when somebody answers them there.
  */
 export function linesOf(thread: Replies, { folds = {}, linked, answering }: Shown = {}): readonly Line[] {
   const lines: Line[] = []
-  const draw = ({ message, under }: Branch, depth: number, isAllOpen: boolean, to?: BoardMessage) => {
+  const draw = ({ message, under }: Branch, depth: number, to?: BoardMessage) => {
     lines.push({ kind: 'post', post: message, depth, to })
-    const isInList = to !== undefined
-    const isOpen = isInList || (folds[message.id] ?? (isAllOpen || under.some(({ isForPerson }) => isForPerson)))
-    if (under.length > 0 && !isInList) lines.push({ kind: 'replies', under: message.id, posts: postsOf(under), isOpen, depth })
-    if (isOpen) for (const each of under) draw(each, Math.min(depth + 1, deepest), isAllOpen || folds[message.id] === true, depth === deepest ? message : undefined)
+    const said = newestSaid(under)
+    const fold = `${message.id} ${said ?? ''}`
+    const isOpen = folds[fold] ?? said !== undefined
+    if (under.length > 0) lines.push({ kind: 'replies', fold, under: message.id, posts: postsOf(under), isOpen, depth })
+    if (isOpen) for (const each of under) draw(each, Math.min(depth + 1, deepest), depth === deepest ? message : undefined)
     if (message.id === answering) lines.push({ kind: 'box', under: message, depth })
   }
-  for (const each of treeOf(thread, linked)) draw(each, 0, false)
+  for (const each of treeOf(thread, linked)) draw(each, 0)
   return lines
 }
 

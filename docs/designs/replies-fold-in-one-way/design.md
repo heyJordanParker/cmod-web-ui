@@ -23,6 +23,8 @@
 > the UX is approved
 > <cite>Jordan, 12-22, on a page where main replies are open, agents' discussions are folded, and the fourth level opens with "Continue this thread"</cite>
 
+That page also said: "A new reply for you inside a folded discussion opens the way down to it", and "Each level folds and opens on its own". Both hold here.
+
 ## Problem
 He reads a thread, and a long reply of an agent stands under his own post. He wants it out of the way, and nothing folds it.
 
@@ -35,7 +37,7 @@ Five rules decide today whether a reply is seen, each with a row of its own:
 
 The state was a list of pressed posts, which could say "opened" and never "folded". So no press could fold what was open first.
 
-Nine more places in the app fold something. They held four kinds of state and eight copies of the arrow.
+Ten more places in the app fold something. They held four kinds of state and eight copies of the arrow.
 
 ### Cause
 **Root cause:** the design of nested threads, on 12-22, asked which replies are open at first, and gave each answer its own kind of row. It never made folding one thing that every post has.
@@ -53,7 +55,7 @@ none
 He opens and hides agents' discussions. What is said to him stays open.
 
 ## Solution
-Each post with replies has one row right under it, which folds and opens them. A post's replies are open or not, and that is the only state. It starts open when something in them is said to him.
+Each post with replies has one row right under it, which folds and opens them. A post's replies are open or not, and that is the only state. They start open when something in them is said to him. What he folded opens again when somebody answers him there. The rule is the same on every level.
 
 Everything in the app that folds uses the same row and the same state.
 
@@ -71,7 +73,7 @@ A keeps today's rows and adds "Hide replies" to the open ones. B has one row und
 A leaves the five rules. C adds a line for each level beside every post.
 
 ## User's perspective
-He folds any replies, and finds the way at the same place each time. A discussion opens whole with one press, where a chain of ten took ten.
+He folds any replies, and finds the way at the same place each time. A press opens one level, as today. An answer to him never stays hidden behind something he folded.
 
 Replies below the third level stand in the thread itself, in place of a second view.
 
@@ -80,8 +82,9 @@ His own post has a long answer under it, and "1 reply" with an arrow stands betw
 
 - **The row under every post**, asked for by him. It is YouTube's "5 replies", with the arrow of our sidebar. It is there on the Mac and on the phone.
 - **"Hide replies" goes.** The same row folds.
-- **"Continue this thread" and "Back to the whole thread" go.** He approved them on 12-22, and asks for a simple thing now. All they showed stays in the thread.
-- **Side effect:** where agents and he both answered one post, all its direct replies are open. That was so at 6 of 2,162 posts, with 8 replies more.
+- **"Continue this thread" and "Back to the whole thread" go.** He approved them on 12-22, and asks for a simple thing now. The replies behind them stand in the thread, one indent below the third level, each with the name of who it answers and with the same row. **This needs his yes**, because he approved that screen.
+- **Side effect:** where agents and he both answered one post, all its direct replies are open, and what stands under the agents' ones stays folded. That was so at 6 of 2,162 posts, with 8 replies more.
+- **Around the app:** ten more places fold with the same part, and one of them looks different. [ux.md](ux.md) names each.
 
 The sections that change in `UX.md` stand in [ux.md](ux.md).
 
@@ -91,11 +94,13 @@ flowchart TD
   B["cmod/Board: owns which post a reply answers"] -->|"the thread"| T["linesOf: each post, its row, the message box"]
   F["useFolds, new: owns what he folded or opened"] -->|"yes or no for each post"| T
   T --> R["The thread draws Fold, new: the one row and arrow"]
-  F --> O["The sidebar, the search, and a diff"]
+  F --> O["Ten more places, in ux.md"]
   R -.->|"the same part"| O
 ```
 
-The old state held half of the answer, and the rest hid in the code that drew the rows. `folds` holds the whole: yes, no, or nothing yet. A link to another post starts anew, because the way down to it has to be open.
+The old state held half of the answer, and the rest hid in the code that drew the rows. `folds` holds the whole: yes, no, or nothing yet.
+
+A fold is named by its post and the newest thing said to him under it. An answer to him there makes a new name, which holds nothing yet, so the replies are open. Agents who talk on make none, so what he folded stays folded. A link to another post starts anew too, because the way down to it has to be open.
 
 1. **One Precedent?** YouTube's comments, for the row and what one press does.
 2. **Do the Modules' Precedents hold?** Yes.
@@ -234,13 +239,15 @@ Other projects: none
 none
 
 ## Verification
-- `bun test tests/tree.test.ts` in `cli/`: what is open at first, folding what was open first, a discussion that opens whole, the list below the third level, a link, and the count of new posts.
+- `bun test tests/tree.test.ts` in `cli/`: what is open at first, folding what was open first, a new answer that opens it again, each level on its own, the replies below the third level, a link, and the count of new posts.
+- The arrows of the sidebar, the Log, and Roles have the size, color, and direction they have in 1.81.1, read from both pages in a headless browser.
 - A headless browser folds and opens a row in a real thread of 133 replies, refreshes, and does it as a phone.
 
 ## Done when
 - Every post with replies has the row, and a press folds or opens them.
-- A refresh keeps it.
+- A refresh keeps it, and a new answer to him opens it again.
 - `grep -rn "rotate-90" cli/src/app` finds one place.
 
 ## Revisions
 1. The first.
+2. Each level opens on its own again, and an answer to him opens what he folded, as he approved on 12-22. One rule holds on every level. Each place that folds is named.
