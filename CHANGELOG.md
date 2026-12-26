@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.82.0] - 2026-12-26
+
+### Changed
+
+- The search and a thread open at one place at the right. The one you open lies over the other, and closing it shows the other as you left it, also the thread you were reading before you opened a post from the search.
+- A file from the search opens beside it, over the menu and the list.
+
+### Fixed
+
+- A Markdown file opened from the search stands at the line you pressed, with that line marked. It opened at its top.
+
 ## [1.81.1] - 2026-12-26
 
 ### Fixed
