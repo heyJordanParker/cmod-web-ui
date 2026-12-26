@@ -4,27 +4,28 @@
 > the pool shows overuse and underuse with the same yellow bar; it's confusing; this looks like we're way into the overuse territory; plus the web one has less context than the CLI one
 > <cite>Jordan, 12-26</cite>
 
-- **"overuse and underuse with the same yellow bar"**: the part of the bar beyond an even pace is green under pace, yellow over it, and red far over it.
-- **"less context than the CLI one"**: the sidebar says what the terminal's line says: the pace, the next refill, and how many agents run.
+- **"overuse and underuse with the same yellow bar"**: the bar and the words right beside it say one thing, how far the week is over or under an even pace. Only overuse is yellow, and far over is red. Underuse is blue.
+- **"it's confusing"**: the pace of the last 15 minutes stands apart, with the word "now".
+- **"less context than the CLI one"**: the sidebar says each fact of the terminal's line: the pace now, the next refill, and how many agents run.
 
 ## Related requests
-On 12-20 he wrote that "there NEEDS to be a proper color showing the overspent budget & how far ahead we are", and that he does not mind the blue. Both stay.
+On 12-20 he wrote that "there NEEDS to be a proper color showing the overspent budget & how far ahead we are", and that he does not mind the blue, and that "the pacing should be dynamic". The overspent part keeps its color, its size now stands in words, and the pace now still changes as agents start and stop.
 
 ## Problem
 Jordan reads the sidebar to know whether to start or stop agents. It read 56% used and 62% under pace, with a yellow part from 35% to 56%.
 
 ### Cause
 1. Jordan read a yellow bar as "way into the overuse territory" beside the words "62% under".
-2. The bar and the words measure two things. The bar holds what the week used, and colors what is beyond an even spend of the week, 56% against 35%. The words hold how fast the agents spend in the last 15 minutes, against what is left.
-3. The bar copied the terminal's, which gives that part one color, and nothing ties it to the pace beside it.
+2. The yellow is true: the pool has used 57% of its week, and an even spend is at 35%. The words are true too: at the speed of the last 15 minutes, most of what is left stays unspent.
+3. The page calls both "pace" and shows them as one. An account's words measure its week, as its bar does, and the pool's words measure the last 15 minutes. So the pool read "73% under pace" over six accounts that all read over pace.
 
-**Root cause:** the pool's bar has a color that ignores the pace it stands beside. It stands in the bar this app copied from the terminal's line.
-**Also causes:** the same yellow in the terminal's line, which cmod-claude-code draws.
-**Proof:** on today's pool, 56% used and 64% under pace, the bar draws yellow on main and green with the change.
+**Root cause:** two measures share the one word "pace", and the pool's bar shows one while its words say the other. It stands in the pool's words this app copied from the terminal's line.
+**Also causes:** the same pair in the terminal's line, which oneclaude and cmod-claude-code draw.
+**Proof:** on today's pool, 57% used against 35%, the words beside the bar say "73% under pace" on main and "22% over pace this week" with the change.
 **Decided by:** Jordan, who called it confusing
 
 ## Why
-One look says whether he can start more agents.
+One look says how the week stands, and a second one whether more agents fit now.
 
 ## Goal
 none
@@ -33,34 +34,38 @@ none
 The bar is yellow beyond an even pace, also under pace. The sidebar shows the percent and the pace alone.
 
 ## Solution
-The part beyond an even pace takes the color of the words of the pace. A line under the bar gives the pace, the next refill, and the agents.
+The words beside the pool's bar say what the bar shows, how far the week is over or under an even pace, in the bar's color. How fast the agents spend now follows as "72% under pace now". The sidebar adds the next refill and the agents.
 
 ## User's perspective
-He reads one color for one answer. He gives up nothing: the length of the bar still shows how far the week is ahead of an even spend.
+He reads the overspent budget and the speed now as two facts, and the pool agrees with its accounts under it. He gives up nothing: both numbers he has today stay.
 
 ## UX
-Jordan looks at the foot of the sidebar. "Pool" and 56% stand over a bar that is blue up to 35% and green up to 56%. Under it: "64% under pace · next refill in 3d · 55 agents", with the pace in green. The words and limits are the terminal's: even within 5%, red from 25% over. The Usage page draws the pool's bar the same way. Each account's bar keeps its yellow, because its words measure the same week as its bar.
+Jordan looks at the foot of the sidebar. "Pool" and 57% stand over a bar that is blue up to 35% and yellow up to 57%. Under it: "22% over pace this week · 72% under pace now · next refill in 3d · 51 agents", the first in the bar's yellow, the second in green. He sees that the week is ahead, and that the agents running now do not add to it. On the Usage page the pool's card says the same two, and each account under it says its own week, in the color of its own bar.
+
+The limits are the terminal's: even within 5%, red from 25% over. An account far over pace had red words beside a yellow bar, and both are red now.
 
 ```diff
  ## Look at Pool at the foot of the sidebar
 -Sees: how much of the week's pool is used, against an even pace, as a number and a bar
-+Sees: how much of the week's pool is used, as a number and a bar, then the pace, when the next refill comes, and how many agents run. The bar is blue up to an even pace. The part beyond it has the color of the pace: green under pace, yellow over it, and red far over it.
++Sees: how much of the week's pool is used, as a number and a bar, then how far the week is over or under an even pace, how fast the agents spend now, when the next refill comes, and how many agents run. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
 ```
 
 ## Architecture
 ```mermaid
 flowchart TD
-  P["oneclaude/Pool: used, even, pace, next refill, agents"] --> M["shared/pool-bar.ts: the words and limits"]
-  M --> B["PoolBar: blue to even, then the pace's color"]
-  M --> F["the sidebar's line"]
-  B --> F
+  P["oneclaude/Pool: used, even, pace, next refill, agents"] --> M["shared/pool-bar.ts: the words and limits of a pace"]
+  M --> B["PoolBar: used against even, in one color with its words"]
+  M --> F["PoolPace: this week, then now"]
+  B --> S["the sidebar"]
+  F --> S
   B --> U["the Usage page"]
+  F --> U
 ```
 No request is added. The page holds every one of these numbers today.
 
 1. **One Precedent?** Yes. The terminal's usage line, in words, limits, and order.
-2. **Do the Modules' Precedents hold?** Yes. The Usage page stays as it is, but for that color.
-3. **First principles?** The facts are the five numbers of the pool, which oneclaude stores once.
+2. **Do the Modules' Precedents hold?** Yes. The Usage page keeps its shape, with one more fact in the pool's card.
+3. **First principles?** The facts are the five numbers of the pool, which oneclaude stores once. How far the week is ahead is worked out from two of them.
 4. **Does today's Architecture support it?** Yes. The answer the page reads holds all five.
 5. **One simple call for each action?** Yes, no call is added.
 
@@ -179,11 +184,13 @@ The terminal's line has the same yellow, and cmod-claude-code owns it.
 
 ## Verification
 - `bun test tests/pool-bar.test.ts` in `cli/`: the limits of the pace and the words.
-- A headless browser on the live pool: a green part under pace, and the line with its three facts.
+- A headless browser on the live pool: the bar and the words "this week" in one color, and the line with its four facts.
 
 ## Done when
-- The bar holds no yellow while the pool is under pace.
+- The bar is yellow or red only while the words beside it say "over pace this week", in the same color, for the pool and for each account.
+- The pool and its accounts measure the week the same way.
 - The sidebar says the pace, the next refill, and how many agents run.
 
 ## Revisions
+2. The bar and its words measure the week, and the speed now is its own fact. Revision 1 put the color of the last 15 minutes on the week's bar, so the pool read green over six accounts that read over pace, and the overspent part lost its color.
 1. The first design.
