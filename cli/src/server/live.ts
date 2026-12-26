@@ -14,6 +14,7 @@ import { forgetMarks } from './marks.js'
 import { boardMessageSchema, type BoardMessage, type BoardThread, type BoardThreads } from '../shared/board.js'
 import { filterOf, isThreadsList, threadList } from '../shared/changes.js'
 import { changePost } from './posts.js'
+import { changeTitle } from './titles.js'
 import { statusesAfter } from '../shared/statuses.js'
 import { listedAfter } from '../shared/listed.js'
 import { channels, isDynamic } from './channels.js'
@@ -177,6 +178,7 @@ export async function follow(): Promise<void> {
     const changedMessage = message === undefined ? undefined : boardMessageSchema.safeParse(message).data
     if (changedMessage !== undefined) {
       changePost(changedMessage)
+      changeTitle(changedMessage)
       const { version } = changedMessage
       if (type === 'message.posted' && changedMessage.by.actor === reader && typeof woke?.key === 'string' && typeof version === 'number') tell({ type: 'posted', key: woke.key, id: changedMessage.id, version })
       if (type === 'message.posted' && changedMessage.by.actor !== reader) tell({ type: 'typing', thread: changedMessage.thread, actor: changedMessage.by.actor, name: null })

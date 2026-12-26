@@ -1,4 +1,4 @@
-import { ranked, searched } from './known.js'
+import { ranked, searched, type Searched } from './known.js'
 import { byPicks, type Picks } from './picks.js'
 
 export type Option = { readonly id: string; readonly label: string; readonly hint?: string | undefined; readonly words?: string | undefined }
@@ -49,15 +49,23 @@ export const suggested = <Each extends Option>(commands: readonly Each[], picks:
     .sort(byPicks(picks, pickOf, () => 0))
     .slice(0, mostSuggested)
 
+const wordsOf = ({ label, words }: Option) => (words === undefined ? label : `${label} ${words}`)
+
+const searchedThreads = new WeakMap<Command, Searched<Command>>()
+
+/** The menu holds every thread, and its rows stay the same objects, so what a search needs of one is made once. */
+function searchedThread(command: Command): Searched<Command> {
+  const kept = searchedThreads.get(command) ?? { ...searched([command], wordsOf)[0]!, isSentence: true }
+  searchedThreads.set(command, kept)
+  return kept
+}
+
 export function rowsFor(line: Line, commands: readonly Command[], query: string, picks: Picks = {}): readonly (Option & { readonly group?: string })[] {
   const slot = slotOf(line)
-  const wordsOf = ({ label, words }: Option) => (words === undefined ? label : `${label} ${words}`)
   if (slot !== undefined) return ranked(query, searched(slot.options, wordsOf), () => 0)
   const used = new Set(line.clauses.map((clause) => clause.command.id))
   const left = commands.filter((command) => !used.has(command.id) && (line.clauses.length === 0 || command.isPlace !== true))
-  const newer = byPicks<Command>(picks, pickOf, () => 0)
   const isThread = ({ id }: Command) => id.startsWith('thread:')
-  // A thread's title is a sentence, so the first letters of its words match almost anything.
-  const rows = [...ranked(query, searched(left.filter((command) => !isThread(command)), wordsOf), newer), ...ranked(query, searched(left.filter(isThread), wordsOf), newer, 2)]
+  const rows = ranked(query, [...searched(left.filter((command) => !isThread(command)), wordsOf), ...left.filter(isThread).map(searchedThread)], byPicks<Command>(picks, pickOf, () => 0))
   return [...rows.filter((row) => row.isEnded !== true), ...rows.filter((row) => row.isEnded === true)]
 }

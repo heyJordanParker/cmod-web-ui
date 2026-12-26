@@ -59,4 +59,20 @@ describe('the command menu', () => {
     expect(rowsFor(emptyLine, [thread], 'session takes').map((row) => row.id)).toEqual(['thread:1'])
     expect(rowsFor(emptyLine, [thread], 'slpl')).toEqual([])
   })
+
+  const titled = (id: string, label: string): Command => ({ id: `thread:${id}`, label, group: 'Threads', slots: [], isPlace: true, run: () => undefined })
+
+  test('a thread is found by any words of its title, in any order, after one that holds them together', () => {
+    const threads = [titled('1', 'I’m considering moving back to opus 5.5. Opus 5.6 has been terrible.'), titled('2', 'A test for considering opus'), titled('3', 'The menu is slow')]
+    const found = (query: string) => rowsFor(emptyLine, threads, query).map((row) => row.id)
+    expect(found('Opus 5.6')).toEqual(['thread:1'])
+    expect(found('opus considering')).toEqual(['thread:1', 'thread:2'])
+    expect(found('considering opus')).toEqual(['thread:2', 'thread:1'])
+    expect(found('considring terible')).toEqual(['thread:1'])
+  })
+
+  test('a title that holds the words stands over a name whose first letters fit', () => {
+    const channel: Command = { id: 'channel:m', label: 'more end nights ulster', group: 'Channels', slots: [], isPlace: true, run: () => undefined }
+    expect(rowsFor(emptyLine, [channel, titled('3', 'The menu is slow')], 'menu').map((row) => row.id)).toEqual(['thread:3', 'channel:m'])
+  })
 })

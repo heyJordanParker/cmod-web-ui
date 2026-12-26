@@ -83,6 +83,7 @@ export const queries = {
   /** Under a name of its own, because it is 180 KB and each news of the pool reads what starts with `usage` again. */
   requests: () => queryOptions({ queryKey: ['requests'], queryFn: () => read(api.usage.history.$get()), staleTime: 60_000 }),
   log: () => queryOptions({ queryKey: ['log'], queryFn: () => read(api.log.$get()) }),
+  titles: () => queryOptions({ queryKey: ['titles'], queryFn: () => read(api.board.titles.$get()), staleTime: 60_000 }),
   names: () => queryOptions({ queryKey: ['names'], queryFn: () => read(api.board.names.$get()), staleTime: 60_000 }),
   artifact: (id: string) => queryOptions({ queryKey: ['artifact', id], queryFn: () => read(api.board.artifacts[':id'].$get({ param: { id }, query: {} })), retry: untilAnswered }),
   artifactVersion: (id: string, version: number) => queryOptions({ queryKey: ['artifact', id, 'version', version], queryFn: () => read(api.board.artifacts[':id'].$get({ param: { id }, query: { version: String(version) } })), retry: untilAnswered }),

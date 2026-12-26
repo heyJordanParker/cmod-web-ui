@@ -2,6 +2,7 @@ import { agentIn, channelLabel } from '../../shared/direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { useMemo } from 'react'
 import { agentsNamed } from '../../shared/known.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
 import { isBlocked } from '../../shared/blockers.js'
@@ -18,7 +19,8 @@ import { copyLinkTo } from './link.js'
 import { useShown } from './pending.js'
 import { queries } from './query.js'
 import { assignTo, changeLabels, inboxAct, notifyAbout, notifyAboutThread, remindAt, unblockTask, type InboxAct } from './thread-acts.js'
-import { plainOf, titleOf } from './text.js'
+import { plainOf } from './text.js'
+import { useThreadTitles } from './titles.js'
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
@@ -30,7 +32,8 @@ export function useCommands(thread: string | undefined, query: string): Command[
   const sessions = useShown(queries.sessions()).data ?? []
   const meta = useShown(queries.meta()).data
   const channels = useShown(queries.channels()).data ?? []
-  const threads = useShown(queries.threads([], [])).data?.threads ?? []
+  const titles = useThreadTitles()
+  const threads = useMemo(() => titles.map(({ id, channel, title, at }): Command => ({ id: `thread:${id}`, label: title, group: 'Threads', hint: `${channelLabel(channel)} · ${timeLabel(at)}`, slots: [], isPlace: true, run: () => navigate({ to: '/board', search: { channel, thread: id } }) })), [titles, navigate])
   const open = useShown({ ...queries.thread(thread ?? ''), enabled: thread !== undefined }).data?.message
   const times: Option[] = reminderTimes(new Date()).map((each) => ({ id: each.until, label: each.label, hint: each.detail }))
   const channelOptions: Option[] = postableChannels(channels).map((channel) => ({ id: channel, label: channel }))
@@ -65,7 +68,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
       return agent === undefined ? place(`channel:${each.channel}`, each.channel, 'Channels', 'Channel', open) : place(`channel:${each.channel}`, plainOf(names.find(({ id }) => id === agent)?.name ?? agent, []), 'Direct messages', 'Direct message', open, undefined, agents.find(({ id }) => id === agent)?.session === undefined)
     }),
     ...rowsOf(sessions).map((row) => place(`session:${row.session.id}`, plainOf(row.session.title, []), 'Sessions', `${row.project} · ${groupTitles[row.group]}`, () => navigate({ to: '/sessions/$id', params: { id: row.session.id } }), `${row.project} ${folderNameOf(row.session.cwd)} ${row.session.id}`, !row.session.isRunning)),
-    ...(query === '' ? threads.filter(({ message }) => picks[`thread:${message.id}`] !== undefined) : threads).map(({ message, last }) => place(`thread:${message.id}`, titleOf(message.text, sessions, message.references), 'Threads', `${channelLabel(message.channel)} · ${timeLabel((last ?? message).createdAt)}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } }))),
+    ...(query === '' ? threads.filter(({ id }) => picks[id] !== undefined) : threads),
     ...[...new Set(sessions.flatMap(({ repository }) => (keyOf(repository) === undefined || repository === undefined ? [] : [repository.toLowerCase()])))].sort().map((repository) => {
       const [owner = '', name = ''] = repository.split('/').slice(-2)
       return place(`project:${owner}/${name}`, name, 'Projects', 'Project', () => navigate({ to: '/projects/$owner/$name', params: { owner, name } }), `https://${repository}`)

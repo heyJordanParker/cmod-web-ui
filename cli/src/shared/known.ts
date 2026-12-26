@@ -1,6 +1,6 @@
 import { channelLabel } from './direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
-import { near } from './near.js'
+import { near, wordsIn } from './near.js'
 import { better, isRoot, mentionIdOf, mentionOf, orchestrates, type Mentionable, type Named, type Tag } from './mentions.js'
 import { byPicks, type Picks } from './picks.js'
 import { keyOf } from './project.js'
@@ -10,12 +10,14 @@ export type Choice = Tag & { readonly label: string; readonly detail: string; re
 
 type Working = Mentionable & { readonly cwd: string; readonly device?: { readonly name: string } | undefined; readonly process?: { readonly status?: string | undefined } | undefined }
 
+export type ThreadTitle = { readonly id: string; readonly channel: string; readonly title: string; readonly at: string; readonly stage?: string | undefined }
+
 /** Everything the @ list can hold. It is a new object once any of it changes, and what a search needs of it is made once for each. */
 export type Known = {
   readonly names: readonly Named[]
   readonly sessions: readonly Working[]
   readonly channels: readonly string[]
-  readonly threads: readonly { readonly id: string; readonly channel: string; readonly title: string; readonly at: string; readonly stage?: string | undefined }[]
+  readonly threads: readonly ThreadTitle[]
 }
 
 /** A name is matched over this many letters, as in VS Code, because a longer one is a prompt nobody types. */
@@ -24,12 +26,12 @@ const mostLetters = 128
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /** A row with the forms of its text that a search looks through. */
-export type Searched<Row> = { readonly row: Row; readonly text: string; readonly squashed: string; readonly words: readonly string[] }
+export type Searched<Row> = { readonly row: Row; readonly text: string; readonly squashed: string; readonly words: readonly string[]; /** A sentence, whose words' first letters match almost anything. */ readonly isSentence?: boolean }
 
 export const searched = <Row>(rows: readonly Row[], textOf: (row: Row) => string): Searched<Row>[] =>
   rows.map((row) => {
     const text = textOf(row)
-    return { row, text, squashed: squash(text), words: text.toLowerCase().split(/[^\p{L}\p{N}]+/u) }
+    return { row, text, squashed: squash(text), words: wordsIn(text) }
   })
 
 const byName = <Row>(rows: readonly Row[], nameOf: (row: Row) => string): Searched<Row>[] => searched(rows, (row) => nameOf(row).slice(0, mostLetters))
@@ -46,23 +48,30 @@ const startsWords = (words: readonly string[], wanted: string) => {
   return reached.has(wanted.length)
 }
 
-const closeness = ({ squashed, words }: Searched<unknown>, wanted: string, worst: number): number | undefined => {
+const holdsWords = (words: readonly string[], typed: readonly string[]) => typed.every((each) => words.some((word) => word.startsWith(each)))
+
+const closeness = ({ squashed, words, isSentence = false }: Searched<unknown>, wanted: string, typed: readonly string[], worst: number): number | undefined => {
   if (wanted === '') return 1
   if (squashed === wanted) return 0
   if (squashed.startsWith(wanted)) return 1
   if (squashed.includes(wanted)) return 2
-  return worst >= 3 && startsWords(words, wanted) ? 3 : undefined
+  if (worst >= 3 && holdsWords(words, typed)) return 3
+  return worst >= 4 && !isSentence && startsWords(words, wanted) ? 4 : undefined
 }
 
 /** A longer text after an @ is a sentence, so no typo is looked for in it. */
 const longestTypo = 40
 
-/** What matches a query, the closest first. Only when nothing does, what matches it with a typo. */
-export const ranked = <Row>(query: string, rows: readonly Searched<Row>[], newer: (a: Row, b: Row) => number, worst = 3): Row[] => {
+/**
+ * What matches a query, the closest first: the whole name, its start, the letters inside it, each typed word in any order, then the first letters of its words.
+ * `worst` is the last of these that counts, from 0 to 4. Only when nothing does, what matches it with a typo.
+ */
+export const ranked = <Row>(query: string, rows: readonly Searched<Row>[], newer: (a: Row, b: Row) => number, worst = 4): Row[] => {
   const wanted = squash(query.trimStart().slice(0, mostLetters))
+  const typed = wordsIn(query.slice(0, mostLetters))
   const close = rows
     .flatMap((each) => {
-      const score = closeness(each, wanted, worst)
+      const score = closeness(each, wanted, typed, worst)
       return score === undefined || score > worst ? [] : [{ row: each.row, score }]
     })
     .sort((a, b) => a.score - b.score || newer(a.row, b.row))

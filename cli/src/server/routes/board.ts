@@ -15,6 +15,7 @@ import { sizesIn } from '../picture-sizes.js'
 import { namesNow } from '../names.js'
 import { folderOf } from '../looks.js'
 import { linkedIn, postsOf } from '../posts.js'
+import { titlesNow } from '../titles.js'
 import { threadList, threadsList } from '../../shared/changes.js'
 import { labelOf } from '../../shared/labels.js'
 import { artifactAnswerSchema, artifactSchema } from '../../shared/artifacts.js'
@@ -76,6 +77,7 @@ export const boardRoute = new Hono()
     return c.json({ ok: true })
   })
   .get('/names', async (c) => c.json(await namesNow()))
+  .get('/titles', async (c) => c.json([...(await titlesNow()).values()]))
   .get('/inbox', async (c) => c.json(await answer('marks', readMarks)))
   .get('/activity', zValidator('query', z.object({ list: z.enum(['all', 'saved', 'snoozed', 'done']).optional() })), async (c) => {
     const { list } = c.req.valid('query')

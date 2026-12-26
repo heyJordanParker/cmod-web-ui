@@ -1,4 +1,4 @@
-const wordsIn = (text: string): readonly string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+export const wordsIn = (text: string): readonly string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
 
 /** How many letters of a typed word may be wrong. */
 const mostWrong = ({ length }: string) => (length >= 8 ? 2 : length >= 4 ? 1 : 0)

@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+- ⌘P finds every thread on the Board by its title, and not only the newest 500. The words of a title match in any order, and a letter can be wrong.
+
 ## [1.81.0] - 2026-12-26
 
 ### Changed
