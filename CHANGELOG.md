@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.75.1] - 2026-12-26
+
+### Changed
+
+- "Update ready" floats over your list in the sidebar. The list scrolls under it and reaches down to the line above Pool and Settings.
+
 ## [1.75.0] - 2026-12-26
 
 ### Added
