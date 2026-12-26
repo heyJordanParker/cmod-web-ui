@@ -10,7 +10,8 @@ import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
 import { usageRoute, type UsageSearch } from '../router.js'
-import { PoolBar } from '../components/pool-bar.js'
+import { paceText, until } from '../../shared/pool-bar.js'
+import { paceColor, PoolBar } from '../components/pool-bar.js'
 import { Loading } from '../components/loading.js'
 
 type Period = UsageSearch['period']
@@ -44,24 +45,6 @@ const problems: Readonly<Record<string, string>> = {
 const weekMs = 7 * 24 * 60 * 60 * 1000
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
-
-function paceText(ahead: number): string {
-  const points = Math.round(Math.abs(ahead) * 100)
-  return points === 0 ? 'on pace' : `${points}% ${ahead < 0 ? 'under' : 'over'} pace`
-}
-
-const paceColor = (ahead: number) => (ahead > 0.25 ? 'text-destructive' : ahead > 0.05 ? 'text-warning' : ahead < -0.05 ? 'text-working' : 'text-muted-foreground')
-
-function until(at: string | undefined, now: string): string {
-  if (at === undefined) return 'unknown'
-  const minutes = Math.round((Date.parse(at) - Date.parse(now)) / 60_000)
-  if (minutes <= 0) return 'now'
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ${minutes % 60}m`
-  if (hours < 48) return `1d ${hours % 24}h`
-  return `${Math.round(minutes / 1440)}d`
-}
 
 const evenOf = (resetsAt: string | undefined, now: string) => (resetsAt === undefined ? undefined : Math.min(1, Math.max(0, 1 - (Date.parse(resetsAt) - Date.parse(now)) / weekMs)))
 
@@ -504,7 +487,7 @@ export function UsageScreen() {
                   <span className="text-muted-foreground">of the pool's week used</span>
                   {pool.pace !== undefined && <span className={cn('font-medium', paceColor(pool.pace))}>{paceText(pool.pace)}</span>}
                 </div>
-                <PoolBar used={pool.used} even={pool.even} />
+                <PoolBar used={pool.used} even={pool.even} pace={pool.pace} />
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
                   {pool.next_refill !== undefined && (
                     <span>

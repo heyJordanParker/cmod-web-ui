@@ -22,7 +22,8 @@ import { baseSection, directSection, moved, sectionMoved, sectionsOf } from '../
 import { agentIn } from '../../shared/direct.js'
 import { DirectMessages, MessageAnAgent } from './direct-messages.js'
 import { AgentsNav } from './agents-nav.js'
-import { PoolBar } from './pool-bar.js'
+import { paceText, until } from '../../shared/pool-bar.js'
+import { paceColor, PoolBar } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { OpenArtifact } from './artifact.js'
 import { FilePreview } from './file-preview.js'
@@ -49,17 +50,19 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
         {usage.data?.problem != null && <span className="text-xs text-warning">Pool unread</span>}
       </Link>
     )
-  const ahead = pool.pace
+  const now = usage.data?.reading?.status.now ?? ''
   return (
-    <Link to="/usage" onClick={onNavigate} className="flex flex-col gap-1.5 rounded-control px-2.5 py-2 hover:bg-accent" activeProps={{ className: 'bg-accent' }}>
-      <span className="flex items-baseline justify-between text-xs">
-        <span className="text-muted-foreground">Pool</span>
-        <span className="tabular-nums">
-          <span className="text-foreground">{Math.round(pool.used * 100)}%</span>
-          {ahead !== undefined && Math.abs(ahead) >= 0.01 && <span className={cn('ml-1.5', ahead > 0.25 ? 'text-destructive' : ahead > 0.05 ? 'text-warning' : 'text-muted-foreground/70')}>{`${Math.round(Math.abs(ahead) * 100)}% ${ahead > 0 ? 'over' : 'under'}`}</span>}
-        </span>
+    <Link to="/usage" onClick={onNavigate} className="flex flex-col gap-1.5 rounded-control px-2.5 py-2 text-xs text-muted-foreground tabular-nums hover:bg-accent" activeProps={{ className: 'bg-accent' }}>
+      <span className="flex items-baseline justify-between">
+        <span>Pool</span>
+        <span className="text-foreground">{Math.round(pool.used * 100)}%</span>
       </span>
-      <PoolBar used={pool.used} even={pool.even} className="h-1" />
+      <PoolBar used={pool.used} even={pool.even} pace={pool.pace} className="h-1" />
+      <span>
+        {pool.pace !== undefined && <><span className={paceColor(pool.pace)}>{paceText(pool.pace)}</span> · </>}
+        {pool.next_refill !== undefined && `next refill in ${until(pool.next_refill, now)} · `}
+        {pool.agents} {pool.agents === 1 ? 'agent' : 'agents'}
+      </span>
     </Link>
   )
 }
@@ -388,9 +391,9 @@ function Sidebar() {
         {sections.has('board') && <ModeSwitch mode={mode} onNavigate={onNavigate} />}
         {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <AgentsNav onNavigate={onNavigate} />}
       </div>
+      <UpdateSign />
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
-      <UpdateSign />
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
           <Settings2 className="size-4" />
           Settings
