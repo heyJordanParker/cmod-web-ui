@@ -3,7 +3,7 @@ import { FileDiff } from '@pierre/diffs/react'
 import type { GitStatus } from '@pierre/trees'
 import { useQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Columns2, Pilcrow, Rows3 } from 'lucide-react'
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Columns2, Pilcrow, Rows3 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Commit } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
@@ -15,6 +15,8 @@ import { Button } from './ui/button.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from './ui/menu.js'
 import { Toggle } from './ui/toggle.js'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
+import { useFolds } from '../lib/folds.js'
+import { FoldArrow } from './fold.js'
 
 type Shown = { readonly key: string; readonly file: FileDiffMetadata }
 
@@ -54,8 +56,8 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
   const names = useMemo(() => [...new Map(all.toReversed().map(({ file }) => [file.name, statusOf(file)]))], [all])
   // Uncommitted files belong to every agent in the folder, so only those a person came from start open.
   const isMixed = which === 'uncommitted' || which === 'branch'
-  const [turned, setTurned] = useState<ReadonlyMap<string, boolean>>(new Map())
-  const isFolded = ({ key, file }: Shown) => turned.get(key) ?? (isMixed && !(inside !== '' && isIn(file.name, inside)))
+  const { folds, turn } = useFolds(`${root} ${which} ${asked} ${inside}`)
+  const isFolded = ({ key, file }: Shown) => !(folds[key] ?? (!isMixed || (inside !== '' && isIn(file.name, inside))))
   const isAllFolded = all.length > 0 && all.every(isFolded)
   const [at, setAt] = useState('')
   const [isCommitsOpen, setCommitsOpen] = useState(false)
@@ -63,7 +65,6 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
   const list = useRef<HTMLDivElement>(null)
   const goTo = (name: string) => list.current?.querySelector(`[data-file="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'start' })
   useEffect(() => {
-    setTurned(new Map())
     const first = inside === '' ? undefined : all.find(({ file }) => isIn(file.name, inside))?.file.name
     setAt(first ?? '')
     if (first !== undefined && first !== all[0]?.file.name) requestAnimationFrame(() => goTo(first))
@@ -80,8 +81,8 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
           fileDiff={each.file}
           options={{ ...diffOptions, disableLineNumbers: false, diffStyle: layout, collapsed: folded }}
           renderHeaderPrefix={() => (
-            <Button size="icon-micro" variant="ghost" aria-expanded={!folded} aria-label={`${folded ? 'Expand' : 'Collapse'} ${each.file.name}`} onClick={() => setTurned(new Map(turned).set(each.key, !folded))}>
-              {folded ? <ChevronRight className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
+            <Button size="icon-micro" variant="ghost" aria-expanded={!folded} aria-label={`${folded ? 'Expand' : 'Collapse'} ${each.file.name}`} onClick={() => turn(each.key, folded)}>
+              <FoldArrow isOpen={!folded} className="size-4" />
             </Button>
           )}
           disableWorkerPool
@@ -125,7 +126,7 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
         {only !== undefined && only !== null && <CommitLine commit={only} repository={repository} />}
         {which === 'branch' && base !== null && <span className="min-w-0 truncate text-xs text-muted-foreground">vs {base}</span>}
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <Button variant="ghost-muted" size="icon-xs" aria-label={foldAll} title={foldAll} onClick={() => setTurned(new Map(all.map(({ key }) => [key, !isAllFolded])))}>
+          <Button variant="ghost-muted" size="icon-xs" aria-label={foldAll} title={foldAll} onClick={() => turn(all.map(({ key }) => key), isAllFolded)}>
             {isAllFolded ? <ChevronsUpDown /> : <ChevronsDownUp />}
           </Button>
           <ToggleGroup aria-label="Diff layout" className="hidden @2xl:flex" value={[layout]} onValueChange={([next]) => (next === 'split' || next === 'unified') && (localStorage.setItem(layoutKept, next), setLayout(next))}>
@@ -149,7 +150,7 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
               label="Changed files"
               onPick={(path) => {
                 setAt(path)
-                setTurned((before) => new Map([...before, ...all.filter(({ file }) => file.name === path).map(({ key }) => [key, false] as const)]))
+                turn(all.filter(({ file }) => file.name === path).map(({ key }) => key), true)
                 requestAnimationFrame(() => goTo(path))
               }}
             />

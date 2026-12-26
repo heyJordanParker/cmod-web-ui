@@ -28,54 +28,53 @@ const drawn = (...given: Parameters<typeof linesOf>) =>
   linesOf(...given).map((line) => {
     const indent = '  '.repeat(line.depth)
     if (line.kind === 'post') return `${indent}${line.post.id}${line.to === undefined ? '' : ` to ${line.to.id}`}`
-    if ('posts' in line) return `${indent}${line.kind} ${line.posts.map((each) => each.id).join(' ')}`
-    return `${indent}${line.kind} ${line.under.id}`
+    if (line.kind === 'replies') return `${indent}${line.isOpen ? 'open' : 'folded'} ${line.posts.length}`
+    return `${indent}box ${line.under.id}`
   })
 
-test('main replies stand in order, and a discussion between agents is one line under the post it answers', () => {
+test('main replies stand in order, and a discussion between agents is folded under the post it answers', () => {
   const thread = threadOf(post('a', 'ada'), post('b', 'bo'), post('a1', 'bo', 'a'), post('a2', 'ada', 'a1'), post('c', 'ada', 'root'))
-  expect(drawn(thread)).toEqual(['a', 'folded a1 a2', 'b', 'c'])
+  expect(drawn(thread)).toEqual(['a', 'folded 2', 'b', 'c'])
 })
 
 test('a reply that answers a post the thread does not hold is a main reply', () => {
   expect(drawn(threadOf(post('a', 'ada', 'gone')))).toEqual(['a'])
 })
 
-test('what is said to the person is open, with every post on the way down to it', () => {
-  const thread = threadOf(post('a', 'ada'), post('a1', 'bo', 'a'), post('a2', 'ada', 'a1', ['person']), post('a3', 'bo', 'a'), post('mine', 'person'), post('answer', 'bo', 'mine'), post('talk', 'ada', 'answer'))
-  expect(drawn(thread)).toEqual(['a', '  a1', '    a2', 'folded a3', 'mine', '  answer', '  folded talk'])
+const answered = () => threadOf(post('mine', 'person'), post('answer', 'bo', 'mine'), post('talk', 'ada', 'answer'))
+
+test('what is said to the person is open, and the discussion under it is folded', () => {
+  expect(drawn(answered())).toEqual(['mine', 'open 2', '  answer', '  folded 1'])
 })
 
-test('a pressed discussion opens one level, and hides again', () => {
+test('the person folds the replies under any post, also those that were open first', () => {
+  expect(drawn(answered(), { folds: { mine: false } })).toEqual(['mine', 'folded 2'])
+})
+
+test('a pressed discussion opens whole, and each part of it still folds', () => {
   const thread = threadOf(post('a', 'ada'), post('a1', 'bo', 'a'), post('a2', 'ada', 'a1'))
-  expect(drawn(thread, { opened: new Set(['a']) })).toEqual(['a', '  a1', '  folded a2', 'hide a'])
+  expect(drawn(thread, { folds: { a: true } })).toEqual(['a', 'open 2', '  a1', '  open 1', '    a2'])
+  expect(drawn(thread, { folds: { a: true, a1: false } })).toEqual(['a', 'open 2', '  a1', '  folded 1'])
 })
 
-const deep = () => threadOf(post('a', 'ada'), post('b', 'bo', 'a'), post('c', 'ada', 'b'), post('d', 'bo', 'c'), post('e', 'ada', 'd'), post('f', 'person', 'e'), post('g', 'ada', 'f'), post('h', 'bo', 'g'))
+const deep = () => threadOf(post('a', 'ada'), post('b', 'bo', 'a'), post('c', 'ada', 'b'), post('d', 'bo', 'c'), post('e', 'ada', 'd'), post('f', 'bo', 'e'))
 
-test('below the third level, what is said to the person stays in view and names the post it answers', () => {
-  expect(drawn(deep())).toEqual(['a', '  b', '    c', '      d', '      e to d', '      f to e', '      g to f', '      more h'])
-})
-
-test('continuing a thread puts one post on top with what is under it', () => {
-  expect(drawn(deep(), { top: 'd' })).toEqual(['d', '  e', '    f', '      g', '      more h'])
-  expect(drawn(deep(), { top: 'gone' })[0]).toBe('a')
+test('below the third level the replies are one list, each naming the post it answers', () => {
+  expect(drawn(deep(), { folds: { a: true } }).slice(6)).toEqual(['      d', '      open 2', '      e to d', '      f to e'])
+  expect(drawn(deep(), { folds: { a: true, d: false } }).slice(6)).toEqual(['      d', '      folded 2'])
 })
 
 test('a link opens the way down to a folded reply, on every level', () => {
-  const thread = threadOf(post('a', 'ada'), post('b', 'bo', 'a'), post('c', 'ada', 'b'), post('d', 'bo', 'c'), post('e', 'ada', 'd'), post('f', 'bo', 'e'))
-  expect(drawn(thread, { linked: 'f' })).toEqual(['a', '  b', '    c', '      d', '      e to d', '      f to e'])
+  expect(drawn(deep(), { linked: 'f' }).at(-1)).toBe('      f to e')
 })
 
 test('the message box stands under the post it answers and its replies', () => {
   const thread = threadOf(post('a', 'ada'), post('a1', 'bo', 'a'), post('b', 'bo'))
-  expect(drawn(thread, { answering: 'a' })).toEqual(['a', 'folded a1', 'reply a', 'b'])
-  expect(drawn(deep(), { answering: 'g' }).slice(-3)).toEqual(['      g to f', '      reply g', '      more h'])
+  expect(drawn(thread, { answering: 'a' })).toEqual(['a', 'folded 1', 'box a', 'b'])
 })
 
 test('new counts only what is open: a new reply in a folded discussion is not in it, and one for the person is', () => {
-  const thread = threadOf(post('a', 'ada'), post('a1', 'bo', 'a'), post('mine', 'person', 'a1'), post('a2', 'ada', 'a'))
-  expect(newIn({ ...thread, unread: ['a2'] })).toEqual([])
-  expect(newIn({ ...thread, unread: ['a2', 'a1', 'root'] })).toEqual(['root', 'a1'])
-  expect(newIn({ ...deep(), unread: ['g', 'h'] })).toEqual(['g'])
+  const thread = threadOf(post('a', 'ada'), post('a1', 'bo', 'a'), post('b', 'bo'), post('mine', 'person', 'b'))
+  expect(newIn({ ...thread, unread: ['a1'] })).toEqual([])
+  expect(newIn({ ...thread, unread: ['a1', 'mine', 'root'] })).toEqual(['root', 'mine'])
 })

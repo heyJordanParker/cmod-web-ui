@@ -3,13 +3,13 @@ import { PlainThread } from '../components/plain-screen.js'
 import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
-import { heldPlace, keepOpened, keptOpened, useHeldPost, useLeaving } from '../lib/held-post.js'
+import { foldsKey, heldPlace, useHeldPost, useLeaving } from '../lib/held-post.js'
 import { threadBefore } from '../lib/panes.js'
 import { linesOf, newIn, type Line } from '../../shared/tree.js'
 import { readPosts } from '../lib/thread-acts.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { AlarmClock, ArrowLeft, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, Reply, X } from 'lucide-react'
+import { AlarmClock, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, Reply, X } from 'lucide-react'
 import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
@@ -66,6 +66,8 @@ import { plainOf, wholeOf, withoutFrontMatter } from '../lib/text.js'
 import { Pane, PaneBar } from '../components/pane.js'
 import { PriorityMenu } from '../components/priority.js'
 import { Loading } from '../components/loading.js'
+import { Fold } from '../components/fold.js'
+import { useFolds } from '../lib/folds.js'
 
 function StateIcon({ task }: { readonly task: Task | undefined }) {
   if (task === undefined) return <Circle className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Post" />
@@ -301,30 +303,25 @@ export type InActivity = { readonly buttons: ReactNode; readonly onNext: () => v
 
 const repliesText = (count: number) => `${count} ${count === 1 ? 'reply' : 'replies'}`
 
-const foldedLine = 'flex min-h-8 max-w-full items-center gap-2 rounded-md px-1.5 py-1 -ml-1.5 text-[13px] whitespace-nowrap hover:bg-card'
-
-/** A discussion between agents, folded to one line: who wrote in it, how many replies, how many are new, and how long ago the last came. */
-function FoldedReplies({ line, unread, onOpen }: { readonly line: Extract<Line, { kind: 'folded' | 'more' }>; readonly unread: ReadonlySet<string>; readonly onOpen: () => void }) {
+/** The row under a post that folds and opens its replies. Folded, it says who wrote them, how many are new, and how long ago the last came. */
+function RepliesRow({ line, unread, onTurn }: { readonly line: Extract<Line, { kind: 'replies' }>; readonly unread: ReadonlySet<string>; readonly onTurn: () => void }) {
   const writers = [...new Map(line.posts.map((each) => [each.by.actor, each])).values()]
   const last = line.posts.reduce((latest, each) => (each.createdAt > latest.createdAt ? each : latest))
   const fresh = line.posts.filter((each) => unread.has(each.id)).length
-  const isMore = line.kind === 'more'
   return (
     <div className={cn('pr-4 pb-1 md:pr-5', indents[line.depth + 1])}>
-      <button type="button" aria-expanded={isMore ? undefined : false} data-folded={line.under} onClick={onOpen} className={cn(foldedLine, isMore && 'flex-wrap gap-y-0 whitespace-normal')}>
-        {isMore ? (
-          <span className="font-bold text-primary">Continue this thread</span>
-        ) : (
+      <Fold isOpen={line.isOpen} data-replies={line.under} onClick={onTurn} className={cn('-ml-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 text-[13px] whitespace-nowrap hover:bg-card pointer-coarse:min-h-11', line.isOpen ? 'min-h-6 text-muted-foreground hover:text-foreground' : 'min-h-8 py-1')}>
+        {!line.isOpen && (
           <span className="flex">
             {writers.slice(0, 3).map((each) => (
               <Writer key={each.by.actor} post={each} />
             ))}
           </span>
         )}
-        <span className={isMore ? 'text-muted-foreground' : 'font-bold text-primary'}>{repliesText(line.posts.length)}</span>
-        {fresh > 0 && <span className="font-semibold text-foreground">{fresh} new</span>}
-        {!isMore && <span className="truncate text-muted-foreground">Last reply <Age at={last.createdAt} /></span>}
-      </button>
+        <span className={cn(!line.isOpen && 'font-bold text-primary')}>{repliesText(line.posts.length)}</span>
+        {!line.isOpen && fresh > 0 && <span className="font-semibold text-foreground">{fresh} new</span>}
+        {!line.isOpen && <span className="truncate text-muted-foreground">Last reply <Age at={last.createdAt} /></span>}
+      </Fold>
     </div>
   )
 }
@@ -366,23 +363,20 @@ function AwaitedPosts({ id, error, className }: { readonly id: string; readonly 
 function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boolean; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
   const thread = useShown(queries.thread(id))
   const level = useThreadLevels()(id)
-  const navigate = useNavigate()
-  const { at, under } = useSearch({ strict: false })
+  const { at } = useSearch({ strict: false })
+  const place = `${id} ${at ?? ''}`
   const isRead = thread.data !== undefined && !(thread.isPlaceholderData && listedOf(id)?.replies !== 0)
   const [opened, setOpened] = useState<string | null>()
   if (opened === undefined && isRead) setOpened(newIn(thread.data)[0] ?? null)
   const unblock = useMutation({ mutationFn: () => unblockTask(id) })
-  const [openedReplies, setOpenedReplies] = useState(() => keptOpened(id))
+  const { folds, turn } = useFolds(foldsKey(place), { store: sessionStorage })
   const [answering, setAnswering] = useState<string>()
   const scroller = useRef<HTMLDivElement>(null)
-  const lines = useMemo(() => (isRead ? linesOf(thread.data, { opened: openedReplies, linked: at, top: under, answering }) : []), [isRead, thread.data, openedReplies, at, under, answering])
-  const top = lines[0]
+  const lines = useMemo(() => (isRead ? linesOf(thread.data, { folds, linked: at, answering }) : []), [isRead, thread.data, folds, at, answering])
   const isArriving = useArrived(id, isRead ? thread.data.replies : undefined)
-  const isContinued = under !== undefined && top?.kind === 'post' && top.post.id === under
-  const target = isContinued ? under : (at ?? opened)
-  const place = `${id} ${at ?? ''} ${under ?? ''}`
-  const isReady = isRead && (at !== undefined || isContinued || opened !== undefined)
-  const { toEnd, stay } = useHeldPost(scroller, place, { isReady, opensAt: target == null ? null : { post: target, isOnTop: isContinued } })
+  const target = at ?? opened
+  const isReady = isRead && (at !== undefined || opened !== undefined)
+  const { toEnd, stay } = useHeldPost(scroller, place, { isReady, opensAt: target == null ? null : { post: target } })
   const [grown, setGrown] = useState<{ readonly place: string; readonly drawn: Drawn | 'whole' }>()
   const drawn = useMemo((): Drawn => {
     if (grown?.place === place) return grown.drawn === 'whole' ? { from: 0, to: lines.length } : grown.drawn
@@ -401,19 +395,12 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   const isReadOnly = useIsGuest()
   useEffect(() => {
     if (!isReady) return
-    const posts = [...(isContinued ? [] : [id]), ...lines.flatMap((line) => (line.kind === 'post' ? [line.post.id] : []))].filter((each) => unread.has(each))
+    const posts = [id, ...lines.flatMap((line) => (line.kind === 'post' ? [line.post.id] : []))].filter((each) => unread.has(each))
     if (posts.length > 0) void readPosts(id, posts)
   }, [isReady, lines, unread, isReadOnly])
-  const fold = (post: string, isOpen: boolean) => {
-    stay()
-    const next = new Set(openedReplies)
-    if (isOpen) next.add(post)
-    else next.delete(post)
-    keepOpened(id, next)
-    setOpenedReplies(next)
-  }
-  const continueAt = (post: string | undefined) => void navigate({ to: '.', search: (before) => ({ ...before, under: post }) })
   const answer = useCallback((post: string | undefined) => (stay(), setAnswering(post)), [stay])
+  /** A sent reply stands in view, also under a post whose replies were folded. */
+  const sent = (post: string) => (answer(undefined), folds[post] === false && turn(post, true))
   /** Opens the box of a refused reply again, unless another reply is being written. */
   const reopen = (post: string) => (stay(), setAnswering((open) => open ?? post))
   /** A reply to the first post is written in the box at the end. */
@@ -477,14 +464,6 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
       >
         <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isReady && 'invisible')}>
           <div className="-mx-4 md:-mx-8">
-            {isContinued ? (
-              <div className="px-4 pb-1 md:px-5">
-                <button type="button" onClick={() => continueAt(undefined)} className={cn(foldedLine, 'font-bold text-primary')}>
-                  <ArrowLeft className="size-4 text-muted-foreground" />
-                  Back to the whole thread
-                </button>
-              </div>
-            ) : (
             <MessageView message={message} thread={id} audience={audience} isHighlighted={message.id === at} isAsking={message.id === asking?.id} level={level} taskItems={taskItems} onReply={writeAtEnd} onQuote={quote} about={
               <>
                 <LabelEditor message={message} />
@@ -497,8 +476,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                 )}
               </>
             } />
-            )}
-            {replies.length > 0 && !isContinued && (
+            {replies.length > 0 && (
               <div className="flex items-center gap-3 px-5 py-2 text-[13px] text-muted-foreground">
                 <span>
                   {repliesText(replies.length)}
@@ -517,21 +495,12 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                       <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isAsking={line.post.id === asking?.id} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={answer} onQuote={quote} />
                     </Fragment>
                   )
-                case 'folded':
-                case 'more':
-                  return <FoldedReplies key={`folded ${line.under}`} line={line} unread={unread} onOpen={() => (line.kind === 'more' ? continueAt(line.under) : fold(line.under, true))} />
-                case 'hide':
-                  return (
-                    <div key={`hide ${line.under.id}`} className={cn('pr-4 pb-1 md:pr-5', indents[line.depth + 1])}>
-                      <button type="button" onClick={() => fold(line.under.id, false)} className={cn(foldedLine, 'font-medium text-muted-foreground hover:text-foreground')}>
-                        Hide replies
-                      </button>
-                    </div>
-                  )
-                case 'reply':
+                case 'replies':
+                  return <RepliesRow key={`replies ${line.under}`} line={line} unread={unread} onTurn={() => (stay(), turn(line.under, !line.isOpen))} />
+                case 'box':
                   return (
                     <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', indents[line.depth + 1])}>
-                      <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`reply:${line.under.id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: line.under.id, body: { text }, from: { box: `reply:${line.under.id}`, draft: text } }), answer(undefined))} />}><ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} /></Part>
+                      <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`reply:${line.under.id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: line.under.id, body: { text }, from: { box: `reply:${line.under.id}`, draft: text } }), sent(line.under.id))} />}><ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => sent(line.under.id)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} /></Part>
                     </div>
                   )
               }

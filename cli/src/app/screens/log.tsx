@@ -2,7 +2,7 @@ import { Part, PlainLines } from '../components/part.js'
 import { plainAnswer } from '../../shared/plain.js'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronRight, ScrollText } from 'lucide-react'
+import { ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import type { LogEntry } from '../../shared/schemas.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
@@ -12,6 +12,7 @@ import { Age } from '../components/time.js'
 import { logRoute } from '../router.js'
 import { SettingsPage } from './settings.js'
 import { Loading } from '../components/loading.js'
+import { Fold } from '../components/fold.js'
 
 const levelColors: Readonly<Record<string, string>> = { error: 'bg-destructive', critical: 'bg-destructive', warning: 'bg-warning', warn: 'bg-warning' }
 
@@ -33,8 +34,7 @@ function EntryRow({ entry }: { readonly entry: LogEntry }) {
   const report = `${entry.mod}: ${entry.message}\n${details}\n${versionsOf(entry)}`.trim()
   return (
     <li className="border-b border-border last:border-0">
-      <button type="button" onClick={() => setOpen(!isOpen)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent">
-        <ChevronRight className={cn('mt-1 size-3.5 shrink-0 text-muted-foreground/70 transition-transform', isOpen && 'rotate-90')} />
+      <Fold isOpen={isOpen} arrowClass="mt-1" onClick={() => setOpen(!isOpen)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent">
         <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', levelColors[entry.level] ?? 'bg-muted-foreground/70')} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate">{entry.message}</span>
@@ -44,7 +44,7 @@ function EntryRow({ entry }: { readonly entry: LogEntry }) {
           </span>
         </span>
         <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums"><Age at={entry.at} /></span>
-      </button>
+      </Fold>
       {isOpen && (
         <div className="flex flex-col gap-2 px-11 pb-3">
           {details !== '' && <pre className="max-h-80 overflow-auto rounded-control border border-border bg-background p-2.5 font-mono text-xs whitespace-pre-wrap text-muted-foreground">{details}</pre>}

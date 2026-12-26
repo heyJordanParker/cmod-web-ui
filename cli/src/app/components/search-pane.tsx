@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { CaseSensitive, ChevronRight, Ellipsis, FileText, MessageSquare, WholeWord } from 'lucide-react'
+import { CaseSensitive, Ellipsis, FileText, MessageSquare, WholeWord } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { channelLabel } from '../../shared/direct.js'
 import type { HeldLine } from '../../shared/places.js'
@@ -16,6 +16,8 @@ import { Pane, PaneBar } from './pane.js'
 import { Age } from './time.js'
 import { InputGroup, InputGroupInput } from './ui/input-group.js'
 import { Toggle } from './ui/toggle.js'
+import { useFolds } from '../lib/folds.js'
+import { Fold } from './fold.js'
 
 const leastLetters = 2
 
@@ -40,36 +42,32 @@ function Marked({ held: { text, places } }: { readonly held: HeldLine }) {
   )
 }
 
-const chevron = (isFolded: boolean) => <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground/70 transition-transform', !isFolded && 'rotate-90')} />
-
 /** One of the pane's two lists, as VS Code draws a root. */
-function Root({ name, count, near, isFolded, onFold, children }: { readonly name: string; readonly count: string; readonly near: readonly string[]; readonly isFolded: boolean; readonly onFold: () => void; readonly children: ReactNode }) {
+function Root({ name, count, near, isOpen, onFold, children }: { readonly name: string; readonly count: string; readonly near: readonly string[]; readonly isOpen: boolean; readonly onFold: () => void; readonly children: ReactNode }) {
   return (
     <section>
-      <button type="button" aria-expanded={!isFolded} onClick={onFold} className="sticky top-0 z-10 flex w-full items-center gap-1.5 bg-background px-1.5 pt-2 pb-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11">
-        {chevron(isFolded)}
+      <Fold isOpen={isOpen} onClick={onFold} className="sticky top-0 z-10 flex w-full items-center gap-1.5 bg-background px-1.5 pt-2 pb-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11">
         <span className="min-w-0 flex-1 truncate">{name}</span>
         <span className="shrink-0 tabular-nums">{count}</span>
-      </button>
-      {!isFolded && near.length > 0 && <p className="px-1.5 pb-1 text-xs text-muted-foreground">Close to it: {near.slice(0, 4).join(', ')}</p>}
-      {!isFolded && children}
+      </Fold>
+      {isOpen && near.length > 0 && <p className="px-1.5 pb-1 text-xs text-muted-foreground">Close to it: {near.slice(0, 4).join(', ')}</p>}
+      {isOpen && children}
     </section>
   )
 }
 
 /** A file or a thread, with its lines under it. */
 function Group({ icon, title, detail, count, children }: { readonly icon: ReactNode; readonly title: string; readonly detail: ReactNode; readonly count: number; readonly children: ReactNode }) {
-  const [isFolded, setFolded] = useState(false)
+  const [isOpen, setOpen] = useState(true)
   return (
     <div>
-      <button type="button" aria-expanded={!isFolded} title={title} onClick={() => setFolded(!isFolded)} className="flex w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 py-1 text-left hover:bg-accent pointer-coarse:min-h-11">
-        {chevron(isFolded)}
+      <Fold isOpen={isOpen} title={title} onClick={() => setOpen(!isOpen)} className="flex w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 py-1 text-left hover:bg-accent pointer-coarse:min-h-11">
         <span className="shrink-0 text-muted-foreground [&>svg]:size-3.5">{icon}</span>
         <span className="max-w-[70%] shrink-0 truncate text-[13px] font-medium text-foreground">{title}</span>
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground/80">{detail}</span>
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{count}</span>
-      </button>
-      {!isFolded && children}
+      </Fold>
+      {isOpen && children}
     </div>
   )
 }
@@ -98,7 +96,7 @@ function More({ onNear }: { readonly onNear: () => void }) {
 
 /** VS Code's search, in a pane: every file and every post that holds the words, with their lines. */
 export function SearchPane() {
-  const { text: written, isCase, isWord, within, without, isMore, folded, asks } = usePane()
+  const { text: written, isCase, isWord, within, without, isMore, asks } = usePane()
   const text = written.trim()
   const asked = { text, isCase, isWord, within, without }
   const place = JSON.stringify(asked)
@@ -115,7 +113,7 @@ export function SearchPane() {
     setPicked('')
   }, [place])
   const close = () => setPane({ isOpen: false })
-  const fold = (root: 'files' | 'posts') => setPane({ folded: folded.includes(root) ? folded.filter((each) => each !== root) : [...folded, root] })
+  const { isOpen, turn } = useFolds('cmod-web-ui:folded-places', { store: localStorage })
   const isOnTop = usePanes().stack.at(-1)?.name === 'search'
   useEffect(() => {
     if (isOnTop) focusField()
@@ -188,7 +186,7 @@ export function SearchPane() {
         {problem != null && <p className="px-1.5 py-2 text-[13px] text-destructive">{problem.message}</p>}
         {isNothing && <p className="px-1.5 py-2 text-[13px] text-muted-foreground">No results found</p>}
         {fileGroups.length > 0 && (
-          <Root name={`Files on ${files.data?.pages[0]?.machine ?? ''}`} count={`${fileCount.toLocaleString('en')}${fileCount >= mostCounted ? '+' : ''}`} near={files.data?.pages[0]?.near ?? []} isFolded={folded.includes('files')} onFold={() => fold('files')}>
+          <Root name={`Files on ${files.data?.pages[0]?.machine ?? ''}`} count={`${fileCount.toLocaleString('en')}${fileCount >= mostCounted ? '+' : ''}`} near={files.data?.pages[0]?.near ?? []} isOpen={isOpen('files')} onFold={() => turn('files', !isOpen('files'))}>
             {fileGroups.map(({ path, name, folder, lines, more }) => (
               <Group key={path} icon={<FileText />} title={name} detail={folder} count={lines.length + more}>
                 {lines.map((held) => (
@@ -200,7 +198,7 @@ export function SearchPane() {
           </Root>
         )}
         {(postGroups.length > 0 || (fileGroups.length > 0 && posts.isPending)) && (
-          <Root name="Posts" count={posts.isPending ? '' : `${postCount.toLocaleString('en')}${posts.hasNextPage ? '+' : ''}`} near={posts.data?.pages[0]?.near ?? []} isFolded={folded.includes('posts')} onFold={() => fold('posts')}>
+          <Root name="Posts" count={posts.isPending ? '' : `${postCount.toLocaleString('en')}${posts.hasNextPage ? '+' : ''}`} near={posts.data?.pages[0]?.near ?? []} isOpen={isOpen('posts')} onFold={() => turn('posts', !isOpen('posts'))}>
             {posts.isPending && <Loading rows={4} className="px-1.5 py-2" />}
             {postGroups.map(({ thread, title, channel, at, posts }) => (
               <Group key={thread} icon={<MessageSquare />} title={titleOf(title, names)} detail={<>{channelLabel(channel)} · <Age at={at} /></>} count={posts.length}>
