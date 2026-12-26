@@ -17,14 +17,14 @@ import { choicesFor, matchIn, nameOf, partsOf, refsIn, startsName, type Choice, 
 import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
 import type { Picks } from '../../shared/picks.js'
 import { skillChoices, type Audience } from '../../shared/skills.js'
-import { endOfName, typedAt, type Trigger } from '../../shared/typed.js'
+import { restOfName, typedAt, type Trigger } from '../../shared/typed.js'
 import { copiedText, pastedText } from '../lib/clipboard.js'
 import { docOf, isLinkable, writtenIn } from '../lib/draft.js'
 import { leaveBlock } from '../lib/leave-block.js'
 import { LinkMark } from '../lib/named-link.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
-import { tagOf, tagsIn, TagMark, typedIn, typedTags, type TagAttrs } from '../lib/tag.js'
+import { ownLetters, tagOf, tagsIn, TagMark, typedIn, typedTags, type TagAttrs } from '../lib/tag.js'
 import { tagWords } from '../lib/tag-words.js'
 import { titleOf } from '../lib/text.js'
 import { AgentTile } from './agent-look.js'
@@ -148,7 +148,10 @@ const suggestions = (live: { readonly current: Live }) =>
           command: ({ editor, range, props: { kind, id, written } }) => {
             const label = live.current.labelOf({ kind, id }, written)
             const { head } = editor.state.selection
-            const to = Math.max(range.to, head + endOfName(label, plainText(editor.state.doc.resolve(head).nodeAfter)))
+            const held = ownLetters.getState(editor.state)
+            const own = held?.from === range.from && held.to >= head ? held : undefined
+            const rest = restOfName(label, editor.state.doc.textBetween(range.from + 1, head), plainText(editor.state.doc.resolve(head).nodeAfter))
+            const to = own?.isWhole === true ? own.to : Math.min(head + rest, own?.to ?? Infinity)
             putTag(editor.chain(), { from: range.from, to }, { kind, id, written, label })
           },
           render: () => ({ onStart: show, onUpdate: show, onExit: () => live.current.onMenu(null), onKeyDown: ({ event }) => live.current.onMenuKey(event.key) }),

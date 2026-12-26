@@ -19,7 +19,7 @@ Sees: the next row that way picked. Up goes from the first suggestion to the sec
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click
-Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. No chip has an icon. With the cursor inside a typed name, the chip takes the place of the whole name.
+Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. No chip has an icon. With the cursor inside a typed name, the chip takes the place of the whole name. Every other letter around it stays.
 Goes to: stays
 
 ## Move, select, or delete by word around a chip, with Option on a Mac, or double click it

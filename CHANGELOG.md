@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Fixed
+
+- A name you pick in the middle of a text keeps every word behind it.
+
 ## [1.77.0] - 2026-12-26
 
 ### Added

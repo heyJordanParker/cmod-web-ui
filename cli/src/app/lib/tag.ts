@@ -1,6 +1,6 @@
 import { Mark, mergeAttributes } from '@tiptap/core'
 import type { Mark as MarkOf, Node } from '@tiptap/pm/model'
-import { Plugin, type EditorState, type Transaction } from '@tiptap/pm/state'
+import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Part, Tag } from '../../shared/mentions.js'
 
@@ -18,6 +18,37 @@ export const tagsIn = (doc: Node): { readonly from: number; readonly text: strin
   return found
 }
 
+/** The letters of a name that is no tag now. `isWhole` when it was one, so all of them are the name's own. */
+type OwnLetters = { readonly from: number; readonly to: number; readonly isWhole: boolean }
+
+/** Where the name stands that was typed or edited last. It is plain text, and only this says which letters are its own. */
+export const ownLetters = new PluginKey<OwnLetters | null>('ownLetters')
+
+const opened = (tr: Transaction): OwnLetters | undefined => {
+  let found: OwnLetters | undefined
+  tr.mapping.maps.forEach((map, index) =>
+    map.forEach((_, __, start, end) => {
+      const [from, to] = [tr.mapping.slice(index + 1).map(start, -1), tr.mapping.slice(index + 1).map(end, 1)]
+      if (to > from && /[@/#]/.test(tr.doc.textBetween(from, from + 1))) found = { from, to, isWhole: false }
+    }),
+  )
+  return found
+}
+
+export const keepOwnLetters = new Plugin<OwnLetters | null>({
+  key: ownLetters,
+  state: {
+    init: () => null,
+    apply: (tr, held) => {
+      if (!tr.docChanged) return held
+      const next = (tr.getMeta(ownLetters) as OwnLetters | undefined) ?? opened(tr)
+      if (next !== undefined || held === null) return next ?? null
+      const [from, to] = [tr.mapping.map(held.from, 1), tr.mapping.map(held.to, held.isWhole ? -1 : 1)]
+      return from < to ? { ...held, from, to } : null
+    },
+  },
+})
+
 /** Turns each tag whose name was edited back into plain text, and frees text typed against a whole one. */
 export const freeEdited = (state: EditorState): Transaction | null => {
   const { tr } = state
@@ -27,7 +58,7 @@ export const freeEdited = (state: EditorState): Transaction | null => {
     const to = from + text.length
     if (text.startsWith(label)) tr.removeMark(from + label.length, to, mark)
     else if (text.endsWith(label)) tr.removeMark(from, to - label.length, mark)
-    else tr.removeMark(from, to, mark)
+    else tr.removeMark(from, to, mark).setMeta(ownLetters, { from, to, isWhole: true })
   }
   return tr.docChanged ? tr : null
 }
@@ -72,5 +103,5 @@ export const TagMark = Mark.create({
   addAttributes: () => ({ kind: { default: '' }, id: { default: '' }, label: { default: '' }, written: { default: '' } }),
   parseHTML: () => [{ tag: 'span[data-tag]' }],
   renderHTML: ({ mark }) => ['span', mergeAttributes({ 'data-tag': mark.attrs['kind'], role: 'mark', class: 'message-tag' }), 0],
-  addProseMirrorPlugins: () => [new Plugin({ appendTransaction: (changes, _, state) => (changes.some((change) => change.docChanged) ? freeEdited(state) : null) })],
+  addProseMirrorPlugins: () => [keepOwnLetters, new Plugin({ appendTransaction: (changes, _, state) => (changes.some((change) => change.docChanged) ? freeEdited(state) : null) })],
 })

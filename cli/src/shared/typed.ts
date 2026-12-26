@@ -24,12 +24,19 @@ export const typedAt = (before: string, after: string, trigger: Trigger, lists: 
   const rest = restOfWord[trigger].exec(after)![0].replace(/\.+$/, '')
   const start = at - before.length
   if (rest === '') return { start, end: 0, query: typed }
-  if (typed === '' && !isNamed(rest)) return { start, end: 0, query: '' }
-  return { start, end: rest.length, query: lists(typed + rest) ? typed + rest : typed }
+  const isName = typed === '' ? isNamed(rest) : lists(typed + rest)
+  return isName ? { start, end: rest.length, query: typed + rest } : { start, end: 0, query: typed }
 }
 
-/** How much of the text after a name belongs to it: a letter deleted inside a tag leaves the end of its name there. */
-export const endOfName = (label: string, after: string): number => {
-  for (let size = Math.min(label.length, after.length); size > 0; size--) if (label.toLowerCase().endsWith(after.slice(0, size).toLowerCase())) return size
-  return 0
+/**
+ * How much of the text after the caret is the picked name itself: all that was left to type of it, or the next letters
+ * of a name the caret stands inside. Any other text is the person's own, and a pick keeps it.
+ */
+export const restOfName = (label: string, typed: string, after: string): number => {
+  const [name, before, behind] = [label.slice(1).toLowerCase(), typed.toLowerCase(), after.toLowerCase()]
+  if (!name.startsWith(before)) return 0
+  const left = name.slice(before.length)
+  if (behind.startsWith(left) && !/^[\p{L}\p{N}_-]/u.test(behind.slice(left.length))) return left.length
+  const word = restOfWord['@'].exec(behind)![0]
+  return before !== '' && left.startsWith(word) ? word.length : 0
 }
