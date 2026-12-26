@@ -123,11 +123,6 @@ const noActions: readonly Action[] = []
 /** How far in a post stands. Its text begins under its picture, so a level costs it 16 px. */
 const indents = ['pl-4 md:pl-5', 'pl-8 md:pl-9', 'pl-12 md:pl-13', 'pl-16 md:pl-17'] as const
 
-const railsAt = ['left-4 md:left-5', 'left-8 md:left-9', 'left-12 md:left-13'] as const
-
-/** A line for each discussion a post stands in, from its top to its end. */
-const Rails = ({ depth }: { readonly depth: number }) => railsAt.slice(0, depth).map((at) => <span key={at} aria-hidden className={cn('pointer-events-none absolute inset-y-0 w-0.5 bg-border', at)} />)
-
 const MessageView = memo(function MessageView(props: Parameters<typeof PostView>[0]) {
   const { message, depth = 0 } = props
   return (
@@ -164,7 +159,6 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
     <div className="relative overflow-x-clip">
     <Reply aria-hidden data-swipe-reply className="absolute top-3 left-4 size-5 text-primary opacity-0" />
     <div ref={row} {...bothHandlers(press.handlers, swipe.handlers)} data-message-id={message.id} className={cn('group relative flex touch-pan-y flex-col gap-1 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
-      <Rails depth={depth} />
         <div className="flex items-center gap-2">
           <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
           <span className={cn('flex min-w-0 flex-wrap items-baseline gap-x-2', to !== undefined && 'max-w-3/5 shrink-0')}>
@@ -311,8 +305,7 @@ function RepliesRow({ line, unread, onTurn }: { readonly line: Extract<Line, { k
   const last = line.posts.reduce((latest, each) => (each.createdAt > latest.createdAt ? each : latest))
   const fresh = line.posts.filter((each) => unread.has(each.id)).length
   return (
-    <div className={cn('relative pr-4 pb-1 md:pr-5', indents[line.depth])}>
-      <Rails depth={line.depth} />
+    <div className={cn('pr-4 pb-1 md:pr-5', indents[line.depth])}>
       <Fold isOpen={line.isOpen} data-replies={line.under} onClick={onTurn} className={cn('-ml-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 text-[13px] whitespace-nowrap hover:bg-card pointer-coarse:min-h-11', line.isOpen ? 'min-h-6 text-muted-foreground hover:text-foreground' : 'min-h-8 py-1')}>
         {!line.isOpen && (
           <span className="flex">

@@ -90,7 +90,7 @@ His own post has a long answer under it, and "1 reply" with an arrow stands betw
 - **The row under every post**, asked for by him. It is YouTube's "5 replies", with the arrow of our sidebar. It is there on the Mac and on the phone.
 - **"Hide replies" goes.** The same row folds.
 - **"Continue this thread" and "Back to the whole thread" go.** He approved them on 12-22, and asks for a simple thing now. The replies behind them stand in the thread, one indent below the third level, each with the name of who it answers and with the same row. **This needs his yes**, because he approved that screen.
-- **A post's text stands under its picture and name**, on every level, as Reddit's comments do. A level costs 16 px, and a thin line runs down beside each discussion a post stands in. On the third level a line holds 313 px of a phone's 393, where it held 221.
+- **A post's text stands under its picture and name**, on every level, as Reddit's comments do. A level costs 16 px, and that step alone shows the level. On the third level a line holds 313 px of a phone's 393, where it held 221.
 - **Side effect:** where agents and he both answered one post, all its direct replies are open, and what stands under the agents' ones stays folded. That was so at 6 of 2,162 posts, with 8 replies more.
 - **Around the app:** ten more places fold with the same part, and one of them looks different. [ux.md](ux.md) names each.
 
@@ -132,7 +132,7 @@ Decisions: none added.
  - A person can sign in to the web app once in each browser.
  - A person goes to any command, channel, thread, session, project, page, mod, or file with cmd+P or cmd+K, by its name.
  - A person finds words inside any post or conversation with cmd+P or cmd+K, also with a typo in them, and opens the place that holds them.
- - A person searches every post, and every file in the repositories of the computer the app runs on, from a panel on the right, narrows it, and opens each place beside it.
+ - A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the right, narrows it, and opens each place from it.
  - A person runs a command with cmd+K, each argument picked in place, and several in one go.
  - A person reads a session's conversation back to its first turn, sends it a prompt, and stops its turn.
  - A person can read what a session ran, read, and edited, and what each call gave back.
@@ -260,3 +260,4 @@ none
 1. The first.
 2. Each level opens on its own again, and an answer to him opens what he folded, as he approved on 12-22. One rule holds on every level. Each place that folds is named.
 3. The text of a post stands under its picture, and a level costs 16 px, because he called the indent terrible on a phone.
+4. No line runs down the side of a discussion. He asked why three stood there, and the indent shows the level already.
