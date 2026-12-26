@@ -2,7 +2,7 @@ import { Part, PlainLines } from './part.js'
 import { RoleBadges } from './role-badges.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { AlarmClock, ChevronRight, Ellipsis, FolderInput, Pencil, Plus, SquareArrowOutUpRight, Trash2, Circle, CircleCheck, CircleDashed, CircleHelp, Folder, GitBranch, Layers, SquareStack, type LucideIcon } from 'lucide-react'
+import { AlarmClock, Ellipsis, FolderInput, Pencil, Plus, SquareArrowOutUpRight, Trash2, Circle, CircleCheck, CircleDashed, CircleHelp, Folder, GitBranch, Layers, SquareStack, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { agentStates, countsOf, noProject, openShelves, type Agent, type AgentState, type Counts, type Shelf } from '../../shared/agents.js'
 import { plainOf } from '../lib/text.js'
@@ -21,9 +21,11 @@ import { useSessionItems } from './session-items.js'
 import { ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
 import { Asking } from './asked.js'
-import { SectionName, useFolded } from './sections.js'
+import { Fold } from './fold.js'
+import { SectionName } from './sections.js'
 import { Loading } from './loading.js'
 import { Age } from './time.js'
+import { useFolds } from '../lib/folds.js'
 
 const stateLooks: Readonly<Record<AgentState, { readonly name: string; readonly icon: LucideIcon; readonly color: string }>> = {
   blocked: { name: 'Needs you', icon: CircleHelp, color: '#fbbf24' },
@@ -160,8 +162,9 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
             <RoleBadges id={agent.id} />
           </span>
           {children.length + agent.resting > 0 && (
-            <button
-              type="button"
+            <Fold
+              isOpen={isUnfolded}
+              arrow="end"
               onClick={(event) => {
                 event.preventDefault()
                 onFold()
@@ -169,8 +172,7 @@ function AgentCard({ agent, projectName, hasCheckouts, children, isUnfolded, onF
               className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
             >
               {subagents === 1 ? 'Subagent 1' : subagents === 0 ? 'Subagents' : `Subagents ${subagents}`}
-              <ChevronRight className={cn('size-3.5 transition-transform', isUnfolded && 'rotate-90')} />
-            </button>
+            </Fold>
           )}
         </span>
         <span className="h-5 truncate text-xs text-muted-foreground/70">{agent.lastSaid === '' ? 'No reply yet' : plainOf(agent.lastSaid, sessions)}</span>
@@ -211,16 +213,15 @@ function ShelfHead({ shelf, count, isOpen, onToggle }: { readonly shelf: Shelf; 
       <span>{shelfTitles[shelf]}</span>
       {isOpen !== null && <span className="tabular-nums">{count}</span>}
       <span className="h-px flex-1 bg-border" />
-      {isOpen !== null && <ChevronRight className={cn('size-3.5 transition-transform', isOpen && 'rotate-90')} />}
     </>
   )
   const style = 'mt-2 flex w-full items-center gap-2 px-2 py-1 text-xs text-muted-foreground/70'
   return isOpen === null ? (
     <h3 className={style}>{title}</h3>
   ) : (
-    <button type="button" onClick={onToggle} className={cn(style, 'hover:text-muted-foreground')}>
+    <Fold isOpen={isOpen} arrow="end" onClick={onToggle} className={cn(style, 'hover:text-muted-foreground')}>
       {title}
-    </button>
+    </Fold>
   )
 }
 
@@ -247,8 +248,8 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const params = useParams({ strict: false }) as { readonly id?: string }
   const navigate = useNavigate()
   const [filter, setFilter] = useStored<Filter>(filterKey, { project: null, checkout: null })
-  const [opened, setOpened] = useStored<readonly Shelf[]>(openedKey, [])
-  const [unfolded, setUnfolded] = useStored<readonly string[]>(unfoldedKey, [])
+  const shelves = useFolds(openedKey, { store: localStorage, isOpenFirst: false })
+  const subagents = useFolds(unfoldedKey, { store: localStorage, isOpenFirst: false })
   const data = listing.data
   const model = useMemo(() => {
     const agents = data?.agents ?? []
@@ -282,7 +283,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
     save(next)
     if (move !== null) arranged.order(move)
   }
-  const [folded, fold] = useFolded('cmod-web-ui:folded-project-sections')
+  const folds = useFolds('cmod-web-ui:folded-project-sections', { store: localStorage })
   const [over, setOver] = useState<string | null>(null)
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
   const sectionItems = (id: string, name: string, isBase: boolean): Action[] => [
@@ -308,17 +309,16 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
             <CountsLine counts={countsOf(model.tops)} />
           </button>
           {sections.map((section) => {
-            const isFolded = folded.has(section.id)
+            const isOpen = folds.isOpen(section.id)
             const isBase = section.id === baseProjectSection
             const items = sectionItems(section.id, section.name, isBase)
             return (
               <section key={section.id} className="group/section" onDragOver={(event) => event.dataTransfer.types.includes(projectDrag) && event.preventDefault()} onDrop={(event) => !event.defaultPrevented && drop(event.dataTransfer.getData(projectDrag), { section: section.id })}>
                 <ContextMenu items={items}>
                   <h2 className="flex items-center gap-1 px-2 pt-2 pb-1 text-xs text-muted-foreground/70">
-                    <button type="button" onClick={() => fold(section.id)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
-                      <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !isFolded && 'rotate-90')} />
+                    <Fold isOpen={isOpen} onClick={() => folds.turn(section.id, !isOpen)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
                       <span className="truncate">{section.name}</span>
-                    </button>
+                    </Fold>
                     <DropdownMenu>
                       <DropdownMenuTrigger render={<button type="button" aria-label={`${section.name} options`} className="rounded p-0.5 opacity-0 group-hover/section:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
                         {isBase ? <Plus className="size-3.5" /> : <Ellipsis className="size-3.5" />}
@@ -329,7 +329,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                     </DropdownMenu>
                   </h2>
                 </ContextMenu>
-                {!isFolded &&
+                {isOpen &&
                   section.projects.map((key) => {
                     const project = projects.find((each) => each.key === key)
                     if (project === undefined) return null
@@ -371,7 +371,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                       </ContextMenu>
                     )
                   })}
-                {!isFolded && section.projects.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a project here</p>}
+                {isOpen && section.projects.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a project here</p>}
               </section>
             )
           })}
@@ -390,10 +390,10 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
           {(['pinned', 'active', 'working', 'snoozed', 'settled', 'deleted'] as const).map((shelf) => {
             const agents = model.shelved(shelf)
             if (agents.length === 0) return null
-            const isOpen = openShelves.has(shelf) ? null : opened.includes(shelf)
+            const isOpen = openShelves.has(shelf) ? null : shelves.isOpen(shelf)
             return (
               <section key={shelf} style={{ contentVisibility: 'auto' } as CSSProperties}>
-                <ShelfHead shelf={shelf} count={agents.length} isOpen={isOpen} onToggle={() => setOpened(opened.includes(shelf) ? opened.filter((each) => each !== shelf) : [...opened, shelf])} />
+                <ShelfHead shelf={shelf} count={agents.length} isOpen={isOpen} onToggle={() => shelves.turn(shelf, !shelves.isOpen(shelf))} />
                 {isOpen !== false &&
                   agents.map((agent) => (
                     <Part key={agent.id} name="a session in the sidebar" of={agent} plain={() => <PlainLines className="px-2.5 py-1" lines={[{ text: agent.title, to: `/sessions/${agent.id}` }]} />}>
@@ -402,8 +402,8 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                       projectName={model.names.get(agent.project) ?? agent.project}
                       hasCheckouts={(projects.find((project) => project.key === agent.project)?.checkouts.length ?? 0) > 1}
                       children={model.childrenOf.get(agent.id) ?? []}
-                      isUnfolded={unfolded.includes(agent.id)}
-                      onFold={() => setUnfolded(unfolded.includes(agent.id) ? unfolded.filter((each) => each !== agent.id) : [...unfolded, agent.id])}
+                      isUnfolded={subagents.isOpen(agent.id)}
+                      onFold={() => subagents.turn(agent.id, !subagents.isOpen(agent.id))}
                       isSelected={agent.id === params.id}
                       onNavigate={onNavigate}
                     />

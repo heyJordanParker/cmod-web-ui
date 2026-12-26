@@ -5,7 +5,7 @@ import { ForwardHost } from './forward.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, BellOff, Bot, CheckCheck, ChevronRight, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, TextSearch, Trash2 } from 'lucide-react'
+import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, TextSearch, Trash2 } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
@@ -37,12 +37,14 @@ import { CustomTimeHost } from './remind.js'
 import { useLevelItems, usePauseItem } from './notification-settings.js'
 import { MarkAllRead, useMarkAllReadKey, useMarkChannelRead } from './mark-all-read.js'
 import { Asking } from './asked.js'
-import { SectionName, useFolded } from './sections.js'
+import { Fold } from './fold.js'
+import { SectionName } from './sections.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
 import { AppContextMenu, ContextMenu, MenuActions, sidebarModeKey, type Action } from './ui/context-menu.js'
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 import { Loading } from './loading.js'
+import { useFolds } from '../lib/folds.js'
 
 
 function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
@@ -251,7 +253,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const [over, setOver] = useState<string | null>(null)
   const actions = useChannelActions()
   const navigate = useNavigate()
-  const [folded, fold] = useFolded('cmod-web-ui:folded-sections')
+  const folds = useFolds('cmod-web-ui:folded-sections', { store: localStorage })
   const { saved, save, error } = useSidebarSections()
   const marks = useShown(queries.readMarks())
   const forYou = unreadIn(useShown(queries.activity()).data ?? [])
@@ -290,9 +292,9 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
       {channels.isPending && <Loading rows={8} className="px-2.5 py-1" />}
       {(error ?? actions.error) !== null && <p className="px-2.5 py-1 text-xs text-destructive">{(error ?? actions.error)?.message}</p>}
       {sections.map((section) => {
-        const isFolded = folded.has(section.id)
+        const isOpen = folds.isOpen(section.id)
         const isBase = section.id === baseSection
-        const hidden = isFolded ? section.channels.reduce((sum, channel) => sum + (forYou.get(channel) ?? 0), 0) : 0
+        const hidden = isOpen ? 0 : section.channels.reduce((sum, channel) => sum + (forYou.get(channel) ?? 0), 0)
         return (
           <section
             key={section.id}
@@ -313,10 +315,9 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
           >
             <ContextMenu items={sectionActions(section.id, section.name, isBase)}>
             <h2 draggable onDragStart={(event) => event.dataTransfer.setData(sectionType, section.id)} className="relative flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground/70">
-              <button type="button" onClick={() => fold(section.id)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
-                <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !isFolded && 'rotate-90')} />
+              <Fold isOpen={isOpen} onClick={() => folds.turn(section.id, !isOpen)} className="flex min-w-0 flex-1 items-center gap-1 hover:text-muted-foreground">
                 <span className="truncate">{section.name}</span>
-              </button>
+              </Fold>
               {hidden > 0 && <ForYou count={hidden} className="group-hover/section:invisible" />}
               <DropdownMenu>
                 <DropdownMenuTrigger render={<button type="button" aria-label={`${section.name} options`} className="absolute right-2.5 rounded p-0.5 opacity-0 group-hover/section:opacity-100 hover:bg-accent hover:text-foreground data-[popup-open]:opacity-100" />}>
@@ -328,9 +329,9 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
               </DropdownMenu>
             </h2>
             </ContextMenu>
-            {!isFolded && section.channels.map((channel) => row(channel, section.id))}
-            {!isFolded && section.id === directSection && <DirectMessages openChannel={openChannel} unread={unread} onAdd={() => setAdding(true)} onNavigate={onNavigate} />}
-            {!isFolded && section.id !== directSection && section.channels.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a channel here</p>}
+            {isOpen && section.channels.map((channel) => row(channel, section.id))}
+            {isOpen && section.id === directSection && <DirectMessages openChannel={openChannel} unread={unread} onAdd={() => setAdding(true)} onNavigate={onNavigate} />}
+            {isOpen && section.id !== directSection && section.channels.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Drag a channel here</p>}
           </section>
         )
       })}

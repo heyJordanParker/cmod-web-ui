@@ -1,6 +1,6 @@
 import { optionsOf, wordsOf, type OptionsFile } from '@cmodjs/core/artifacts.js'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronDown, MessageSquare } from 'lucide-react'
+import { Check, MessageSquare } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { AnsweredOn, Artifact, ArtifactAnswer } from '../../shared/artifacts.js'
 import { answerIn, commentOf, isAnswered, isPicked, itemsIn, optionsDraft, otherOf, standing, versionShown, withItem, withPick, wrote, type Items, type Question } from '../../shared/options.js'
@@ -14,6 +14,7 @@ import { Markdown } from './markdown.js'
 import { ClockTime } from './time.js'
 import { Button } from './ui/button.js'
 import { Textarea } from './ui/textarea.js'
+import { Fold } from './fold.js'
 
 const none: readonly ArtifactAnswer[] = []
 
@@ -83,15 +84,14 @@ function Option({ question, at, option, items, isSent, isOpen, onOpen, onWrite }
         <button type="button" role={isMany ? 'checkbox' : 'radio'} aria-checked={isOn} aria-label={label} disabled={isSent} onClick={() => onWrite(withPick(items, question, at, option))} className="grid w-11 shrink-0 cursor-pointer place-items-center disabled:cursor-default">
           <Box isOn={isOn} isMany={isMany} />
         </button>
-        <button type="button" aria-expanded={isOpen} disabled={!opens} onClick={onOpen} className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2.5 pr-3 text-left disabled:cursor-default">
+        <Fold isOpen={isOpen} arrow={opens ? 'end' : 'none'} arrowClass="size-4" disabled={!opens} onClick={onOpen} className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2.5 pr-3 text-left disabled:cursor-default">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{label}</span>
             {description !== undefined && description !== '' && <span className="block text-[13.5px] leading-snug text-muted-foreground">{description}</span>}
             {isSent && comment !== '' && <span className="mt-1 block border-l-2 border-border pl-2 text-[13.5px] leading-snug whitespace-pre-wrap">{comment}</span>}
           </span>
           {!isSent && !isOpen && comment !== '' && <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-label="Has a comment" />}
-          {opens && <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} aria-hidden />}
-        </button>
+        </Fold>
       </div>
       {isOpen && (
         <div className="flex flex-col gap-3 px-3 pb-3 sm:pl-11">

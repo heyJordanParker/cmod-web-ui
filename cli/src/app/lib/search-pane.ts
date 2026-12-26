@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import type { AskedPlaces } from '../../shared/places.js'
 
-/** What the search pane holds on this device: the search, what is folded, and how often it was asked for, which brings it on top. */
-export type PaneSearch = AskedPlaces & { readonly isOpen: boolean; readonly isMore: boolean; readonly folded: readonly ('files' | 'posts')[]; readonly asks: number }
+/** What the search pane holds on this device: the search, and how often it was asked for, which brings it on top. */
+export type PaneSearch = AskedPlaces & { readonly isOpen: boolean; readonly isMore: boolean; readonly asks: number }
 
 const key = 'cmod-web-ui:search-pane'
 
-const closed: PaneSearch = { isOpen: false, text: '', isCase: false, isWord: false, isMore: false, within: '', without: '', folded: [], asks: 0 }
+const closed: PaneSearch = { isOpen: false, text: '', isCase: false, isWord: false, isMore: false, within: '', without: '', asks: 0 }
 
 let now: PaneSearch = { ...closed, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<PaneSearch>) }
 

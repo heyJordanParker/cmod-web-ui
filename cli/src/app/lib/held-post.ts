@@ -21,7 +21,7 @@ export function heldPlace(place: string): Place | undefined {
 }
 
 function forgetPlaces(thread: string): void {
-  for (const key of Object.keys(sessionStorage)) if (key.startsWith(`${prefix}${thread} `)) sessionStorage.removeItem(key)
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith(`${prefix}${thread} `) || key.startsWith(foldsKey(`${thread} `))) sessionStorage.removeItem(key)
 }
 
 const postIn = (element: HTMLElement, id: string) => element.querySelector(`[data-message-id="${CSS.escape(id)}"]`)
@@ -44,7 +44,7 @@ const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollT
  * Holds the post the person reads in its place, whatever is drawn, opened, or posted above and below it.
  * `opensAt` is the post a thread opens at, or null for its end. A refresh opens it where it stood.
  */
-export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, { isReady, opensAt }: { readonly isReady: boolean; readonly opensAt: { readonly post: string; readonly isOnTop?: boolean } | null }) {
+export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, { isReady, opensAt }: { readonly isReady: boolean; readonly opensAt: { readonly post: string } | null }) {
   const held = useRef<Place | undefined>(undefined)
   const release = useRef(() => {})
   useLayoutEffect(() => {
@@ -57,9 +57,8 @@ export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, {
       if (opensAt === null) return 'end'
       const post = postIn(element, opensAt.post)
       if (post === null) return 'end'
-      if (opensAt.isOnTop === true) element.scrollTop = 0
       const { height } = post.getBoundingClientRect()
-      return { post: opensAt.post, from: opensAt.isOnTop === true ? topOf(element, post) : height > element.clientHeight ? 0 : (element.clientHeight - height) / 2 }
+      return { post: opensAt.post, from: height > element.clientHeight ? 0 : (element.clientHeight - height) / 2 }
     }
     const settle = () => {
       held.current ??= open()
@@ -109,17 +108,12 @@ export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, {
   }
 }
 
-/** The posts whose replies the person pressed open, kept through a refresh and gone once they leave the thread. */
-const openedKey = (thread: string) => `cmod-web-ui:opened:${thread}`
-
-export const keptOpened = (thread: string): ReadonlySet<string> => new Set(z.array(z.string()).parse(JSON.parse(sessionStorage.getItem(openedKey(thread)) ?? '[]')))
-
-export const keepOpened = (thread: string, opened: ReadonlySet<string>): void => sessionStorage.setItem(openedKey(thread), JSON.stringify([...opened]))
+/** Where a tab keeps which replies are open at a place of a thread, so a refresh finds them. A link to another post starts anew, with the way down to it open. */
+export const foldsKey = (place: string) => `cmod-web-ui:folds:${place}`
 
 /** Forgets where a person stood in a thread, and what they opened there. */
 export function forgetThread(thread: string): void {
   forgetPlaces(thread)
-  sessionStorage.removeItem(openedKey(thread))
 }
 
 /** A thread that waits under a pane keeps its place, and any other one starts fresh. */

@@ -2,7 +2,7 @@ import { Part, PlainComposer, PlainText, SendButton } from '../components/part.j
 import { plainOf } from '../lib/text.js'
 import { readAgain } from '../lib/lists.js'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowUp, ChevronRight, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
+import { ArrowUp, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
 import { draftText, pullDrafts, useDrafts } from '../lib/drafts.js'
 import { sendPrompt } from '../lib/send.js'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -15,6 +15,7 @@ import { Box, optionList } from '../components/options.js'
 import { describedIn } from '../../shared/options.js'
 import { PlaceProvider, PressProvider } from '../components/press.js'
 import { LinkOrigin } from '../components/file-preview.js'
+import { Fold } from '../components/fold.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { Markdown } from '../components/markdown.js'
 import { ContextMenu, type Action } from '../components/ui/context-menu.js'
@@ -97,12 +98,11 @@ function Calls({ item }: { readonly item: Extract<Item, { kind: 'calls' }> }) {
   const hasError = item.calls.some(({ result }) => result?.isError === true)
   return (
     <div className="text-[13px]">
-      <button type="button" onClick={() => setOpen(!isOpen)} className="group flex items-center gap-1.5 rounded-control py-0.5 text-muted-foreground/70 hover:text-muted-foreground">
+      <Fold isOpen={isOpen} arrow="end" arrowClass={cn('transition not-group-hover:opacity-0', isOpen && 'opacity-100!')} onClick={() => setOpen(!isOpen)} className="group flex items-center gap-1.5 rounded-control py-0.5 text-muted-foreground/70 hover:text-muted-foreground">
         <Wrench className="size-3.5" />
         <span>{callsLabel(item.calls.map(({ call }) => call))}</span>
         {hasError && <span className="text-destructive">· one failed</span>}
-        <ChevronRight className={cn('size-3.5 opacity-0 transition group-hover:opacity-100', isOpen && 'rotate-90 opacity-100')} />
-      </button>
+      </Fold>
       {isOpen && (
         <div className="mt-2 flex flex-col overflow-hidden rounded-xl border border-border bg-card">
           {item.calls.map(({ call, result }) => (
