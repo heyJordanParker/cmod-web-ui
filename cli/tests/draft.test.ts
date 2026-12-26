@@ -9,6 +9,12 @@ test('bold, italic, struck, and code words are drawn as such', () => {
   expect(shape(read('a **b *c*** ~~d~~ `e`'))).toEqual([['paragraph', 'a ', 'b |bold', 'c|bold|italic', ' ', 'd|strike', ' ', 'e|code']])
 })
 
+test('a star between two letters is the writer\'s own, as in a post', () => {
+  const text = 'no f*cking way, *no* f*cking `f*ck` way\n\n```\na f*ck\n```'
+  expect(shape(read(text))).toEqual([['paragraph', 'no f*cking way, ', 'no|italic', ' f*cking ', 'f*ck|code', ' way'], ['paragraph'], ['codeBlock', 'a f*ck']])
+  expect(written(read(text))).toBe(text)
+})
+
 test('a list, a nested one, and the words after it', () => {
   expect(shape(read('Do:\n- one\n  1. two\n- three\n\nThen'))).toEqual([
     ['paragraph', 'Do:'],

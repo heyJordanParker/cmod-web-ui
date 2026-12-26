@@ -89,15 +89,16 @@ export function WholePost({ post, onRemove, isShort = false }: { readonly post: 
     </button>
   )
   return (
-    <div className="message-card">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground select-none">
+    <div className="message-card group/card">
+      <div className="flex items-center gap-1.5 text-[14px] text-muted-foreground select-none">
         <Avatar message={post} name={author} size="small" />
-        <button type="button" onClick={() => open(post.id)} className="truncate text-[14px] font-semibold text-foreground hover:underline">{author}</button>
-        <button type="button" onClick={() => open(post.id)} className="min-w-0 shrink-[99] truncate hover:text-foreground hover:underline">{channelLabel(post.channel)}</button>
-        <TimeLabel at={post.createdAt} className="shrink-0" />
+        <button type="button" onClick={() => open(post.id)} className="ml-1 truncate font-medium text-foreground hover:underline">{author}</button>
+        in
+        <button type="button" onClick={() => open(post.id)} className="min-w-0 shrink-[99] truncate font-medium text-foreground hover:underline">{channelLabel(post.channel).replace(/^#/, '')}</button>
+        <TimeLabel at={post.createdAt} className="ml-0.5 shrink-0" />
         {isShort && <span className="ml-auto">{more}</span>}
         {onRemove !== undefined && (
-          <button type="button" aria-label="Take out the message" onClick={onRemove} className={cn('-my-1 -mr-1 rounded-md p-1 hover:bg-accent hover:text-foreground pointer-coarse:p-2', !isShort && 'ml-auto')}>
+          <button type="button" aria-label="Take out the message" onClick={onRemove} className={cn('-my-1 -mr-1 rounded-md p-1 hover:bg-accent hover:text-foreground focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-coarse:p-2', !isShort && 'ml-auto')}>
             <X className="size-3.5" />
           </button>
         )}

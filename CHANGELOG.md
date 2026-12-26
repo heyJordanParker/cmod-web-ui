@@ -4,6 +4,18 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Fixed
+
+- A message can hold more than 10 files, with the cmod release that takes them.
+- A message that is refused says why in words, in one notice, however often you send it.
+- A star between two letters stays a star in the message box, as in a sent message.
+
+## [1.85.2] - 2026-12-26
+
+### Fixed
+
+- Closing ⌘K, an open picture, or any other window puts the cursor back where you were writing.
+
 ## [1.85.1] - 2026-12-26
 
 ### Removed

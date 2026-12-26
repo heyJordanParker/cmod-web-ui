@@ -40,6 +40,11 @@ describe('who a browser is', () => {
     expect((await ask('POST', '/api/board/threads', 'someone')).status).toBe(401)
   })
 
+  test('a request the server can not read is refused with the reason in words', async () => {
+    const refused = await ask('POST', '/api/board/threads', 'person')
+    expect([refused.status, ((await refused.json()) as { error: string }).error]).toEqual([400, expect.stringMatching(/^channel: .*string.*; text: /)])
+  })
+
   test('one press signs a browser in, each page it opens keeps it so, and "Sign out" makes it a guest', async () => {
     const signed = (await press(safari)).headers.get('set-cookie') ?? ''
     expect(accountIn(signed.split(';')[0] ?? '')).toBe('person')

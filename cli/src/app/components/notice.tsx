@@ -2,6 +2,7 @@ import { Toast } from '@base-ui/react/toast'
 import { WifiOff, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { onConnection, reconnect } from '../lib/events.js'
+import { isTyping } from '../lib/screen-keys.js'
 
 const notices = Toast.createToastManager()
 
@@ -72,7 +73,8 @@ export function noticeOpen(title: string, open: () => void): void {
   const id = notices.add({ title, timeout: 6000, actionProps: { children: 'Open', onClick: () => (notices.close(id), open()) } })
 }
 
-export const noticeRefused = (what: string, why: string): void => void notices.add({ title: what, description: why, timeout: 8000 })
+/** The same refusal again is the same notice, however often it is pressed. */
+export const noticeRefused = (what: string, why: string): void => void notices.add({ id: `refused ${what} ${why}`, title: what, description: why, timeout: 8000 })
 
 function Shown() {
   const { toasts } = Toast.useToastManager()
@@ -92,8 +94,6 @@ function Shown() {
     </Toast.Root>
   ))
 }
-
-const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input:not([type=checkbox]), textarea, [contenteditable]') !== null
 
 /** A phone's keyboard lies over the page and leaves its size alone, so only the visible part of the page tells of it. */
 function followKeyboard(): () => void {

@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CaseSensitive, Ellipsis, FileText, MessageSquare, WholeWord } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { nextAt, stepOf } from '../../shared/row-step.js'
 import { channelLabel } from '../../shared/direct.js'
 import type { HeldLine } from '../../shared/places.js'
 import { useNames } from '../lib/names.js'
@@ -132,8 +133,9 @@ export function SearchPane() {
     if (event.nativeEvent.isComposing) return
     const rows = [...(list.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [])]
     const at = rows.findIndex((row) => row.dataset['row'] === picked)
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const next = rows[Math.min(Math.max(at + (event.key === 'ArrowDown' ? 1 : -1), 0), rows.length - 1)]
+    const step = stepOf(event)
+    if (step !== 0) {
+      const next = rows[nextAt(rows.length, at, step)]
       if (next !== undefined) {
         setPicked(next.dataset['row']!)
         next.scrollIntoView({ block: 'nearest' })

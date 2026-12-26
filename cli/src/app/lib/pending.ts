@@ -1,5 +1,5 @@
 import { useQuery, type QueryKey, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
-import { useSyncExternalStore } from 'react'
+import { create } from 'zustand'
 import { isGuest, mustSignIn } from './account.js'
 import { noticeRefused } from '../components/notice.js'
 import { isCurrent } from './lists.js'
@@ -18,11 +18,7 @@ type Change = { readonly draws: readonly Draw[]; number: number | undefined }
 
 let changes: readonly Change[] = []
 
-let version = 0
-
-const listeners = new Set<() => void>()
-
-const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
+const useVersion = create(() => ({ version: 0 }))
 
 const matches = ({ key, isExact }: Draw, queryKey: QueryKey) => (isExact !== true || key.length === queryKey.length) && key.every((part, index) => part === queryKey[index])
 
@@ -34,8 +30,7 @@ export const drawn = <Data>(queryKey: QueryKey, data: Data): Data => changes.red
 
 export function redraw(): void {
   settle()
-  version += 1
-  for (const listener of [...listeners]) listener()
+  useVersion.setState(({ version }) => ({ version: version + 1 }))
 }
 
 const lacks = (change: Change, queryKey: QueryKey, data: unknown) => data !== undefined && isAbove(change, data) && drawnBy(change, queryKey, data) !== data
@@ -100,7 +95,7 @@ export async function change<Answer>({ lane, draws, send, refused }: { readonly 
 export const pendingCount = (): number => changes.length
 
 /** The changes on their way, so a component draws again as one comes or goes. */
-export const usePending = (): number => useSyncExternalStore(subscribe, () => version)
+export const usePending = (): number => useVersion((state) => state.version)
 
 export const withPending = <Options extends { readonly queryKey: QueryKey }>(options: Options) => ({ ...options, select: (data: any) => drawn(options.queryKey, data) })
 

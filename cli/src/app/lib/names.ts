@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { create } from 'zustand'
 import { mentionIdOf, sessionOf, withParents } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries, queryClient } from './query.js'
@@ -27,24 +27,11 @@ function namesNow(): readonly Named[] {
   return names
 }
 
-const watching = new Set<() => void>()
+const useNamed = create(() => ({ names: namesNow() }))
 
-let stop: (() => void) | undefined
-
-function watch(changed: () => void): () => void {
-  watching.add(changed)
-  stop ??= queryClient.getQueryCache().subscribe(({ type, query }) => {
-    if (type !== 'updated' || query.queryKey[0] !== 'sessions') return
-    const before = names
-    if (namesNow() !== before) for (const each of [...watching]) each()
-  })
-  return () => {
-    watching.delete(changed)
-    if (watching.size > 0) return
-    stop?.()
-    stop = undefined
-  }
-}
+queryClient.getQueryCache().subscribe(({ type, query }) => {
+  if ((type === 'added' || type === 'updated') && (query.queryKey[0] === 'sessions' || query.queryKey[0] === 'agents') && namesNow() !== useNamed.getState().names) useNamed.setState({ names })
+})
 
 /** The sessions as chips name them. It changes only when a name does, so a step of an agent redraws no post. */
-export const useNames = (): readonly Named[] => useSyncExternalStore(watch, namesNow)
+export const useNames = (): readonly Named[] => useNamed((state) => state.names)

@@ -1,6 +1,7 @@
 import { Check, ChevronUp, CornerDownLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Answer } from '../../shared/answers.js'
+import { nextAt, stepOf } from '../../shared/row-step.js'
 import { plainOf } from '../lib/text.js'
 
 /** A press leaves the cursor in the message box. */
@@ -59,9 +60,10 @@ export function useQuickAnswers(answers: readonly Answer[], isEmpty: boolean, on
     onKeys: (event: KeyboardEvent) => {
       if (answers.length === 0 || !isEmpty || event.nativeEvent.isComposing || !isInBox(event.target)) return
       const does = (run: () => void) => (event.preventDefault(), event.stopPropagation(), run())
-      if (event.key === 'ArrowUp') return does(() => setPicked(at === null ? Math.max(answers.findIndex((each) => each.isRecommended), 0) : Math.max(at - 1, 0)))
+      const step = stepOf(event)
+      if (step === -1) return does(() => setPicked(at === null ? Math.max(answers.findIndex((each) => each.isRecommended), 0) : nextAt(answers.length, at, -1)))
       if (at === null) return
-      if (event.key === 'ArrowDown') return does(() => setPicked(at === answers.length - 1 ? null : at + 1))
+      if (step === 1) return does(() => setPicked(at === answers.length - 1 ? null : nextAt(answers.length, at, 1)))
       if (event.key === 'Escape') return does(() => setPicked(null))
       if (event.key === 'Enter' && !event.shiftKey) return does(() => send(answers[at]!, event.metaKey || event.ctrlKey))
       if (event.key.length === 1) setPicked(null)

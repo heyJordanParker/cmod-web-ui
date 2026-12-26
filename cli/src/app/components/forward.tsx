@@ -45,7 +45,7 @@ const pickedFrom = (choice: Choice): Picked => {
   }
 }
 
-/** Slack's field of whom a message goes to: a chip for each, and the list of who matches under it while the person types. */
+/** Campsite's row of where a post goes, at the top of the window: a chip for each, and the list of who matches under it while the person types. */
 function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly setTo: (to: readonly Picked[]) => void; readonly field: React.RefObject<HTMLInputElement | null> }) {
   const [query, setQuery] = useState('')
   const [isListed, setListed] = useState(false)
@@ -66,7 +66,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
   }
   return (
     <Command loop shouldFilter={false} label="To" className="relative">
-      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 py-1.5 focus-within:border-primary/60" onClick={() => field.current?.focus()}>
+      <div className="flex min-h-8 flex-wrap items-center gap-1.5" onClick={() => field.current?.focus()}>
         {to.map((each) => (
           <span key={each.key} data-receiver={each.name} className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary/12 py-0.5 pr-0.5 pl-1.5 text-[13px] font-medium text-primary">
             {each.tile}
@@ -76,7 +76,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
             </button>
           </span>
         ))}
-        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'An agent or a channel' : ''} aria-label="To" className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
+        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'Forward to an agent or a channel' : ''} aria-label="To" className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
       </div>
       {isListed && (
         <Command.List onPointerDown={(event) => event.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
@@ -100,7 +100,7 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
   const author = useAuthor(post)
   const attached = useAttachments(box)
   const field = useRef<HTMLInputElement>(null)
-  // The message stands in the editor, as in Teams, under what the person writes.
+  // The message stands in the editor, as in Campsite, under what the person writes.
   useState(() => {
     const { drafts, write } = useDrafts.getState()
     const written = drafts[box]?.text ?? ''
@@ -133,10 +133,10 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
         closeForward()
       }}
     >
-      <DialogPopup initialFocus={field} className="max-w-xl" closeButtonSize="icon-sm">
+      <DialogPopup initialFocus={field} className="max-w-2xl" closeButtonSize="icon-sm">
         <form
           data-forward={post.id}
-          className="flex min-h-0 flex-col gap-4 p-5 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          className="flex min-h-0 flex-col max-sm:pb-[env(safe-area-inset-bottom)]"
           onSubmit={(event) => {
             event.preventDefault()
             void send()
@@ -148,16 +148,15 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
             void send()
           }}
         >
-          <DialogTitle className="text-lg leading-6">Forward message</DialogTitle>
-          <To to={to} setTo={setTo} field={field} />
+          <DialogTitle className="sr-only">Forward message</DialogTitle>
+          <div className="pt-3 pr-12 pb-1.5 pl-3.5">
+            <To to={to} setTo={setTo} field={field} />
+          </div>
           <ForwardedContext value={post.id}>
-            <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[50dvh]" attached={attached} />
+            <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[55dvh] min-h-32" isWindow attached={attached} />
           </ForwardedContext>
-          {refused !== undefined && <p className="text-[13px] text-destructive">{refused}</p>}
-          <div className="flex shrink-0 items-center justify-end gap-2">
-            <Button type="button" variant="outline" onClick={closeForward}>
-              Cancel
-            </Button>
+          {refused !== undefined && <p className="px-3.5 text-[13px] text-destructive">{refused}</p>}
+          <div className="flex shrink-0 items-center justify-end p-3 pt-1.5">
             <Button type="submit" disabled={to.length === 0 || isSending}>
               {isSending && <Loader2 className="size-3.5 animate-spin" />}
               Forward

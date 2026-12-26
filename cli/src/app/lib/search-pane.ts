@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { create } from 'zustand'
 import type { AskedPlaces } from '../../shared/places.js'
 
 /** What the search pane holds on this device: the search, and how often it was asked for, which brings it on top. */
@@ -8,24 +8,12 @@ const key = 'cmod-web-ui:search-pane'
 
 const closed: PaneSearch = { isOpen: false, text: '', isCase: false, isWord: false, isMore: false, within: '', without: '', asks: 0 }
 
-let now: PaneSearch = { ...closed, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<PaneSearch>) }
-
-const listeners = new Set<() => void>()
+export const usePane = create<PaneSearch>(() => ({ ...closed, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<PaneSearch>) }))
 
 export function setPane(change: Partial<PaneSearch>): void {
-  now = { ...now, ...change }
-  localStorage.setItem(key, JSON.stringify(now))
-  for (const listener of listeners) listener()
+  usePane.setState(change)
+  localStorage.setItem(key, JSON.stringify(usePane.getState()))
 }
-
-export const usePane = (): PaneSearch =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => now,
-  )
 
 export const paneField = 'search-pane-field'
 
@@ -37,7 +25,7 @@ export function focusField(): void {
 /** Opens the pane with the words a person has selected, and puts the cursor in its field. */
 export function openPane(): void {
   const selected = getSelection()?.toString().trim() ?? ''
-  setPane({ isOpen: true, asks: now.asks + 1, ...(selected !== '' && selected.length <= 200 && !selected.includes('\n') ? { text: selected } : {}) })
+  setPane({ isOpen: true, asks: usePane.getState().asks + 1, ...(selected !== '' && selected.length <= 200 && !selected.includes('\n') ? { text: selected } : {}) })
   requestAnimationFrame(() => {
     const field = document.getElementById(paneField) as HTMLInputElement | null
     field?.focus()

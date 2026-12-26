@@ -10,22 +10,11 @@ import { plainOf, titleOf } from './text.js'
 
 type Permission = NotificationPermission | 'unsupported'
 
-const listeners = new Set<() => void>()
+export const permissionOf = (): Permission => ('Notification' in window ? Notification.permission : 'unsupported')
 
-const permissionOf = (): Permission => ('Notification' in window ? Notification.permission : 'unsupported')
-
-export const notificationState = {
-  get: permissionOf,
-  subscribe(listener: () => void) {
-    listeners.add(listener)
-    return () => listeners.delete(listener)
-  },
-}
-
-export async function allowNotifications(): Promise<void> {
-  if (!('Notification' in window)) return
-  await Notification.requestPermission()
-  for (const listener of listeners) listener()
+export async function allowNotifications(): Promise<Permission> {
+  if ('Notification' in window) await Notification.requestPermission()
+  return permissionOf()
 }
 
 const isPausedNow = () => isPaused(queryClient.getQueryData(queries.inboxSettings().queryKey)?.paused)

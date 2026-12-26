@@ -6,7 +6,10 @@ import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { create } from 'zustand'
+import { nextRow, stepOf } from '../../shared/row-step.js'
+import { isForScreen } from '../lib/screen-keys.js'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
 import { useIsGuest } from '../lib/account.js'
@@ -57,21 +60,16 @@ type Mode = 'agents' | 'board'
 
 const modeKey = sidebarModeKey
 const lastPageKey = 'cmod-web-ui:last-page'
-const modeListeners = new Set<() => void>()
-const modeNow = (): Mode => (localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents')
+const useChosenMode = create<{ readonly mode: Mode }>(() => ({ mode: localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents' }))
 const setMode = (mode: Mode) => {
   localStorage.setItem(modeKey, mode)
-  for (const listener of modeListeners) listener()
-}
-const onMode = (listener: () => void) => {
-  modeListeners.add(listener)
-  return () => void modeListeners.delete(listener)
+  useChosenMode.setState({ mode })
 }
 const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', ...(JSON.parse(localStorage.getItem(lastPageKey) ?? '{}') as Partial<Record<Mode, string>>) })
 
 function useMode(): Mode {
   useKeptBoardPlace()
-  const mode = useSyncExternalStore(onMode, modeNow)
+  const mode = useChosenMode((state) => state.mode)
   const href = useRouterState({ select: (state) => state.location.href })
   const isBoardPage = useRouterState({ select: (state) => state.location.pathname === '/board' })
   useEffect(() => {
@@ -390,19 +388,17 @@ function useSessionKeys() {
   const isBoard = useRouterState({ select: (state) => state.location.pathname === '/board' })
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (isBoard || target.closest('input, textarea, select, [contenteditable=true], [role=dialog]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isBoard || !isForScreen(event)) return
       const order = [...document.querySelectorAll<HTMLElement>('[data-session]')].map((element) => element.dataset['session'] ?? '')
-      const index = order.indexOf(params.id ?? '')
-      const move = (by: number) => {
-        const next = order[Math.min(Math.max(index + by, 0), order.length - 1)]
+      const by = stepOf(event)
+      const move = (by: 1 | -1) => {
+        const next = nextRow(order, params.id, by)
         if (next === undefined) return
         void navigate({ to: '/sessions/$id', params: { id: next } })
         document.querySelector(`[data-session="${next}"]`)?.scrollIntoView({ block: 'nearest' })
       }
       const current = rowsOf(sessions.data ?? []).find((row) => row.session.id === params.id)
-      if (event.key === 'ArrowDown') move(1)
-      else if (event.key === 'ArrowUp') move(-1)
+      if (by !== 0) move(by)
       else if (event.key === 'Enter' && current !== undefined) document.querySelector<HTMLElement>('#prompt')?.focus()
       else return
       event.preventDefault()

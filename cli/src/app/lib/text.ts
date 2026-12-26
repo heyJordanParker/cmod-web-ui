@@ -56,7 +56,7 @@ export const rehypePlugins: PluggableList = [keepMeta, rehypeRaw, [rehypeSanitiz
 export const calloutMark = /^\[!([a-z]+)\]([^\n]*)\n?/i
 
 /** A star between two letters is the writer's own, so it styles nothing. */
-const starInWord = /(?<=[\p{L}\p{N}])\*(?=[\p{L}\p{N}])/gu
+export const starInWord = /(?<=[\p{L}\p{N}])\*(?=[\p{L}\p{N}])/gu
 
 const noSkills: ReadonlyMap<string, unknown> = new Map()
 

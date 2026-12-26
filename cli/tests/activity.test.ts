@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { asksPerson, isUnanswered, nextRow, rowAfter, unansweredAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { asksPerson, isUnanswered, rowAfter, unansweredAfter, unreadCount, unreadIn, unreadRows, withOpen, type Why } from '../src/shared/activity.js'
+import { nextRow } from '../src/shared/row-step.js'
 
 const row = (thread: string, why: Why, at: string, more: { since?: string; isUnread?: boolean; isAnswered?: boolean; channel?: string } = {}) => ({ thread, why, at, since: more.since ?? null, isUnread: more.isUnread ?? true, isAnswered: more.isAnswered ?? false, first: { channel: more.channel ?? 'dent' } })
 

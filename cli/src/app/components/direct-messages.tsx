@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { BellOff, CheckCheck, Ellipsis, Hash, Loader2, Pencil, Plus, Search, X } from 'lucide-react'
@@ -15,11 +14,13 @@ import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile, NamedTile } from './agent-look.js'
 import { useChannelActions } from './channel-actions.js'
+import { pickerWindow } from './command-menu.js'
 import { useMarkChannelRead } from './mark-all-read.js'
 import { useDirectory, useMentionables } from './mention.js'
 import { Underlined } from './suggestion-list.js'
 import { useLevelItems } from './notification-settings.js'
 import { ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
+import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
 
 const row = 'flex w-full min-w-0 items-center gap-2 rounded-control px-2.5 py-1 text-left text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -125,23 +126,12 @@ export function MessageAnAgent({ isOpen, setOpen, onNavigate }: { readonly isOpe
     })
   }
   return (
-    <Dialog.Root open={isOpen} onOpenChange={setOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          onCloseAutoFocus={(event) => {
-            if (!isPicked.current) return
-            event.preventDefault()
-            isPicked.current = false
-          }}
-          className="command-menu fixed top-[12vh] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-popover shadow-2xl"
-        >
-          <Dialog.Title className="sr-only">Message an agent</Dialog.Title>
-          <AgentPicker onPick={go} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={isOpen} onOpenChange={setOpen}>
+      <DialogPopup variant="solid" showCloseButton={false} bottomStickOnMobile={false} className={pickerWindow}>
+        <DialogTitle className="sr-only">Message an agent</DialogTitle>
+        <AgentPicker onPick={go} />
+      </DialogPopup>
+    </Dialog>
   )
 }
 

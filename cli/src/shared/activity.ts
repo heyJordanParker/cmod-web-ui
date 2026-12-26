@@ -60,8 +60,3 @@ export const unreadIn = (rows: readonly Row[]): ReadonlyMap<string, number> => {
   return counts
 }
 
-export const nextRow = (rows: readonly string[], current: string | undefined, step: 1 | -1): string | undefined => {
-  const at = current === undefined ? -1 : rows.indexOf(current)
-  if (at === -1) return rows[0]
-  return rows[Math.min(rows.length - 1, Math.max(0, at + step))]
-}

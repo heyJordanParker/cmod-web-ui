@@ -2,7 +2,8 @@ const DIALOG_BACKDROP_BASE_CLASS =
   "fixed inset-0 z-50 transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0";
 
 const DIALOG_BACKDROP_CLASS = `dialog-backdrop ${DIALOG_BACKDROP_BASE_CLASS}`;
-const DIALOG_MEDIA_BACKDROP_CLASS = `${DIALOG_BACKDROP_BASE_CLASS} bg-black/75 backdrop-blur-none`;
+const DIALOG_SOLID_BACKDROP_CLASS = `${DIALOG_BACKDROP_BASE_CLASS} bg-black/50`;
+const DIALOG_MEDIA_BACKDROP_CLASS = `${DIALOG_BACKDROP_BASE_CLASS} bg-black/85 backdrop-blur-none`;
 
 // Placement only, without the open and close motion.
 const DIALOG_POPUP_LAYOUT_CLASS =
@@ -12,6 +13,7 @@ const DIALOG_POPUP_BASE_CLASS = `-translate-y-[calc(1.25rem*var(--nested-dialogs
 
 const DIALOG_SURFACE_CLASS = "dialog-glass rounded-2xl border";
 const DIALOG_POPUP_CLASS = `${DIALOG_SURFACE_CLASS} ${DIALOG_POPUP_BASE_CLASS}`;
+const DIALOG_SOLID_POPUP_CLASS = `${DIALOG_POPUP_BASE_CLASS} rounded-xl border border-border bg-popover`;
 const DIALOG_MEDIA_POPUP_CLASS = `${DIALOG_POPUP_BASE_CLASS} max-h-[92vh] w-auto max-w-[92vw] overflow-visible rounded-none border border-transparent bg-transparent p-0 shadow-none`;
 
 const DIALOG_MOBILE_SHEET_CLASS =
@@ -24,5 +26,7 @@ export {
   DIALOG_POPUP_CLASS,
   DIALOG_POPUP_LAYOUT_CLASS,
   DIALOG_MEDIA_POPUP_CLASS,
+  DIALOG_SOLID_BACKDROP_CLASS,
+  DIALOG_SOLID_POPUP_CLASS,
   DIALOG_SURFACE_CLASS,
 };

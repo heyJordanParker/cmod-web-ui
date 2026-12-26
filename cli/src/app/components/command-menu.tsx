@@ -1,10 +1,10 @@
 import { AgentTile } from './agent-look.js'
-import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { ArrowRightLeft, AtSign, Bell, BellOff, Bookmark, Check, CircleDot, Clock, CornerDownLeft, Cpu, Gauge, Hash, Inbox, Layers, Link, MessageSquare, File, Folder, ScrollText, Search, Settings2, SquarePen, Unlock, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { create } from 'zustand'
 import { canRun, chipsOf, emptyLine, pickCommand, pickOf, pickOption, rowsFor, slotOf, stepBack, suggested, type Command as Choice, type Line } from '../../shared/command-line.js'
 import { cutTo } from '../../shared/held-words.js'
 import { cn } from '../lib/utils.js'
@@ -13,24 +13,15 @@ import { conversationsRow, useFound, type Found, type FoundGroup } from '../lib/
 import { countMenuPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { Loading } from './loading.js'
+import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Kbd, KbdGroup } from './ui/kbd.js'
 import { Underlined } from './suggestion-list.js'
 
-let isOpen = false
+const useMenu = create(() => ({ isOpen: false }))
 
-const listeners = new Set<() => void>()
-
-function setOpen(next: boolean) {
-  isOpen = next
-  for (const listener of listeners) listener()
-}
+const setOpen = (isOpen: boolean) => useMenu.setState({ isOpen })
 
 export const openCommandMenu = () => setOpen(true)
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
 
 export const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
@@ -38,6 +29,9 @@ const runRow = 'run'
 
 /** Nothing is picked. cmdk picks the first row by itself when its value is empty. */
 const noRow = 'none'
+
+/** Raycast's place for its window: near the top, so it stays there while its list grows. */
+export const pickerWindow = 'fixed top-[12vh] left-1/2 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden shadow-2xl'
 
 const itemClass = 'flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11'
 
@@ -51,29 +45,27 @@ function RowIcon({ id }: { readonly id: string }) {
 }
 
 export function CommandMenu() {
-  const open = useSyncExternalStore(subscribe, () => isOpen)
+  const open = useMenu((state) => state.isOpen)
   // Read ahead, so the suggestions stand there as the menu opens.
   useQuery(queries.picks())
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if ((event.key === 'k' || event.key === 'p') && !event.shiftKey && !event.altKey && (isMac ? event.metaKey : event.ctrlKey)) {
         event.preventDefault()
-        setOpen(!isOpen)
+        setOpen(!useMenu.getState().isOpen)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content onEscapeKeyDown={(event) => event.preventDefault()} className="command-menu fixed top-[12vh] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-popover shadow-2xl" aria-describedby={undefined}>
-          <Dialog.Title className="sr-only">Search, jump, or run a command</Dialog.Title>
-          <CommandLine onClose={() => setOpen(false)} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    // The line takes Esc itself, because it first clears the words and takes the last pick back.
+    <Dialog open={open} onOpenChange={(next, { reason, cancel }) => (reason === 'escape-key' ? cancel() : setOpen(next))}>
+      <DialogPopup variant="solid" showCloseButton={false} bottomStickOnMobile={false} className={pickerWindow}>
+        <DialogTitle className="sr-only">Search, jump, or run a command</DialogTitle>
+        <CommandLine onClose={() => setOpen(false)} />
+      </DialogPopup>
+    </Dialog>
   )
 }
 

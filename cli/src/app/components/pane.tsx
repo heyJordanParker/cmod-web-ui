@@ -3,6 +3,7 @@ import { ArrowLeft, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { z } from 'zod'
+import { isCovered, isTyping } from '../lib/screen-keys.js'
 import { paneBounds, paneWidth } from '../../shared/pane-width.js'
 import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
@@ -39,7 +40,7 @@ export function useEscape(onClose: () => void, isOnTop: boolean): void {
   useEffect(() => {
     if (!isOnTop) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.shiftKey || (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable=true]') !== null) || document.querySelector('[role=dialog]:not([hidden]), [role=menu], [role=option]') !== null) return
+      if (event.key !== 'Escape' || event.shiftKey || isTyping(event.target) || isCovered()) return
       event.preventDefault()
       event.stopImmediatePropagation()
       close.current()

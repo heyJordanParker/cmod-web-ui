@@ -5,7 +5,9 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { AlarmClock, Bookmark, BookmarkMinus, Check, CircleDot, Copy, Ellipsis, ExternalLink, Hash, ListChecks, SquareCheck } from 'lucide-react'
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { activityViews, isUnanswered, newestFirst, nextRow, rowAfter, unansweredAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
+import { nextRow, stepOf } from '../../shared/row-step.js'
+import { isCovered, isForScreen, isTyping } from '../lib/screen-keys.js'
+import { activityViews, isUnanswered, newestFirst, rowAfter, unansweredAfter, unreadCount, unreadRows, viewNames, whyNames, withOpen, type ActivityView } from '../../shared/activity.js'
 import type { ActivityItem } from '../../shared/board.js'
 import { labelDefinitions } from '../../shared/labels.js'
 import { nowhere, placed } from '../../shared/place.js'
@@ -156,8 +158,6 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
   )
 })
 
-const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input:not([type=checkbox]), textarea, [contenteditable]') !== null
-
 /** The threads at the top of the list are read before they are pressed. */
 const readAhead = 24
 
@@ -238,7 +238,7 @@ export function ActivityScreen() {
   const latest = useRef({ leave, leaveByKey, markDone })
   latest.current = { leave, leaveByKey, markDone }
   /** The pointer and the arrow keys mark one row between them, as in Linear, and every key acts on it. An open menu keeps the mark on its row. */
-  const point = useCallback((thread: string | undefined) => document.querySelector('[role=menu]') === null && move({ type: 'point', thread }), [])
+  const point = useCallback((thread: string | undefined) => !isCovered() && move({ type: 'point', thread }), [])
   const acts = useMemo<RowActs>(
     () => ({
       point,
@@ -270,12 +270,12 @@ export function ActivityScreen() {
   const openRow = rows.find((row) => row.thread === search.thread)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || document.querySelector('[role=menu], [role=dialog]') !== null) return
+      if (!isForScreen(event)) return
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
       const here = place.marked ?? search.thread
       const does = (run: () => void) => (event.preventDefault(), run())
-      if (key === 'ArrowDown') return does(() => step(1))
-      if (key === 'ArrowUp') return does(() => step(-1))
+      const by = stepOf(event)
+      if (by !== 0) return does(() => step(by))
       if (key === 'Escape' && selected.size > 0) return does(() => setSelected(new Set()))
       const row = rows.find((each) => each.thread === here)
       if (row === undefined) return
