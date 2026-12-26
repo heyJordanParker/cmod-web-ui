@@ -2,6 +2,12 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Fixed
+
+- The usage bar and Usage stay in the sidebar while oneclaude restarts, with the numbers read last.
+
 ## [1.77.1] - 2026-12-26
 
 ### Fixed

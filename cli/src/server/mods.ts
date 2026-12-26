@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { logEntrySchema, modSchema, optionSpecSchema, optionsSchema, type InstalledMod, type OptionSpec } from '../shared/schemas.js'
-import { providerMods, runCmod } from './cmod.js'
+import { runCmod } from './cmod.js'
 
 export const ourMods = ['cmod', 'anyhost', 'oneclaude', 'totalrecall', 'rulebook', 'cmod-web-ui', 'cmod-herdr-ui', 'cmod-claude-code'] as const
 
@@ -68,29 +68,12 @@ export async function listMods(): Promise<ModRow[]> {
 
 export type Section = 'sessions' | 'board' | 'machines' | 'usage' | 'settings' | 'log'
 
-const sectionNeeds: Readonly<Record<Section, { readonly mod: OurMod; readonly provider?: string }>> = {
-  sessions: { mod: 'cmod' },
-  board: { mod: 'cmod', provider: 'cmod/Board' },
-  machines: { mod: 'anyhost', provider: 'anyhost/Machines' },
-  usage: { mod: 'oneclaude', provider: 'oneclaude/Pool' },
-  settings: { mod: 'cmod' },
-  log: { mod: 'cmod' },
-}
+const modOf: Readonly<Record<Section, OurMod>> = { sessions: 'cmod', board: 'cmod', machines: 'anyhost', usage: 'oneclaude', settings: 'cmod', log: 'cmod' }
 
-export async function sectionsOn(mods: readonly ModRow[]): Promise<Section[]> {
+/** The sections of the mods that are on. A mod's program that is away for a moment, as in its update, takes none with it. */
+export function sectionsOn(mods: readonly Pick<ModRow, 'name' | 'isOn'>[]): Section[] {
   const on = new Set(mods.filter((mod) => mod.isOn).map((mod) => mod.name))
-  const sections = await Promise.all(
-    (Object.entries(sectionNeeds) as [Section, (typeof sectionNeeds)[Section]][]).map(async ([section, needs]) => {
-      if (!on.has(needs.mod)) return undefined
-      if (needs.provider === undefined) return section
-      const providing = await providerMods(needs.provider).catch((error: unknown) => {
-        console.error(`cmod-web-ui could not list the providers of ${needs.provider}, so the ${section} section stays hidden: ${error instanceof Error ? error.message : String(error)}`)
-        return []
-      })
-      return providing.length > 0 ? section : undefined
-    }),
-  )
-  return sections.filter((section) => section !== undefined)
+  return (Object.keys(modOf) as Section[]).filter((section) => on.has(modOf[section]))
 }
 
 export type ModsNow = { readonly mods: readonly ModRow[]; readonly sections: readonly Section[] }
@@ -100,7 +83,7 @@ let current: Promise<ModsNow> | undefined
 export function modsNow(): Promise<ModsNow> {
   current ??= (async () => {
     const mods = await listMods()
-    return { mods, sections: await sectionsOn(mods) }
+    return { mods, sections: sectionsOn(mods) }
   })().catch((error: unknown) => {
     current = undefined
     throw error

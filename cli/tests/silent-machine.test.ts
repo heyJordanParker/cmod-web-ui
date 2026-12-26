@@ -11,7 +11,6 @@ void mock.module('../src/server/cmod.js', () => ({
   cmodProgram: '/tmp/cmod-web-ui-test/cmod',
   person: 'person',
   here: async () => ({ id: 'mac-id', name: 'mac' }),
-  providerMods: async () => [],
   runCmod: never,
   NotProvided: class extends Error {},
   CommandFailed: class extends Error {},

@@ -44,10 +44,6 @@ export const providersOf = async (name: string) => {
   return (providers as (name: string) => Promise<readonly Provider[]>)(name).catch(restartWhenClosed)
 }
 
-export async function providerMods(name: string): Promise<string[]> {
-  return [...new Set((await providersOf(name)).map(({ mod }) => mod))]
-}
-
 let hereDevice: Promise<{ readonly id: string; readonly name: string }> | undefined
 
 export const here = () => (hereDevice ??= runCmod(['device', '--json']).then((printed) => z.object({ id: z.string(), name: z.string() }).parse(JSON.parse(printed))))

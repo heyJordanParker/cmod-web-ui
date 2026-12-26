@@ -840,6 +840,10 @@ Goes to: stays
 Sees: how much of the week's pool is used, as a number and a bar, then how far the week is over or under an even pace, how fast the agents spend now, when the next refill comes, and how many agents run. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
 Goes to: Usage
 
+## Look at Pool while oneclaude restarts, as in its update
+Sees: the same bar, with the numbers it had last
+Goes to: stays
+
 ## Look at the projects over the sessions
 Sees: All projects, then each project in its section, with how many of its sessions need them, are done, work, run tasks, or are idle. A project with two or more worktrees lists each one under it.
 Goes to: stays
