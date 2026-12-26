@@ -69,7 +69,7 @@ Jordan opens Usage. The bar says 78% of the week, 34% over an even pace. Under i
 Each change against today, all of them for "similar levels of data" and "improved UX":
 - **What was spent stands first**, with the total, the days in colors, and each row's share and cached part.
 - **Worktree** is a breakdown, and a press on a project shows its worktrees.
-- **An account's calendar stands in its row**, where Weekly resets repeated each account in a second list.
+- **An account's calendar stands in its row**, where Weekly resets repeated each account in a second list. On a phone it stands under the account's name, with its agents and its requests.
 - **Requests** by the hour, with those that failed, and the log of 7 days in place of one.
 
 The sections stand in [ux.md](ux.md).
@@ -107,7 +107,7 @@ No check refuses an agent anything. Decisions: none added. Data: none kept.
  - A person can sign in to the web app once in each browser.
  - A person goes to any command, channel, thread, session, project, page, mod, or file with cmd+P or cmd+K, by its name.
  - A person finds words inside any post or conversation with cmd+P or cmd+K, also with a typo in them, and opens the place that holds them.
- - A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the left, narrows it, and opens each place at its right.
+ - A person searches every post, and every file in the repositories of the computer the app runs on, from a panel on the right, narrows it, and opens each place beside it.
  - A person runs a command with cmd+K, each argument picked in place, and several in one go.
  - A person reads a session's conversation back to its first turn, sends it a prompt, and stops its turn.
  - A person can read what a session ran, read, and edited, and what each call gave back.
@@ -126,7 +126,7 @@ No check refuses an agent anything. Decisions: none added. Data: none kept.
  - A person can add an account to the pool, and sign in to one again.
  - A person can use a reset an account has, and retry one the pool refused.
 -- A person can read cost and tokens by account, model, agent type, project, or time.
-+- A person can read cost and tokens by account, model, agent type, project, worktree, or day.
++- A person can read cost and tokens by account, model, agent type, project, worktree, or time.
 +- A person can see what each day cost, split by project, worktree, model, agent type, or account.
 +- A person can see how much of their input came from the cache.
 +- A person can see how many requests each hour and each account had, and how many failed.
@@ -230,4 +230,6 @@ oneclaude's dashboard shows the same numbers, and stays, because it belongs to t
 - Retry, Reset, Sign in, Add account, Optimize usage, and the log work as before.
 
 ## Revisions
+3. A phone shows each account's calendar, agents, and requests. Revision 2 hid them there, and 1.79.0 shows them.
+2. The words of UX.md for going back from a project.
 1. The first.
