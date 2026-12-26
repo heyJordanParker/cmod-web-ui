@@ -3,7 +3,7 @@ import { FileDiff } from '@pierre/diffs/react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Check, Code, Copy, ExternalLink, Maximize2, Workflow, X } from 'lucide-react'
 import DOMPurify from 'dompurify'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect } from 'react'
 import { filesOf } from '../../shared/fence-diff.js'
 import { boxOf } from '../../shared/pictures.js'
 import { highlight } from '../lib/highlight.js'
@@ -45,8 +45,16 @@ function CopyButton({ text }: { readonly text: string }) {
   )
 }
 
-export function CodeBlock({ code, language, title }: { readonly code: string; readonly language: string; readonly title: string | undefined }) {
+export function CodeBlock({ code, language, title, line }: { readonly code: string; readonly language: string; readonly title: string | undefined; readonly line?: number | undefined }) {
   const [html, setHtml] = useState<string | null>(null)
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (line === undefined || html === null) return
+    const at = body.current?.querySelectorAll('.line')[line - 1]
+    at?.classList.add('line-found')
+    at?.scrollIntoView({ block: 'center' })
+    return () => at?.classList.remove('line-found')
+  }, [html, line])
   useEffect(() => {
     let isLive = true
     if (language !== '') void highlight(code, language).then((made) => isLive && setHtml(made), () => undefined)
@@ -61,7 +69,7 @@ export function CodeBlock({ code, language, title }: { readonly code: string; re
           <code>{code}</code>
         </pre>
       ) : (
-        <div className="shiki-block overflow-x-auto text-[13px] leading-relaxed [&_pre]:!bg-transparent [&_pre]:p-3" dangerouslySetInnerHTML={{ __html: html }} />
+        <div ref={body} className="shiki-block overflow-x-auto text-[13px] leading-relaxed [&_pre]:!bg-transparent [&_pre]:p-3" dangerouslySetInnerHTML={{ __html: html }} />
       )}
     </FenceFrame>
   )

@@ -5,13 +5,13 @@
 > <cite>Jordan, 12-25</cite>
 
 - **"left pane that I can open if needed"**: VS Code's Search view takes the place of the side bar's list, and closes again. Here it takes the place of the channels.
-- **"works similarly to the vscode search"**: one field, Match Case, Match Whole Word, "files to include", "files to exclude", and each file with its lines under it. The pane stays open while each line opens beside it.
+- **"works similarly to the vscode search"**: one field, Match Case, Match Whole Word, "files to include", "files to exclude", letters found anywhere in a word, and each file with its lines under it. The pane stays open while each line opens beside it.
 
 > All searhc needs to be fuzzy, EXTREMELY fast, and have excellent UX.
 > <cite>Jordan, 12-25</cite>
 
 - **"fuzzy"**: a word with a letter wrong finds what is close to it, by the rule cmod and the ⌘P menu use.
-- **"EXTREMELY fast"**: results within 0.3 s of a typed letter.
+- **"EXTREMELY fast"**: results, with their lines, within 0.3 s of a typed letter.
 
 He tried the prototype, and answered whether the search stands in the sidebar or beside it, and whether files or posts stand on top:
 
@@ -24,18 +24,15 @@ He tried the prototype, and answered whether the search stands in the sidebar or
 > I'm not f*cking babysitting internal tools.
 > <cite>Jordan, 12-26</cite>
 
-- **"It opens on the RIGHT in the MODAL we already have for posts"**: what a person opens from the search stands at its right, in the panels the app has: a post in the thread's panel, a file in the file preview. VS Code does the same, with Search at the left and the file at its right. Both of his posts hold with it. The other reading, that the search itself stands at the right, would drop his "left pane" and leave the precedent he names.
+- **"It opens on the RIGHT in the MODAL we already have for posts"**: what a person opens from the search stands at its right, in the panels the app has: a post in the thread's panel, a file in the file preview. VS Code does the same, with Search at the left.
 - **"FOLLOW THE PRECEDENT"**: the order is VS Code's, by folder and file name. VS Code has no posts, so they stand under the files as the second root, as Posts stand under Files in the ⌘P menu he approved.
 - **"I'm not babysitting internal tools"**: he is asked nothing more. Every choice left is made here.
 
 ## Related requests
-> I should've been able to search for the repository URL & found it.
-> <cite>Jordan, 12-25</cite>
-
-The ⌘P menu finds that, and stays as it is.
+none. The ⌘P menu, which he asked for in the same post, stays as it is.
 
 ## Problem
-Jordan can't go through every place a word stands in. On 12-25 he looked for a repository he had linked, and found neither the post nor the file. The ⌘P menu shows the first ten threads, and only the names of files. It closes when he opens one. So he asks an agent, and waits.
+Jordan can't go through every place a word stands in. On 12-25 he looked for a repository he had linked, and found neither the post nor the file.
 
 ### Cause
 1. He looks for all places of a word. The menu gives ten threads and closes at the first pick.
@@ -73,10 +70,10 @@ A keeps one index of files and posts in the web server. B is a third view of the
 | ⌘P, and the search over a channel, stay | yes | yes | yes |
 
 - **A, at the right:** it puts a file over the whole screen, the pane included.
-- **A and B, one owner:** both copy every post into a second index. cmod's own search now answers "breadgy" in 0.22 s and "the" in 0.10 s on his Mac, at a load of 350, so the copy has no use.
+- **A and B, one owner:** both copy every post into a second index. cmod's own search now gives a page of posts with their lines in 0.07 to 0.35 s, so the copy has no use.
 
 ## User's perspective
-He keeps the results in view while he reads each one, and narrows them without typing the words again. The sidebar comes back as it was. Nothing he has goes. The pane does not hold conversations, which ⌘P searches on its last row as he decided on 12-26.
+He keeps the results in view while he reads each one. The sidebar comes back as it was, and nothing he has goes. The pane does not hold conversations, which ⌘P searches on its last row as he decided on 12-26.
 
 ## UX
 Jordan remembers "slop lint" from somewhere. He presses ⇧⌘F. The channels give way to a field with the cursor in it. He types, and files come with their lines, then posts. He presses a line in a file, and it opens at the right of the pane, at that line. The down arrow and Return go to the next. A post opens in its thread, at the right. Esc empties the field, and Esc again brings the channels back.
@@ -86,12 +83,7 @@ Each change against today, all asked for by Jordan:
 - **The icon beside Search in the sidebar, and ⇧⌘F.** VS Code's key. With text selected, the field holds that text, as in VS Code.
 - **A file at a line.** The file preview scrolls to the line and marks it. While the pane is open, the preview starts at its right edge.
 
-Controls, all from VS Code:
-- **Match Case and Match Whole Word**, in the field, in its icons.
-- **"…"**, which shows "files to include" and "files to exclude". They take a project, a folder, or a pattern such as `*.ts`. For posts they take a channel.
-- **Two roots, Files and Posts**, each with its count, which fold as VS Code's roots do. Files folded, Posts stand on top.
-
-No control goes or moves. The sections for `UX.md`, with what each press shows, stand in [ux.md](ux.md).
+The pane's controls are VS Code's: Match Case, Match Whole Word, "…" for the files to include and exclude, and two roots that fold, "Files on MacBook" and Posts. No control goes or moves. The sections for `UX.md`, with what each press shows, stand in [ux.md](ux.md).
 
 ## Architecture
 ```mermaid
@@ -106,17 +98,19 @@ flowchart TD
 
 The app could go to a place and not go through places, because it never read a file's text. Now each text has one searcher: cmod for posts, and the worker for files. The worker stands apart from the server because one search of files takes the thread it runs on, and the server answers every page.
 
-How the index is filled, kept fresh, and asked stands in [index.md](index.md). For the 83,429 files on his Mac a look for changes takes 1.1 s of processor time, in the background, at the pane's opening and at most once a minute. A search takes 2 to 25 ms of it.
+How the index is filled, kept fresh, and asked stands in [index.md](index.md). A search of files takes 1 to 75 ms of processor time.
 
+- **Letters inside a word:** the index holds each word's letters in threes, so "review" finds `filePreview`.
+- **Posts:** cmod gives 20 threads, and the server reads each whole for its lines. A page with every line took 65 to 347 ms in eight searches, with nothing kept. A page goes on over more threads until it is full, so Match Case or a channel leaves none nearly empty. The runs stand in [measured.md](measured.md).
 - **No check refuses an agent anything.**
 
-1. **One Precedent?** Yes, VS Code's Search view, whole: place, key, field, toggles, words, order, and folding. Posts are its second root.
+1. **One Precedent?** Yes, VS Code's Search view: place, key, field, toggles, words, order, and folding. It differs in three places. Posts are a second root, because he wants everything searched. Replace is out, because he asked for a search, and the app changes no file. Regular expressions are out, because he asked for fuzzy, and such a pattern takes each letter as typed.
 2. **Do the Modules' Precedents hold?** Yes. T3 Code stays for the app, and the menu of ⌘P stays Raycast's.
 3. **First principles?** Three facts: which files stand here, which words each holds, and which posts hold the words. Git owns the first, the worker works out the second, and cmod answers the third.
 4. **Does today's Architecture support it?** Yes. The posts need no new part, and the files get the one they never had.
 5. **One simple call for each action?** `/api/search/places` answers one kind, files or posts, from a place in the list on. The pane asks for both at once.
 
-Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the pane's words in `localStorage`.
+Decisions: none added. [0009](../../architecture/decisions/0009-a-search-goes-once-through-its-text.md) rejects a worker in the page, where Return would wait for it. This one is in the server, and no typed letter waits for it. Data: `files.sqlite`, under 450 MB on his Mac, and the pane's words in `localStorage`.
 
 ## cmod-web-ui, `cmod-web-ui`
 ### Capabilities
@@ -130,7 +124,7 @@ Decisions: none added. Data: `files.sqlite`, under 450 MB on his Mac, and the pa
  - A person can sign in to the web app once in each browser.
  - A person goes to any command, channel, thread, session, project, page, mod, or file with cmd+P or cmd+K, by its name.
  - A person finds words inside any post or conversation with cmd+P or cmd+K, also with a typo in them, and opens the place that holds them.
-+- A person searches every post and every file from a pane on the left, narrows it, and opens each place at its right.
++- A person searches every post, and every file in the repositories of the computer the app runs on, from a pane on the left, narrows it, and opens each place at its right.
  - A person runs a command with cmd+K, each argument picked in place, and several in one go.
  - A person reads a session's conversation back to its first turn, sends it a prompt, and stops its turn.
  - A person can read what a session ran, read, and edited, and what each call gave back.
@@ -231,9 +225,7 @@ T3 Code's web app. One line is added:
 
 No line changes. `/api/search/places` is a route of the app's own page.
 ### Depends on
-- cmod serve: `cmod/Board`, `cmod/Agents`, `cmod/Sessions`, `cmod/UI`, and `cmod/Store`, for the Board, each project's Skills and roles, every session and the question it waits on, mod views, and mod settings.
-- anyhost: `anyhost/Machines`, `anyhost/KeyValue`, and its `anyhost shell` socket, for machines, the shared sidebar layout, drafts, and picks, and the Agents sidebar.
-- oneclaude: `oneclaude/Pool`, for the Usage page.
+cmod serve, anyhost, and oneclaude, for what [Module.md](../../../Module.md) says of each. No line changes.
 
 ## Related work
 Decisions: none
@@ -245,7 +237,7 @@ none. Posts are searched by cmod, and files by this app.
 
 ## Verification
 - `bun test tests/search-files.test.ts` in `cli/`: a folder with a git checkout is indexed, and a word, a typo, a pattern, a changed file, and a deleted file each give the right places.
-- `bun test tests/held-lines.test.ts`: the lines of a text that hold the words, with their marks.
+- `bun test tests/places.test.ts`: the lines of a text that hold the words, with their marks.
 - A headless browser types "slop lint", opens a file at its line and a post, goes on with the arrow keys, and closes the pane. It does the same at the size of a phone.
 
 ## Done when
@@ -254,4 +246,5 @@ none. Posts are searched by cmod, and files by this app.
 - "breadgy" lists what holds "breadguy".
 
 ## Revisions
+2. It shows how fast posts come, finds letters inside a word, names what differs from VS Code, and says which computer's files it holds. Revision 1 showed no speed for posts with their lines, and left the rest open.
 1. The first.

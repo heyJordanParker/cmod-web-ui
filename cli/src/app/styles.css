@@ -908,6 +908,10 @@ body {
   .file-preview {
     right: var(--open-thread, max(0px, 100vw - 760px));
   }
+  .is-searching .file-preview {
+    left: var(--sidebar-width);
+    right: var(--open-thread, 0px);
+  }
 }
 @keyframes file-preview-in {
   from {
@@ -919,6 +923,10 @@ body {
   .file-preview {
     animation-name: tag-in;
   }
+}
+.line-found {
+  background: color-mix(in oklab, var(--color-primary) 22%, transparent);
+  box-shadow: -0.75rem 0 0 color-mix(in oklab, var(--color-primary) 22%, transparent);
 }
 .command-menu-list {
   height: min(var(--cmdk-list-height), 28rem, 60vh);

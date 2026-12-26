@@ -7,6 +7,9 @@ const app = join(root, 'build/app')
 
 const entry = join(root, 'build/main.ts')
 
+/** The built program looks for a worker beside its own entry, and holds only one the build names. */
+const worker = join(root, 'build/file-worker.ts')
+
 const dist = join(root, 'dist')
 
 const machines = (process.env['CMOD_MACHINES'] ?? 'darwin-arm64 darwin-x64 linux-arm64 linux-x64').split(' ').filter((machine) => machine !== '')
@@ -21,9 +24,11 @@ const entries = assets.map((asset, index) => `  [${JSON.stringify(asset.split('/
 
 await Bun.write(entry, [...imports, "import { run } from '../src/serve.ts'", '', 'await run(new Map([', ...entries, ']))', ''].join('\n'))
 
+await Bun.write(worker, "import '../src/server/file-worker.ts'\n")
+
 await mkdir(dist, { recursive: true })
 
 for (const machine of machines) {
-  const built = Bun.spawnSync(['bun', 'build', '--compile', '--production', '--no-compile-autoload-dotenv', '--no-compile-autoload-bunfig', `--target=bun-${machine}`, entry, '--outfile', join(dist, `cmod-web-ui-${machine}`)], { cwd: root, stdout: 'inherit', stderr: 'inherit' })
+  const built = Bun.spawnSync(['bun', 'build', '--compile', '--production', '--no-compile-autoload-dotenv', '--no-compile-autoload-bunfig', `--target=bun-${machine}`, entry, worker, '--outfile', join(dist, `cmod-web-ui-${machine}`)], { cwd: root, stdout: 'inherit', stderr: 'inherit' })
   if (built.exitCode !== 0) throw new Error(`bun build --compile for ${machine} exited with ${built.exitCode}.`)
 }

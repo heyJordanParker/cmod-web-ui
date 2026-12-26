@@ -1,9 +1,10 @@
-import { QueryClient, queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, QueryClient, queryOptions } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
 import { threadList, threadsList } from '../../shared/changes.js'
 import type { AskedThread } from '../../shared/files.js'
 import type { BoardThread } from '../../shared/board.js'
 import type { PictureSize } from '../../shared/pictures.js'
+import type { AskedPlaces } from '../../shared/places.js'
 import { api, read, Unanswered } from './api.js'
 import { heldOptions, keepBeside, wholeList } from './lists.js'
 import { numbered, numberOf, shared } from './number.js'
@@ -40,7 +41,16 @@ type Thread = Awaited<ReturnType<typeof readThread>>
 export const listedOf = (id: string): Threads['threads'][number] | undefined =>
   queryClient.getQueriesData<Threads>({ queryKey: ['board', 'threads'] }).flatMap(([, listing]) => listing?.threads.find((each) => each.message.id === id) ?? [])[0]
 
+const placesQuery = ({ text, isCase, isWord, within, without }: AskedPlaces, from: string | null) => ({ text, within, without, ...(isCase ? { isCase: '1' as const } : {}), ...(isWord ? { isWord: '1' as const } : {}), ...(from === null ? {} : { from }) })
+
+/** Waits until a person stops typing for a moment, as VS Code does, so the letters on the way to a word are not searched. */
+const typingEnds = (signal: AbortSignal) => new Promise<void>((resolve) => setTimeout(resolve, 100)).then(() => signal.throwIfAborted())
+
+const placesOptions = { initialPageParam: null as string | null, getNextPageParam: ({ next }: { readonly next: string | null }) => next, staleTime: 10_000, gcTime: 60_000 }
+
 export const queries = {
+  filePlaces: (asked: AskedPlaces) => infiniteQueryOptions({ queryKey: ['search', 'places', 'files', asked], queryFn: async ({ pageParam, signal }) => (await typingEnds(signal), read(api.search.places.files.$get({ query: placesQuery(asked, pageParam) }, { init: { signal } }))), ...placesOptions }),
+  postPlaces: (asked: AskedPlaces) => infiniteQueryOptions({ queryKey: ['search', 'places', 'posts', asked], queryFn: async ({ pageParam, signal }) => (await typingEnds(signal), read(api.search.places.posts.$get({ query: placesQuery(asked, pageParam) }, { init: { signal } }))), ...placesOptions }),
   postsWith: (text: string) => queryOptions({ queryKey: ['search', 'posts', text], queryFn: () => read(api.search.posts.$get({ query: { text } })), staleTime: 30_000, gcTime: 60_000 }),
   filesWith: (text: string) => queryOptions({ queryKey: ['search', 'files', text], queryFn: () => read(api.search.files.$get({ query: { text } })), staleTime: 30_000, gcTime: 60_000 }),
   linesHolding: (text: string, thread: readonly string[], near: readonly string[]) => queryOptions({ queryKey: ['search', 'lines', text, thread, near], queryFn: () => read(api.search.lines.$get({ query: { text, thread: [...thread], near: [...near] } })), staleTime: 30_000, gcTime: 60_000 }),

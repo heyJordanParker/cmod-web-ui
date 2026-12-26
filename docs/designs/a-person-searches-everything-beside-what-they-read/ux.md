@@ -2,6 +2,13 @@
 
 For the Builder of [the design](design.md). These sections go into `UX.md` once the pane works.
 
+## Controls
+Controls, all from VS Code:
+- **Match Case and Match Whole Word**, in the field, in its icons.
+- **"…"**, which shows "files to include" and "files to exclude". They take a project, a folder, or a pattern such as `*.ts`. For posts they take a channel.
+- **Two roots**, which fold as VS Code's do. The first says which computer's files it holds, as "Files on MacBook". Files say how many there are. Posts say how many are shown, with a "+" while there are more, because cmod counts none. Files folded, Posts stand on top.
+
+## Sections
 ```diff
 +# Search pane
 +
@@ -10,7 +17,7 @@ For the Builder of [the design](design.md). These sections go into `UX.md` once 
 +Goes to: stays
 +
 +## Type in the field
-+Sees: every file that holds the words, by folder and name, with its lines under it, and under them every post, by thread, the newest first. The words are marked in each line. Files and Posts each say how many. More come as they scroll. With no match, a word with a letter wrong finds what is close, and "Close to it" names it. With none: "No results found".
++Sees: every file that holds the words, by folder and name, with its lines under it, and under them every post, by thread, the newest first. The words are marked in each line. "Files on" and the computer's name says how many, and Posts how many are shown. More come as they scroll. Letters inside a longer word count too. With no match, a word with a letter wrong finds what is close, and "Close to it" names it. With none: "No results found".
 +Goes to: stays
 +
 +## Press a line, or move with the arrow keys and press Return
