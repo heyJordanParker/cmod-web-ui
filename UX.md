@@ -781,7 +781,7 @@ Sees: the sessions, or the channels. The choice stays.
 Goes to: stays
 
 ## Look at Pool at the foot of the sidebar
-Sees: how much of the week's pool is used, as a number and a bar, then the pace, when the next refill comes, and how many agents run. The bar is blue up to an even pace. The part beyond it has the color of the pace: green under pace, yellow over it, and red far over it.
+Sees: how much of the week's pool is used, as a number and a bar, then how far the week is over or under an even pace, how fast the agents spend now, when the next refill comes, and how many agents run. The bar is blue up to an even pace. The part beyond it has the color of the words "over pace this week": yellow, and red far over it.
 Goes to: Usage
 
 ## Look at the projects over the sessions
@@ -889,7 +889,7 @@ Goes to: the session
 # Usage
 
 ## Open Usage
-Sees: how much of the pool's week is used and whether that is over or under an even pace, when the next refill comes, and how many agents run
+Sees: how much of the pool's week is used, whether that is over or under an even pace, how fast the agents spend now, when the next refill comes, and how many agents run
 Goes to: Usage
 
 ## Look at the accounts

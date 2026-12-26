@@ -22,8 +22,8 @@ import { baseSection, directSection, moved, sectionMoved, sectionsOf } from '../
 import { agentIn } from '../../shared/direct.js'
 import { DirectMessages, MessageAnAgent } from './direct-messages.js'
 import { AgentsNav } from './agents-nav.js'
-import { paceText, until } from '../../shared/pool-bar.js'
-import { paceColor, PoolBar } from './pool-bar.js'
+import { until } from '../../shared/pool-bar.js'
+import { PoolBar, PoolPace } from './pool-bar.js'
 import { CommandMenu, openCommandMenu } from './command-menu.js'
 import { OpenArtifact } from './artifact.js'
 import { FilePreview } from './file-preview.js'
@@ -57,9 +57,9 @@ function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
         <span>Pool</span>
         <span className="text-foreground">{Math.round(pool.used * 100)}%</span>
       </span>
-      <PoolBar used={pool.used} even={pool.even} pace={pool.pace} className="h-1" />
+      <PoolBar used={pool.used} even={pool.even} className="h-1" />
       <span>
-        {pool.pace !== undefined && <><span className={paceColor(pool.pace)}>{paceText(pool.pace)}</span> · </>}
+        <PoolPace pool={pool} />{' · '}
         {pool.next_refill !== undefined && `next refill in ${until(pool.next_refill, now)} · `}
         {pool.agents} {pool.agents === 1 ? 'agent' : 'agents'}
       </span>

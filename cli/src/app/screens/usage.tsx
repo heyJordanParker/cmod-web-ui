@@ -11,7 +11,7 @@ import { cn } from '../lib/utils.js'
 import { queries, queryClient } from '../lib/query.js'
 import { usageRoute, type UsageSearch } from '../router.js'
 import { paceText, until } from '../../shared/pool-bar.js'
-import { paceColor, PoolBar } from '../components/pool-bar.js'
+import { paceColor, PoolBar, PoolPace } from '../components/pool-bar.js'
 import { Loading } from '../components/loading.js'
 
 type Period = UsageSearch['period']
@@ -485,9 +485,9 @@ export function UsageScreen() {
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <span className="text-3xl font-semibold tabular-nums">{percent(pool.used)}</span>
                   <span className="text-muted-foreground">of the pool's week used</span>
-                  {pool.pace !== undefined && <span className={cn('font-medium', paceColor(pool.pace))}>{paceText(pool.pace)}</span>}
+                  <span className="font-medium"><PoolPace pool={pool} /></span>
                 </div>
-                <PoolBar used={pool.used} even={pool.even} pace={pool.pace} />
+                <PoolBar used={pool.used} even={pool.even} />
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
                   {pool.next_refill !== undefined && (
                     <span>
