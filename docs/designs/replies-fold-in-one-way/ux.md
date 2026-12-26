@@ -24,7 +24,7 @@ For the Builder of [the design](design.md). Under `# Thread`:
 +Goes to: stays
 +
 +## Read a reply under a reply
-+Sees: its picture and name in one line, and its text under them, from the same edge. Each level stands a little further in, with a thin line down the side of each discussion it belongs to. On a phone the text keeps most of the screen's width on every level.
++Sees: its picture and name in one line, and its text under them, from the same edge. Each level stands a little further in. On a phone the text keeps most of the screen's width on every level.
 +Goes to: stays
 +
 +## Read replies below the third level
