@@ -35,6 +35,9 @@ export const linkableOf = (typed: string): string | undefined => {
 /** Markdown takes a line right under one of these into it, so a blank line stands between them. The box draws where one ends, and hides that line. */
 const takesNextLine = new Set(['bulletList', 'orderedList', 'blockquote', 'quote'])
 
+/** Two quotes with no line between them are one. */
+const isQuote = ({ type }: JSONContent) => type === 'blockquote' || type === 'quote'
+
 const wordsIn = (node: JSONContent): string => {
   const tag = node.marks?.find((mark) => mark.type === 'tag')?.attrs
   return node.type === 'attachment' ? placeOf({ id: String(node.attrs?.['id']), name: String(node.attrs?.['name']) }) : tag !== undefined && tag['label'] === node.text ? String(tag['written']) : (node.text ?? '')
@@ -90,7 +93,7 @@ export function written(blocks: readonly JSONContent[] = []): string {
       const [next, after] = [blocks[index + 1], blocks[index + 2]]
       if (next === undefined) return writtenBlock(block)
       const isBlank = next.content === undefined && after !== undefined && after.type !== 'paragraph'
-      return writtenBlock(block) + (takesNextLine.has(block.type ?? '') && next.type === 'paragraph' && !isBlank ? '\n\n' : '\n')
+      return writtenBlock(block) + ((takesNextLine.has(block.type ?? '') && next.type === 'paragraph' && !isBlank) || (isQuote(block) && isQuote(next)) ? '\n\n' : '\n')
     })
     .join('')
 }
@@ -165,6 +168,12 @@ function blocksOf(text: string, inlineOf: InlineOf): JSONContent[] {
     return drawn.map(paragraph)
   }
 
+  /** The lines a block stands on, without what stands left of it, such as the sign of its list. */
+  const ownLines = ({ position }: Nodes): string[] => {
+    const left = position!.start.column - 1
+    return lines.slice(position!.start.line - 1, position!.end.line).map((line, index) => (index === 0 ? line.slice(left) : line.replace(new RegExp(`^ {0,${left}}`), '')))
+  }
+
   const itemOf = (item: ListItem): JSONContent => {
     const content = item.children.flatMap((child) => blockOf(child, false) ?? plain(child.position!.start.line - 1, child.position!.end.line, child.position!.start.column - 1))
     const first = content[0]
@@ -185,7 +194,7 @@ function blocksOf(text: string, inlineOf: InlineOf): JSONContent[] {
       return isFenced ? [{ type: 'codeBlock', attrs: { language: [node.lang, node.meta].filter(Boolean).join(' ') || null }, ...(node.value !== '' && { content: [{ type: 'text', text: node.value }] }) }] : undefined
     }
     if (node.type !== 'list' && node.type !== 'blockquote') return undefined
-    const block = node.type === 'list' ? listOf(node) : quoteOf(node, lines.slice(from, to).join('\n'))
+    const block = node.type === 'list' ? listOf(node) : quoteOf(node, ownLines(node).join('\n'))
     return !isTop || block.type === 'quote' || said(written([block])) === said(lines.slice(from, to).join('\n')) ? [block] : undefined
   }
 

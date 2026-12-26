@@ -11,6 +11,7 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 ### Fixed
 
 - A line written right under a quote no longer stands inside the quote.
+- A message with a quote right behind a list's sign, such as `- > a`, no longer stops the page when it opens again.
 
 ## [1.75.1] - 2026-12-26
 

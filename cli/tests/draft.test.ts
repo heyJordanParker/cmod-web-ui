@@ -37,6 +37,11 @@ test('an address the box can not write back, and a sign inside a list, stay text
   expect(shape(read('[a](https://b.c "t") [d](/e) ![f](https://g.h)\n- # x'))).toEqual([['paragraph', '[a](https://b.c "t") [d](/e) ![f](https://g.h)'], ['bulletList', ['listItem', ['paragraph', '# x']]]])
 })
 
+test('a draft with a quote inside a list opens as it was typed', () => {
+  // On 1.75.1 the first three stopped the page with "Maximum call stack size exceeded".
+  for (const text of ['- > a', '1. > a\n   > b\n2. c', '- - > a', '10. x\n    > y\n\n    > z']) expect(written(read(text))).toBe(text)
+})
+
 test('a draft is read and written back word for word', () => {
   const drafts = [
     '', 'plain\n\n\nlines', '  indented ', 'text\n', '> a\n\nb', '> a\n\n', '> a\n\n\nb', '> a\n\n> b\n\nc', 'x\n> a', '```\n> not a quote\n\n```\ny', '```ts title="a.ts"\nconst a = 1\n```', 'open\n```\nx',
