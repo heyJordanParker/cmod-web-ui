@@ -6,18 +6,14 @@
 
 - **"I need a cmd + P go to anything menu"**: ⌘P opens the menu ⌘K opens today, on every screen and from inside a message box. Of the places the app has, it lacks projects and files.
 - **"(raycast style & UX)"**: Raycast's root search: one field, rows with an icon, a title, and grey facts, what is picked most and latest first, "Suggestions" before anything is typed, and a bar at the bottom that names what Return does.
-- **"in our web app with search"**: the same field also searches the words inside posts and conversations.
-- **"I should've been able to search for the repository URL & found it"**: the address he had posted gives the posts and conversations that hold it. The address of one of our own repositories gives its project.
+- **"with search"** and **"I should've been able to search for the repository URL & found it"**: the same field finds words inside posts and conversations. The address of one of our own repositories gives its project.
 - **"I also want an advanced search in a left pane"**: a second place, which gets its own design and uses this search.
 - **"All searhc needs to be fuzzy"**: a word with a letter wrong still finds a name, a file, or a post.
-- **"EXTREMELY fast, and have excellent UX"**: a name shows on the letter typed, with no request. Posts and conversations come as cmod answers, and move no drawn row.
+- **"EXTREMELY fast, and have excellent UX"**: a name shows on the letter typed, with no request. Posts and files follow in 0.1 to 0.5 seconds, and move no drawn row.
 
 ## Related requests
 > also I want our tagging search to be properly fuzzy
 > <cite>Jordan, 12-19</cite>
-
-> we need a tree/file viewer here that can open & preview files and show git diffs (separate work & thread)
-> <cite>Jordan, 12-25</cite>
 
 On Dent's command bar he wrote these, and they hold here too:
 > the search is buggy – I see recent shit naming contacts but when I type those contacts by name I get nothing.
@@ -28,48 +24,54 @@ On Dent's command bar he wrote these, and they hold here too:
 > we need fuzzy searching & a search that searches more than ONE field, prioritized sensibly
 > <cite>Jordan, 12-22</cite>
 
+> okay so not running agents shouldn't show ABOVE running agents in our fuzzy search
+> <cite>Jordan, 12-26</cite>
+
 ## Problem
-Jordan wants to open something he remembers a part of. On 12-25 he looked for a repository he had posted the address of, found nothing, and asked an agent for it.
+Jordan wants to open something he remembers a part of. On 12-25 he looked for a repository by its address, found nothing, and asked an agent.
 
 ### Cause
-1. The menu gave nothing for a part of what he remembered. cmod's own search finds that address in 3 threads in 0.2 seconds.
+1. The menu gave nothing for a part of what he remembered.
 2. `useCommands` builds every row from the names in the page's lists, and nothing typed there leaves the page.
 
-**Root cause:** the menu was designed on 12-22 as a list of commands with places added to it, so a row exists only when the page holds its name. No decision ever said how a person finds something by what it contains.
-**Also causes:** a name with a typo finds nothing in the @ list either, because both use one matcher that knows no typo. I searched every project's designs and the Board.
-**Proof:** the address in the menu gives nothing today. The same words sent to cmod's `threads` with `text` give the 3 threads.
+**Root cause:** the menu was designed on 12-22 as a list of commands with places added to it, so a row exists only when the page holds its name.
+**Also causes:** a typo finds nothing in the @ list either, because both use one matcher. I searched every design and the Board.
+**Proof:** the address gives nothing in the menu. The same words sent to cmod's `threads` with `text` give 3 threads.
 **Decided by:** cmod-web-ui
 
 ## Why
-He opens what he remembers a part of without asking an agent.
+He opens it without asking an agent.
 
 ## Goal
 none
 
 ## Current state
-⌘K finds commands and places by name, with no typo allowed. ⌘P prints.
+⌘K finds names, with no typo allowed. ⌘P prints.
 
 ## Solution
-⌘P and ⌘K open one menu. It finds names at once, then the posts and files that match, then the conversations.
+Text inside conversations can't be found "EXTREMELY fast": cmod's search of them needs 0.4 to 15 seconds, and its fix waits for cmod's rewrite. So it runs only when he asks.
+
+⌘P and ⌘K open one menu. It finds names at once, then the posts and files that match. Its last row searches conversations.
 
 ## User's perspective
-He presses ⌘P anywhere, types a part of a name or of what was said, and Return opens it. ⌘K, every command, and every place he reaches today stay. The browser's own menu still prints.
+He types a part of a name or of what was said, and Return opens it. ⌘K and all it reaches today stay. The browser's own menu still prints.
 
 ## UX
-Jordan reads a thread and remembers a repository about slop. He presses ⌘P and types "breadgy", with a letter missing. No name matches, so "Posts" comes first: each row is a thread's title, channel, and age, with the line that holds "Breadguy" under it. That line tells him it is the right post. Return opens the thread there.
+Jordan reads a thread and remembers a repository about slop. He presses ⌘P and types "breadgy", with a letter missing. No name matches, so "Posts" comes first: each row is a thread's title, channel, and age, with the line that holds "Breadguy" under it. That line tells him it is the right one. Return opens it there.
 
-For a file he types "command-menu", and "Files" shows `command-menu.tsx` with its folder in grey. Return opens it in the file preview.
+For a file he types "command-menu", and "Files" shows `command-menu.tsx` with its folder in grey.
 
 What changes against today, all of it asked for in the sentences above:
-- ⌘P opens the menu.
-- Projects and files are in it.
-- "Posts" and "Conversations" stand under the names.
+- ⌘P opens the menu, and projects and files are in it.
+- "Posts" stands under the names. A thread whose title matches stays among the names, at once as today, and is not repeated there.
+- "Search conversations for" is the last row, like Raycast's fallback commands. It finds whole words.
+- Sessions and agents that don't run come after all that do.
 - "Suggestions" holds the five places he picks most and latest, before he types.
 - A bar at the bottom names what Return does, such as "Open thread". A phone shows no bar, because its keyboard hides it.
 
-Raycast has "Suggestions" over its other groups, and the bar. The line of text in a row is T3 Code's `ThreadSearchMatchExcerpt`, and the outline of a row while a search runs is this app's `Loading`.
+The line of text in a row is T3 Code's `ThreadSearchMatchExcerpt`, and the outline is this app's `Loading`.
 
-At most 20 names, 10 posts, 5 files, and 10 conversations show. The picked row stays picked when a later group arrives. No control goes.
+No control goes.
 
 ```diff
 -## Press ⌘K, or Search in the sidebar
@@ -79,7 +81,11 @@ At most 20 names, 10 posts, 5 files, and 10 conversations show. The picked row s
  Goes to: the place they pick, or stays
 +
 +## Type in that field
-+Sees: the names that match, at once and with the closest first, then "Posts" and "Files", then "Conversations". A post or a conversation shows the line that holds the words, with them in white. A word with a letter wrong finds what has no closer match. Until a group is there, its outline stands in its place, and no row above it moves.
++Sees: the names that match, thread titles included, at once and with the closest first. What doesn't run comes after what does. Then "Posts" and "Files". A post shows the line that holds the words, with them in white. A word with a letter wrong finds what has no closer match. Until posts are there, their outline stands in their place, and no row above moves.
++Goes to: stays
++
++## Pick "Search conversations for" at the end of the list
++Sees: the conversations that hold those words in its place, each with its line, after an outline
 +Goes to: stays
 +
 +## Pick a post, a conversation, or a file there
@@ -92,7 +98,9 @@ At most 20 names, 10 posts, 5 files, and 10 conversations show. The picked row s
 flowchart TD
   K["CommandMenu: the field and its rows"] --> N["useCommands: names the page holds"]
   K -->|new| S["GET /api/search: posts and files"]
-  K -->|new| T["GET /api/search/conversations"]
+  K -->|new| L["GET /api/search/lines"]
+  K -->|new, when picked| T["GET /api/search/conversations"]
+  L --> B
   S --> B["cmod/Board threads, with text"]
   S --> F["fileNames, new: the files of each repository, held by the server"]
   T --> H["cmod/Sessions search"]
@@ -100,18 +108,17 @@ flowchart TD
   F --> R
 ```
 
-- **The boundary:** each thing is matched where it is held: names in the page, text in cmod, and the 74,694 file names on the server. Today the page is asked for things it does not hold.
-- **Why two calls:** posts take 25 to 600 ms and conversations 0.2 to 16 seconds on this Mac now, so one call would hold the posts back.
-- **The post to open:** cmod answers a search with threads and not with the post. The server reads the 10 threads and picks the newest post that holds the words. 12 threads took 570 ms on this Mac, at a load of 290.
-- **Files:** `git ls-files` of the main checkout of each repository a session worked in, read again when that checkout's index changed. All of them took 10.8 seconds, so the server reads them in the background, and a search uses what it has.
-- **Load:** a search leaves the page once he stops typing for 120 ms, and from two letters on. Nothing runs while the menu is closed.
-- **Typos:** a word of four letters or more may have one letter wrong, and one of eight or more two. It is tried only when nothing closer matches.
+- **The boundary:** each thing is matched where it is held: names in the page, text in cmod, and the 74,694 file names on the server.
+- **cmod alone decides what matches.** It answers threads, and the words near a typo it found them by. A row stands as soon as it does, in 0.1 to 0.5 seconds. `lines` then finds where those words stand, fills the row's second line, and sets the post it opens. It drops no thread. When cmod serve is busy, both wait for it, up to 2 seconds in my runs.
+- **Files:** `git ls-files` of the main checkout of each repository a session worked in, read again when that checkout's index changed. That took 10.8 seconds, so it runs in the background, and a search uses what is there.
+- **Load:** a search leaves the page once he stops typing for 120 ms, and from two letters on.
+- **Typos in names:** a word of four letters or more may have one letter wrong, and one of eight or more two. It is tried only when nothing closer matches.
 
-1. **One Precedent?** Yes. T3 Code's palette: names, then messages with their line.
+1. **One Precedent?** Yes. T3 Code's palette, with Raycast's look as he asked.
 2. **Do the Modules' Precedents hold?** Yes. The order by picks is the one the @ list copies from Raycast already.
 3. **First principles?** What exists, what it contains, and what he picks are each stored once.
-4. **Does today's Architecture support it?** Yes. `cmod/Board` and `cmod/Sessions` search already, and the addresses for a post, a message, and a file exist.
-5. **One simple call for each action?** Yes. Each call takes the words and answers places.
+4. **Does today's Architecture support it?** Yes. cmod searches already, and each place has an address.
+5. **One simple call for each action?** Yes, each takes the words.
 
 Data: the server holds file names in memory. No store and no Decision is added.
 
@@ -218,7 +225,7 @@ T3 Code's web app. One deviation is added: the menu before typing and its order 
 - `cmod-web-ui/Files`: reads a file or a folder of its machine, from inside a git checkout, and that checkout's files, commits, and diffs, for the file preview of the app on another machine.
 - `cmod-web-ui/Address`: gives the tailnet address of its machine, or null when another app holds that address, for the links of the app on another machine.
 
-No line changes. The two new addresses serve this app's own page.
+No line changes.
 ### Depends on
 - cmod serve: `cmod/Board`, `cmod/Agents`, `cmod/Sessions`, `cmod/UI`, and `cmod/Store`, for the Board, each project's Skills and roles, every session and the question it waits on, mod views, and mod settings.
 - anyhost: `anyhost/Machines`, `anyhost/KeyValue`, and its `anyhost shell` socket, for machines, the shared sidebar layout, drafts, and picks, and the Agents sidebar.
@@ -245,4 +252,5 @@ none
 - A typed letter is drawn within 50 ms while a search runs.
 
 ## Revisions
+2. Conversations are searched only when he asks. Posts stand before their lines are read. What runs comes first. Refused in 1: slow conversations and posts, and no picture.
 1. The first design.
