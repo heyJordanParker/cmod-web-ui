@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Fixed
+
+- Closing ⌘K, an open picture, or any other window puts the cursor back where you were writing.
+
 ## [1.85.1] - 2026-12-26
 
 ### Removed

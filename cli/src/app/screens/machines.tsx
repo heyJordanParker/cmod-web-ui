@@ -1,9 +1,9 @@
 import { timeLabel } from '@cmodjs/core/references.js'
-import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Cpu, Plus } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import type { Machine } from '../../shared/schemas.js'
+import { Dialog, DialogClose, DialogPopup, DialogTitle, DialogTrigger } from '../components/ui/dialog.js'
 import { Input } from '../components/ui/input.js'
 import { SettingsPage } from './settings.js'
 import { api, read } from '../lib/api.js'
@@ -14,18 +14,15 @@ import { Loading } from '../components/loading.js'
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['machines'] })
 
-function Modal({ trigger, title, children, open, onOpenChange }: { readonly trigger: ReactNode; readonly title: string; readonly children: ReactNode; readonly open: boolean; readonly onOpenChange: (open: boolean) => void }) {
+function Modal({ trigger, title, children, open, onOpenChange }: { readonly trigger: ReactElement; readonly title: string; readonly children: ReactNode; readonly open: boolean; readonly onOpenChange: (open: boolean) => void }) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content aria-describedby={undefined} className="fixed top-[15vh] left-1/2 z-50 flex max-h-[75vh] w-[min(520px,92vw)] -translate-x-1/2 flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-popover p-5">
-          <Dialog.Title className="font-semibold">{title}</Dialog.Title>
-          {children}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger render={trigger} />
+      <DialogPopup variant="solid" showCloseButton={false} bottomStickOnMobile={false} className="fixed top-[15vh] left-1/2 max-h-[75vh] w-[min(520px,92vw)] -translate-x-1/2 gap-4 overflow-y-auto p-5">
+        <DialogTitle className="text-sm">{title}</DialogTitle>
+        {children}
+      </DialogPopup>
+    </Dialog>
   )
 }
 
@@ -121,7 +118,7 @@ function RemoveMachine({ machine }: { readonly machine: Machine }) {
       <p className="text-muted-foreground">{machine.name} leaves your relay. Its sessions stop showing on your other machines.</p>
       {remove.isError && <p className="text-destructive">{remove.error.message}</p>}
       <div className="flex justify-end gap-2">
-        <Dialog.Close className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Keep it</Dialog.Close>
+        <DialogClose className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Keep it</DialogClose>
         <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="rounded-md bg-destructive px-3 py-1.5 text-white disabled:opacity-50">
           Remove {machine.name}
         </button>

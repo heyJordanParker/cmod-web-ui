@@ -1,6 +1,5 @@
 import { getFiletypeFromFileName, getHighlighterIfLoaded, preloadHighlighter, type SupportedLanguages } from '@pierre/diffs'
 import { FileDiff } from '@pierre/diffs/react'
-import * as Dialog from '@radix-ui/react-dialog'
 import { Check, Code, Copy, ExternalLink, Maximize2, Workflow, X } from 'lucide-react'
 import DOMPurify from 'dompurify'
 import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect } from 'react'
@@ -10,6 +9,7 @@ import { highlight } from '../lib/highlight.js'
 import { pictureSize } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { isOfOldPage } from '../lib/version.js'
+import { Dialog, DialogClose, DialogDescription, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 
 function useCopy(text: string) {
@@ -202,34 +202,31 @@ export function MermaidBlock({ code, title }: { readonly code: string; readonly 
 }
 
 export function Lightbox({ open, onOpenChange, title, href, children }: { readonly open: boolean; readonly onOpenChange: (open: boolean) => void; readonly title: string; readonly href?: string | undefined; readonly children: ReactNode }) {
+  const content = useRef<HTMLDivElement>(null)
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/85" />
-        <Dialog.Content
-          onOpenAutoFocus={(event) => {
-            const picture = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-zoomable]')
-            if (picture === null) return
-            event.preventDefault()
-            picture.focus()
-          }}
-          className="fixed inset-3 z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl outline-none md:inset-8">
-          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4 text-[13px]">
-            <Dialog.Title className="min-w-0 flex-1 truncate font-medium">{title}</Dialog.Title>
-            <Dialog.Description className="sr-only">{title}, full size</Dialog.Description>
-            {href !== undefined && (
-              <a href={href} target="_blank" rel="noreferrer" className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Open in a new tab">
-                <ExternalLink className="size-4" />
-              </a>
-            )}
-            <Dialog.Close className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Close">
-              <X className="size-4" />
-            </Dialog.Close>
-          </div>
-          <div className="min-h-0 flex-1 p-4 md:p-6">{children}</div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup
+        variant="media"
+        showCloseButton={false}
+        bottomStickOnMobile={false}
+        initialFocus={() => content.current?.querySelector<HTMLElement>('[data-zoomable]') ?? true}
+        className="fixed inset-3 max-h-none max-w-none overflow-hidden rounded-xl border-border bg-card shadow-2xl md:inset-8"
+      >
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4 text-[13px]">
+          <DialogTitle className="min-w-0 flex-1 truncate text-[13px] font-medium">{title}</DialogTitle>
+          <DialogDescription className="sr-only">{title}, full size</DialogDescription>
+          {href !== undefined && (
+            <a href={href} target="_blank" rel="noreferrer" className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Open in a new tab">
+              <ExternalLink className="size-4" />
+            </a>
+          )}
+          <DialogClose className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Close">
+            <X className="size-4" />
+          </DialogClose>
+        </div>
+        <div ref={content} className="min-h-0 flex-1 p-4 md:p-6">{children}</div>
+      </DialogPopup>
+    </Dialog>
   )
 }
 

@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { AlarmClock, Bookmark, Check, Copy, CircleDot, Forward, Link2, MessageSquareText, Paperclip, Pencil, SmilePlus } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
@@ -9,6 +8,7 @@ import { threadPath } from '../../shared/links.js'
 import { ArtifactAttachment, Picture } from '../components/rich.js'
 import { Button } from '../components/ui/button.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/menu.js'
+import { Dialog, DialogPopup, DialogTitle } from '../components/ui/dialog.js'
 import { type Action } from '../components/ui/context-menu.js'
 import { bellOf, threadLevelNames, threadLevelsItem } from '../components/notification-settings.js'
 import { remindChoices, useRemind } from '../components/remind.js'
@@ -194,14 +194,17 @@ type SheetProps = { readonly replyName: string; readonly message: BoardMessage; 
 
 function ActionSheet({ isOpen, ...props }: SheetProps & { readonly isOpen: boolean }) {
   return (
-    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && props.onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(event) => event.preventDefault()} className="sheet fixed inset-x-0 bottom-0 z-50 flex flex-col gap-1 rounded-t-2xl border-t border-border bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none">
-          <SheetRows {...props} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && props.onClose()}>
+      <DialogPopup
+        variant="solid"
+        showCloseButton={false}
+        bottomStickOnMobile={false}
+        initialFocus={false}
+        className="fixed inset-x-0 bottom-0 gap-1 rounded-t-2xl rounded-b-none border-x-0 border-b-0 bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full data-ending-style:scale-100 data-starting-style:scale-100 data-ending-style:opacity-100 data-starting-style:opacity-100"
+      >
+        <SheetRows {...props} />
+      </DialogPopup>
+    </Dialog>
   )
 }
 
@@ -215,7 +218,7 @@ function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onRep
   return (
     <>
       <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
-      <Dialog.Title className="sr-only">{page === 'remind' ? 'Snooze' : page === 'notify' ? 'Notifications' : 'Message actions'}</Dialog.Title>
+      <DialogTitle className="sr-only">{page === 'remind' ? 'Snooze' : page === 'notify' ? 'Notifications' : 'Message actions'}</DialogTitle>
       {page === 'notify' ? (
         <>
           <div className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">Notifications</div>

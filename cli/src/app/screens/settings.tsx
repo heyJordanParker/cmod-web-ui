@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
 import { Bell, BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
@@ -7,6 +6,7 @@ import type { OptionSpec } from '../../shared/schemas.js'
 import { OverList } from '../components/over-list.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
+import { Dialog, DialogClose, DialogDescription, DialogPopup, DialogTitle, DialogTrigger } from '../components/ui/dialog.js'
 import { Input } from '../components/ui/input.js'
 import { Switch } from '../components/ui/switch.js'
 import { signOut, useIsGuest } from '../lib/account.js'
@@ -230,23 +230,20 @@ function ModSettings({ mod, onClose }: { readonly mod: string; readonly onClose:
           {!isSelf && (
             <section className="flex flex-col gap-2">
               <h2 className="text-xs font-medium text-muted-foreground/70 uppercase">Remove</h2>
-              <Dialog.Root open={isRemoving} onOpenChange={setRemoving}>
-                <Dialog.Trigger className="self-start rounded-md border border-destructive/40 px-3 py-1.5 text-destructive hover:bg-destructive/10">Remove {row.name}</Dialog.Trigger>
-                <Dialog.Portal>
-                  <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-                  <Dialog.Content className="fixed top-1/3 left-1/2 z-50 flex w-[min(440px,92vw)] -translate-x-1/2 flex-col gap-3 rounded-xl border border-border bg-card p-5">
-                    <Dialog.Title className="font-semibold">Remove {row.name}?</Dialog.Title>
-                    <Dialog.Description className="text-muted-foreground">Claude Code uninstalls {row.name} and cmod runs its uninstall step, which deletes its data and secrets on this computer.</Dialog.Description>
-                    {remove.isError && <p className="text-xs text-destructive">{remove.error.message}</p>}
-                    <div className="flex justify-end gap-2">
-                      <Dialog.Close className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Keep it</Dialog.Close>
-                      <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="rounded-md bg-destructive px-3 py-1.5 text-white disabled:opacity-50">
-                        {remove.isPending ? 'Removing…' : `Remove ${row.name}`}
-                      </button>
-                    </div>
-                  </Dialog.Content>
-                </Dialog.Portal>
-              </Dialog.Root>
+              <Dialog open={isRemoving} onOpenChange={setRemoving}>
+                <DialogTrigger className="self-start rounded-md border border-destructive/40 px-3 py-1.5 text-destructive hover:bg-destructive/10">Remove {row.name}</DialogTrigger>
+                <DialogPopup variant="solid" showCloseButton={false} bottomStickOnMobile={false} className="fixed top-1/3 left-1/2 w-[min(440px,92vw)] -translate-x-1/2 gap-3 bg-card p-5">
+                  <DialogTitle className="text-sm">Remove {row.name}?</DialogTitle>
+                  <DialogDescription>Claude Code uninstalls {row.name} and cmod runs its uninstall step, which deletes its data and secrets on this computer.</DialogDescription>
+                  {remove.isError && <p className="text-xs text-destructive">{remove.error.message}</p>}
+                  <div className="flex justify-end gap-2">
+                    <DialogClose className="rounded-md border border-border px-3 py-1.5 hover:bg-accent">Keep it</DialogClose>
+                    <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="rounded-md bg-destructive px-3 py-1.5 text-white disabled:opacity-50">
+                      {remove.isPending ? 'Removing…' : `Remove ${row.name}`}
+                    </button>
+                  </div>
+                </DialogPopup>
+              </Dialog>
             </section>
           )}
           <Link to="/settings/log" search={{ mod: row.name }} className="self-start text-[13px] text-primary hover:underline">

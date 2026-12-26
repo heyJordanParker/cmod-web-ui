@@ -760,6 +760,10 @@ Goes to: stays
 Sees: the notice leave as soon as the server answers, and what changed meanwhile. With no answer, it stays.
 Goes to: stays
 
+## Close a window
+Sees: what it covered, with the cursor where it was before
+Goes to: stays
+
 ## Right click anywhere
 Sees: the app's own menu for what is under the pointer
 Goes to: stays

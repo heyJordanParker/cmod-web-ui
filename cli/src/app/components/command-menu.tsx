@@ -1,5 +1,4 @@
 import { AgentTile } from './agent-look.js'
-import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
@@ -13,6 +12,7 @@ import { conversationsRow, useFound, type Found, type FoundGroup } from '../lib/
 import { countMenuPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { Loading } from './loading.js'
+import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Kbd, KbdGroup } from './ui/kbd.js'
 import { Underlined } from './suggestion-list.js'
 
@@ -38,6 +38,9 @@ const runRow = 'run'
 
 /** Nothing is picked. cmdk picks the first row by itself when its value is empty. */
 const noRow = 'none'
+
+/** Raycast's place for its window: near the top, so it stays there while its list grows. */
+export const pickerWindow = 'fixed top-[12vh] left-1/2 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden shadow-2xl'
 
 const itemClass = 'flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] data-[selected=true]:bg-accent pointer-coarse:min-h-11'
 
@@ -65,15 +68,13 @@ export function CommandMenu() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content onEscapeKeyDown={(event) => event.preventDefault()} className="command-menu fixed top-[12vh] left-1/2 z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-popover shadow-2xl" aria-describedby={undefined}>
-          <Dialog.Title className="sr-only">Search, jump, or run a command</Dialog.Title>
-          <CommandLine onClose={() => setOpen(false)} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    // The line takes Esc itself, because it first clears the words and takes the last pick back.
+    <Dialog open={open} onOpenChange={(next, { reason, cancel }) => (reason === 'escape-key' ? cancel() : setOpen(next))}>
+      <DialogPopup variant="solid" showCloseButton={false} bottomStickOnMobile={false} className={pickerWindow}>
+        <DialogTitle className="sr-only">Search, jump, or run a command</DialogTitle>
+        <CommandLine onClose={() => setOpen(false)} />
+      </DialogPopup>
+    </Dialog>
   )
 }
 
