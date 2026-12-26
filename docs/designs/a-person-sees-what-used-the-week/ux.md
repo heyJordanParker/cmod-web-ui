@@ -20,7 +20,7 @@ For the Builder of [the design](design.md). These lines of `UX.md` change.
 +Goes to: stays
 +
 +## Press a project
-+Sees: its worktrees in the columns and the rows, with the project's name and a cross that goes back to all projects
++Sees: its worktrees in the columns and the rows, after "All projects", which goes back
 -## Look at the Log under the table
 -Sees: what the pool did last, each with its time
 +## Look at Requests
