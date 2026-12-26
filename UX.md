@@ -757,7 +757,7 @@ Sees: its roles after its name, each a small word on its role's color, in the or
 Goes to: stays
 
 ## Look at the foot of the sidebar when a new version is out
-Sees: "Update ready" with "Refresh". It covers nothing, and it stays until they press it. On a phone, it is in the sidebar the menu button opens.
+Sees: "Update ready" with "Refresh", in a box of its own over the line above Pool and Settings. It covers nothing, and it stays until they press it. On a phone, it is in the sidebar the menu button opens.
 Goes to: stays
 
 ## Press "Refresh"

@@ -346,13 +346,13 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
 
 export const reload: Action = { label: 'Reload', icon: <RotateCw />, onSelect: () => location.reload() }
 
-/** T3 Code's update sign at the foot of its sidebar. */
+/** T3 Code's update sign, in a box of its own over the foot of the sidebar. */
 function UpdateSign() {
   if (!useIsBehind()) return null
   return (
-    <div className="mb-1 flex h-8 items-center rounded-full bg-accent text-xs">
-      <span className="flex-1 truncate pl-3">Update ready</span>
-      <button type="button" onClick={() => location.reload()} className="self-stretch pr-3 pl-1.5 underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current">
+    <div className="m-2 flex h-9 shrink-0 items-center rounded-control border border-border bg-accent text-xs">
+      <span className="flex-1 truncate pl-2.5">Update ready</span>
+      <button type="button" onClick={() => location.reload()} className="self-stretch pr-2.5 pl-1.5 underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current">
         Refresh
       </button>
     </div>
@@ -389,8 +389,8 @@ function Sidebar() {
         {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <AgentsNav onNavigate={onNavigate} />}
       </div>
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
-        <UpdateSign />
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
+      <UpdateSign />
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
           <Settings2 className="size-4" />
           Settings
