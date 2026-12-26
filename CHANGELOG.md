@@ -2,6 +2,17 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [1.75.0] - 2026-12-26
+
+### Added
+
+- An agent can ask you with a list of options. You open one for its details, comment on it, pick, and send. Your picks stay safe while you choose, on every device, and you find each answer again as you sent it.
+
+### Changed
+
+- A button in an agent's page sends your answer straight to the agent. It no longer writes in your message box.
+- A question in a session shows each choice with the line that says what it means.
+
 ## [1.74.1] - 2026-12-26
 
 ### Changed
