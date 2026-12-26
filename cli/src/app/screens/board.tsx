@@ -1,3 +1,5 @@
+import { nextAt, stepOf } from '../../shared/row-step.js'
+import { isForScreen } from '../lib/screen-keys.js'
 import { Part, PlainComposer, PlainLines, SendButton } from '../components/part.js'
 import { threadPath } from '../../shared/links.js'
 import { plainPost } from '../../shared/plain.js'
@@ -541,9 +543,9 @@ function BoardStream() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
-      if (target.closest('input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]') !== null || event.metaKey || event.ctrlKey || event.altKey) return
+      if (!isForScreen(event)) return
       const index = stream.findIndex((each) => each.message.id === search.thread)
-      const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+      const step = stepOf(event)
       if (event.key === 'Escape' && !event.shiftKey && search.thread === undefined && search.channel !== undefined) {
         event.preventDefault()
         channelMenu.markRead()
@@ -551,7 +553,7 @@ function BoardStream() {
       }
       if (event.key === 'Enter' && search.thread !== undefined && target.closest('button, a, [role=button]') === null) return event.preventDefault(), writeIn(search.thread)
       if (step === 0 || direct !== undefined) return
-      const found = stream[index === -1 ? (step === 1 ? 0 : stream.length - 1) : Math.min(Math.max(index + step, 0), stream.length - 1)]
+      const found = stream[nextAt(stream.length, index === -1 && step === -1 ? stream.length : index, step)]
       if (found === undefined) return
       event.preventDefault()
       open(found.message.id, true)

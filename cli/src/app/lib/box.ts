@@ -9,6 +9,7 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { StarterKit } from '@tiptap/starter-kit'
 import { Suggestion } from '@tiptap/suggestion'
 import { createStore, type StoreApi } from 'zustand/vanilla'
+import { nextAt, stepOf } from '../../shared/row-step.js'
 import { aroundPlaces, type Placed } from '../../shared/attachments.js'
 import { choicesFor, startsName, type Choice, type Known } from '../../shared/known.js'
 import { hashtagChoices, labelsByWord } from '../../shared/labels.js'
@@ -333,10 +334,12 @@ export function openBox({ text: first, knows: given, label, id, className, isFoc
     }
     if (event.isComposing) return false
     const list = look.getState().isFocused ? listIn(view.state) : null
-    const isRowKey = event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)
+    const step = stepOf(event)
+    const isRowKey = step !== 0 || event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)
     const choices = list === null || !isRowKey ? [] : rowsOf(list)
     if (list !== null && choices.length > 0) {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') point((Math.min(list.picked, choices.length - 1) + (event.key === 'ArrowUp' ? 1 : choices.length - 1)) % choices.length)
+      // The first suggestion is the lowest.
+      if (step !== 0) point(nextAt(choices.length, Math.min(list.picked, choices.length - 1), step === 1 ? -1 : 1, true))
       else pick(choices[list.picked] ?? choices[0]!)
       return true
     }

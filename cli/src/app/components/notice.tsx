@@ -2,6 +2,7 @@ import { Toast } from '@base-ui/react/toast'
 import { WifiOff, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { onConnection, reconnect } from '../lib/events.js'
+import { isTyping } from '../lib/screen-keys.js'
 
 const notices = Toast.createToastManager()
 
@@ -92,8 +93,6 @@ function Shown() {
     </Toast.Root>
   ))
 }
-
-const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input:not([type=checkbox]), textarea, [contenteditable]') !== null
 
 /** A phone's keyboard lies over the page and leaves its size alone, so only the visible part of the page tells of it. */
 function followKeyboard(): () => void {
