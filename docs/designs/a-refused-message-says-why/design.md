@@ -18,8 +18,9 @@
 Jordan answered an agent with 14 screenshots, and each try was refused. The page said "Not sent" and "400", 18 times over each other. The text that came back had its `f*cking` words in italics, with the stars gone from sight.
 
 ### Cause
-**Root cause:** the server checks a request on two levels, and only the second one was made to answer in words. The first one, the check of a body, kept the library's own answer, which the page can't read. That check also repeated the Board's limit of 10 files, so the Board's own words never reached the page.
-**Proof:** a send of 14 files to version 1.85.2 gives "400 Bad Request". With the change it gives "a message carries at most 10 files", the Board's words.
+**Root cause:** the server's first version gave its own errors an answer in words and left the check of a request to its library. No design since asked what a person reads when that check refuses. The check also held a copy of the Board's limit of 10 files, so the Board's own words never reached the page.
+**Also causes:** nothing somebody met. Two causes in other designs are close to the copied limit: the page and oneclaude each held the list of splits, and each carrier of a call set its own limit. Both have a design.
+**Proof:** 14 pictures sent to version 1.85.2 give "400 Bad Request". With the change they give the Board's words, "a message carries at most 10 files".
 **Decided by:** the cmod-web-ui orchestrator.
 
 The italics have a cause of their own. The rule that a star between two letters is the writer's own was given to posts, and not to the message box, which reads Markdown apart.
@@ -212,3 +213,4 @@ none
 
 ## Revisions
 1. The first.
+2. The cause says what was read in the other projects.
