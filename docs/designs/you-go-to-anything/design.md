@@ -28,14 +28,14 @@ On Dent's command bar he wrote these, and they hold here too:
 > <cite>Jordan, 12-26</cite>
 
 ## Problem
-Jordan wants to open something he remembers a part of. On 12-25 he looked for a repository by its address, found nothing, and asked an agent.
+Jordan wants to open something he remembers a part of. On 12-25 he looked for a repository by its address and found nothing.
 
 ### Cause
 1. The menu gave nothing for a part of what he remembered.
 2. `useCommands` builds every row from the names in the page's lists, and nothing typed there leaves the page.
 
 **Root cause:** the menu was designed on 12-22 as a list of commands with places added to it, so a row exists only when the page holds its name.
-**Also causes:** a typo finds nothing in the @ list either, because both use one matcher. I searched every design and the Board.
+**Also causes:** a typo finds nothing in the @ list either, because both use one matcher. I searched all designs and the Board.
 **Proof:** the address gives nothing in the menu. The same words sent to cmod's `threads` with `text` give 3 threads.
 **Decided by:** cmod-web-ui
 
@@ -51,7 +51,7 @@ none
 ## Solution
 Text inside conversations can't be found "EXTREMELY fast": cmod's search of them needs 0.4 to 15 seconds, and its fix waits for cmod's rewrite. So it runs only when he asks.
 
-⌘P and ⌘K open one menu. It finds names at once, then the posts and files that match. Its last row searches conversations.
+⌘P and ⌘K open one menu. It finds names at once, then the files and posts that match. Its last row searches conversations.
 
 ## User's perspective
 He types a part of a name or of what was said, and Return opens it. ⌘K and all it reaches today stay. The browser's own menu still prints.
@@ -61,15 +61,15 @@ Jordan reads a thread and remembers a repository about slop. He presses ⌘P and
 
 For a file he types "command-menu", and "Files" shows `command-menu.tsx` with its folder in grey.
 
-What changes against today, all of it asked for in the sentences above:
+What changes against today, all of it asked for above:
 - ⌘P opens the menu, and projects and files are in it.
 - "Posts" stands under the names. A thread whose title matches stays among the names, at once as today, and is not repeated there.
-- "Search conversations for" is the last row, like Raycast's fallback commands. It finds whole words.
-- Sessions and agents that don't run come after all that do.
-- "Suggestions" holds the five places he picks most and latest, before he types.
+- "Search conversations for" is the last row, like Raycast's fallback commands. It finds whole words, also with a typo.
+- What doesn't run comes after all that does.
+- "Suggestions" holds the five places he picks most, before he types.
 - A bar at the bottom names what Return does, such as "Open thread". A phone shows no bar, because its keyboard hides it.
 
-The line of text in a row is T3 Code's `ThreadSearchMatchExcerpt`, and the outline is this app's `Loading`.
+The line in a row is T3 Code's `ThreadSearchMatchExcerpt`.
 
 No control goes.
 
@@ -81,7 +81,7 @@ No control goes.
  Goes to: the place they pick, or stays
 +
 +## Type in that field
-+Sees: the names that match, thread titles included, at once and with the closest first. What doesn't run comes after what does. Then "Posts" and "Files". A post shows the line that holds the words, with them in white. A word with a letter wrong finds what has no closer match. Until posts are there, their outline stands in their place, and no row above moves.
++Sees: the names that match, thread titles included, at once and with the closest first, and what runs before what doesn't. Then "Files", so a name stands over a post that mentions it, and "Posts". A post shows the line that holds the words, with them in white. A word with a letter wrong finds what has no closer match. Until posts are there, their outline stands in their place, and no row above moves.
 +Goes to: stays
 +
 +## Pick "Search conversations for" at the end of the list
@@ -97,19 +97,20 @@ No control goes.
 ```mermaid
 flowchart TD
   K["CommandMenu: the field and its rows"] --> N["useCommands: names the page holds"]
-  K -->|new| S["GET /api/search: posts and files"]
+  K -->|new| S["GET /api/search/posts"]
+  K -->|new| G["GET /api/search/files"]
   K -->|new| L["GET /api/search/lines"]
   K -->|new, when picked| T["GET /api/search/conversations"]
   L --> B
   S --> B["cmod/Board threads, with text"]
-  S --> F["fileNames, new: the files of each repository, held by the server"]
+  G --> F["fileNames, new: the files of each repository, held by the server"]
   T --> H["cmod/Sessions search"]
   N --> R["ranked: one matcher, now with typos"]
   F --> R
 ```
 
 - **The boundary:** each thing is matched where it is held: names in the page, text in cmod, and the 74,694 file names on the server.
-- **cmod alone decides what matches.** It answers threads, and the words near a typo it found them by. A row stands as soon as it does, in 0.1 to 0.5 seconds. `lines` then finds where those words stand, fills the row's second line, and sets the post it opens. It drops no thread. When cmod serve is busy, both wait for it, up to 2 seconds in my runs.
+- **cmod alone decides what matches.** It answers threads, and the words near a typo it found them by. A row stands once it does. `lines` then finds where those words stand, for the row's second line and the post it opens. It drops no thread. Return waits for it, so it always opens the words. The server keeps those threads for a minute, because the next word finds mostly the same. A busy cmod serve took up to 2 seconds in my runs.
 - **Files:** `git ls-files` of the main checkout of each repository a session worked in, read again when that checkout's index changed. That took 10.8 seconds, so it runs in the background, and a search uses what is there.
 - **Load:** a search leaves the page once he stops typing for 120 ms, and from two letters on.
 - **Typos in names:** a word of four letters or more may have one letter wrong, and one of eight or more two. It is tried only when nothing closer matches.
@@ -120,7 +121,7 @@ flowchart TD
 4. **Does today's Architecture support it?** Yes. cmod searches already, and each place has an address.
 5. **One simple call for each action?** Yes, each takes the words.
 
-Data: the server holds file names in memory. No store and no Decision is added.
+Data: the server holds file names in memory. No store is added.
 
 ## cmod-web-ui, `cmod-web-ui`
 ### Capabilities
@@ -242,15 +243,16 @@ none
 ## Verification
 - `bun test tests/search.test.ts` in `cli/`: the post a search opens, the line it shows, and the files it finds.
 - `bun test tests/mentions.test.ts tests/command-line.test.ts`: a typo, and picks first among equals.
-- A headless browser on a copy of the app does each line below.
+- A headless browser does each line below.
 
 ## Done when
-- ⌘P opens the menu on the Board, in a session, and from a message box, and the browser prints nothing.
+- ⌘P opens the menu on the Board, in a session, and from a message box.
 - `github.com/0xBreadguy/ai-slop-lint` and `breadgy` each give the post that holds it, and Return opens the thread there.
 - `github.com/heyJordanParker/cmod-web-ui` gives the project first.
 - `command-menu` gives `command-menu.tsx`, and Return opens it in the file preview.
 - A typed letter is drawn within 50 ms while a search runs.
 
 ## Revisions
-2. Conversations are searched only when he asks. Posts stand before their lines are read. What runs comes first. Refused in 1: slow conversations and posts, and no picture.
+3. Files stand over posts, Return always opens the words, and conversations keep what cmod finds near a typo.
+2. Conversations are searched only when he asks. What runs comes first.
 1. The first design.
