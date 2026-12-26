@@ -11,7 +11,7 @@ For whoever judges [the design](design.md). All of it ran on Jordan's MacBook, o
 Ten searches in a row, each typed into the built panel as Jordan sees it, at a load of 41 on 12 cores:
 - **Posts:** 128 to 280 ms, with a middle of 209. A tenth of a second of each is the wait for the next letter.
 - **Files:** 118 to 227 ms, with the same wait.
-- **Over more searches:** 23 of 26 stayed under 0.3 s. The other three took 360, 512, and 593 ms.
+- **Over more searches:** 18 of 21 stayed under 0.3 s. The other three took 360, 512, and 593 ms.
 - **Against 1.79.0**, both asked by turns for the same 15 searches: a middle of 169 ms where it was 200.
 
 The numbers of 301 to 2,559 ms, measured for revision 4, were a test user's. cmod reads a thread for a test user in 40 to 140 ms, and for Jordan in 1 to 18. My two test pages also filled cmod's queue. With them closed, 9 of 10 small reads came back within 14 ms.
