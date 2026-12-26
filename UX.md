@@ -256,6 +256,10 @@ Goes to: stays
 Sees: the pill at its place, with the same preview, and the file whole under the text, as before
 Goes to: stays
 
+## Read a post with a picture
+Sees: it no wider than 480 px and no taller than 420, so the words around it stay in view
+Goes to: stays
+
 ## Press a picture in a post or a reply
 Sees: it whole, over the screen, with its name above it. A picture inside a link opens the link.
 Goes to: stays

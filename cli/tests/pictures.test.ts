@@ -23,8 +23,9 @@ describe('the place a picture holds before it loads', () => {
     expect(sizeIn(Buffer.from('plain text'))).toBeUndefined()
   })
 
-  test('is as wide as the picture, until it would be taller than 420 px', () => {
-    expect(boxOf({ width: 600, height: 300 })).toEqual({ width: 600, aspectRatio: '600 / 300' })
+  test('is as wide as the picture, until it would be wider than 480 px or taller than 420 px', () => {
+    expect(boxOf({ width: 300, height: 200 })).toEqual({ width: 300, aspectRatio: '300 / 200' })
+    expect(boxOf({ width: 2270, height: 340 })).toEqual({ width: 480, aspectRatio: '2270 / 340' })
     expect(boxOf({ width: 1000, height: 2100 })).toEqual({ width: 200, aspectRatio: '1000 / 2100' })
   })
 

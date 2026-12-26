@@ -231,7 +231,7 @@ export function Picture({ href, name, width, height }: { readonly href: string; 
   const size = pictureSize(href)
   return (
     <>
-      <button type="button" onClick={({ currentTarget }) => currentTarget.closest('a') === null && setOpen(true)} className="block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-border">
+      <button type="button" onClick={({ currentTarget }) => currentTarget.closest('a') === null && setOpen(true)} className="block w-fit max-w-[min(100%,480px)] cursor-zoom-in overflow-hidden rounded-lg border border-border">
         <img src={href} alt={name} width={width} height={height} loading="lazy" onLoad={() => setDrawn(true)} onError={() => setDrawn(true)} style={size && boxOf(size)} className={cn('max-h-[420px] max-w-full object-contain', !isDrawn && 'bg-muted-foreground/15 motion-safe:animate-skeleton')} />
       </button>
       <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>

@@ -15,8 +15,9 @@ export const placedIn = (text: string): readonly string[] => [...text.matchAll(/
 
 export type PictureSize = { readonly width: number; readonly height: number }
 
-/** The tallest a picture is drawn in a post. */
+/** The widest and the tallest a picture is drawn in a post. T3 Code's width, so the words around it stay on the screen. */
+const widest = 480
 const tallest = 420
 
-/** The box a picture takes before it loads: its own size, no taller than the tallest, and never wider than the post. */
-export const boxOf = ({ width, height }: PictureSize) => ({ width: Math.min(width, (tallest * width) / height), aspectRatio: `${width} / ${height}` })
+/** The box a picture takes before it loads: its own size, no wider than the widest, no taller than the tallest, and never wider than the post. */
+export const boxOf = ({ width, height }: PictureSize) => ({ width: Math.min(width, widest, (tallest * width) / height), aspectRatio: `${width} / ${height}` })
