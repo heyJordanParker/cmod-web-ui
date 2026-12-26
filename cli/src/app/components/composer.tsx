@@ -8,7 +8,7 @@ export function Composer({ attached, top, isWindow = false, children, ...box }: 
   return (
     <div data-message-card {...attached.zone} className={cn('flex flex-col', isWindow ? 'min-h-0' : 'shrink-0 rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && (isWindow ? 'bg-primary/5' : 'border-primary bg-primary/5'))}>
       {top}
-      <div className="flex min-h-0 flex-col gap-2 p-2">
+      <div className={cn('flex min-h-0 flex-col gap-2 p-2', isWindow && 'px-3')}>
         <MessageBox {...box} attached={attached} />
         <AttachedFiles attached={attached} />
         {children !== undefined && <div className="flex items-center justify-end gap-2">{children}</div>}

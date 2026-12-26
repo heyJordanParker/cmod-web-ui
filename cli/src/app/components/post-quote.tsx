@@ -93,18 +93,21 @@ export function WholePost({ post, onRemove, isShort = false }: { readonly post: 
       <div className="flex items-center gap-1.5 text-[14px] text-muted-foreground select-none">
         <Avatar message={post} name={author} size="small" />
         <button type="button" onClick={() => open(post.id)} className="ml-1 truncate font-medium text-foreground hover:underline">{author}</button>
-        in
-        <button type="button" onClick={() => open(post.id)} className="min-w-0 shrink-[99] truncate font-medium text-foreground hover:underline">{channelLabel(post.channel).replace(/^#/, '')}</button>
+        <button type="button" onClick={() => open(post.id)} className="min-w-0 truncate font-medium text-foreground hover:underline">
+          <span className="font-normal text-muted-foreground">in </span>
+          {channelLabel(post.channel).replace(/^#/, '')}</button>
         <TimeLabel at={post.createdAt} className="ml-0.5 shrink-0" />
-        {isShort && <span className="ml-auto">{more}</span>}
+        {isShort && isWhole && <span className="ml-auto">{more}</span>}
         {onRemove !== undefined && (
-          <button type="button" aria-label="Take out the message" onClick={onRemove} className={cn('-my-1 -mr-1 rounded-md p-1 hover:bg-accent hover:text-foreground focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-coarse:p-2', !isShort && 'ml-auto')}>
+          <button type="button" aria-label="Take out the message" onClick={onRemove} className={cn('-my-1 -mr-1 rounded-md p-1 hover:bg-accent hover:text-foreground focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-coarse:p-2', !(isShort && isWhole) && 'ml-auto')}>
             <X className="size-3.5" />
           </button>
         )}
       </div>
       {isShort && !isWhole ? (
-        <p className="truncate text-[15px] leading-[1.46668]">{saidIn(post.text, names, post.references)}</p>
+        <button type="button" aria-expanded={false} onClick={() => setWhole(true)} className="block w-full truncate text-left text-[15px] leading-[1.46668]">
+          {saidIn(post.text, names, post.references)}
+        </button>
       ) : (
         <PressProvider value={press}>
           <PlaceProvider value={place}>

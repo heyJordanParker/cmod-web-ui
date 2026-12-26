@@ -576,8 +576,9 @@ body {
 .message-card {
   --message-lines: 5;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   max-width: 32rem;
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
   padding: 10px 12px;
   color: var(--foreground);
 }
@@ -589,10 +590,13 @@ body {
   padding-block: 6px;
 }
 [data-forward] .message-card {
-  --message-lines: 6;
+  --message-lines: 7;
+  max-width: none;
+  margin-block: 10px 4px;
+  padding: 12px 14px;
 }
 /* An empty line over a quote only parts it from what stands above. It takes the room of a gap until something is written on it. */
-.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {
+.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)):not([data-forward] p) {
   height: 2px;
 }
 .message-box :is(.node-quote, blockquote) + p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {

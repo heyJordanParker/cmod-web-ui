@@ -149,14 +149,14 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
           }}
         >
           <DialogTitle className="sr-only">Forward message</DialogTitle>
-          <div className="pt-3 pr-12 pb-1.5 pl-3.5">
+          <div className="pt-4 pr-12 pb-1 pl-4.5">
             <To to={to} setTo={setTo} field={field} />
           </div>
           <ForwardedContext value={post.id}>
-            <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[55dvh] min-h-32" isWindow attached={attached} />
+            <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[55dvh] min-h-32 text-[15px]" isWindow attached={attached} />
           </ForwardedContext>
-          {refused !== undefined && <p className="px-3.5 text-[13px] text-destructive">{refused}</p>}
-          <div className="flex shrink-0 items-center justify-end p-3 pt-1.5">
+          {refused !== undefined && <p className="px-4.5 text-[13px] text-destructive">{refused}</p>}
+          <div className="flex shrink-0 items-center justify-end p-4 pt-1">
             <Button type="submit" disabled={to.length === 0 || isSending}>
               {isSending && <Loader2 className="size-3.5 animate-spin" />}
               Forward
