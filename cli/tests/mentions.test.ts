@@ -176,9 +176,10 @@ describe('the @ menu', () => {
     const typed = ' cmod, I should be able to press backspace'
     const prompt = 'can my old draft in some house of us like do be a big life each to old places read each side so be a clean nice so put a card '
     const long = { ...known, names: [{ id: 'ag_long', name: prompt.repeat(25) }], sessions: [] }
-    const started = performance.now()
+    const before = process.cpuUsage()
     expect(choicesFor(typed, long, now).map(({ label }) => label)).toEqual([])
-    expect(performance.now() - started).toBeLessThan(1000)
+    const { user, system } = process.cpuUsage(before)
+    expect((user + system) / 1_000_000).toBeLessThan(1)
   })
 
   test('a name goes on after a space only while it is the start of one', () => {

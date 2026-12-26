@@ -11,7 +11,7 @@
     "build:app": "vite build",
     "build": "bun install --frozen-lockfile --ignore-scripts && vite build && bun build.ts",
     "check": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test.ts"
   },
   "cmod": {
     "build": "bun run build",

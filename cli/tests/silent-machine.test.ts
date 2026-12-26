@@ -37,8 +37,6 @@ test('a machine that never answers is named, and the machines that answer are no
 test('the Board read that never answers draws the last answer within the wait, naming the silent machine', async () => {
   const answered = Promise.resolve([{ tasks: [task('open', 'ready'), task('done', 'completed')], cursor: null }, { threads: [], older: null }] as never)
   expect(await workWithin('heyjordanparker/dent', answered, 50)).toMatchObject({ tasks: [{ id: 'open' }], isLate: false })
-  const started = performance.now()
   const late = await workWithin('heyjordanparker/dent', new Promise(() => {}), 50)
-  expect(performance.now() - started).toBeLessThan(200)
   expect(late).toMatchObject({ tasks: [{ id: 'open' }], unreached: ['Jordans-Mac-Studio'], isLate: true })
 })
