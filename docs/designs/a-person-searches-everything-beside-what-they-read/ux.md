@@ -12,23 +12,27 @@ It differs from VS Code in three places. Posts are a second root, because Jordan
 
 ## Where things open
 - **One place at the right.** The thread and the search are panes, and both open there. The newest lies on top.
-- **Closing one shows the one under it**, with its text and its place kept.
+- **Closing one shows the one under it**, with its text and its place kept. That holds for a second thread too: a post opened from the search leaves the thread he read before under both, and it comes back with its channel and its place.
 - **One width.** He drags it once for every pane.
-- **A file lies over the menu and the list**, beside the open pane, as he asked for it on 12-21: "a pane overlaps the sidebar".
+- **A file is a pane too, at the left**, over the menu and the list, as he asked for it on 12-21: "a pane overlaps the sidebar". He reads it beside the thread that links it, so it has its own place. It follows the same rules: the same bar, the same Esc, and closing it shows what it covered. A post opened from the search leaves it where it is.
 - **On a phone** each covers the screen, and the arrow goes back to the one under it.
 
 ## Sections
 ```diff
 +# Pane
 +
-+What opens at the right of a screen: a thread, or the search. All open at one place, as wide as they drag it.
++What opens over a screen: a thread or the search at the right, and a file at the left, over the menu and the list. Each has the same bar, and those at the right are as wide as they drag them.
 +
 +## Open a thread or the search while the other is open
 +Sees: it over the other, at the same place. The other keeps its text, its place, and what was open in it.
 +Goes to: stays
 +
++## Open a post from the search while a thread lies under it
++Sees: the post's thread over the search. The thread they read before waits under both, and an open file stays at the left.
++Goes to: the thread
++
 +## Close a pane, with its cross or Esc
-+Sees: the one under it as they left it, or the screen when there is none. On a phone the arrow at the left closes it.
++Sees: the one under it as they left it, or the screen when there is none. A thread that waited comes back with its channel, at the line they read. On a phone the arrow at the left closes it.
 +Goes to: stays
 +
 +# Search pane

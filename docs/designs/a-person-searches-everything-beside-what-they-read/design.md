@@ -69,7 +69,7 @@ none
 ⌘P finds names, ten threads by their words, and conversations on its last row.
 
 ## Solution
-The app gets the pane: one place at the right of every screen, where the thread and the search open. The newest lies over the one before, and closing it shows that one again. The search lists every file and every post that holds the words, with their lines.
+The app gets the pane: what opens over a screen, the thread and the search at the right, and a file at the left. The newest lies over the one before, and closing it shows that one again, also when both are threads. The search lists every file and every post that holds the words, with their lines.
 
 ## Ways
 D gives each pane a tab, as T3 Code does. E puts them side by side, which 1.80.0 did. F lies them over each other at one place, as the sheet of a web framework such as Radix does.
@@ -86,16 +86,16 @@ D gives each pane a tab, as T3 Code does. E puts them side by side, which 1.80.0
 Who searches what stays as in revision 2: cmod the posts, and the web server the files.
 
 ## User's perspective
-He keeps the results in view while he reads each one. His menu stays as it was, and nothing he has goes. The pane does not hold conversations, which ⌘P searches on its last row as he decided on 12-26.
+He keeps the results in view while he reads each one, and nothing he has goes. Conversations stay on the last row of ⌘P, as he decided on 12-26.
 
 ## UX
 Jordan reads a thread, and remembers "slop lint" from somewhere. He presses ⇧⌘F. The search opens over the thread, with the cursor in its field. He types, and files come with their lines, then posts. He presses a line in a file, and it opens beside the search. Esc closes the file. He presses a post, and its thread comes over the search. He closes it, and the results stand where he left them.
 
 Each change against 1.80.0, all asked for by Jordan:
-- **One pane at a time is seen**, at one place and one width.
+- **One pane at a time is seen at each place**, and those at the right share one width.
 - **Closing a pane shows the one under it.**
-- **A file lies over the menu and the list**, and no longer beside three things.
-- **A narrow window and a phone** stand in [ux.md](ux.md).
+- **A file lies over the menu and the list.**
+- **A phone** stands in [ux.md](ux.md).
 
 ## Architecture
 ```mermaid
@@ -111,7 +111,7 @@ flowchart TD
   P -->|"opens, over the menu and the list"| F["The file preview at a line"]
 ```
 
-The thread and the search each knew where they stand and how wide they are. `Pane` knows it now for both, and neither knows of the other. The next thing that opens at the right is one more `Pane`.
+The thread and the search each knew where they stand and how wide they are. `Pane` knows it now for both, and neither knows of the other. A thread that waits is kept as its address. One `useEscape` closes them all. The next thing that opens at the right is one more `Pane`.
 
 How the index is filled and asked stands in [index.md](index.md), and what each search took in [measured.md](measured.md). No check refuses an agent anything.
 
@@ -255,8 +255,8 @@ none. Posts are searched by cmod, and files by this app.
 ## Verification
 - `bun test tests/search-files.test.ts` in `cli/`: a folder with a git checkout is indexed, and a word, a typo, a pattern, a changed file, and a deleted file each give the right places.
 - `bun test tests/places.test.ts`: the lines of a text that hold the words, with their marks.
-- `bun test tests/pane`: how wide the pane is, which one is on top, and that a refresh keeps it.
-- A headless browser types "slop lint", opens a file at its line and a post, goes on with the arrow keys, and closes the pane. It does the same at the size of a phone.
+- `bun test tests/pane`: how wide the pane is, which one is on top, that a thread waits under a post from the search, and that a refresh keeps the order.
+- A headless browser types "slop lint", opens a file at its line and a post, goes on with the arrow keys, and closes the pane. It does the same as a phone.
 
 ## Done when
 - ⇧⌘F opens the search at the right, on every screen, and the menu stays in view.
@@ -266,9 +266,6 @@ none. Posts are searched by cmod, and files by this app.
 - "breadgy" lists what holds "breadguy".
 
 ## Revisions
+8. The thread he read before a post from the search comes back, and the file is a pane at its own place. Revision 7 lost both.
 6. The pane is a part of the app, and panes lie over each other. Revision 5 put them side by side, which he refused.
-5. [measured.md](measured.md) shows ten searches of posts under 0.3 s, and what each wait is made of. Revision 4 gave the times of a test user, whom cmod answers more slowly.
-4. The window is shared as VS Code's is, a file no longer covers the open thread, and a search of posts does less work, as [measured.md](measured.md) says.
-3. The search is a panel at the right, where revision 2 put it over his menu.
-2. It shows how fast posts come, finds letters inside a word, and says which computer's files it holds.
-1. The first.
+5. Revisions 1 to 5 moved the search from the left to the right, and measured how fast posts come in [measured.md](measured.md).
