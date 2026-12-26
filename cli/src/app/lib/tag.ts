@@ -62,7 +62,7 @@ export const typedIn = (doc: Node, partsOf: (text: string) => readonly Part[]): 
 export const typedTags = (partsOf: (text: string) => readonly Part[]) =>
   new Plugin({
     props: {
-      decorations: ({ doc }) => DecorationSet.create(doc, typedIn(doc, partsOf).map(({ from, to, tag }) => Decoration.inline(from, to, { 'data-tag': tag.kind, class: 'message-tag' }))),
+      decorations: ({ doc }) => DecorationSet.create(doc, typedIn(doc, partsOf).map(({ from, to, tag }) => Decoration.inline(from, to, { 'data-tag': tag.kind, role: 'mark', class: 'message-tag' }))),
     },
   })
 
@@ -71,6 +71,6 @@ export const TagMark = Mark.create({
   inclusive: false,
   addAttributes: () => ({ kind: { default: '' }, id: { default: '' }, label: { default: '' }, written: { default: '' } }),
   parseHTML: () => [{ tag: 'span[data-tag]' }],
-  renderHTML: ({ mark }) => ['span', mergeAttributes({ 'data-tag': mark.attrs['kind'], title: mark.attrs['written'], class: 'message-tag' }), 0],
+  renderHTML: ({ mark }) => ['span', mergeAttributes({ 'data-tag': mark.attrs['kind'], role: 'mark', class: 'message-tag' }), 0],
   addProseMirrorPlugins: () => [new Plugin({ appendTransaction: (changes, _, state) => (changes.some((change) => change.docChanged) ? freeEdited(state) : null) })],
 })

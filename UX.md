@@ -22,6 +22,10 @@ Goes to: stays
 Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. No chip has an icon. With the cursor inside a typed name, the chip takes the place of the whole name.
 Goes to: stays
 
+## Move, select, or delete by word around a chip, with Option on a Mac, or double click it
+Sees: the chip taken as one word. A step over the words beside it ends at its edge and changes nothing in it, also with no space between. A step from its edge, or from inside it, goes to its far edge. A double click selects the chip, or the word beside it alone.
+Goes to: stays
+
 ## Delete or type a letter inside a chip
 Sees: that one letter change, the chip turn into plain text, and the list open again on what is left
 Goes to: stays

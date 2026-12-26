@@ -24,7 +24,8 @@ import { leaveBlock } from '../lib/leave-block.js'
 import { LinkMark } from '../lib/named-link.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
-import { tagOf, tagsIn, TagMark, typedTags, type TagAttrs } from '../lib/tag.js'
+import { tagOf, tagsIn, TagMark, typedIn, typedTags, type TagAttrs } from '../lib/tag.js'
+import { tagWords } from '../lib/tag-words.js'
 import { titleOf } from '../lib/text.js'
 import { AgentTile } from './agent-look.js'
 import { isMac } from './command-menu.js'
@@ -123,7 +124,7 @@ const plainText = (node: Node | null) => (node?.isText && tagOf(node) === undefi
 /** A name in code or in a quote tags nobody. */
 const tagsNobody = (at: ResolvedPos) => at.parent.type.spec.code === true || at.marks().some((mark) => mark.type.name === 'code') || at.node(1)?.type.name === 'blockquote'
 
-const typedNames = (live: { readonly current: Live }) => Extension.create({ name: 'typedNames', addProseMirrorPlugins: () => [typedTags((text) => live.current.typedPartsOf(text))] })
+const typedNames = (live: { readonly current: Live }) => Extension.create({ name: 'typedNames', addProseMirrorPlugins: () => [typedTags((text) => live.current.typedPartsOf(text)), tagWords((doc) => [...tagsIn(doc).map(({ from, text }) => ({ from, to: from + text.length })), ...typedIn(doc, (text) => live.current.typedPartsOf(text))])] })
 
 const suggestions = (live: { readonly current: Live }) =>
   Extension.create({
