@@ -349,11 +349,10 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
 
 export const reload: Action = { label: 'Reload', icon: <RotateCw />, onSelect: () => location.reload() }
 
-/** T3 Code's update sign, in a box of its own over the foot of the sidebar. */
+/** T3 Code's update sign, which floats over the end of the sidebar's list. */
 function UpdateSign() {
-  if (!useIsBehind()) return null
   return (
-    <div className="m-2 flex h-9 shrink-0 items-center rounded-control border border-border bg-accent text-xs">
+    <div className="absolute inset-x-2 bottom-2 flex h-9 items-center rounded-control border border-border bg-popover bg-linear-to-r from-accent to-accent text-xs shadow-lg">
       <span className="flex-1 truncate pl-2.5">Update ready</span>
       <button type="button" onClick={() => location.reload()} className="self-stretch pr-2.5 pl-1.5 underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current">
         Refresh
@@ -369,6 +368,7 @@ function Sidebar() {
   const sections = new Set(meta.data?.sections ?? [])
   const chosen = useMode()
   const mode = sections.has('board') ? chosen : 'agents'
+  const isBehind = useIsBehind()
   return (
     <nav className="flex h-full flex-col">
       <div className="flex h-13 shrink-0 items-center gap-2 px-3">
@@ -387,11 +387,13 @@ function Sidebar() {
           <kbd className="font-sans text-xs text-muted-foreground/70">⌘K</kbd>
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3">
-        {sections.has('board') && <ModeSwitch mode={mode} onNavigate={onNavigate} />}
-        {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <AgentsNav onNavigate={onNavigate} />}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3', isBehind && 'scroll-pb-13 mask-b-from-[calc(100%-2.75rem)] mask-b-to-[calc(100%-0.5rem)] pb-13')}>
+          {sections.has('board') && <ModeSwitch mode={mode} onNavigate={onNavigate} />}
+          {mode === 'board' ? <BoardNav onNavigate={onNavigate} /> : <AgentsNav onNavigate={onNavigate} />}
+        </div>
+        {isBehind && <UpdateSign />}
       </div>
-      <UpdateSign />
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>

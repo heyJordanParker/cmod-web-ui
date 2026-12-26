@@ -1,4 +1,4 @@
-# "Update ready" stands above Pool and Settings, in a box of its own
+# "Update ready" floats over the sidebar's list
 
 ## Request
 > Also our update button should appear ABOVE the selector here in a separate container, not inside
@@ -7,56 +7,73 @@
 - **"ABOVE the selector here"**: above the line over Pool and Settings, as his screenshot of that part shows.
 - **"in a separate container, not inside"**: a box with its own border, outside the part that holds Pool and Settings.
 
+> why the F*CK is there a DIVIDER above the fuckign buble you inepid F*CK?
+>
+> The bubble is an overlay OVER the f*cking chats. It's NOT PART OF THIS MENU. IT DOESN'T GET A DIVIDER WHICH INDICATES THE OPPOSITE. FIX THE F*CKING STRUCTURE FOR FUCKS SAKE>
+> <cite>Jordan, 12-26</cite>
+
+- **"a DIVIDER above the bubble"**: the thin line his screenshot shows over the box. It goes.
+- **"an overlay OVER the chats"**: the box floats on the list of channels and direct messages, which scrolls under it.
+- **"NOT PART OF THIS MENU"**: the menu is Pool and Settings. Its own line stays its top edge, and the list reaches down to it.
+- **"FIX THE STRUCTURE"**: the box is placed inside the list's area, and is no longer a part of the column between the list and the menu.
+
 ## Related requests
 He asked on 12-23 for "a little popup that refreshes" in the sidebar, which this sign is.
 
 ## Problem
-A new version comes out several times a day, and each one puts the sign into the part that holds Pool and Settings.
+A new version comes out several times a day. Its sign cuts the list off early, so the sign reads as the top of the menu under it. On 12-26 Jordan saw a line over the sign that grouped the two.
 
 ### Cause
-1. Jordan saw "Update ready" as one more row over Pool, inside the same part.
-2. The design of the sign placed it at the foot of the sidebar, as T3 Code's stands in its footer, and named no box for it.
+1. Jordan had a conversation open and saw a line over the sign. It is the top 3 px of the open conversation's highlighted row, cut off where the list ends, 8 px above the sign.
+2. The list ends there because the sign is a part of the sidebar's column, between the list and the menu, and takes its height from the list.
+3. Revision 1 read "in a separate container" as one more part of the column, and "covers nothing" was a line an agent wrote.
 
-**Root cause:** the design copied T3 Code's place, inside the footer, for a sign that is no entry of the footer.
-**Also causes:** nothing. No other sign stands in the footer.
-**Proof:** with the sign moved out, the footer's part is the same with and without a new version.
+**Root cause:** the design made the sign a part of the sidebar's layout, where it is a notice that floats over it.
+**Also causes:** nothing. No other notice stands in the sidebar's column.
+**Proof:** on 1.75.0, with a channel open and the list scrolled so that 3 px of its row show, the line of the screenshot appears. With the sign over the list, the same row passes under it and no line shows.
 **Decided by:** Jordan
 
 ## Why
-The sign reads as news, and Pool and Settings keep their place.
+The sign reads as news over the list, and the menu keeps its own edge.
 
 ## Goal
 none
 
 ## Current state
-The sign is the first row inside the part that holds Pool and Settings.
+The list ends 8 px above the sign, and a row cut off there looks like a line over it.
 
 ## Solution
-The sign becomes a box with a border, between the list and the line over Pool and Settings.
+The sign floats over the end of the list, and the list runs under it to the menu's line.
 
 ## User's perspective
-The same words and the same press, in a place of their own.
+The same words, the same press, and the same place on the screen. The list no longer stops short. A row can stand under the sign, and scrolling brings the last one clear of it.
 
 ## UX
-A new version comes out while Jordan reads. A box with "Update ready" and "Refresh" appears over the line at the foot of the sidebar. The list above gets shorter by that box, so it covers nothing. It stays until he presses Refresh.
+A new version comes out while Jordan reads a conversation. "Update ready" with "Refresh" appears over the end of the list, with a shadow. Rows scroll under it. They fade out behind it, so no half of a row shows between it and the menu's line. At the end of the list, "Message an agent" stands clear above it. It stays until he presses Refresh.
+
+Jordan asked for the overlay and for the line to go. The fade and the room at the end are details the overlay can't work without: without them, a cut row shows under the sign, and the last rows can't be pressed.
 
 ```diff
  ## Look at the foot of the sidebar when a new version is out
--Sees: "Update ready" with "Refresh". It covers nothing,
-+Sees: "Update ready" with "Refresh", in a box of its own over the line above Pool and Settings. It covers nothing,
+-Sees: "Update ready" with "Refresh", in a box of its own over the line above Pool and Settings. It covers nothing, and it stays until they press it.
++Sees: "Update ready" with "Refresh", in a box that floats over the end of the list. The list scrolls under it and ends at the line above Pool and Settings, and its last row can be scrolled clear of the box. It stays until they press it.
 ```
 
 ## Architecture
 ```mermaid
 flowchart TD
-  L["the list of agents or channels"] --> U["Update ready, in its own box"]
-  U --> F["the line, then Pool and Settings"]
+  subgraph before
+    A["the list"] --> B["Update ready, a part of the column"] --> C["the line, Pool, Settings"]
+  end
+  subgraph after
+    D["the list, with Update ready floating on it"] --> E["the line, Pool, Settings"]
+  end
 ```
 
 1. **One Precedent?** Yes. T3 Code's sign, with its words and its press.
 2. **Do the Modules' Precedents hold?** Yes. Only its place differs, as Jordan asked.
 3. **First principles?** One fact is needed, whether the server has another version, and the page holds it.
-4. **Does today's Architecture support it?** Yes. The sidebar is a column, and the sign becomes one of its parts.
+4. **Does today's Architecture support it?** Yes. The list gets an area of its own, and the sign is placed inside that area, over the list.
 5. **One simple call for each action?** Yes, no call is added.
 
 ## cmod-web-ui, `cmod-web-ui`
@@ -113,7 +130,9 @@ flowchart TD
 - A person can use a page an agent places in a post or a reply, at the line it explains, where it shows whole and changes in place when the agent changes it.
 - A person can see an artifact full screen, with what they set in it kept.
 - A person can find their words and picks in an artifact again after another thread, after a reload, and on every device.
-- A person can answer with a button in an artifact, which writes the answer in their message box and sends nothing.
+- A person can answer with a button in an artifact, which sends the answer straight to the agent that placed it.
+- A person can pick from an agent's options in a post or a reply, open each for its details, comment on it, and send the picks to the agent that asked.
+- A person can see what they answered in an artifact again, on the version they answered, and answer again.
 - A person opens a file a post or a reply links in a file preview beside it, from whichever machine holds it.
 - A person can browse the files of a git repository in a tree beside a thread, search them by name, and open any of them.
 - A person can see what a thread changed in a git repository, commit by commit, beside that thread.
@@ -131,7 +150,8 @@ flowchart TD
 - A person reacts to a message, replies in its thread or right under it, marks it unread, or has it come back later.
 - A person sees what needs their answer above everything else unread, and answers one and gets the next, from the keyboard or the phone.
 - A person can read the key of an action beside it, in its menu or on its button.
-- A person gets a row in Activity only when an agent asks or tags them, or a thread they follow has a new reply, and it stays until they mark it Done or snooze it.
+- A person gets a row in Activity only when an agent asks them, tags them, or writes them a direct message, or a thread they follow has a new reply, and it stays until they mark it Done or snooze it.
+- A person gets a row in Activity for every direct message an agent writes them, unless they set that conversation to tags only or muted it. (not built)
 - A person sees in an Activity row what its post is, a Proposal, a Question, Options, an Answer, or a Report, and its thread's stage, due date, verdict, and goal.
 - A person sees the result of every press at once, and a press the server refuses goes back and says why.
 - A person finds the thread they just had open when they go back to Activity on the phone.
@@ -150,7 +170,7 @@ flowchart TD
 
 No line changes.
 ### Precedent
-T3 Code's web app, with one deviation: the update sign stands above the footer <- Jordan chose it.
+T3 Code's web app, with one deviation: the update sign floats over the sidebar's list, where T3 Code has it inside the footer <- Jordan chose it.
 ### API
 - `cmod-web-ui serve`: the program cmod runs as the mod's service, serving the app at 127.0.0.1:47380 and https://macbook.tailac0786.ts.net.
 - `/sign-in/test+<name>`: signs a browser in as that test user of the Board, for an agent that tests the app.
@@ -173,10 +193,13 @@ Other projects: none
 none
 
 ## Verification
-- A headless browser whose server answers another version: the box stands over the line, and Pool and Settings hold no sign.
+- A headless browser whose server answers another version, with a channel open and its row at the edge of the list: no line stands over the sign, and the row passes under it.
+- The list scrolled to its end: the last row's lower edge is above the sign's upper edge.
+- The same on a phone's width.
 
 ## Done when
-- "Update ready" with Refresh is a box of its own above the line over Pool and Settings.
+- The sign floats over the list, the list reaches the menu's line, and no line stands over the sign.
 
 ## Revisions
+2. The sign floats over the list. Revision 1 made it a part of the column, which Jordan refused.
 1. The first design.

@@ -36,5 +36,5 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: Diff opens on the commits that name the open thread, where T3 Code shows an agent's turns <- agents share one folder, and a Board thread has no folder of its own.
 - Deviation: the menu of diffs lists the commits of the open file or folder, where T3 Code lists the branch's <- a person sees what changed in the file they read.
 - Deviation: a linked commit opens beside its thread, where T3 Code opens GitHub <- a person judges a change where they read about it.
-- Deviation: the update sign stands in a box of its own above the sidebar's footer, where T3 Code has it inside <- Jordan chose it.
+- Deviation: the update sign floats over the sidebar's list, where T3 Code has it inside the footer <- Jordan chose it.
 - Deviation: an agent's options copy Claude Code's question tool, with a box to pick beside each option and a press that opens it <- a person reads the details and comments before they pick, and T3 Code has no options.
