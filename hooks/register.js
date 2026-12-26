@@ -8987,7 +8987,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../cmod-publish-cmod-web-ui-LbpfFy/release/src/mod.ts
+// ../../cmod-publish-cmod-web-ui-uSCc86/release/src/mod.ts
 var cmodWebUi = defineMod({
   name: "cmod-web-ui",
   setup(mod) {
@@ -8995,7 +8995,7 @@ var cmodWebUi = defineMod({
   }
 });
 
-// ../../cmod-publish-cmod-web-ui-LbpfFy/release/hooks/register.ts
+// ../../cmod-publish-cmod-web-ui-uSCc86/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, cmodWebUi, options);
 }

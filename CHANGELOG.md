@@ -4,6 +4,14 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.85.3] - 2026-12-27
+
+### Fixed
+
+- A message can hold any number of files, with cmod 38.0.2 or later.
+- A message that is refused says why in words, in one notice, however often you send it.
+- A star between two letters stays a star in the message box, as in a sent message.
+
 ## [1.85.2] - 2026-12-26
 
 ### Fixed
