@@ -5,7 +5,7 @@ import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { foldsKey, heldPlace, useHeldPost, useLeaving } from '../lib/held-post.js'
 import { threadBefore } from '../lib/panes.js'
-import { linesOf, newIn, type Line } from '../../shared/tree.js'
+import { deepest, linesOf, newIn, type Line } from '../../shared/tree.js'
 import { readPosts } from '../lib/thread-acts.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -120,8 +120,13 @@ const TypingRows = ({ thread }: { readonly thread: string }) => useTyping(thread
 
 const noActions: readonly Action[] = []
 
-/** How far in a post stands: a main reply at the edge, and each level under it at the text of the post it answers. */
-const indents = ['pl-4 md:pl-5', 'pl-[3.75rem] md:pl-16', 'pl-[5.75rem] md:pl-24', 'pl-[7.75rem] md:pl-32', 'pl-[9.75rem] md:pl-40'] as const
+/** How far in a post stands. Its text begins under its picture, so a level costs it 16 px. */
+const indents = ['pl-4 md:pl-5', 'pl-8 md:pl-9', 'pl-12 md:pl-13', 'pl-16 md:pl-17'] as const
+
+const railsAt = ['left-4 md:left-5', 'left-8 md:left-9', 'left-12 md:left-13'] as const
+
+/** A line for each discussion a post stands in, from its top to its end. */
+const Rails = ({ depth }: { readonly depth: number }) => railsAt.slice(0, depth).map((at) => <span key={at} aria-hidden className={cn('pointer-events-none absolute inset-y-0 w-0.5 bg-border', at)} />)
 
 const MessageView = memo(function MessageView(props: Parameters<typeof PostView>[0]) {
   const { message, depth = 0 } = props
@@ -158,12 +163,10 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
     <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, reply, onEdit, level, 'Reply'), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div className="relative overflow-x-clip">
     <Reply aria-hidden data-swipe-reply className="absolute top-3 left-4 size-5 text-primary opacity-0" />
-    <div ref={row} {...bothHandlers(press.handlers, swipe.handlers)} data-message-id={message.id} className={cn('group relative flex touch-pan-y gap-2 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
-      <span className={cn('shrink-0 self-start', depth === 0 ? 'mt-1 size-9' : 'size-6')}>
-        <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-baseline gap-2">
+    <div ref={row} {...bothHandlers(press.handlers, swipe.handlers)} data-message-id={message.id} className={cn('group relative flex touch-pan-y flex-col gap-1 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
+      <Rails depth={depth} />
+        <div className="flex items-center gap-2">
+          <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
           <span className={cn('flex min-w-0 flex-wrap items-baseline gap-x-2', to !== undefined && 'max-w-3/5 shrink-0')}>
             <span className="max-w-full truncate text-[15px] font-bold text-foreground">{author}</span>
             <RoleBadges id={message.author.handle} />
@@ -201,7 +204,6 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
         )}
         <Attachments message={message} />
         <Reactions message={message} />
-      </div>
       {editing === null && <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={reply} replyName="Reply" onEdit={onEdit} />}
       <QuoteBar post={message.id} onQuote={(text) => onQuote(message.id, text)} onMore={() => setSheetOpen(true)} />
     </div>
@@ -309,7 +311,8 @@ function RepliesRow({ line, unread, onTurn }: { readonly line: Extract<Line, { k
   const last = line.posts.reduce((latest, each) => (each.createdAt > latest.createdAt ? each : latest))
   const fresh = line.posts.filter((each) => unread.has(each.id)).length
   return (
-    <div className={cn('pr-4 pb-1 md:pr-5', indents[line.depth + 1])}>
+    <div className={cn('relative pr-4 pb-1 md:pr-5', indents[line.depth])}>
+      <Rails depth={line.depth} />
       <Fold isOpen={line.isOpen} data-replies={line.under} onClick={onTurn} className={cn('-ml-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 text-[13px] whitespace-nowrap hover:bg-card pointer-coarse:min-h-11', line.isOpen ? 'min-h-6 text-muted-foreground hover:text-foreground' : 'min-h-8 py-1')}>
         {!line.isOpen && (
           <span className="flex">
@@ -497,7 +500,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                   return <RepliesRow key={`replies ${line.under}`} line={line} unread={unread} onTurn={() => (stay(), turn(line.fold, !line.isOpen))} />
                 case 'box':
                   return (
-                    <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', indents[line.depth + 1])}>
+                    <div key={`reply ${line.under.id}`} className={cn('reply-under pt-1 pr-4 pb-2 md:pr-5', indents[Math.min(line.depth + 1, deepest)])}>
                       <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`reply:${line.under.id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: line.under.id, body: { text }, from: { box: `reply:${line.under.id}`, draft: text } }), answer(undefined))} />}><ThreadComposer id={id} channel={message.channel} task={undefined} audience={audience} to={line.under} onSend={() => answer(undefined)} onRefused={() => reopen(line.under.id)} onCancel={() => answer(undefined)} onNext={inbox?.onNext} /></Part>
                     </div>
                   )
