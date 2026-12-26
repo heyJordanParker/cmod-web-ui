@@ -22,8 +22,8 @@ const known: Known = {
 const rows = (query: string) => choicesFor(query, known, now).map(({ group, label, detail, written }) => [group, label, detail, written])
 
 describe('the @ list reads the directory of names', () => {
-  test('an agent that ended is found by its name, before one that only holds the word', () => {
-    expect(rows('design')[0]).toEqual(['Agents', 'design', 'Not running', '@[person+ag_design]'])
+  test('an agent that ended is found by its name, below those that run', () => {
+    expect(rows('design').find(([, , detail]) => detail === 'Not running')).toEqual(['Agents', 'design', 'Not running', '@[person+ag_design]'])
     expect(rows('design').map(([, label]) => label)).toContain('Independent design review')
   })
 

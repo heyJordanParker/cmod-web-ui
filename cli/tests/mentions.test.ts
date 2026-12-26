@@ -254,6 +254,19 @@ describe('an agent and its forks', () => {
   })
 })
 
+describe('agents that do not run, in the list of agents', () => {
+  const agents = { ...known, names: [...known.names, { id: 'ag_waiting', name: 'webui-waiting-test' }] }
+  const found = (query: string, sessions = known.sessions) => choicesFor(query, { ...agents, sessions }, now).filter(({ kind }) => kind === 'agent').map(({ label, detail }) => [label, detail === 'Not running'])
+
+  test('stand below every agent that runs, also when their name starts with the words typed', () => {
+    expect(found('webui')).toEqual([['cmod-web-ui', false], ['webui-waiting-test', true]])
+  })
+
+  test('are found by any part of their name, so an agent whose session just closed is still there', () => {
+    expect(found('webui', known.sessions.filter(({ title }) => title !== 'cmod-web-ui'))).toEqual([['webui-waiting-test', true], ['cmod-web-ui', true]])
+  })
+})
+
 describe('reference labels inside text that is shown as plain text', () => {
   test('each reference cmod found reads by its name alone', () => {
     const text = 'Jordan answered #th_3rtpyseylgb7 (-cvi), ask @[person+ag_x] in #channel:cmod'

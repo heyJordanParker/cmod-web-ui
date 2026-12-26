@@ -3,7 +3,7 @@
 The box in a thread, a channel, a new message, a session, and a new session.
 
 ## Type @ at the start, or after a space, a bracket, or a quote
-Sees: a list right above the whole box, as wide as the box, of the agents that run, projects, and channels, narrowed as they type. Once they type a word, also threads, people, and up to five agents that do not run, each marked "Not running". In each group, what they pick most and latest comes first, and among agents never picked, a project's orchestrator before its builders. The first suggestion is at the bottom, next to the box, and is picked already, in every box, on the Mac and on the phone. The list never covers the box. A box too near the top of the screen has the list under it, in the same order. On a phone, the box shows four lines while the list is open, and scrolls to the line being written.
+Sees: a list right above the whole box, as wide as the box, of the agents that run, projects, and channels, narrowed as they type. Once they type a word, also threads, people, and up to five agents that do not run, each marked "Not running". In each group, what they pick most and latest comes first, and among agents never picked, a project's orchestrator before its builders. An agent that does not run always comes after every one that does. The first suggestion is at the bottom, next to the box, and is picked already, in every box, on the Mac and on the phone. The list never covers the box. A box too near the top of the screen has the list under it, in the same order. On a phone, the box shows four lines while the list is open, and scrolls to the line being written.
 Goes to: stays
 
 ## Type / at the start, or after a space, ( or "
@@ -493,7 +493,7 @@ Sees: the last section, under Channels: the agents they added, each with its pic
 Goes to: stays
 
 ## Press "Message an agent"
-Sees: every agent over the screen, narrowed as they type, in the order of the @ list, each with its project. Those that do not run stand last, marked "Not running".
+Sees: every agent over the screen, narrowed as they type, in the order of the @ list, each with its project. Those that do not run stand last, marked "Not running", and are found by any part of their name.
 Goes to: the conversation with the one they pick. On a Mac, what they type right after the pick stands in its box, from the first letter.
 
 ## Open a link to a conversation, in any browser

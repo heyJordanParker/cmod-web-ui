@@ -285,14 +285,14 @@ export const agentsNamed = <Each extends Mentionable>(names: readonly Named[], s
 export const choicesFor = (query: string, known: Known, now: Date, picks: Picks = {}): Choice[] => {
   const wanted = query.trim()
   const everyone = agentsNamed(known.names, known.sessions)
-  const running = everyone.filter((agent) => agent.session !== undefined)
-  const ended = squash(wanted) === '' ? [] : ranked(wanted, everyone.filter((agent) => agent.session === undefined), (agent) => agent.name, byPicks(picks, (agent) => `agent:${agent.id}`, (a, b) => a.name.length - b.name.length), 1).slice(0, mostEnded)
-  const agents = ranked(
+  const running = ranked(
     wanted,
-    [...running, ...ended],
+    everyone.flatMap(({ session, ...agent }) => (session === undefined ? [] : [{ ...agent, session }])),
     (agent) => agent.name,
-    byPicks(picks, (agent) => `agent:${agent.id}`, ({ session: a }, { session: b }) => (a === undefined || b === undefined ? Number(a === undefined) - Number(b === undefined) : Number(orchestrates(b)) - Number(orchestrates(a)) || Number(isRoot(b)) - Number(isRoot(a)) || b.lastAt.localeCompare(a.lastAt))),
-  ).map(
+    byPicks(picks, (agent) => `agent:${agent.id}`, ({ session: a }, { session: b }) => Number(orchestrates(b)) - Number(orchestrates(a)) || Number(isRoot(b)) - Number(isRoot(a)) || b.lastAt.localeCompare(a.lastAt)),
+  )
+  const ended = squash(wanted) === '' ? [] : ranked(wanted, everyone.filter((agent) => agent.session === undefined), (agent) => agent.name, byPicks(picks, (agent) => `agent:${agent.id}`, (a, b) => a.name.length - b.name.length), 2).slice(0, mostEnded)
+  const agents = [...running, ...ended].map(
     ({ id, name, session }): Choice => ({
       group: 'Agents',
       kind: 'agent',
