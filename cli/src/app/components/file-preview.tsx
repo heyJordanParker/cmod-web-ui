@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { FileText, Folder, FolderTree, X } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { isMarkdown, linkedCommit, linkedFile } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
-import { headingsOf, withoutFrontMatter } from '../lib/text.js'
+import { headingsOf, lineDrawn, withoutFrontMatter } from '../lib/text.js'
 import { Age } from './time.js'
-import { Markdown } from './markdown.js'
+import { LineFound, Markdown } from './markdown.js'
 import { PaneBar, useEscape } from './pane.js'
 import { OpenVersion } from './post-versions.js'
 import { CodeBlock } from './rich.js'
@@ -43,13 +43,26 @@ export function TextLink({ href, children }: { readonly href: string | undefined
   )
 }
 
-function MarkdownFile({ text }: { readonly text: string }) {
+function MarkdownFile({ text, line }: { readonly text: string; readonly line: number | undefined }) {
   const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (line === undefined) return
+    const at = [...(body.current?.querySelectorAll('[data-lines]') ?? [])].findLast((block) => {
+      const [first = 0, last = 0] = (block.getAttribute('data-lines') ?? '').split('-').map(Number)
+      return first <= line && line <= last
+    })
+    if (at === undefined || at.querySelector('.line-found') !== null) return
+    at.classList.add('line-found')
+    at.scrollIntoView({ block: 'start' })
+    return () => at.classList.remove('line-found')
+  }, [text, line])
   const headings = headingsOf(text)
   return (
     <div className="mx-auto flex w-full justify-center gap-8 px-5 py-6 md:px-8">
       <div ref={body} className="max-w-[720px] min-w-0 flex-1">
-        <Markdown text={text} />
+        <LineFound value={line}>
+          <Markdown text={text} />
+        </LineFound>
       </div>
       {headings.length > 2 && (
         <nav className="sticky top-6 hidden max-h-[calc(100dvh-7rem)] w-44 shrink-0 self-start overflow-y-auto @4xl:block" aria-label="Headings">
@@ -95,7 +108,7 @@ function Content({ file, from, line }: { readonly line: number | undefined; read
   return (
     <LinkOrigin value={{ session: from, beside: file.path }}>
       {isMarkdown(file.name) ? (
-        <MarkdownFile text={withoutFrontMatter(file.text)} />
+        <MarkdownFile text={withoutFrontMatter(file.text)} line={line === undefined ? undefined : lineDrawn(file.text, line)} />
       ) : (
         <div className="px-4 py-4">
           <CodeBlock code={file.text} language={file.name.split('.').at(-1) ?? ''} title={file.name} line={line} />

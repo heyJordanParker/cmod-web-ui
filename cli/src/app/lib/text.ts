@@ -38,9 +38,20 @@ const keepMeta = () => (tree: Hast): void =>
     return node.children ?? []
   })
 
+const childrenOf = (node: Nodes): readonly Nodes[] => ('children' in node ? node.children : [])
+
+const blocks = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'tr', 'blockquote'])
+
+/** Writes on each block the lines of the text it is drawn from. */
+const keepLines = () => (tree: Root): void =>
+  walk<Nodes>([tree], (node) => {
+    if (node.type === 'element' && blocks.has(node.tagName) && node.position !== undefined) node.properties['dataLines'] = `${node.position.start.line}-${node.position.end.line}`
+    return childrenOf(node)
+  })
+
 /** How every text in the app is read, drawn with its styling or as plain words. */
 export const remarkPlugins: PluggableList = [remarkGfm]
-export const rehypePlugins: PluggableList = [keepMeta, rehypeRaw, [rehypeSanitize, schema]]
+export const rehypePlugins: PluggableList = [keepMeta, rehypeRaw, [rehypeSanitize, schema], keepLines]
 
 export const calloutMark = /^\[!([a-z]+)\]([^\n]*)\n?/i
 
@@ -63,6 +74,13 @@ export function withQuotesEnded(text: string): string {
       return !isCode && line.startsWith('>') && /^[^>\s]/.test(lines[index + 1] ?? '') ? [line, ''] : [line]
     })
     .join('\n')
+}
+
+/** The line of the drawn text that a line of its file is on. */
+export function lineDrawn(file: string, line: number): number {
+  const shown = withoutFrontMatter(file)
+  const before = file.slice(0, file.length - shown.length).split('\n').length - 1
+  return withQuotesEnded(shown.split('\n').slice(0, line - before).join('\n')).split('\n').length
 }
 
 const reader = unified().use(remarkParse).use(remarkPlugins).use(remarkRehype).freeze()
@@ -101,8 +119,6 @@ const inSentence = /[\p{L}\p{N},;:(["'“‘-]$/u
 const isWord = (before: Nodes | undefined): boolean => before?.type === 'text' && inSentence.test(before.value.slice(before.value.lastIndexOf('\n') + 1).trimEnd())
 
 const hrefIn = (node: Nodes | undefined): string => (node?.type === 'element' && node.tagName === 'a' ? String(node.properties['href'] ?? '') : '')
-
-const childrenOf = (node: Nodes): readonly Nodes[] => ('children' in node ? node.children : [])
 
 /** The words of a tree. `isWhole` keeps what a preview leaves out: the words the writer quotes and code blocks. `nameIn` gives the name a reference shows. */
 const wordsOf = (tree: Nodes, isWhole: boolean, nameIn: (ref: Ref) => string): string =>

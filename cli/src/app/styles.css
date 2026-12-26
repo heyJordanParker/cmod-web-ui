@@ -924,6 +924,9 @@ body {
   background: color-mix(in oklab, var(--color-primary) 22%, transparent);
   box-shadow: -0.75rem 0 0 color-mix(in oklab, var(--color-primary) 22%, transparent);
 }
+[data-lines].line-found {
+  scroll-margin-top: 30dvh;
+}
 .command-menu-list {
   height: min(var(--cmdk-list-height), 28rem, 60vh);
   overflow-y: auto;

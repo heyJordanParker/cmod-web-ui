@@ -1,6 +1,7 @@
 import { Part, PlainText } from './part.js'
-import { Children, isValidElement, memo, useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { Children, createContext, isValidElement, memo, useContext, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { TextLink } from './file-preview.js'
+import type { Element } from 'hast'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { referencesIn, refOf, skillHref, type FoundRef } from '../../shared/mentions.js'
 import { labelHref } from '../../shared/labels.js'
@@ -42,7 +43,13 @@ function withoutMark(node: ReactNode): ReactNode {
   return node
 }
 
+/** The line of a text a person came for, which its block of code marks. */
+export const LineFound = createContext<number | undefined>(undefined)
+
+const linesOf = (node: Element | undefined) => node?.properties['dataLines'] as string | undefined
+
 const Pre: Components['pre'] = ({ node, children }) => {
+  const found = useContext(LineFound)
   const code = node?.children[0]
   if (code === undefined || code.type !== 'element' || code.tagName !== 'code') return <pre>{children}</pre>
   const classes = Array.isArray(code.properties['className']) ? code.properties['className'].map(String) : []
@@ -50,8 +57,15 @@ const Pre: Components['pre'] = ({ node, children }) => {
   const meta = String(code.properties['dataMeta'] ?? '')
   const title = /title="([^"]+)"/.exec(meta)?.[1]
   const text = textOf(children).replace(/\n$/, '')
-  if (language === 'diff') return <DiffBlock code={text} language={/lang="([^"]+)"/.exec(meta)?.[1]} title={title} />
-  return language === 'mermaid' ? <MermaidBlock code={text} title={title} /> : <CodeBlock code={text} language={language} title={title} />
+  const { start, end } = node?.position ?? {}
+  const inside = found !== undefined && start !== undefined && end !== undefined && found > start.line && found < end.line ? found - start.line : undefined
+  if (language === 'diff' || language === 'mermaid')
+    return (
+      <div data-lines={`${start?.line}-${end?.line}`}>
+        {language === 'diff' ? <DiffBlock code={text} language={/lang="([^"]+)"/.exec(meta)?.[1]} title={title} /> : <MermaidBlock code={text} title={title} />}
+      </div>
+    )
+  return <CodeBlock code={text} language={language} title={title} line={inside} />
 }
 
 const Blockquote: Components['blockquote'] = ({ node, children }) => {
@@ -76,7 +90,7 @@ const classOf = (className: unknown) => (typeof className === 'string' ? classNa
 const isArtifact = (child: { readonly type: string; readonly tagName?: string; readonly properties?: Readonly<Record<string, unknown>> }) => child.type === 'element' && child.tagName === 'img' && artifactIn(String(child.properties?.['src'] ?? '')) !== undefined
 
 /** An artifact is a block, which no paragraph can hold. */
-const Paragraph: Components['p'] = ({ node, children }) => (node?.children.some(isArtifact) === true ? <div className="paragraph">{children}</div> : <p>{children}</p>)
+const Paragraph: Components['p'] = ({ node, children }) => (node?.children.some(isArtifact) === true ? <div className="paragraph" data-lines={linesOf(node)}>{children}</div> : <p data-lines={linesOf(node)}>{children}</p>)
 
 /** A picture whose address this page does not know. When a newer version is out, that one draws it, so the page says it is too old. */
 function UnknownPicture({ name }: { readonly name: string }) {

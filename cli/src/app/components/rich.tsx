@@ -48,9 +48,10 @@ function CopyButton({ text }: { readonly text: string }) {
 export function CodeBlock({ code, language, title, line }: { readonly code: string; readonly language: string; readonly title: string | undefined; readonly line?: number | undefined }) {
   const [html, setHtml] = useState<string | null>(null)
   const body = useRef<HTMLDivElement>(null)
+  const plain = useRef<HTMLPreElement>(null)
   useLayoutEffect(() => {
-    if (line === undefined || html === null) return
-    const at = body.current?.querySelectorAll('.line')[line - 1]
+    if (line === undefined) return
+    const at = (body.current ?? plain.current)?.querySelectorAll('.line')[line - 1]
     at?.classList.add('line-found')
     at?.scrollIntoView({ block: 'center' })
     return () => at?.classList.remove('line-found')
@@ -65,8 +66,8 @@ export function CodeBlock({ code, language, title, line }: { readonly code: stri
   return (
     <FenceFrame label={title ?? (language || 'text')} tools={<CopyButton text={code} />}>
       {html === null ? (
-        <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed">
-          <code>{code}</code>
+        <pre ref={plain} className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed">
+          <code>{line === undefined ? code : code.split('\n').map((words, index) => <span key={index} className="line">{`${words}\n`}</span>)}</code>
         </pre>
       ) : (
         <div ref={body} className="shiki-block overflow-x-auto text-[13px] leading-relaxed [&_pre]:!bg-transparent [&_pre]:p-3" dangerouslySetInnerHTML={{ __html: html }} />
