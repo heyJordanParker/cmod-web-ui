@@ -70,7 +70,9 @@ export async function mustSignIn(pressed: Pressed): Promise<void> {
 
 async function change(method: 'POST' | 'DELETE'): Promise<void> {
   const answer = await fetch('/api/account', { method })
-  if (!answer.ok) throw new Error('The server did not answer. Check the network of this device.')
+  if (answer.ok) return
+  const { error } = (await answer.json().catch(() => ({}))) as { readonly error?: string }
+  throw new Error(error ?? 'The server did not answer. Check the network of this device.')
 }
 
 export async function signIn(): Promise<void> {

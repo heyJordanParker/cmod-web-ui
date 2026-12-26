@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { actAs } from '../src/server/account.js'
 import { webApp } from '../src/server/app.js'
 import { serveAssets } from '../src/server/assets.js'
@@ -10,6 +10,12 @@ const served = webApp(serveAssets(new Map([['index.html', new Blob(['<!doctype h
 
 const ask = (method: string, path: string, account?: string) =>
   served.request(`http://127.0.0.1${path}`, { method, headers: { host: '127.0.0.1', 'content-type': 'application/json', ...(account === undefined ? {} : { cookie: `cmod-web-ui-account=${encodeURIComponent(account)}` }) }, ...(method === 'GET' ? {} : { body: '{}' }) })
+
+const safari = { origin: 'http://127.0.0.1', 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)' }
+const agentBrowser = { origin: 'http://127.0.0.1', 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36' }
+const script = { 'user-agent': 'curl/8.7.1' }
+
+const press = (from: Readonly<Record<string, string>>) => served.request('http://127.0.0.1/api/account', { method: 'POST', headers: { host: '127.0.0.1', ...from } })
 
 /** Each route the app has that changes something, with a value in the place of each parameter. */
 const writes = served.routes.filter(({ method, path }) => !['GET', 'ALL'].includes(method) && path.startsWith('/api/') && path !== '/api/account').map(({ method, path }) => [method, path.replace(/:\w+/g, 'x')] as const)
@@ -35,12 +41,32 @@ describe('who a browser is', () => {
   })
 
   test('one press signs a browser in, each page it opens keeps it so, and "Sign out" makes it a guest', async () => {
-    const signed = (await ask('POST', '/api/account')).headers.get('set-cookie') ?? ''
+    const signed = (await press(safari)).headers.get('set-cookie') ?? ''
     expect(accountIn(signed.split(';')[0] ?? '')).toBe('person')
     const page = await ask('GET', '/board', 'person')
     expect([page.headers.get('set-cookie')?.split(';')[0], page.headers.get('content-type'), await page.text()]).toEqual([signed.split(';')[0], 'text/html;charset=utf-8', '<!doctype html>'])
     expect((await ask('GET', '/board')).headers.get('set-cookie')).toBeNull()
     expect((await ask('DELETE', '/api/account', 'person')).headers.get('set-cookie')).toContain('Max-Age=0')
+  })
+})
+
+describe('the press of an agent on "Sign in as Jordan"', () => {
+  const port = process.env['CMOD_WEB_UI_PORT']
+  beforeAll(() => void delete process.env['CMOD_WEB_UI_PORT'])
+  afterAll(() => void (port === undefined ? delete process.env['CMOD_WEB_UI_PORT'] : (process.env['CMOD_WEB_UI_PORT'] = port)))
+
+  test('the live app refuses it, signs nobody in, and names the link of a test user', async () => {
+    for (const agent of [agentBrowser, script]) {
+      const refused = await press(agent)
+      expect([refused.status, refused.headers.get('set-cookie')]).toEqual([403, null])
+      expect(await refused.text()).toContain('/sign-in/test+<name>')
+    }
+  })
+
+  test('a development copy takes it, so its own checks can sign in', async () => {
+    process.env['CMOD_WEB_UI_PORT'] = '47300'
+    for (const agent of [agentBrowser, script]) expect((await press(agent)).headers.get('set-cookie')).toContain('=person')
+    delete process.env['CMOD_WEB_UI_PORT']
   })
 })
 

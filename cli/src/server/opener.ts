@@ -30,6 +30,9 @@ const provideTyped = provide as unknown as (name: 'cmod/Opener', methods: Opener
 
 export const addressInterface = 'cmod-web-ui/Address'
 
+/** Whether this is a copy a developer started, and not the app cmod runs as its service. */
+export const isDevelopment = (): boolean => process.env['CMOD_WEB_UI_PORT'] !== undefined
+
 export const portNow = (): number => Number(process.env['CMOD_WEB_UI_PORT'] ?? process.env['CMOD_PORT'])
 
 const versionServedAt = (address: string): Promise<string | undefined> =>

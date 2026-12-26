@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { accountCookie, accountOf, isTestUser, person } from '../../shared/account.js'
 import { app } from '../callers.js'
 import { call } from '../cmod.js'
+import { isDevelopment } from '../opener.js'
 import { forgetTestUsers } from '../own.js'
 
 /** The longest a browser keeps a cookie. Each opened page starts it anew. */
@@ -14,8 +15,15 @@ export const signIn = (c: Context, account: string): void => setCookie(c, accoun
 
 export const accountOn = (c: Context): string | undefined => accountOf(getCookie(c, accountCookie))
 
+/** Whether a program sent this press. Each browser names its origin with a POST, which a script does not, and agent-browser's Chrome calls itself headless. */
+const isFromAgent = (c: Context): boolean => c.req.header('origin') === undefined || /headless/i.test(c.req.header('user-agent') ?? '')
+
 export const accountRoute = new Hono()
-  .post('/', (c) => (signIn(c, person), c.json({ ok: true })))
+  .post('/', (c) => {
+    if (!isDevelopment() && isFromAgent(c)) throw new HTTPException(403, { message: 'Only Jordan signs in here. An agent opens /sign-in/test+<name>, for the test user <name> that cmod board accounts create <name> makes.' })
+    signIn(c, person)
+    return c.json({ ok: true })
+  })
   .delete('/', (c) => (deleteCookie(c, accountCookie, { path: '/' }), c.json({ ok: true })))
 
 /** The one way in for a test user. */

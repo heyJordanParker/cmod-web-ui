@@ -3,7 +3,7 @@ import { keepLateFiles, serveAssets, type Assets } from './server/assets.js'
 import { cmodStore } from './server/cmod.js'
 import { provideFiles } from './server/files.js'
 import { follow } from './server/live.js'
-import { portNow, provideOpener } from './server/opener.js'
+import { isDevelopment, portNow, provideOpener } from './server/opener.js'
 import { knowProjects } from './server/routes/projects.js'
 
 export const version = '0.1.0'
@@ -31,7 +31,7 @@ export async function run(assets: Assets): Promise<void> {
   console.log(`127.0.0.1:${server.port}`)
   void knowProjects()
   void keepLateFiles(assets, lateFiles).catch((error: unknown) => console.error(`cmod-web-ui keeps no files for older pages: ${error instanceof Error ? error.message : String(error)}`))
-  if (process.env['CMOD_WEB_UI_PORT'] === undefined) void provideFiles().catch((error: unknown) => console.error(`cmod-web-ui shows your other machines no files: ${error instanceof Error ? error.message : String(error)}`))
-  if (process.env['CMOD_WEB_UI_PORT'] === undefined) void provideOpener().catch((error: unknown) => console.error(`cmod-web-ui opens no references: ${error instanceof Error ? error.message : String(error)}`))
+  if (!isDevelopment()) void provideFiles().catch((error: unknown) => console.error(`cmod-web-ui shows your other machines no files: ${error instanceof Error ? error.message : String(error)}`))
+  if (!isDevelopment()) void provideOpener().catch((error: unknown) => console.error(`cmod-web-ui opens no references: ${error instanceof Error ? error.message : String(error)}`))
   await follow()
 }
