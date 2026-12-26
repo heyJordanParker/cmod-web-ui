@@ -1,15 +1,17 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Bell, BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { OptionSpec } from '../../shared/schemas.js'
 import { OverList } from '../components/over-list.js'
 import { Header } from '../components/shell.js'
+import { Button } from '../components/ui/button.js'
 import { Input } from '../components/ui/input.js'
 import { Switch } from '../components/ui/switch.js'
 import { signOut, useIsGuest } from '../lib/account.js'
 import { api, read } from '../lib/api.js'
+import { allowNotifications, notificationState } from '../lib/notifications.js'
 import { cn } from '../lib/utils.js'
 import { eachRow, withFields } from '../../shared/early.js'
 import type { ModRow } from '../../server/mods.js'
@@ -27,6 +29,7 @@ const sections = [
   { to: '/settings/skills', label: 'Skills', icon: BookOpen, needs: undefined },
   { to: '/settings/machines', label: 'Machines', icon: Cpu, needs: 'machines' },
   { to: '/settings/roles', label: 'Roles', icon: Drama, needs: undefined },
+  { to: '/settings/notifications', label: 'Notifications', icon: Bell, needs: undefined },
   { to: '/settings/log', label: 'Log', icon: ScrollText, needs: undefined },
 ] as const
 
@@ -77,6 +80,25 @@ export function SettingsPage({ title, description, actions, children }: { readon
       </div>
       {children}
     </div>
+  )
+}
+
+const notificationsAre = {
+  default: 'Off in this browser.',
+  granted: "On in this browser. Its own settings for this page turn them off.",
+  denied: "This browser blocks them. Its own settings for this page allow them again.",
+  unsupported: 'This browser has no notifications.',
+} as const
+
+export function NotificationsScreen() {
+  const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
+  return (
+    <SettingsPage title="Notifications" description="A session that needs you and a snoozed thread that comes back can notify you.">
+      <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+        <span className="flex-1">{notificationsAre[permission]}</span>
+        {permission === 'default' && <Button onClick={() => void allowNotifications()}>Turn on notifications</Button>}
+      </div>
+    </SettingsPage>
   )
 }
 

@@ -696,8 +696,8 @@ Goes to: the place they pick, or stays
 Sees: it as a chip, then what it needs, such as a stage or an agent, each picked from a list. Another command can follow, and "Run it" or ⌘Return runs them in order. Backspace takes the last pick back.
 Goes to: stays
 
-## Press "Turn on notifications" at the foot of the sidebar
-Sees: the browser's own question, and the button gone once they allow it
+## Press "Turn on notifications" in Settings, under Notifications
+Sees: the browser's own question, then whether notifications are on in this browser in the place of the button
 Goes to: stays
 
 ## Press a browser notification
@@ -927,7 +927,7 @@ Goes to: stays
 # Settings
 
 ## Open Settings
-Sees: Mods, Agents, Skills, Machines, Roles, and Log. Machines shows only while anyhost is on.
+Sees: Mods, Agents, Skills, Machines, Roles, Notifications, and Log. Machines shows only while anyhost is on.
 Goes to: Mods
 
 ## Open Mods

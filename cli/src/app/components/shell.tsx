@@ -12,7 +12,7 @@ import { cn } from '../lib/utils.js'
 import { useIsBehind } from '../lib/version.js'
 import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
-import { allowNotifications, notificationState, useNotifications } from '../lib/notifications.js'
+import { useNotifications } from '../lib/notifications.js'
 import { useKeptBoardPlace } from '../lib/board-place.js'
 import { withFields } from '../../shared/early.js'
 import type { Sidebar as SidebarLayout } from '../../shared/board.js'
@@ -363,7 +363,6 @@ function Sidebar() {
   const { setOpenMobile } = useSidebar()
   const onNavigate = () => setOpenMobile(false)
   const meta = useShown(queries.meta())
-  const permission = useSyncExternalStore(notificationState.subscribe, notificationState.get)
   const sections = new Set(meta.data?.sections ?? [])
   const chosen = useMode()
   const mode = sections.has('board') ? chosen : 'agents'
@@ -392,12 +391,6 @@ function Sidebar() {
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         <UpdateSign />
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
-        {permission === 'default' && (
-          <button type="button" onClick={() => void allowNotifications()} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-muted-foreground hover:bg-accent hover:text-foreground">
-            <Bell className="size-4" />
-            Turn on notifications
-          </button>
-        )}
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
           <Settings2 className="size-4" />
           Settings
