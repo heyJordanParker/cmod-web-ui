@@ -75,15 +75,16 @@ A is Slack's window, as released. B is Teams': a card in the one editor, stored 
 - **A copy of the original's text** would call the agents it tags again, because cmod's `mentionsOf` counts a tag in a quote too.
 
 ## User's perspective
-He puts any message into anything he writes. Selecting words to quote, Copy link, Copy text, and a link among other words stay as they are. He gives up nothing.
+He puts any message into anything he writes. Selecting words to quote, Copy link, Copy text, and a link among other words stay as they are.
 
 ## UX
 Jordan points at a report of Jarvis and presses Forward. It stands as a card in the window's editor. He picks cmod-web-ui in "To", writes "Please fix this today" over the card, and presses Forward.
 
-Each part against 1.85.1, all asked for in the posts above:
+Each part against 1.85.1:
 - **The window**, from Teams: the title, "To", the editor, then Cancel and Forward at the right, between the same two edges. Selected text shows the formats, as in every box.
 - **The card**, from Teams: a frame with a bar at its left, the writer's picture, name, channel, and age on top with a cross, and the message under them.
-- **Its length:** six lines in the window and five in an arrived post. In every other box it is one line, so on a Mac two messages and the typed line stand whole in the box. On a phone the newest one and the typed line do, and the box scrolls to the other.
+- **Its length:** six lines in the window and five in an arrived post. In every other box it is one line, so two messages and the typed line fit on a Mac. A phone shows the newest one and the typed line, and scrolls to the other.
+- **Its gaps** are the same between two cards as between a card and text. An empty line there takes no room until he writes on it.
 - **Quote**, new, stands beside Forward wherever Forward does. A list of several channels has none, because no box stands there.
 
 No control goes or moves. The changes in `UX.md`:
@@ -129,7 +130,7 @@ Please **fix** this today
 > <cite>jarvis in how-we-work, @<the post's id></cite>
 ```
 
-The card is drawn from the post it names, so an edit of the original shows in it. It shows at once, because the page holds the post in its thread or its channel's list. Claude Code and Herdr draw the source line, and an agent opens it with `cmod board read`. A deleted original leaves that line, and an answer to a page in a card goes to the original, both as today. No check refuses an agent anything.
+The card is drawn from the post it names, so an edit of the original shows in it. Claude Code and Herdr draw the source line, and an agent opens it with `cmod board read`. A deleted original leaves that line, and an answer to a page in a card goes to the original, both as today.
 
 1. **One Precedent?** Yes, Teams' "Forward this message".
 2. **Do the Modules' Precedents hold?** Yes, with the deviation from Slack below.
@@ -268,7 +269,7 @@ none
 
 ## Verification
 - `bun run test` in `cli/`: a quote with only a source names its post, one with words works as before, and a post's link pasted on an empty line becomes one.
-- A headless browser quotes two messages in a channel and in a thread, and types under them, on a Mac and an iPhone 15. The typed line and the newest card stand whole in the box, and on the Mac both do.
+- A headless browser quotes two messages in a channel and in a thread, and types under them, on a Mac and an iPhone 15. The typed line and the newest card stand whole in the box, and on the Mac both do. The gaps around the cards differ by at most 2 px.
 - As a test user it forwards a post with tags, a hashtag, and a picture. The new post's stored text holds the note and the source alone.
 
 ## Done when
@@ -277,5 +278,6 @@ none
 - An agent the original tags gets nothing from either.
 
 ## Revisions
+3. Even gaps between the cards in a box.
 2. Teams in the place of Slack, which Jordan refused, one editor for every box, and Quote on a whole message.
 1. The forward button, from Slack.
