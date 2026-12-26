@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.81.0] - 2026-12-26
+
+### Changed
+
+- Usage starts with what used the week: the total, each day split in colors, and each project with its share and its cached part. Press a project for its worktrees, or split by worktree, model, agent type, account, or time.
+- Each account shows in its row when it runs out at this pace, and its requests of 7 days with how many failed.
+
+### Added
+
+- Usage shows the requests of each hour of the last 7 days, with those that were refused, failed, or stopped. The log goes back 7 days.
+
 ## [1.80.0] - 2026-12-26
 
 ### Added
