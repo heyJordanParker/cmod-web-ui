@@ -24,6 +24,7 @@ import { log, meta, mods } from './routes/mods.js'
 import { rolesRoute } from './routes/roles.js'
 import { skillsRoute } from './routes/skills.js'
 import { projectsRoute } from './routes/projects.js'
+import { searchRoute } from './routes/search.js'
 import { sessions } from './routes/sessions.js'
 import { usageRoute } from './routes/usage.js'
 
@@ -61,6 +62,7 @@ const api = new Hono()
   .route('/instructions', instructionsRoute)
   .route('/files', filesRoute)
   .route('/skills', skillsRoute)
+  .route('/search', searchRoute)
   .get('/events', (c) =>
     streamSSE(c, async (stream) => {
       let open = true

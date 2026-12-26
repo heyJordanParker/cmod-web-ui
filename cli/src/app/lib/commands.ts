@@ -1,10 +1,12 @@
 import { agentIn, channelLabel } from '../../shared/direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { agentsNamed } from '../../shared/mentions.js'
 import type { Command, Option, Slot } from '../../shared/command-line.js'
 import { isBlocked } from '../../shared/blockers.js'
 import { postableChannels } from '../../shared/home.js'
+import { keyOf } from '../../shared/project.js'
 import { stages } from '../../shared/project-board.js'
 import { threadLevels, type Level, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
@@ -32,7 +34,8 @@ export function useCommands(thread: string | undefined, query: string): Command[
   const open = useShown({ ...queries.thread(thread ?? ''), enabled: thread !== undefined }).data?.message
   const times: Option[] = reminderTimes(new Date()).map((each) => ({ id: each.until, label: each.label, hint: each.detail }))
   const channelOptions: Option[] = postableChannels(channels).map((channel) => ({ id: channel, label: channel }))
-  const place = (id: string, label: string, group: string, hint: string | undefined, run: () => unknown, words?: string): Command => ({ id, label, group, hint, words, slots: [], isPlace: true, run })
+  const place = (id: string, label: string, group: string, hint: string | undefined, run: () => unknown, words?: string, isEnded = false): Command => ({ id, label, group, hint, words, slots: [], isPlace: true, run, isEnded })
+  const picks = useQuery(queries.picks()).data ?? {}
   const kept = useShown(queries.activity()).data?.find((each) => each.thread === thread)
   const onThread = (id: string): Command[] => {
     const act = (name: string, does: InboxAct): Command => ({ id: does, label: name, group: 'This thread', slots: [], run: () => inboxAct(id, does) })
@@ -59,14 +62,26 @@ export function useCommands(thread: string | undefined, query: string): Command[
     ...channels.map((each) => {
       const agent = agentIn(each.channel)
       const open = () => navigate({ to: '/board', search: { channel: each.channel } })
-      return agent === undefined ? place(`channel:${each.channel}`, each.channel, 'Channels', 'Channel', open) : place(`channel:${each.channel}`, plainOf(names.find(({ id }) => id === agent)?.name ?? agent, []), 'Direct messages', 'Direct message', open)
+      return agent === undefined ? place(`channel:${each.channel}`, each.channel, 'Channels', 'Channel', open) : place(`channel:${each.channel}`, plainOf(names.find(({ id }) => id === agent)?.name ?? agent, []), 'Direct messages', 'Direct message', open, undefined, agents.find(({ id }) => id === agent)?.session === undefined)
     }),
-    ...rowsOf(sessions).map((row) => place(`session:${row.session.id}`, plainOf(row.session.title, []), 'Sessions', `${row.project} · ${groupTitles[row.group]}`, () => navigate({ to: '/sessions/$id', params: { id: row.session.id } }), `${row.project} ${folderNameOf(row.session.cwd)} ${row.session.id}`)),
-    ...(query === '' ? [] : threads.map(({ message, last }) => place(`thread:${message.id}`, titleOf(message.text, sessions, message.references), 'Threads', `${channelLabel(message.channel)} · ${timeLabel((last ?? message).createdAt)}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } })))),
+    ...rowsOf(sessions).map((row) => place(`session:${row.session.id}`, plainOf(row.session.title, []), 'Sessions', `${row.project} · ${groupTitles[row.group]}`, () => navigate({ to: '/sessions/$id', params: { id: row.session.id } }), `${row.project} ${folderNameOf(row.session.cwd)} ${row.session.id}`, !row.session.isRunning)),
+    ...(query === '' ? threads.filter(({ message }) => picks[`thread:${message.id}`] !== undefined) : threads).map(({ message, last }) => place(`thread:${message.id}`, titleOf(message.text, sessions, message.references), 'Threads', `${channelLabel(message.channel)} · ${timeLabel((last ?? message).createdAt)}`, () => navigate({ to: '/board', search: { channel: message.channel, thread: message.id } }))),
+    ...[...new Set(sessions.flatMap(({ repository }) => (keyOf(repository) === undefined || repository === undefined ? [] : [repository.toLowerCase()])))].sort().map((repository) => {
+      const [owner = '', name = ''] = repository.split('/').slice(-2)
+      return place(`project:${owner}/${name}`, name, 'Projects', 'Project', () => navigate({ to: '/projects/$owner/$name', params: { owner, name } }), `https://${repository}`)
+    }),
+    ...(query !== '' ? [] : Object.keys(picks).filter((key) => key.startsWith('file:')).map((key) => {
+      const path = key.slice('file:'.length)
+      return place(key, path.slice(path.lastIndexOf('/') + 1), 'Files', path.split('/').slice(-3, -1).join('/'), () => navigate({ to: '.', search: (before) => ({ ...before, file: path, from: undefined, diff: undefined, version: undefined }) }))
+    })),
     place('new', 'New session', 'Pages', 'Page', () => navigate({ to: '/' })),
     place('activity', 'Activity', 'Pages', 'Page', () => navigate({ to: '/board', search: { view: 'activity' } })),
     ...(meta?.sections.includes('usage') === true ? [place('usage', 'Usage', 'Pages', 'Page', () => navigate({ to: '/usage' }))] : []),
     place('mods', 'Mods', 'Pages', 'Settings', () => navigate({ to: '/settings/mods' })),
+    place('agents', 'Agents', 'Pages', 'Settings', () => navigate({ to: '/settings/agents' })),
+    place('skills', 'Skills', 'Pages', 'Settings', () => navigate({ to: '/settings/skills' })),
+    place('roles', 'Roles', 'Pages', 'Settings', () => navigate({ to: '/settings/roles' })),
+    place('notifications', 'Notifications', 'Pages', 'Settings', () => navigate({ to: '/settings/notifications' })),
     ...(meta?.sections.includes('machines') === true ? [place('machines', 'Machines', 'Pages', 'Settings', () => navigate({ to: '/settings/machines' }))] : []),
     place('log', 'Log', 'Pages', 'Settings', () => navigate({ to: '/settings/log' })),
     ...(meta?.mods ?? []).map((mod) => place(`mod:${mod.name}`, mod.name, 'Mods', 'Mod', () => navigate({ to: '/settings/mods/$mod', params: { mod: mod.name } }))),

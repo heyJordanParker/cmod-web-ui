@@ -732,9 +732,21 @@ Goes to: stays
 Sees: the page, with the sidebar still on Agents or Board, as it was
 Goes to: the page
 
-## Press ⌘K, or Search in the sidebar
-Sees: a list of the commands on the open thread, then channels, sessions, threads, pages, and mods, narrowed as they type
+## Press ⌘P or ⌘K, or Search in the sidebar
+Sees: a field over the five places they pick most and latest, then the commands on the open thread, channels, sessions, projects, pages, and mods. A bar at the bottom names what Return does. ⌘P does this from a message box too.
 Goes to: the place they pick, or stays
+
+## Type in that field
+Sees: the names that match, thread titles included, at once and with the closest first, and what runs before what doesn't. Then "Files", so a name stands over a post that mentions it, and "Posts". A post shows the line that holds the words, with them in white. A word with a letter wrong finds what has no closer match. Until posts are there, their outline stands in their place, and no row above moves.
+Goes to: stays
+
+## Pick "Search conversations for" at the end of the list
+Sees: the conversations that hold those words in its place, each with its line, after an outline
+Goes to: stays
+
+## Pick a post, a conversation, or a file there
+Sees: the thread at that post, the session at that message, or the file in the file preview
+Goes to: the thread, the session, or the file preview
 
 ## Pick a command in ⌘K
 Sees: it as a chip, then what it needs, such as a stage or an agent, each picked from a list. Another command can follow, and "Run it" or ⌘Return runs them in order. Backspace takes the last pick back.

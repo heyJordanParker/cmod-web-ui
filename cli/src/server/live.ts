@@ -1,5 +1,6 @@
 import { noticeWorkers, readLooksAgain } from './looks.js'
 import { followSkills, forgetSkills, noticeFolders } from './skills.js'
+import { readFileNames } from './search.js'
 import { followHistory, noticeSessions } from './workers.js'
 import { z } from 'zod'
 import { sessionSchema, type ServerEvent, type Session } from '../shared/schemas.js'
@@ -203,6 +204,7 @@ export async function follow(): Promise<void> {
   })
   void followAgents(tell)
   void readChannels()
+  readFileNames()
   void followHistory(`${cmodStore}/../cmod-web-ui/sessions.json`, forgetSkills)
   await Promise.all([...Object.entries(followedHere).map(([name, event]) => followHere(name, event)), followAllDevices(), followAllSkills()])
 }

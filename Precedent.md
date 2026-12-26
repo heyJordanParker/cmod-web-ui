@@ -38,3 +38,4 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: a linked commit opens beside its thread, where T3 Code opens GitHub <- a person judges a change where they read about it.
 - Deviation: the update sign floats over the sidebar's list, where T3 Code has it inside the footer <- Jordan chose it.
 - Deviation: an agent's options copy Claude Code's question tool, with a box to pick beside each option and a press that opens it <- a person reads the details and comments before they pick, and T3 Code has no options.
+- Deviation: what the menu of ⌘P shows before typing, its order, and its bar copy Raycast <- Jordan asked for "raycast style & UX".

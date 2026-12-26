@@ -2,6 +2,17 @@
 
 What changed in each version of cmod-web-ui, for the people who use it. cmod publish releases the section for the version, and Settings shows it.
 
+## [Unreleased]
+
+### Added
+
+- ⌘P goes to anything, also from a message box, and ⌘K opens the same menu. It finds projects and files too, and what you pick most stands on top before you type.
+- The menu finds words inside posts, with the line that holds them, and forgives a typo. Its last row searches your conversations.
+
+### Changed
+
+- In the menu, sessions and agents that don't run come after those that do.
+
 ## [1.76.0] - 2026-12-26
 
 ### Added

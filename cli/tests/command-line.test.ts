@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { canRun, chipsOf, emptyLine, pickCommand, pickOption, rowsFor, slotOf, stepBack, type Command } from '../src/shared/command-line.js'
+import { canRun, chipsOf, emptyLine, pickCommand, pickOption, rowsFor, slotOf, stepBack, suggested, type Command } from '../src/shared/command-line.js'
 
 const stage: Command = { id: 'stage', label: 'Set stage', group: 'This thread', slots: [{ prompt: 'Which stage', options: [{ id: 'build', label: 'Build' }, { id: 'verify', label: 'Verify' }] }], run: () => undefined }
 const follow: Command = { id: 'follow', label: 'Follow', group: 'This thread', slots: [], run: () => undefined }
@@ -42,5 +42,21 @@ describe('the command menu', () => {
     expect(rows(emptyLine, 'den')).toEqual(['dent'])
     const session: Command = { id: 'session:1', label: 'Fix the login', words: 'parkerlabs', group: 'Sessions', slots: [], isPlace: true, run: () => undefined }
     expect(rowsFor(emptyLine, [...commands, session], 'parkerlabs').map((row) => row.label)).toEqual(['Fix the login'])
+  })
+
+  test('what is picked most and latest comes first among equal matches, and an ended session last', () => {
+    const session = (id: string, isEnded: boolean): Command => ({ id: `session:${id}`, label: `shop ${id}`, group: 'Sessions', slots: [], isPlace: true, isEnded, run: () => undefined })
+    const sessions = [session('ended', true), session('b', false), session('c', false)]
+    expect(rowsFor(emptyLine, sessions, 'shop', { 'session:c': 5, 'session:ended': 9 }).map((row) => row.id)).toEqual(['session:c', 'session:b', 'session:ended'])
+  })
+
+  test('before a letter is typed, it suggests only what was picked', () => {
+    expect(suggested(commands, { 'channel:dent': 2, 'command:follow': 7 }).map((each) => each.label)).toEqual(['Follow', 'dent'])
+  })
+
+  test('a thread is found by words of its title, and never by the first letters of them', () => {
+    const thread: Command = { id: 'thread:1', label: 'A sleeping session takes prompts late', group: 'Threads', slots: [], isPlace: true, run: () => undefined }
+    expect(rowsFor(emptyLine, [thread], 'session takes').map((row) => row.id)).toEqual(['thread:1'])
+    expect(rowsFor(emptyLine, [thread], 'slpl')).toEqual([])
   })
 })

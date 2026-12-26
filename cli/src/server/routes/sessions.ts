@@ -7,7 +7,7 @@ import { messagesHolding } from '../messages.js'
 import type { RefusedPrompt } from '../../shared/refused.js'
 import { pressed, typed, viewed } from '../callers.js'
 import { call } from '../cmod.js'
-import { callSession, heldSession, noteDeviceVisit } from '../devices.js'
+import { callSession, heldSession, noteDeviceVisit, sessionOf } from '../devices.js'
 import { liveSessions, noteVisit } from '../live.js'
 import { noteAgentVisit } from '../agents.js'
 
@@ -17,8 +17,6 @@ const mailSchema = z.looseObject({ id: z.number(), text: z.string(), asUser: z.b
 const mostMail = 100
 
 const caller = { caller: 'cmod-web-ui' }
-
-const sessionOf = async (id: string) => heldSession(id) ?? (await call(sessionSchema, 'cmod/Sessions', 'session', [id]))
 
 export const sessions = new Hono()
   .get('/', async (c) => c.json(await answer('sessions', liveSessions)))
