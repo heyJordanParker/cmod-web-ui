@@ -14,11 +14,13 @@ The Proposal of the sign-in, which Jordan approved with "Yes, build the sign-in.
 An agent tests the web app many times a day in a headless browser. One press on "Sign in as Jordan" makes that browser Jordan, so its next reply, reaction, or Done is his. No agent has been seen to do it. The sign-in went live tonight, and the Proposal promised the refusal with it.
 
 ### Cause
-1. `POST /api/account` answers every caller with the cookie of Jordan's account.
-2. The route checks nothing, because the design of the sign-in left the refusal to a rule in dotfiles.
-3. That rule reads only shell commands. `agent-browser click @e5` and `bun check.ts` do not say what they press.
+1. An agent that tests the web app presses "Sign in as Jordan", and is Jordan from then on. `POST /api/account` answered a headless browser and `curl` with the cookie of his account, in a test of today's code.
+2. The route checks nothing about who sends the press.
+3. The design of the accounts decided so. It leaves the refusal to a rule in dotfiles, and that rule reads only shell commands. `agent-browser click @e5` and `bun check.ts` do not say what they press.
 
-**Root cause:** the server signs in whoever asks, although the request shows most agents.
+**Root cause:** the server signs in whoever asks, and leaves the refusal to a rule that can't see the press. It stands in the route of the sign-in and in the design of cmod's accounts.
+**Also causes:** nothing. I searched the Board and the designs of every project for this press and for acting as Jordan, and found only the accounts and the sign-in themselves.
+**Proof:** the same test of the press ran on both. On main it was answered with 200 and Jordan's cookie. With the check in the route it is answered with 403 and no cookie.
 **Decided by:** cmod-web-ui
 
 ## Why
@@ -167,7 +169,7 @@ No line changes.
 
 ## Related work
 Decisions: none
-Designs: none
+Designs: [cmod's accounts](https://github.com/heyJordanParker/cmod/blob/main/docs/designs/accounts/design.md), which gives the test user its account. The refusal it left to a rule stands in this app instead.
 Other projects: none
 
 ## Overlaps
@@ -183,4 +185,5 @@ Dotfiles' rules keep nothing of this, because they never see the press.
 - Jordan's browsers sign in as before.
 
 ## Revisions
+2. The cause with its proof, and the design of the accounts it comes from.
 1. The first design.
