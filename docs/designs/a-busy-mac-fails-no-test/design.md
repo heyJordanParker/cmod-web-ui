@@ -18,10 +18,12 @@ An agent that builds the web app runs the suite. On 12-26 it failed 7 tests in o
 ### Cause
 1. bun stops a test after 5 clock seconds. The stopped tests start git, and used about one processor second.
 2. `package.json` runs `bun test` as it comes, so that limit is the verdict. Two tests of ours read the clock in the same way.
+3. The tests that start git wait for a processor and for nothing else: 24 tests gave theirs up 7,400 times because their share was over, and about 500 times by themselves.
+4. A third of their own work was not theirs. An agent's session hands git a hook, `cmod telemetry commit`, so each commit of a test started cmod and recorded a cost.
 
 **Root cause:** nobody decided what a stopped test means, so the clock decided it.
 **Also causes:** the limits of 1,000 and 200 clock ms in `mentions.test.ts` and `silent-machine.test.ts`.
-**Proof:** with a limit of 150 ms, 4 tests of three files are stopped, and all pass when they run again.
+**Proof:** with a limit of 150 ms, 4 tests of three files are stopped, and all pass when they run again. Without the hook, the three files that start git use 1.4 processor seconds, and 2.2 with it.
 **Decided by:** cmod-web-ui
 
 ## Why
@@ -34,10 +36,10 @@ none
 A stopped test fails the suite, and the agent runs it again by hand.
 
 ## Solution
-`bun run test` runs the suite, then runs each file that held a stopped test once more, with two minutes for a test. That is the way /optimize holds for every project.
+`bun run test` runs the suite, then runs each file that held a stopped test once more, with two minutes for a test. That is the way /optimize holds for every project. Its tests run without the session's git hook.
 
 ## User's perspective
-The agent runs one command and trusts its exit code. A test that waits for what never comes still fails, two minutes later.
+The agent runs one command and trusts its exit code. A test that waits for what never comes still fails, two minutes later. So does one that hangs only sometimes.
 
 ## UX
 none
@@ -52,7 +54,7 @@ flowchart TD
 
 - **A whole file runs again**, because bun also stops the setup of a file, and then none of its tests ran.
 - **A test that failed for any other reason** fails the suite, whatever the second run says.
-- **A test that passes faster the second time** is named with both times, and the agent finds what it waited for.
+- **A test that passes the second time** passes the suite when the other tests of its file slowed as much the first time, because a busy computer slows them all. When it slowed alone, it waits for something, so the suite fails and names it.
 - **`mentions.test.ts`** compares the processor time of the one search that froze the page on 12-25 with one second.
 - **`silent-machine.test.ts`** reads no time. The read never answers, so the answer it gets proves that the wait ended.
 
@@ -177,8 +179,8 @@ Other projects: the shared Skills say how work is timed and when a stopped test 
 none
 
 ## Verification
-- `bun run test --timeout=150` in `cli/`: tests are stopped, their files run again, and it exits 0.
-- A test that never ends: it exits 1.
+- A test that never ends, and one that hangs only the first time: each exits 1.
+- A file whose tests are all eight times slower the first time: it exits 0.
 - `bun test tests/mentions.test.ts` with a slow matcher: it fails.
 
 ## Done when
@@ -186,4 +188,5 @@ none
 - No test compares clock times.
 
 ## Revisions
+2. Names what the git tests wait for, and takes the session's hook out of them. A test that hangs only sometimes fails.
 1. The first design.
