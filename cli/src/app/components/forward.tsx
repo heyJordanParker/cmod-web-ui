@@ -76,7 +76,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
             </button>
           </span>
         ))}
-        <Command.Input ref={field} id="forward-to" value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'Agents and channels' : ''} className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
+        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'Agents and channels' : ''} className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
       </div>
       {isListed && (
         <Command.List onPointerDown={(event) => event.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
@@ -153,7 +153,8 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
           </DialogHeader>
           <div className="flex min-h-0 flex-col gap-4 px-4 pb-4 sm:px-5">
             <div className="flex flex-col gap-1.5">
-              <Label render={<label htmlFor="forward-to" />}>To</Label>
+              {/* cmdk names its field itself, by the label it is given. */}
+              <Label aria-hidden render={<span />} onClick={() => field.current?.focus()}>To</Label>
               <To to={to} setTo={setTo} field={field} />
             </div>
             <div role="group" aria-labelledby="forward-message" className="flex min-h-0 flex-col gap-1.5">
