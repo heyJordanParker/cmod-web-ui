@@ -138,9 +138,12 @@ function Lane({ account, now }: { readonly account: Account; readonly now: strin
   )
 }
 
-const head = 'px-3 py-2 text-right font-medium'
+/** Every row of the accounts table lays out on these columns, so no text in one row moves another. */
+const columns = 'grid grid-cols-[minmax(0,1fr)_9.5rem_5rem] items-center sm:grid-cols-[minmax(0,1fr)_14rem_6rem_11rem] md:grid-cols-[minmax(0,1fr)_14rem_6rem_11rem_9rem] lg:grid-cols-[11rem_14rem_minmax(9rem,1fr)_6rem_11rem_9rem]'
 
-const cell = 'px-3 py-3 align-middle'
+const head = 'px-3 py-2.5 font-medium'
+
+const cell = 'min-w-0 px-3 py-3'
 
 function AccountRow({ account, now, blockedUntil }: { readonly account: Account; readonly now: string; readonly blockedUntil: string | undefined }) {
   const requests = useRequests()?.accounts.find(({ name }) => name === account.name)?.hours
@@ -159,20 +162,19 @@ function AccountRow({ account, now, blockedUntil }: { readonly account: Account;
     : blockedUntil !== undefined ? <Trouble text={`blocked until ${moment(blockedUntil, now)}`}><RetryButton account={account} /></Trouble>
     : null
   return (
-    <>
-    <tr className="border-t border-border/60">
-      <td className={cn(cell, 'pl-5')}>
+    <div role="row" className={cn(columns, 'border-t border-border/60')}>
+      <div role="cell" className={cn(cell, 'pl-5')}>
         <span className="flex flex-col">
-          <span className="font-medium">{account.name}</span>
+          <span className="truncate font-medium" title={account.name}>{account.name}</span>
           {account.plan !== undefined && <span className="text-xs whitespace-nowrap text-muted-foreground">{account.plan.replace(/^default_claude_/, '').replaceAll('_', ' ')}</span>}
         </span>
-      </td>
-      <td className={cn(cell, 'w-56 min-w-40')}>
+      </div>
+      <div role="cell" className={cell}>
         {!isBroken && !account.known && <span className="text-xs text-muted-foreground">not read yet</span>}
         {!isBroken && account.known && (
           <span className="flex flex-col gap-1.5">
             <PoolBar used={account.used} even={even} />
-            <span className="flex gap-2 text-xs">
+            <span className="flex gap-2 text-xs whitespace-nowrap">
               <span className={account.empty ? 'text-destructive' : 'tabular-nums'}>{account.empty ? 'empty' : percent(account.used)}</span>
               {ahead !== undefined && <span className={paceColor(ahead)}>{paceText(ahead)}</span>}
             </span>
@@ -181,21 +183,19 @@ function AccountRow({ account, now, blockedUntil }: { readonly account: Account;
         )}
         {trouble}
         <ResetOffer account={account} now={now} />
-      </td>
-      <td className={cn(cell, 'hidden min-w-56 lg:table-cell')}>{!isBroken && account.known && <Lane account={account} now={now} />}</td>
-      <td className={cn(cell, 'text-right whitespace-nowrap tabular-nums')}>{account.known ? until(account.resets_at, now) : '–'}</td>
-      <td title={room === '' ? undefined : `Room for ${room} agents on this account`} className={cn(cell, 'hidden text-xs whitespace-nowrap text-muted-foreground sm:table-cell')}>
+      </div>
+      <div role="cell" className={cn(cell, 'hidden lg:block')}>{!isBroken && account.known && <Lane account={account} now={now} />}</div>
+      <div role="cell" className={cn(cell, 'text-right whitespace-nowrap tabular-nums')}>{account.known ? until(account.resets_at, now) : '–'}</div>
+      <div role="cell" title={room === '' ? undefined : `Room for ${room} agents on this account`} className={cn(cell, 'hidden truncate text-xs whitespace-nowrap text-muted-foreground sm:block')}>
         {agents === '' ? 'idle' : agents}
         {throttled}
-      </td>
-      <td className={cn(cell, 'hidden pr-5 text-right md:table-cell')}>
+      </div>
+      <div role="cell" className={cn(cell, 'hidden pr-5 text-right md:block')}>
         <span className="block tabular-nums">{total?.toLocaleString('en')}</span>
         {failed !== undefined && failed > 0 && <span className="block text-xs whitespace-nowrap text-muted-foreground">{failed.toLocaleString('en')} failed</span>}
-      </td>
-    </tr>
-    {/* What the narrower table has no columns for. */}
-    <tr className="lg:hidden">
-      <td colSpan={6} className="px-5 pb-4">
+      </div>
+      {/* What the narrower table has no columns for. */}
+      <div role="cell" className="col-span-full px-5 pb-4 lg:hidden">
         {!isBroken && account.known && account.resets_at !== undefined && (
           <>
             <Days now={now} />
@@ -207,9 +207,8 @@ function AccountRow({ account, now, blockedUntil }: { readonly account: Account;
           {total !== undefined && <span>{total.toLocaleString('en')} requests{failed !== undefined && failed > 0 && `, ${failed.toLocaleString('en')} failed`}</span>}
           <span className="sm:hidden">{throttled}</span>
         </span>
-      </td>
-    </tr>
-    </>
+      </div>
+    </div>
   )
 }
 
@@ -217,40 +216,34 @@ export function Accounts({ accounts, codex, blocks, now }: { readonly accounts: 
   return (
     <Section title="Accounts" action={<PanelButton page="sign-in" label="Add account" />}>
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="text-xs text-muted-foreground">
-              <th className="py-2.5 pr-3 pl-5 text-left font-medium">Account</th>
-              <th className="px-3 py-2.5 text-left font-medium">Week used</th>
-              <th className="hidden px-3 py-2.5 lg:table-cell">
-                <Days now={now} />
-              </th>
-              <th className={head}>Refills in</th>
-              <th className="hidden px-3 py-2.5 text-left font-medium sm:table-cell">Agents</th>
-              <th className={cn(head, 'hidden pr-5 md:table-cell')}>Requests, 7 days</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div role="table" className="text-[13px] lg:min-w-[62rem]">
+          <div role="row" className={cn(columns, 'text-xs text-muted-foreground')}>
+            <span role="columnheader" className={cn(head, 'pl-5')}>Account</span>
+            <span role="columnheader" className={head}>Week used</span>
+            <span role="columnheader" className={cn(head, 'hidden lg:block')}>
+              <Days now={now} />
+            </span>
+            <span role="columnheader" className={cn(head, 'text-right')}>Refills in</span>
+            <span role="columnheader" className={cn(head, 'hidden sm:block')}>Agents</span>
+            <span role="columnheader" className={cn(head, 'hidden pr-5 text-right md:block')}>Requests, 7 days</span>
+          </div>
             {[...accounts].sort((a, b) => (a.resets_at ?? '~').localeCompare(b.resets_at ?? '~')).map((account) => (
-              <Part key={account.name} name="an account" of={account} plain={() => <tr><td colSpan={6}><PlainLines lines={plainAnswer(account)} /></td></tr>}>
+              <Part key={account.name} name="an account" of={account} plain={() => <PlainLines lines={plainAnswer(account)} />}>
                 <AccountRow account={account} now={now} blockedUntil={lastBlock(account, blocks, now)} />
               </Part>
             ))}
             {codex.map((account) => {
               const even = evenOf(account.resets_at, now)
               return (
-                <tr key={`codex ${account.name}`} className="border-t border-border/60">
-                  <td className={cn(cell, 'pl-5')}><span className="block font-medium">{account.name}</span><span className="text-xs text-muted-foreground">Codex</span></td>
-                  <td className={cell}>{account.known && <span className="flex flex-col gap-1.5"><PoolBar used={account.used} even={even} /><span className="flex gap-2 text-xs"><span className="tabular-nums">{percent(account.used)}</span>{even !== undefined && !account.empty && <span className={paceColor(account.used - even)}>{paceText(account.used - even)}</span>}</span></span>}</td>
-                  <td className="hidden lg:table-cell" />
-                  <td className={cn(cell, 'text-right tabular-nums')}>{account.resets_at === undefined ? '–' : until(account.resets_at, now)}</td>
-                  <td className="hidden sm:table-cell" />
-                  <td className="hidden md:table-cell" />
-                </tr>
+                <div role="row" key={`codex ${account.name}`} className={cn(columns, 'border-t border-border/60')}>
+                  <div role="cell" className={cn(cell, 'pl-5')}><span className="block font-medium">{account.name}</span><span className="text-xs text-muted-foreground">Codex</span></div>
+                  <div role="cell" className={cell}>{account.known && <span className="flex flex-col gap-1.5"><PoolBar used={account.used} even={even} /><span className="flex gap-2 text-xs whitespace-nowrap"><span className="tabular-nums">{percent(account.used)}</span>{even !== undefined && !account.empty && <span className={paceColor(account.used - even)}>{paceText(account.used - even)}</span>}</span></span>}</div>
+                  <div role="cell" className="hidden lg:block" />
+                  <div role="cell" className={cn(cell, 'text-right tabular-nums')}>{account.resets_at === undefined ? '–' : until(account.resets_at, now)}</div>
+                </div>
               )
             })}
-          </tbody>
-        </table>
+        </div>
       </div>
     </Section>
   )
