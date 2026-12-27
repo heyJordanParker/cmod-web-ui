@@ -39,15 +39,15 @@ const isPersonAuthor = (message: BoardMessage) => message.author.kind === 'perso
 
 const hues = [20, 60, 100, 150, 200, 250, 290, 330]
 
-export function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'small' | 'large' }) {
+export function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'tiny' | 'small' | 'large' }) {
   return isPersonAuthor(message) ? <Initial name={name} isPerson size={size} /> : <AgentTile id={String(message.by.profile ?? message.author.handle)} size={size} />
 }
 
-export function Initial({ name, isPerson, size }: { readonly name: string; readonly isPerson: boolean; readonly size: 'small' | 'large' }) {
+export function Initial({ name, isPerson, size }: { readonly name: string; readonly isPerson: boolean; readonly size: 'tiny' | 'small' | 'large' }) {
   const hue = hues[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7) % hues.length] ?? 250
   return (
     <span
-      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : 'size-6 rounded-full text-[11px]', isPerson ? 'bg-primary text-primary-foreground' : 'text-white/90')}
+      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : size === 'tiny' ? 'size-4 rounded-full text-[9px]' : 'size-6 rounded-full text-[11px]', isPerson ? 'bg-primary text-primary-foreground' : 'text-white/90')}
       style={isPerson ? undefined : { backgroundColor: `oklch(0.42 0.09 ${hue})` }}
     >
       {name.slice(0, 1)}

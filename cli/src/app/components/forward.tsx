@@ -25,7 +25,7 @@ import { useDirectory } from './mention.js'
 import { useAuthor } from './post.js'
 import { sourceOf } from '../lib/quoted.js'
 import { Button } from './ui/button.js'
-import { DialogPopup, DialogTitle } from './ui/dialog.js'
+import { DialogClose, DialogPopup, DialogTitle } from './ui/dialog.js'
 
 /** One a post is forwarded to. An agent no session runs as is started once the post is sent. */
 type Picked = { readonly key: string; readonly name: string; readonly tile: ReactNode; /** Whose Skills the message can name. */ readonly audience: Audience; readonly channel: () => string | Promise<string> }
@@ -44,7 +44,7 @@ const pickedFrom = (choice: Choice): Picked => {
   }
 }
 
-/** Campsite's row of where a post goes, at the top of the window: a chip for each, and the list of who matches under it while the person types. */
+/** Where a post goes, at the top of the window: a chip for each, and the list of who matches under it while the person types. */
 function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly setTo: (to: readonly Picked[]) => void; readonly field: React.RefObject<HTMLInputElement | null> }) {
   const [query, setQuery] = useState('')
   const [isListed, setListed] = useState(false)
@@ -99,7 +99,7 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
   const author = useAuthor(post)
   const attached = useAttachments(box)
   const field = useRef<HTMLInputElement>(null)
-  // The message stands in the editor, as in Campsite, under what the person writes.
+  // The message stands in the editor, as in Bluesky, under what the person writes.
   useState(() => {
     const { drafts, write } = useDrafts.getState()
     const written = drafts[box]?.text ?? ''
@@ -132,7 +132,7 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
         closeForward()
       }}
     >
-      <DialogPopup initialFocus={field} className="max-w-2xl" closeButtonSize="icon-sm">
+      <DialogPopup initialFocus={field} className="max-w-[600px]" showCloseButton={false}>
         <form
           data-forward={post.id}
           className="flex min-h-0 flex-col max-sm:pb-[env(safe-area-inset-bottom)]"
@@ -147,22 +147,21 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
             void send()
           }}
         >
-          <DialogTitle className="px-5 pt-4 pb-2 text-[15px] leading-6">Forward message</DialogTitle>
-          <div className="mx-5 flex items-start gap-3 border-b border-border py-2">
-            {/* cmdk names its field itself, by the label it is given. */}
-            <span aria-hidden onClick={() => field.current?.focus()} className="leading-8 text-[15px] text-muted-foreground">To</span>
-            <To to={to} setTo={setTo} field={field} />
-          </div>
-          <div className="flex min-h-0 flex-col px-3.5 pt-2.5">
-            <Composer isFramed draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[55dvh] min-h-40 text-[15px]" attached={attached} />
-          </div>
-          <div className="flex shrink-0 items-center gap-3 px-5 pt-3 pb-4">
-            {refused !== undefined && <p role="alert" className="text-[13px] text-destructive">{refused}</p>}
-            <Button type="submit" disabled={to.length === 0 || isSending} className="ml-auto">
+          <DialogTitle className="sr-only">Forward message</DialogTitle>
+          <div className="flex shrink-0 items-center justify-between py-3 pr-4 pl-2">
+            <DialogClose render={<Button type="button" variant="ghost" size="sm" className="px-2 text-[15px]" />}>Cancel</DialogClose>
+            <Button type="submit" size="sm" disabled={to.length === 0 || isSending} className="px-4 text-[15px]">
               {isSending && <Loader2 className="size-3.5 animate-spin" />}
               Forward
             </Button>
           </div>
+          {refused !== undefined && <p role="alert" className="px-4 pb-2 text-[13px] text-destructive">{refused}</p>}
+          <div className="flex items-start gap-2 px-4 pt-1">
+            {/* cmdk names its field itself, by the label it is given. */}
+            <span aria-hidden onClick={() => field.current?.focus()} className="text-[15px] leading-8 text-muted-foreground">To</span>
+            <To to={to} setTo={setTo} field={field} />
+          </div>
+          <Composer isFramed draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[60dvh] pointer-coarse:max-h-[45dvh]" attached={attached} />
         </form>
       </DialogPopup>
     </AskedDialog>

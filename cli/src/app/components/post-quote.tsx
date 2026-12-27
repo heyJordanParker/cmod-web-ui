@@ -13,7 +13,7 @@ import { Markdown } from './markdown.js'
 import { useMentionables, useOpenReference } from './mention.js'
 import { Attachments, Avatar, useAuthor } from './post.js'
 import { PlaceProvider, PressProvider } from './press.js'
-import { Age, TimeLabel } from './time.js'
+import { Age } from './time.js'
 import { X } from 'lucide-react'
 import { channelLabel } from '../../shared/direct.js'
 
@@ -60,7 +60,7 @@ function Source({ post }: { readonly post: BoardMessage }) {
 }
 
 /** How much of a message its card shows before "Show more". */
-const folded = 'calc(4 * 1.46668em)'
+const folded = 'calc(6 * 1.46668em)'
 
 /** A whole message inside another one: who wrote it, where, and when, over what it says. What a person answers in it goes to the original. */
 export function WholePost({ post, onRemove }: { readonly post: BoardMessage; readonly onRemove?: (() => void) | undefined }) {
@@ -90,12 +90,13 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
   )
   return (
     <div className="message-card group/card">
-      <Avatar message={post} name={author} size="small" />
-      <div className="min-w-0 flex-1">
-        <div className="flex min-h-6 items-center gap-1.5 text-[14px] text-muted-foreground select-none">
+      <div>
+        <div className="mb-1 flex items-center gap-1.5 text-[15px] leading-5 text-muted-foreground select-none">
+          <Avatar message={post} name={author} size="tiny" />
           <button type="button" onClick={() => open(post.id)} className="truncate font-semibold text-foreground hover:underline">{author}</button>
           <button type="button" onClick={() => open(post.id)} className="min-w-0 truncate hover:text-foreground hover:underline">in {channelLabel(post.channel).replace(/^#/, '')}</button>
-          <TimeLabel at={post.createdAt} className="shrink-0" />
+          <span aria-hidden className="-mx-0.5">·</span>
+          <Age at={post.createdAt} />
           {onRemove !== undefined && (
             <button type="button" aria-label="Take out the message" onClick={onRemove} className="-my-1 ml-auto rounded-md p-1 hover:bg-accent hover:text-foreground focus-visible:opacity-100 in-[[data-forward]]:hidden pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-coarse:p-2">
               <X className="size-3.5" />
@@ -105,7 +106,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
         <PressProvider value={press}>
           <PlaceProvider value={place}>
             <LinkOrigin value={{ session: post.author.handle }}>
-              <div ref={body} className="overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 2.5em), transparent)' } : {}) }}>
+              <div ref={body} className="overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 4em), transparent)' } : {}) }}>
                 <div>
                   <PostFiles value={post.attachments}>
                     <QuotingContext value={null}>
@@ -118,7 +119,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
             </LinkOrigin>
           </PlaceProvider>
         </PressProvider>
-        {(isLonger || isWhole) && <div className="mt-1">{more}</div>}
+        {(isLonger || isWhole) && <div className="mt-2 leading-none">{more}</div>}
       </div>
     </div>
   )
@@ -127,7 +128,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
 /** The message a draft names, in the box it is written in. */
 export function NamedPost({ id, onRemove }: { readonly id: string; readonly onRemove: () => void }) {
   const post = useQuery(queries.post(id)).data?.post
-  if (post === undefined || post.deleted) return <div className="message-card h-16 animate-pulse rounded-lg bg-foreground/4" />
+  if (post === undefined || post.deleted) return <div className="message-card h-32 animate-pulse" />
   return <WholePost post={post} onRemove={onRemove} />
 }
 
