@@ -1,6 +1,7 @@
 import { Part, PlainLines } from './part.js'
 import { PlainFile, PlainPlaces } from './plain-screen.js'
 import { Notices } from './notice.js'
+import { PrototypeControls } from './pictures.js'
 import { ForwardHost } from './forward.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
@@ -449,6 +450,7 @@ export function Shell() {
           <Outlet />
           <Part name="the notices" plain={nothing}>
             <Notices />
+            <PrototypeControls />
           </Part>
         </SidebarInset>
         <PanePlace />

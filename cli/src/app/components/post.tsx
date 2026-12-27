@@ -3,6 +3,7 @@ import { AlarmClock, Bookmark, Check, Copy, CircleDot, Forward, Link2, MessageSq
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { PostFiles, sizeOf } from '../lib/files.js'
 import { attachmentHref, unplaced } from '../../shared/pictures.js'
+import { Pictures, useSettings } from './pictures.js'
 import { threadLevels, type BoardMessage, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
 import { ArtifactAttachment, Picture } from '../components/rich.js'
@@ -284,10 +285,14 @@ function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onRep
 
 export function Attachments({ message }: { readonly message: BoardMessage }) {
   const attachments = unplaced(message.text, message.attachments)
+  const from = useSettings((now) => now.from)
   if (attachments.length === 0) return null
+  const pictures = attachments.filter(({ type }) => type.startsWith('image/'))
+  const isMany = pictures.length >= from
   return (
     <div className="mt-1.5 flex flex-col gap-2">
-      {attachments.map((attachment) => {
+      {isMany && <Pictures pictures={pictures} />}
+      {(isMany ? attachments.filter((each) => !pictures.includes(each)) : attachments).map((attachment) => {
         const href = attachmentHref(attachment.id)
         const isPdf = attachment.type === 'application/pdf' || /\.pdf$/i.test(attachment.name)
         if (attachment.type.startsWith('image/')) return <Picture key={attachment.id} href={href} name={attachment.name} />
