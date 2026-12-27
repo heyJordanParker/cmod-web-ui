@@ -26,7 +26,19 @@ One component draws the box, its frame, its files, and its buttons, in all seven
 > No, Slack is a bad precedent then. I want to use a rich text editor & an attachment; find a messaging precedent that does this
 > <cite>Jordan, 12-26</cite>
 
-Microsoft Teams does this: the message stands as a card inside the one editor, under his text. Slack puts it under a separate text field.
+Bluesky does this: the quoted post stands in a frame under his text, in the one place he writes. Slack puts it under a separate text field.
+
+> No jesus no... Find a MODERN app with GOOD UX
+> <cite>Jordan, 12-26, on Microsoft Teams</cite>
+
+> why are there SO MANY BORDERS & CARDS INSIDE CARDS? Layers need a purpose.
+> <cite>Jordan, 12-27</cite>
+
+> also the actual message needs to be in a container
+> and PLEASE f*cking copy a modern precedent properly; this is still unrefined
+> <cite>Jordan, 12-27</cite>
+
+The window copies Bluesky's composer whole, from its source. Two frames are left: the window, and the message in it.
 
 ## Related requests
 > ... for them to show a range of lines from my actual message but also have a way to expand that to the full message with a click.
@@ -59,7 +71,7 @@ He can quote selected words in a thread, and forward a whole message in the rele
 A whole message stands in any message box as a card, by Quote on a post or by its pasted link. Forward opens the same editor with the card in it, and the post that arrives draws the same card.
 
 ## Ways
-A is Slack's window, as released. B is Teams': a card in the one editor, stored as a quote with only its source. C is B, with the ids of the messages in a new field of cmod's Board.
+A is Slack's window, as released. B is Bluesky's: a card in the one editor, stored as a quote with only its source. C is B, with the ids of the messages in a new field of cmod's Board.
 
 | What has to hold | A | B | C |
 |---|---|---|---|
@@ -81,26 +93,27 @@ He puts any message into anything he writes. Selecting words to quote, Copy link
 Jordan points at a report of Jarvis and presses Forward. It stands as a card in the window's editor. He picks cmod-web-ui in "To", writes "Please fix this today" over the card, and presses Forward.
 
 Each part against 1.85.1:
-- **The window**, from Teams: the title, "To", the editor, then Cancel and Forward at the right, between the same two edges. Selected text shows the formats, as in every box.
-- **The card**, from Teams: a frame with a bar at its left, the writer's picture, name, channel, and age on top with a cross, and the message under them.
-- **Its length:** six lines in the window and five in an arrived post. In every other box it is one line, so two messages and the typed line fit on a Mac. A phone shows the newest one and the typed line, and scrolls to the other.
-- **Its gaps** are the same between two cards as between a card and text. An empty line there takes no room until he writes on it.
+- **The window**, from Bluesky's composer: 600 px wide, Cancel and Forward on top, and no title, because the button says it. Under them stand "To", his text, and the card, all from one left edge, 16 px in.
+- **The card**, from Bluesky's quoted post: a frame of 1 px with corners of 12 px and 12 px inside. The writer's small picture, name, channel, and age stand on one line, and the message under it from the same edge. It is the same in the window, in every box, and in an arrived post.
+- **Its length** is six lines, whose end fades out before "Show more", so no line is cut.
+- **A box** with cards grows to 60% of the screen. One that holds more fades at the edge it goes on behind. On a phone it shows the newest card and the typed line.
+- **Focus** is the soft grey edge every box has.
 - **Quote**, new, stands beside Forward wherever Forward does. A list of several channels has none, because no box stands there.
 
 No control goes or moves. The changes in `UX.md`:
 ```diff
  ## Press Forward on a post, in its bar, its menu, or on a phone after a long press
 -Sees: a window, "Forward message", with "To", a message box, and the post under it. The cursor is in "To".
-+Sees: a window, "Forward message", with "To" and a message box, and the post in that box as a card. The cursor is in "To".
++Sees: a window with Cancel and Forward on top, "To", and a message box that holds the post as a card. The cursor is in "To".
  Goes to: stays
 
  ## Read a forwarded post
 -Sees: the message over it, then the post as its writer sent it, with its files, and under it who wrote it and its age. A press on those opens it in its own thread.
-+Sees: the message, and the post in it as a card, with its writer, channel, and age over its first five lines. A press on the writer or the channel opens it in its own thread.
++Sees: the message, and the post in it as a card, with its writer, channel, and age over its first six lines. A press on the writer or the channel opens it in its own thread.
  Goes to: stays, or the thread
 
 +## Press Quote on a post, or paste its link on an empty line of a message box
-+Sees: the post as a card in the box, with its writer, its channel, its age, and one line of it, and the cursor under it
++Sees: the post as a card in the box, with its writer, its channel, its age, and its first six lines, and the cursor under it
 +Goes to: stays
 +
 +## Press "Show more", or the cross, on a card
@@ -132,7 +145,7 @@ Please **fix** this today
 
 The card is drawn from the post it names, so an edit of the original shows in it. Claude Code and Herdr draw the source line, and an agent opens it with `cmod board read`. A deleted original leaves that line, and an answer to a page in a card goes to the original, both as today.
 
-1. **One Precedent?** Yes, Teams' "Forward this message".
+1. **One Precedent?** Yes, Bluesky's composer with a quoted post.
 2. **Do the Modules' Precedents hold?** Yes, with the deviation from Slack below.
 3. **First principles?** The Board owns the original, and the new post names it at a place in its text.
 4. **Does today's Architecture support it?** The stored form does. The seven frames did not, so they become one.
@@ -209,6 +222,7 @@ Decisions: none added. Data: the window's text is the draft `forward:<post id>`,
  - A person can see what a thread changed in a git repository, commit by commit, beside that thread.
  - A person can see what is uncommitted in a git repository, what its branch changed, and any commit a post links or a file has.
  - A person opens any picture and zooms into it to read its details.
+ - A person can look through the pictures of a post one by one, in the post and over the screen, with the mouse, the arrow keys, or a finger.
  - A person can read code in its colors, diffs, and diagrams in a post, and copy each.
  - A person reads what an edited post said before, and what each edit changed.
  - A person reads one time the same way in every app, and opens its date and clock time from the label.
@@ -243,9 +257,11 @@ Decisions: none added. Data: the window's text is the draft `forward:<post id>`,
  - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
 ```
 ### Precedent
-T3 Code's web app, with the Board from Slack. One line is added to [Precedent.md](../../../Precedent.md):
+T3 Code's web app, with the Board from Slack. Three lines are added to [Precedent.md](../../../Precedent.md):
 ```diff
-+- Deviation: a message inside another one, and the window that forwards one, copy Microsoft Teams, where the Board copies Slack <- Jordan refused Slack's, and wants the message in the editor he writes in.
++- Deviation: a message inside another one, and the window that forwards one, copy Bluesky's composer and its quoted post, where the Board copies Slack <- Jordan refused Slack's, and wants the message in the editor he writes in.
++- Deviation: that window has a row "To", and no picture of the writer <- a person picks who gets it, and only ever writes as themselves.
++- Deviation: that message ends after six lines with "Show more", where Bluesky shows 20 <- two messages fit into one box.
 ```
 ### API
 No line changes. The calls of [Module.md](../../../Module.md) stay:
@@ -269,7 +285,7 @@ none
 
 ## Verification
 - `bun run test` in `cli/`: a quote with only a source names its post, one with words works as before, and a post's link pasted on an empty line becomes one.
-- A headless browser quotes two messages in a channel and in a thread, and types under them, on a Mac and an iPhone 15. The typed line and the newest card stand whole in the box, and on the Mac both do. The gaps around the cards differ by at most 2 px.
+- A headless browser quotes two messages in a channel and in a thread, and types under them, on a Mac and an iPhone 15. The typed line and the newest card stand whole in the box, and on the Mac both cards do. No text is cut at an edge.
 - As a test user it forwards a post with tags, a hashtag, and a picture. The new post's stored text holds the note and the source alone.
 
 ## Done when
@@ -278,6 +294,7 @@ none
 - An agent the original tags gets nothing from either.
 
 ## Revisions
+4. Bluesky in the place of Teams, which Jordan refused, with one frame around the message and none beside it.
 3. Even gaps between the cards in a box.
 2. Teams in the place of Slack, which Jordan refused, one editor for every box, and Quote on a whole message.
 1. The forward button, from Slack.
