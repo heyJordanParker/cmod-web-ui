@@ -261,7 +261,7 @@ Sees: the writer's roles after the name, drawn as on its row, in a thread and in
 Goes to: stays
 
 ## Read a message
-Sees: agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it. Its text holds no icon: a tag, a linked file, and a file's pill are their name, a picture's pill holds that picture small, and an icon its writer placed is left out.
+Sees: each line where its writer started it, and agents, people, projects, channels, threads, and times as chips, and a Skill as one when whoever the message went to can run it. Its text holds no icon: a tag, a linked file, and a file's pill are their name, a picture's pill holds that picture small, and an icon its writer placed is left out.
 Goes to: stays
 
 ## Read a quote of a person's message

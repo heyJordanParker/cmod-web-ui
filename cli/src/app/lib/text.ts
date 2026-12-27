@@ -2,6 +2,7 @@ import { timeLabel } from '@cmodjs/core/references.js'
 import type { Element, Nodes, Root } from 'hast'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
@@ -50,7 +51,7 @@ const keepLines = () => (tree: Root): void =>
   })
 
 /** How every text in the app is read, drawn with its styling or as plain words. */
-export const remarkPlugins: PluggableList = [remarkGfm]
+export const remarkPlugins: PluggableList = [remarkGfm, remarkBreaks]
 export const rehypePlugins: PluggableList = [keepMeta, rehypeRaw, [rehypeSanitize, schema], keepLines]
 
 export const calloutMark = /^\[!([a-z]+)\]([^\n]*)\n?/i
@@ -227,10 +228,12 @@ const refIn = (node: Nodes): Ref | undefined => (node.type === 'element' && node
 /** What stands on each line of a text, without the names it links and the source a quote gives. */
 function linesFrom(tree: Nodes): string[] {
   const lines: string[] = []
+  let line = 0
   walk<Nodes>([tree], (node) => {
+    if (node.position !== undefined) line = node.position.start.line - 1
     if (node.type !== 'text') return refIn(node) === undefined && !(node.type === 'element' && node.tagName === 'cite') ? childrenOf(node) : []
-    const from = (node.position?.start.line ?? 1) - 1
-    for (const [index, part] of node.value.split('\n').entries()) lines[from + index] = (lines[from + index] ?? '') + part
+    for (const [index, part] of node.value.split('\n').entries()) lines[line + index] = (lines[line + index] ?? '') + part
+    line += node.value.split('\n').length - 1
     return []
   })
   return Array.from(lines, (line) => line ?? '')
