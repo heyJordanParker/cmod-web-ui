@@ -593,7 +593,7 @@ body {
   margin-block: 8px;
 }
 /* An empty line over a quote only parts it from what stands above. It takes the room of a gap until something is written on it. */
-.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {
+.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)):not([data-forward] p) {
   height: 2px;
 }
 .message-box :is(.node-quote, blockquote) + p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {
