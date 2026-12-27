@@ -1,9 +1,10 @@
 import { mergeAttributes, Node } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
-import { useState, type ReactElement } from 'react'
+import { useContext, useState, type ReactElement } from 'react'
 import { placeOf } from '../../shared/attachments.js'
-import { sizeOf, useFile, type AttachedFile } from '../lib/files.js'
+import { PostFiles, sizeOf, useFile, type AttachedFile } from '../lib/files.js'
 import { cn } from '../lib/utils.js'
+import { PictureViewer } from './pictures.js'
 import { Lightbox } from './rich.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
@@ -20,6 +21,16 @@ const shortOf = (name: string): string => {
 /** Opens a file whole, as its picture below the post does. */
 export function FileOpener({ file, children }: { readonly file: AttachedFile; readonly children: (open: () => void) => ReactElement }) {
   const [isOpen, setOpen] = useState(false)
+  const pictures = useContext(PostFiles).filter(({ type }) => type.startsWith('image/'))
+  const place = pictures.findIndex(({ id }) => id === file.id)
+  const [at, setAt] = useState<number>()
+  if (place !== -1)
+    return (
+      <>
+        {children(() => setAt(place))}
+        <PictureViewer pictures={pictures} at={at} onMove={setAt} />
+      </>
+    )
   return (
     <>
       {children(() => (isPicture(file) || isPage(file) ? setOpen(true) : window.open(file.href, '_blank', 'noreferrer')))}

@@ -4,6 +4,11 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Added
+
+- A post with four or more pictures shows them one at a time, with the others in a strip below and their number. Swipe, scroll sideways, or use the arrow keys.
+- An open picture leads to the next one of its post, with the arrow keys, a swipe, or a push sideways.
+
 ## [1.85.5] - 2026-12-27
 
 ### Changed

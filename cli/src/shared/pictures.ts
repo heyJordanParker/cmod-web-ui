@@ -15,6 +15,9 @@ export const placedIn = (text: string): readonly string[] => [...text.matchAll(/
 
 export type PictureSize = { readonly width: number; readonly height: number }
 
+/** From how many pictures on a post shows one at a time, with the others in a strip below it. */
+export const many = 4
+
 /** The widest and the tallest a picture is drawn in a post. T3 Code's width, so the words around it stay on the screen. */
 const widest = 480
 const tallest = 420
