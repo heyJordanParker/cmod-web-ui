@@ -132,7 +132,7 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
         closeForward()
       }}
     >
-      <DialogPopup initialFocus={field} className="max-w-[600px]" showCloseButton={false}>
+      <DialogPopup data-drop-area initialFocus={field} className="max-w-[600px]" showCloseButton={false}>
         <form
           data-forward={post.id}
           className="flex min-h-0 flex-col max-sm:pb-[env(safe-area-inset-bottom)]"

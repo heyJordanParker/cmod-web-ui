@@ -106,7 +106,7 @@ function LookPicker({ agent, onClose }: { readonly agent: AgentLook; readonly on
               </div>
             </>
           ) : (
-            <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => (event.preventDefault(), event.dataTransfer.files[0] !== undefined && add.mutate(event.dataTransfer.files[0]))} className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-8">
+            <div data-takes-files onDragOver={(event) => event.preventDefault()} onDrop={(event) => (event.preventDefault(), event.dataTransfer.files[0] !== undefined && add.mutate(event.dataTransfer.files[0]))} className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-8">
               {draft.picture !== null && <LookTile look={draft} size="preview" />}
               <input ref={file} type="file" accept="image/*" className="hidden" onChange={(event) => event.target.files?.[0] !== undefined && add.mutate(event.target.files[0])} />
               <Button type="button" variant="outline" size="sm" onClick={() => file.current?.click()}>

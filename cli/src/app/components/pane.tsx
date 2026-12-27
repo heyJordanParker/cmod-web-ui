@@ -66,7 +66,7 @@ export function Pane({ name, raisedBy, onClose, move, children }: { readonly nam
   useEscape(onClose, at !== -1 && at === stack.length - 1)
   if (place === null) return null
   return createPortal(
-    <section data-pane={name} inert={at !== stack.length - 1} style={{ zIndex: at + 1 }} onAnimationEnd={(event) => event.target === event.currentTarget && move?.onEnd()} className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col bg-background', move?.to !== undefined && `screen-over-${move.to}`)}>
+    <section data-pane={name} data-drop-area inert={at !== stack.length - 1} style={{ zIndex: at + 1 }} onAnimationEnd={(event) => event.target === event.currentTarget && move?.onEnd()} className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col bg-background', move?.to !== undefined && `screen-over-${move.to}`)}>
       {children}
     </section>,
     place,

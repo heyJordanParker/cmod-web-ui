@@ -8,6 +8,7 @@ import { PictureViewer } from './pictures.js'
 import { Lightbox } from './rich.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
+import { CoveredFrame } from './covered-frame.js'
 
 const isPicture = (file: AttachedFile) => file.type.startsWith('image/')
 const isPage = (file: AttachedFile) => file.type === 'text/html' || file.type === 'application/pdf'
@@ -35,7 +36,7 @@ export function FileOpener({ file, children }: { readonly file: AttachedFile; re
     <>
       {children(() => (isPicture(file) || isPage(file) ? setOpen(true) : window.open(file.href, '_blank', 'noreferrer')))}
       <Lightbox open={isOpen} onOpenChange={setOpen} title={file.name} href={file.href}>
-        {isPicture(file) ? <ZoomablePicture src={file.href} name={file.name} /> : <iframe src={file.href} title={file.name} sandbox={file.type === 'application/pdf' ? undefined : 'allow-scripts'} className="size-full rounded-lg [color-scheme:dark]" />}
+        {isPicture(file) ? <ZoomablePicture src={file.href} name={file.name} /> : <CoveredFrame src={file.href} title={file.name} sandbox={file.type === 'application/pdf' ? undefined : 'allow-scripts'} className="size-full rounded-lg" />}
       </Lightbox>
     </>
   )

@@ -33,6 +33,14 @@ export const pageMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('artifact.escape') }),
 ])
 
+const point = z.object({ left: z.number(), top: z.number() })
+
+/** What a page tells the app of a file dragged over it, at a point in the page: where it is, or null once it left the page, and the files once it is dropped. */
+export const pageDragSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('artifact.drag'), at: point.nullable() }),
+  z.object({ type: z.literal('artifact.drop'), at: point, files: z.array(z.instanceof(File)) }),
+])
+
 // A policy can only name what it allows. A private address is a number or ends in none of these, and `.net` stands out because Tailscale's names end in `ts.net`.
 const publicNames = ['ai', 'app', 'co', 'com', 'dev', 'edu', 'gov', 'info', 'io', 'jsdelivr.net', 'cloudfront.net', 'ly', 'me', 'org', 'sh'].map((name) => `https://*.${name}`).join(' ')
 
@@ -41,7 +49,7 @@ const policy = `default-src ${publicNames} data: blob: 'unsafe-inline' 'unsafe-e
 /** Gives a drawn page the app's other colors, so a switch between light and dark never loads it again. */
 export const themeMessage = (theme: ArtifactTheme): ArtifactThemeMessage => ({ type: 'artifact.theme', theme })
 
-const script = `for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('blur',()=>parent.postMessage({type:'artifact.left'},'*'));addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true)`
+const script = `for(const kind of ['click','keydown'])addEventListener(kind,(event)=>{if(event.isTrusted)parent.postMessage({type:'artifact.pressed'},'*')},true);addEventListener('blur',()=>parent.postMessage({type:'artifact.left'},'*'));addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!event.defaultPrevented)parent.postMessage({type:'artifact.escape'},'*')});addEventListener('click',(event)=>{const link=event.target.closest?.('a[href]');if(link!==null&&link!==undefined&&/^https?:/.test(link.href)){link.target='_blank';link.rel='noopener'}},true);const files=(event)=>event.dataTransfer!==null&&event.dataTransfer.types.includes('Files')&&!event.defaultPrevented,at=(event)=>({left:event.clientX,top:event.clientY});for(const kind of ['dragenter','dragover'])addEventListener(kind,(event)=>{if(!files(event))return;event.preventDefault();parent.postMessage({type:'artifact.drag',at:at(event)},'*')});addEventListener('dragleave',(event)=>{if(event.relatedTarget===null)parent.postMessage({type:'artifact.drag',at:null},'*')});addEventListener('drop',(event)=>{if(!files(event))return;event.preventDefault();parent.postMessage({type:'artifact.drop',at:at(event),files:[...event.dataTransfer.files]},'*')})`
 
 const added = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html{overflow-y:hidden}html>body{background:none}</style><script>${script}</script>`
 

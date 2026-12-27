@@ -5,8 +5,8 @@ import { ForwardHost } from './forward.js'
 import { GuestBar, SignInHost } from './sign-in.js'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
-import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Paperclip, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { nextRow, stepOf } from '../../shared/row-step.js'
 import { isForScreen } from '../lib/screen-keys.js'
@@ -47,6 +47,7 @@ import { AppContextMenu, ContextMenu, MenuActions, sidebarModeKey, type Action }
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 import { Loading } from './loading.js'
 import { useFolds } from '../lib/folds.js'
+import { followDrops, useDrop } from '../lib/drop.js'
 
 
 function Count({ channel }: { readonly channel: string }) {
@@ -408,6 +409,36 @@ function useSessionKeys() {
   }, [sessions.data, params.id, navigate, isBoard])
 }
 
+/** The window takes every dropped file. Where no box is in view, a file starts a new message, or a new session while the sidebar is on Agents, as "cmod" at the top left does. */
+function useDrops() {
+  const navigate = useNavigate()
+  const meta = useShown(queries.meta())
+  const chosen = useChosenMode((state) => state.mode)
+  const mode = new Set(meta.data?.sections ?? []).has('board') ? chosen : 'agents'
+  const kind = useRef<'message' | 'session'>('message')
+  useEffect(() => void (kind.current = mode === 'board' ? 'message' : 'session'))
+  useEffect(() => followDrops({ kind: () => kind.current, open: (to) => void navigate(to === 'message' ? { to: '/board', search: {} } : { to: '/' }) }), [navigate])
+}
+
+const dropWords = { attach: 'Drop files to attach', message: 'Drop to start a new message', session: 'Drop to start a new session' } as const
+
+/** T3 Code's overlay over the part of the page whose box takes a dragged file. */
+function DropOverlay() {
+  const over = useDrop((state) => state.over)
+  if (over === null) return null
+  const { left, top, width, height } = over.area.getBoundingClientRect()
+  return (
+    <div data-drop-overlay style={{ left, top, width, height }} className="pointer-events-none fixed z-[100] p-2">
+      <div className="flex size-full items-center justify-center rounded-2xl border-2 border-dashed border-primary/60 bg-primary/[0.035]">
+        <div role="status" className="flex items-center gap-2 rounded-full border border-primary/25 bg-background/95 px-4 py-2.5 text-sm font-medium text-foreground shadow-lg">
+          <Paperclip className="size-4 text-primary" aria-hidden="true" />
+          {dropWords[over.words]}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** A menu or a notice over the screen holds nothing of its own. */
 const nothing = () => null
 
@@ -425,6 +456,7 @@ export function Shell() {
   const isGuest = useIsGuest()
   useNotifications()
   useSessionKeys()
+  useDrops()
   const isSearching = usePane().isOpen
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -444,7 +476,7 @@ export function Shell() {
         <SidebarRail />
       </SidebarFrame>
       <div className="relative flex min-w-0 flex-1">
-        <SidebarInset className={cn('h-dvh min-h-0 overflow-hidden', isGuest && '[--safe-top:0px]')}>
+        <SidebarInset data-drop-area="main" className={cn('h-dvh min-h-0 overflow-hidden', isGuest && '[--safe-top:0px]')}>
           <GuestBar />
           <Outlet />
           <Part name="the notices" plain={nothing}>
@@ -479,6 +511,9 @@ export function Shell() {
       <Over name="the menu of a right click" plain={nothing}>
         <AppContextMenu />
       </Over>
+      <Part name="the place a dragged file goes" plain={nothing}>
+        <DropOverlay />
+      </Part>
     </SidebarProvider>
   )
 }

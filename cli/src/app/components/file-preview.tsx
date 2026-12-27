@@ -16,6 +16,7 @@ import { Button } from './ui/button.js'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 import { Loading } from './loading.js'
+import { CoveredFrame } from './covered-frame.js'
 
 type Origin = { readonly session?: string | undefined; readonly beside?: string | undefined }
 
@@ -104,7 +105,7 @@ const treeKept = 'file-tree'
 
 function Content({ file, from, line }: { readonly line: number | undefined; readonly file: Exclude<Opened, { kind: 'folder' }>; readonly from: string | undefined }) {
   if (file.kind === 'picture') return <ZoomablePicture src={file.src} name={file.name} />
-  if (file.kind === 'pdf') return <iframe src={file.src} title={file.name} className="size-full" />
+  if (file.kind === 'pdf') return <CoveredFrame src={file.src} title={file.name} className="size-full" />
   return (
     <LinkOrigin value={{ session: from, beside: file.path }}>
       {isMarkdown(file.name) ? (

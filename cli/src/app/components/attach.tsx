@@ -1,5 +1,5 @@
 import { Paperclip, X } from 'lucide-react'
-import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
+import { useRef, useState, type ClipboardEvent } from 'react'
 import { attachedIn, type Placed } from '../../shared/attachments.js'
 import { useDrafts } from '../lib/drafts.js'
 import { takeFiles, useFile, type AttachedFile } from '../lib/files.js'
@@ -12,11 +12,10 @@ export type FileBox = {
   readonly takeOut: (id: string) => void
 }
 
-/** Files pasted or dropped on a message box. Each stands in its text at once. */
+/** Files pasted in a message box, or dropped anywhere for it (`lib/drop.ts`). Each stands in its text at once. */
 export function useAttachments(draft: string) {
   const box = useRef<FileBox>(null)
   const [refused, setRefused] = useState<readonly string[]>([])
-  const [isOver, setOver] = useState(false)
   const add = (given: readonly File[], at?: { readonly left: number; readonly top: number }) => {
     const { files, refused: tooBig } = takeFiles(given)
     setRefused(tooBig)
@@ -26,26 +25,13 @@ export function useAttachments(draft: string) {
     box,
     draft,
     refused,
-    isOver,
+    add,
     zone: {
       onPaste: (event: ClipboardEvent) => {
         const pasted = [...event.clipboardData.files]
         if (pasted.length === 0) return
         event.preventDefault()
         add(pasted)
-      },
-      onDragOver: (event: DragEvent) => {
-        if (!event.dataTransfer.types.includes('Files')) return
-        event.preventDefault()
-        setOver(true)
-      },
-      onDragLeave: () => setOver(false),
-      onDropCapture: (event: DragEvent) => {
-        setOver(false)
-        if (event.dataTransfer.files.length === 0) return
-        event.preventDefault()
-        event.stopPropagation()
-        add([...event.dataTransfer.files], { left: event.clientX, top: event.clientY })
       },
     },
   }

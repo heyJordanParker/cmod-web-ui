@@ -11,6 +11,7 @@ import { cn } from '../lib/utils.js'
 import { isOfOldPage } from '../lib/version.js'
 import { Dialog, DialogClose, DialogDescription, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { ZoomablePicture } from './zoomable-picture.js'
+import { CoveredFrame } from './covered-frame.js'
 
 function useCopy(text: string) {
   const [isCopied, setCopied] = useState(false)
@@ -262,9 +263,9 @@ export function ArtifactAttachment({ href, name, size, isPdf }: { readonly href:
           <ExternalLink className="size-3.5" />
         </a>
       </div>
-      <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} loading="lazy" onLoad={() => setLoaded(true)} className={cn('h-[320px] w-full bg-transparent [color-scheme:dark] transition-opacity duration-150', isLoaded ? 'opacity-100' : 'opacity-0')} />
+      <CoveredFrame src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} loading="lazy" onLoad={() => setLoaded(true)} className={cn('h-[320px] w-full transition-opacity duration-150', isLoaded ? 'opacity-100' : 'opacity-0')} />
       <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>
-        <iframe src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} className="size-full rounded-lg bg-transparent [color-scheme:dark]" />
+        <CoveredFrame src={href} title={name} sandbox={isPdf ? undefined : 'allow-scripts'} className="size-full rounded-lg" />
       </Lightbox>
     </div>
   )

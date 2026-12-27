@@ -98,6 +98,14 @@ Goes to: stays
 Sees: a pill at the cursor, or where they drop it, with the picture small and its name, and the file in the list below the text. The cursor is right after the pill, with no space added. The message can be sent at once.
 Goes to: stays
 
+## Drag a file over the app
+Sees: "Drop files to attach" over the area of the box that takes it, that box lit: the box under the pointer, else of the pane under it, else the one they write in. With none in view: "Drop to start a new message", or "a new session" on Agents. Over ⌘K, nothing.
+Goes to: stays
+
+## Drop a file anywhere in the app
+Sees: the pill at the lit box's cursor, or where it fell on a box, and the file in its list. With no box, the new message or session with it. The browser never opens it.
+Goes to: stays, or a new message, or a new session
+
 ## Point at a pill
 Sees: the picture larger, its whole name, its size, and its dimensions
 Goes to: stays
