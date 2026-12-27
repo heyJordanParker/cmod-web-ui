@@ -26,9 +26,13 @@ function errorOf(detail: unknown): string | undefined {
   return errorOf(fields.data)
 }
 
+/** The server answers every read in JSON. Anything else came from another app at its address, such as the tailnet's page while the server is away or an app that took the address. */
+const isJson = (response: { readonly headers: Headers }): boolean => response.headers.get('content-type')?.startsWith('application/json') ?? false
+
 export async function read<Response extends ClientResponse<unknown>>(request: Promise<Response>) {
   try {
     const response = await request
+    if (!isJson(response)) throw new Error('Another app answered at this address.')
     return numbered(await parseResponse(response), Number(response.headers.get(numberHeader) ?? 0))
   } catch (error) {
     if (error instanceof NotSignedIn) throw error

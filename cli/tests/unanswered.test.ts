@@ -46,3 +46,8 @@ test('a list read while the server is away for a minute draws no error, and draw
   expect(list.getCurrentResult().data as unknown).toEqual({ kept: 'list' })
   stop()
 })
+
+test('a page another app serves at our address is no answer of the server', async () => {
+  answer = () => new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
+  expect(await failed()).toBeInstanceOf(Unanswered)
+})
