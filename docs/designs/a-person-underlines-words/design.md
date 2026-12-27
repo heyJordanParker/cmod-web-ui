@@ -29,7 +29,7 @@ A `<u>` typed by hand stands in the box as text, and the sent post drops it and 
 2. A message is Markdown, which has no sign for underline. The box offered only what Markdown has a sign for.
 
 **Root cause:** `docs/designs/a-message-is-formatted-as-it-is-written/design.md` made Markdown's signs the limit of what a message can say. Markdown also takes HTML, and posts already draw `<mark>` and `<ins>`.
-**Also causes:** nothing. I searched this project's designs and the Board for "underline".
+**Also causes:** underlined words that show their tags in the two other clients, because each knows HTML by a list of tags without `<u>`.
 **Proof:** with `<u>` read by the box and drawn by the post, underlined words go through both.
 **Decided by:** cmod-web-ui
 
@@ -54,6 +54,16 @@ Jordan selects two words and presses ⌘U, or Underline in the bar. They are und
 - **Underline**: Notion's button, its icon, its place between Italic and Link, and its key, on every message box. Asked for by Jordan.
 - **Paste**: underlined words stay underlined. A copied link stays without a line, because pages underline every link.
 
+The Board gives the same post to Claude Code and Herdr. Jordan sends "Read this `<u>twice</u>`", and sees there:
+
+- **A post in Herdr's Inbox**: "twice" underlined, today already. Herdr's own text view draws `<u>`.
+- **The title of a thread in Herdr**: the tags today. The words alone, once cmod-herdr-ui takes tags out of a title.
+- **The line of a message in Claude Code**, such as "Message 12 from Jordan: Read this twice": the tags today. The words alone, once cmod takes tags out of that line, as it takes out the signs of bold.
+- **A reply in Claude Code that repeats his words**: the tags today. "twice" underlined, once cmod-claude-code draws `<u>`.
+- **The last words of a session on its card**: the tags today. The words alone, once cmod takes `<u>` out as it does `<ins>`.
+
+Until those three ship, he sees `<u>` around the words in those four places. A post reads whole there, so the button does not wait for them.
+
 ```diff
 -Sees: a bar over it, as in Notion, with Turn into, Bold, Italic, Link, Strikethrough, and Code. Turn into shows the icon of what the text is now. The formats the text has are blue. Pointing at a button shows its name and its key: ⌘B, ⌘I, ⌘K, ⇧⌘S, ⌘E
 +Sees: a bar over it, as in Notion, with Turn into, Bold, Italic, Underline, Link, Strikethrough, and Code. Turn into shows the icon of what the text is now. The formats the text has are blue. Pointing at a button shows its name and its key: ⌘B, ⌘I, ⌘U, ⌘K, ⇧⌘S, ⌘E
@@ -74,6 +84,14 @@ selected.ts    changed  a quote keeps it
 clipboard.ts   changed  a paste keeps it
 box.ts         changed  Tiptap's own Underline is on
 format-bar.tsx changed  one more button
+```
+
+Each client draws the text itself, so each needs its own change, in its own project:
+
+```text
+cmod               the line of a message, and the last words of a session, drop <u>
+cmod-claude-code   a reply draws <u> underlined
+cmod-herdr-ui      a thread's title drops tags
 ```
 
 A `<u>` with no partner stays text, so each draft is written back as it was typed. In code it stays text too.
@@ -208,7 +226,7 @@ Nothing changes in it.
 ## Related work
 Decisions: `docs/architecture/decisions/0001-no-browser-test-suite.md`, so reading and writing are tested as functions, and the screen is opened once.
 Designs: `docs/designs/a-message-is-formatted-as-it-is-written/design.md`, whose bar gains the button it left out.
-Other projects: none
+Other projects: cmod, cmod-claude-code, and cmod-herdr-ui are each asked for their line above. cmod draws nothing itself, and gives the others their short texts.
 
 ## Overlaps
 none
@@ -216,6 +234,7 @@ none
 ## Verification
 - `bun test tests/draft.test.ts` in `cli/`: underlined words are read and written back word for word, also in a list, a quote, and a heading.
 - In the built app, at Mac and iPhone size: the button, ⌘U, the sent post, and a quote of it.
+- For the other clients, "Read this `<u>twice</u>`" went through the code of each: Claude Code's reply, cmod's line and last words, and Herdr's title gave the tags back. Herdr's text view names `<u>` as underlined in its source.
 
 ## Done when
 - He underlines words with the button and with ⌘U, on the Mac and the phone.
@@ -223,3 +242,4 @@ none
 
 ## Revisions
 1. The first design.
+2. Says what Jordan sees in Claude Code and Herdr, and which project draws it.
