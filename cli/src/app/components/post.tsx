@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { AlarmClock, Bookmark, Check, Copy, CircleDot, Forward, Link2, MessageSquareText, Paperclip, Pencil, Quote, SmilePlus } from 'lucide-react'
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { PostFiles, sizeOf } from '../lib/files.js'
-import { attachmentHref, unplaced } from '../../shared/pictures.js'
+import { attachmentHref, many, unplaced } from '../../shared/pictures.js'
+import { PictureCarousel, PictureViewer } from './pictures.js'
 import { threadLevels, type BoardMessage, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
 import { ArtifactAttachment, Picture } from '../components/rich.js'
@@ -291,13 +292,18 @@ function SheetRows({ message, level = 'mentions', isOwn, actions, onClose, onRep
 
 export function Attachments({ message }: { readonly message: BoardMessage }) {
   const attachments = unplaced(message.text, message.attachments)
+  const [at, setAt] = useState<number>()
   if (attachments.length === 0) return null
+  const pictures = attachments.filter(({ type }) => type.startsWith('image/'))
+  const isMany = pictures.length >= many
   return (
     <div className="mt-1.5 flex flex-col gap-2">
-      {attachments.map((attachment) => {
+      {isMany && <PictureCarousel pictures={pictures} onOpen={setAt} />}
+      <PictureViewer pictures={pictures} at={at} onMove={setAt} />
+      {(isMany ? attachments.filter((each) => !pictures.includes(each)) : attachments).map((attachment) => {
         const href = attachmentHref(attachment.id)
         const isPdf = attachment.type === 'application/pdf' || /\.pdf$/i.test(attachment.name)
-        if (attachment.type.startsWith('image/')) return <Picture key={attachment.id} href={href} name={attachment.name} />
+        if (attachment.type.startsWith('image/')) return <Picture key={attachment.id} href={href} name={attachment.name} onOpen={() => setAt(pictures.indexOf(attachment))} />
         if (isPdf || attachment.type === 'text/html' || /\.html?$/i.test(attachment.name)) return <ArtifactAttachment key={attachment.id} href={href} name={attachment.name} size={sizeOf(attachment.size)} isPdf={isPdf} />
         return (
           <a key={attachment.id} href={href} target="_blank" rel="noreferrer" className="flex w-fit max-w-full items-center gap-2 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">

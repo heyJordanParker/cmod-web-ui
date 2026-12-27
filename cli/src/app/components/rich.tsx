@@ -231,13 +231,13 @@ export function Lightbox({ open, onOpenChange, title, href, children }: { readon
 }
 
 /** A picture in a post, one of the Board or of any web address. */
-export function Picture({ href, name, width, height }: { readonly href: string; readonly name: string; readonly width?: number | string | undefined; readonly height?: number | string | undefined }) {
+export function Picture({ href, name, width, height, onOpen }: { readonly href: string; readonly name: string; readonly width?: number | string | undefined; readonly height?: number | string | undefined; /** Opens it among the others of its post. */ readonly onOpen?: () => void }) {
   const [open, setOpen] = useState(false)
   const [isDrawn, setDrawn] = useState(false)
   const size = pictureSize(href)
   return (
     <>
-      <button type="button" onClick={({ currentTarget }) => currentTarget.closest('a') === null && setOpen(true)} className="block w-fit max-w-[min(100%,480px)] cursor-zoom-in overflow-hidden rounded-lg border border-border">
+      <button type="button" onClick={({ currentTarget }) => currentTarget.closest('a') === null && (onOpen === undefined ? setOpen(true) : onOpen())} className="block w-fit max-w-[min(100%,480px)] cursor-zoom-in overflow-hidden rounded-lg border border-border">
         <img src={href} alt={name} width={width} height={height} loading="lazy" onLoad={() => setDrawn(true)} onError={() => setDrawn(true)} style={size && boxOf(size)} className={cn('max-h-[420px] max-w-full object-contain', !isDrawn && 'bg-muted-foreground/15 motion-safe:animate-skeleton')} />
       </button>
       <Lightbox open={open} onOpenChange={setOpen} title={name} href={href}>

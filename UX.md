@@ -103,7 +103,7 @@ Sees: the picture larger, its whole name, its size, and its dimensions
 Goes to: stays
 
 ## Press a pill, or a file in the list
-Sees: the picture or the page whole, over the screen. Any other file opens in a new tab.
+Sees: the picture or the page whole, over the screen. In a sent post, the picture leads to the others of that post. Any other file opens in a new tab.
 Goes to: stays
 
 ## Press Backspace right after a pill, or the cross on its file
@@ -284,8 +284,20 @@ Goes to: stays
 Sees: it no wider than 480 px and no taller than 420, so the words around it stay in view
 Goes to: stays
 
-## Press a picture in a post or a reply
-Sees: it whole, over the screen, with its name above it. A picture inside a link opens the link.
+## Read a post with four or more pictures under its text
+Sees: the first one whole, no wider than 480 px, with all of them small in a strip below it, and "1 of 14 pictures" under that. No borders stand around them.
+Goes to: stays
+
+## Swipe those pictures, scroll them sideways, press one in the strip, or press the left or right arrow key in them
+Sees: the next one slide in, bright in the strip, with its place in the number. On a Mac, an arrow at each side does the same.
+Goes to: stays
+
+## Press a picture in a post or a reply, or Return on the one in view
+Sees: it whole, over the screen, with its name above it. With several pictures in the post, also its place, such as "4 of 14", and all of them in a strip below. A picture inside a link opens the link.
+Goes to: stays
+
+## Press the left or right arrow key on an open picture, push it sideways with the mouse, swipe it, or press one in the strip
+Sees: the next picture of the post. On a zoomed one, a push or a swipe moves around in it. A wheel that only goes up and down does it with Shift held.
 Goes to: stays
 
 ## Press an open picture
