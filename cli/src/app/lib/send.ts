@@ -7,7 +7,7 @@ import { sendable } from '../../shared/attachments.js'
 import { create } from 'zustand'
 import { answeringIn, givenBack, outboxIn, promptsIn, startsIn, type Answering, type Outgoing, type Prompt, type Start } from '../../shared/outbox.js'
 import { isUnstarted, sentFrom, withUnsent, withUnstarted } from '../../shared/refused.js'
-import { isGuest, mustSignIn, ownStorage } from './account.js'
+import { isGuest, mustSignIn, ownKey, ownStorage } from './account.js'
 import { api, read, untilTaken } from './api.js'
 import { useDrafts } from './drafts.js'
 import { storedIn } from './files.js'
@@ -89,10 +89,9 @@ async function send(outgoing: Outgoing): Promise<BoardMessage> {
     outbox.take(key)
     return saved
   } catch (error) {
-    if (outbox.take(key) && from !== null) {
-      const { drafts, write } = useDrafts.getState()
-      write(from.box, givenBack(drafts[from.box]?.text ?? '', from.draft))
-    }
+    const isFirst = outbox.take(key)
+    // The tab that was refused first put the text back, and this one takes it from the browser's store.
+    if (from !== null) useDrafts.getState().change(from.box, (draft) => (isFirst ? { ...draft, text: givenBack(draft.text, from.draft), at: Date.now() } : draft))
     throw error
   } finally {
     postings.delete(key)
@@ -216,10 +215,19 @@ export async function sendAnswer(answer: Omit<Answering, 'key' | 'at'>): Promise
 /** The texts on their way, whose files this device still holds. */
 export const outgoingTexts = (): string[] => [...outbox.read(ownStorage.keys()).map(({ text }) => text), ...starts.read(ownStorage.keys()).map(({ prompt }) => prompt), ...prompts.read(ownStorage.keys()).map(({ text }) => text)]
 
+const goOn = (outgoing: Outgoing): void => void send(outgoing).catch((error: unknown) => console.error(`cmod-web-ui could not send a message to ${outgoing.thread ?? outgoing.channel}: ${said(error)}`))
+
+/** Shows and sends what another tab of this browser sends, so no tab waits on one the browser put to sleep. The Board posts a key once. */
+export const followTabs = (): void =>
+  window.addEventListener('storage', ({ key, newValue }) => {
+    if (key === null || newValue === null) return
+    for (const outgoing of outbox.read([ownKey(key) ?? ''])) if (!postings.has(outgoing.key)) goOn(outgoing)
+  })
+
 /** Goes on with each message the last page had not brought to the server. */
 export function sendLeft(): void {
   for (const sent of prompts.read(ownStorage.keys())) prompt(sent).catch((error: unknown) => console.error(`cmod-web-ui could not send a prompt to ${sent.session}: ${said(error)}`))
   for (const starting of starts.read(ownStorage.keys())) start(starting)
   for (const sent of answering.read(ownStorage.keys())) sendAnswering(sent).catch((error: unknown) => console.error(`cmod-web-ui could not send an answer to ${sent.artifact}: ${said(error)}`))
-  for (const outgoing of outbox.read(ownStorage.keys())) send(outgoing).catch((error: unknown) => console.error(`cmod-web-ui could not send a message to ${outgoing.thread ?? outgoing.channel}: ${error instanceof Error ? error.message : String(error)}`))
+  for (const outgoing of outbox.read(ownStorage.keys())) goOn(outgoing)
 }

@@ -4,9 +4,24 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.85.5] - 2026-12-27
+
+### Changed
+
+- The box, field, or button you are in has a soft grey edge in place of a blue one.
+- The marked row in Activity stands out by its background alone, with no blue bar at its left.
+
+## [1.85.4] - 2026-12-27
+
 ### Fixed
 
-- A message can hold more than 10 files, with the cmod release that takes them.
+- A message you send stands in its thread in every tab of the browser, and goes out from whichever tab is awake.
+
+## [1.85.3] - 2026-12-27
+
+### Fixed
+
+- A message can hold any number of files, with cmod 38.0.2 or later.
 - A message that is refused says why in words, in one notice, however often you send it.
 - A star between two letters stays a star in the message box, as in a sent message.
 

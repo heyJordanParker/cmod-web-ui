@@ -563,7 +563,7 @@ function BoardStream() {
         className={screens.under}
         actions={
           <div className="flex items-center gap-1.5">
-            <label className="flex w-36 items-center rounded-md border border-border bg-card ps-2 focus-within:w-56 focus-within:border-primary/60 max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
+            <label className="flex w-36 items-center rounded-md border border-border bg-card ps-2 focus-within:w-56 focus-within:border-ring max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
               <Search className="size-3.5 shrink-0 text-muted-foreground/70" />
               <Input nativeInput unstyled size="sm" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search" aria-label="Search these threads" className="min-w-0 flex-1 text-[13px]" />
               {typed !== '' && (

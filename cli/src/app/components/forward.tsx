@@ -23,10 +23,10 @@ import { Composer } from './composer.js'
 import { IdleRow, idleKey, ReceiverRow, useReceivers } from './direct-messages.js'
 import { useDirectory } from './mention.js'
 import { useAuthor } from './post.js'
-import { ForwardedContext } from './post-quote.js'
 import { sourceOf } from '../lib/quoted.js'
 import { Button } from './ui/button.js'
-import { DialogPopup, DialogTitle } from './ui/dialog.js'
+import { DialogFooter, DialogHeader, DialogPopup, DialogTitle } from './ui/dialog.js'
+import { Label } from './ui/label.js'
 
 /** One a post is forwarded to. An agent no session runs as is started once the post is sent. */
 type Picked = { readonly key: string; readonly name: string; readonly tile: ReactNode; /** Whose Skills the message can name. */ readonly audience: Audience; readonly channel: () => string | Promise<string> }
@@ -66,7 +66,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
   }
   return (
     <Command loop shouldFilter={false} label="To" className="relative">
-      <div className="flex min-h-8 flex-wrap items-center gap-1.5" onClick={() => field.current?.focus()}>
+      <div className="flex min-h-10 cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 focus-within:border-ring" onClick={() => field.current?.focus()}>
         {to.map((each) => (
           <span key={each.key} data-receiver={each.name} className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary/12 py-0.5 pr-0.5 pl-1.5 text-[13px] font-medium text-primary">
             {each.tile}
@@ -76,7 +76,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
             </button>
           </span>
         ))}
-        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'Forward to an agent or a channel' : ''} aria-label="To" className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
+        <Command.Input ref={field} id="forward-to" value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'Agents and channels' : ''} className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
       </div>
       {isListed && (
         <Command.List onPointerDown={(event) => event.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
@@ -148,20 +148,27 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
             void send()
           }}
         >
-          <DialogTitle className="sr-only">Forward message</DialogTitle>
-          <div className="pt-4 pr-12 pb-1 pl-4.5">
-            <To to={to} setTo={setTo} field={field} />
+          <DialogHeader className="p-4 pb-3 sm:px-5">
+            <DialogTitle className="text-base">Forward message</DialogTitle>
+          </DialogHeader>
+          <div className="flex min-h-0 flex-col gap-4 px-4 pb-4 sm:px-5">
+            <div className="flex flex-col gap-1.5">
+              <Label render={<label htmlFor="forward-to" />}>To</Label>
+              <To to={to} setTo={setTo} field={field} />
+            </div>
+            <div role="group" aria-labelledby="forward-message" className="flex min-h-0 flex-col gap-1.5">
+              <Label id="forward-message" render={<span />}>Message</Label>
+              <Composer draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[50dvh] min-h-28 text-[15px]" attached={attached} />
+            </div>
+            {refused !== undefined && <p role="alert" className="text-[13px] text-destructive">{refused}</p>}
           </div>
-          <ForwardedContext value={post.id}>
-            <Composer draft={box} placeholder="Add a message, if you'd like" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[55dvh] min-h-32 text-[15px]" isWindow attached={attached} />
-          </ForwardedContext>
-          {refused !== undefined && <p className="px-4.5 text-[13px] text-destructive">{refused}</p>}
-          <div className="flex shrink-0 items-center justify-end p-4 pt-1">
+          <DialogFooter className="px-4 py-3 sm:px-5">
+            <Button type="button" variant="outline" onClick={closeForward}>Cancel</Button>
             <Button type="submit" disabled={to.length === 0 || isSending}>
               {isSending && <Loader2 className="size-3.5 animate-spin" />}
               Forward
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogPopup>
     </AskedDialog>

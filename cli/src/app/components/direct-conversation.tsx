@@ -48,7 +48,7 @@ function Answered({ question, onTakeOff }: { readonly question: BoardMessage; re
   const names = useNames()
   const name = useAgentName(question.by.actor.replace(/^person\+/, ''))
   return (
-    <div data-answers={question.id} className={cn('flex min-w-0 items-center gap-2 border-l-2 border-primary pl-2 text-[13px]', onTakeOff === undefined ? 'my-0.5' : 'mx-2 mt-2')}>
+    <div data-answers={question.id} className={cn('flex min-w-0 items-center gap-2 border-l-2 border-border pl-2 text-[13px]', onTakeOff === undefined ? 'my-0.5' : 'mx-2 mt-2')}>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-xs font-semibold text-primary">{name}</span>
         <span className="truncate text-muted-foreground">{wholeOf(withoutAnswers(question.text).replace(/^@\[person\]\s*/, ''), names)}</span>

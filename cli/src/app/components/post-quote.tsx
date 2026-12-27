@@ -59,11 +59,11 @@ function Source({ post }: { readonly post: BoardMessage }) {
   )
 }
 
-/** How much of a message its card shows before "Show more". `--message-lines` stands in the stylesheet, for each place a card is in. */
-const folded = 'calc(var(--message-lines) * 1.46668em)'
+/** How much of a message its card shows before "Show more". */
+const folded = 'calc(4 * 1.46668em)'
 
 /** A whole message inside another one: who wrote it, where, and when, over what it says. What a person answers in it goes to the original. */
-export function WholePost({ post, onRemove, isShort = false }: { readonly post: BoardMessage; readonly onRemove?: (() => void) | undefined; /** Whether it is one line of its words until it is opened. */ readonly isShort?: boolean }) {
+export function WholePost({ post, onRemove }: { readonly post: BoardMessage; readonly onRemove?: (() => void) | undefined }) {
   const names = useMentionables()
   const place = useMemo(() => ({ post: post.id }), [post.id])
   const press = useBoardPress(post, post.thread)
@@ -84,7 +84,7 @@ export function WholePost({ post, onRemove, isShort = false }: { readonly post: 
     return () => watcher.disconnect()
   }, [most, post])
   const more = (
-    <button type="button" aria-expanded={isWhole} onClick={() => setWhole(!isWhole)} className="text-[13px] font-medium whitespace-nowrap text-primary select-none hover:underline">
+    <button type="button" aria-expanded={isWhole} onClick={() => setWhole(!isWhole)} className="text-[13px] font-medium whitespace-nowrap text-muted-foreground select-none hover:text-foreground">
       {isWhole ? 'Show less' : 'Show more'}
     </button>
   )
@@ -97,18 +97,12 @@ export function WholePost({ post, onRemove, isShort = false }: { readonly post: 
           <span className="font-normal text-muted-foreground">in </span>
           {channelLabel(post.channel).replace(/^#/, '')}</button>
         <TimeLabel at={post.createdAt} className="ml-0.5 shrink-0" />
-        {isShort && isWhole && <span className="ml-auto">{more}</span>}
         {onRemove !== undefined && (
-          <button type="button" aria-label="Take out the message" onClick={onRemove} className={cn('-my-1 -mr-1 rounded-md p-1 hover:bg-accent hover:text-foreground focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-coarse:p-2', !(isShort && isWhole) && 'ml-auto')}>
+          <button type="button" aria-label="Take out the message" onClick={onRemove} className="-my-1 -mr-1 ml-auto rounded-md p-1 hover:bg-accent hover:text-foreground pointer-coarse:p-2">
             <X className="size-3.5" />
           </button>
         )}
       </div>
-      {isShort && !isWhole ? (
-        <button type="button" aria-expanded={false} onClick={() => setWhole(true)} className="block w-full truncate text-left text-[15px] leading-[1.46668]">
-          {saidIn(post.text, names, post.references)}
-        </button>
-      ) : (
         <PressProvider value={press}>
           <PlaceProvider value={place}>
             <LinkOrigin value={{ session: post.author.handle }}>
@@ -125,21 +119,16 @@ export function WholePost({ post, onRemove, isShort = false }: { readonly post: 
             </LinkOrigin>
           </PlaceProvider>
         </PressProvider>
-      )}
-      {!isShort && (isLonger || isWhole) && <div className="mt-1.5">{more}</div>}
+      {(isLonger || isWhole) && <div className="mt-1.5">{more}</div>}
     </div>
   )
 }
 
-/** The post a person forwards, which its window shows at length. */
-export const ForwardedContext = createContext<string | undefined>(undefined)
-
-/** The message a draft names, in the box it is written in. It stands there in two lines, as an attachment does, so two of them and the line under them fit. */
+/** The message a draft names, in the box it is written in. */
 export function NamedPost({ id, onRemove }: { readonly id: string; readonly onRemove: () => void }) {
   const post = useQuery(queries.post(id)).data?.post
-  const isForwarded = useContext(ForwardedContext) === id
   if (post === undefined || post.deleted) return <div className="message-card h-16 animate-pulse" />
-  return <WholePost post={post} onRemove={onRemove} isShort={!isForwarded} />
+  return <WholePost post={post} onRemove={onRemove} />
 }
 
 function Quote({ post, lines }: { readonly post: BoardMessage; readonly lines: readonly Lines[] }) {

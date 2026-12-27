@@ -79,7 +79,7 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
   const holder = done?.by ?? claim
   const hasStarted = startedStages.has(stageOf(message))
   return (
-    <div role="button" tabIndex={0} onClick={(event) => (event.target as HTMLElement).closest('button, [role=menu]') === null && onOpen()} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onOpen()} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} data-card={message.id} className="flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-primary">
+    <div role="button" tabIndex={0} onClick={(event) => (event.target as HTMLElement).closest('button, [role=menu]') === null && onOpen()} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onOpen()} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} data-card={message.id} className="flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-ring">
       <span className="flex items-start gap-1.5">
         {done === undefined && <PriorityMenu message={message} className="-my-1 -ml-1.5 pointer-coarse:-my-2.5 pointer-coarse:-ml-3" />}
         <span className="line-clamp-3 min-w-0 text-[13px] leading-snug font-medium break-words text-foreground">{titleIn(message, names)}</span>

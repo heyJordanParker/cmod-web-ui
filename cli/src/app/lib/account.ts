@@ -22,12 +22,15 @@ const before = isTestUser(started) ? `${started} ` : ''
 
 export const ownName = (name: string): string => before + name
 
+/** What `ownStorage` calls a key of the browser's storage, or undefined for one of another account. */
+export const ownKey = (key: string): string | undefined => (key.startsWith(before) ? key.slice(before.length) : undefined)
+
 /** The browser's storage as the signed in account has it. */
 export const ownStorage = {
   getItem: (key: string) => localStorage.getItem(before + key),
   setItem: (key: string, value: string) => localStorage.setItem(before + key, value),
   removeItem: (key: string) => localStorage.removeItem(before + key),
-  keys: () => Object.keys(localStorage).flatMap((key) => (key.startsWith(before) ? [key.slice(before.length)] : [])),
+  keys: () => Object.keys(localStorage).flatMap((key) => ownKey(key) ?? []),
 }
 
 /** What a guest pressed, for the words of the question. */

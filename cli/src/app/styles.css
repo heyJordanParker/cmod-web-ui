@@ -88,7 +88,8 @@
   --destructive-foreground: #f87171;
   --border: rgb(255 255 255 / 8%);
   --input: rgb(255 255 255 / 11%);
-  --ring: var(--primary);
+  /* Focus is never blue: blue is for what a press does. */
+  --ring: color-mix(in srgb, var(--foreground) 24%, transparent);
   --info: #3b82f6;
   --chart-1: var(--primary);
   --chart-2: #2dd4bf;
@@ -188,6 +189,13 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The browser's own focus outline is blue too. */
+@layer base {
+  * {
+    outline-color: var(--ring);
+  }
 }
 
 ::selection {
@@ -574,10 +582,9 @@ body {
   margin-block: 6px;
 }
 .message-card {
-  --message-lines: 5;
   border: 1px solid var(--border);
   border-radius: 10px;
-  max-width: 32rem;
+  max-width: 40rem;
   background: color-mix(in oklab, var(--foreground) 4%, transparent);
   padding: 10px 12px;
   color: var(--foreground);
@@ -585,18 +592,8 @@ body {
 :is(.message-box, .quotable) .message-card {
   margin-block: 8px;
 }
-.message-box .message-card {
-  margin-block: 4px;
-  padding-block: 6px;
-}
-[data-forward] .message-card {
-  --message-lines: 7;
-  max-width: none;
-  margin-block: 10px 4px;
-  padding: 12px 14px;
-}
 /* An empty line over a quote only parts it from what stands above. It takes the room of a gap until something is written on it. */
-.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)):not([data-forward] p) {
+.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {
   height: 2px;
 }
 .message-box :is(.node-quote, blockquote) + p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {

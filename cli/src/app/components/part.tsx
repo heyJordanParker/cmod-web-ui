@@ -95,7 +95,7 @@ export function PlainComposer({ draft, label, action, onSend }: { readonly draft
         if (text.trim() !== '') onSend(text)
       }}
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60">
+      <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-ring">
         <PlainBox draft={draft} label={label} />
         <button type="submit" disabled={text.trim() === ''} className="self-end rounded-md bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground disabled:opacity-40">
           {action}
