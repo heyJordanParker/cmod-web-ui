@@ -63,7 +63,7 @@ function Source({ post }: { readonly post: BoardMessage }) {
 const folded = 6 * 22
 
 /** The height at which a text ends after its last whole line within the limit, or undefined when all of it fits. */
-const endOfLines = (text: Element, limit: number): number | undefined => {
+const endOfLines = (text: globalThis.Element, limit: number): number | undefined => {
   const { top, bottom } = text.getBoundingClientRect()
   if (bottom - top <= limit) return undefined
   const all = document.createRange()
@@ -83,7 +83,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
   const [isWhole, setWhole] = useState(false)
   const [end, setEnd] = useState<number>()
   useLayoutEffect(() => {
-    const text = body.current?.firstElementChild
+    const text: globalThis.Element | null | undefined = body.current?.firstElementChild
     if (text == null) return
     const measure = () => setEnd(endOfLines(text, folded))
     measure()
