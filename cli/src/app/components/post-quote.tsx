@@ -106,7 +106,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
         <PressProvider value={press}>
           <PlaceProvider value={place}>
             <LinkOrigin value={{ session: post.author.handle }}>
-              <div ref={body} className="overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 4em), transparent)' } : {}) }}>
+              <div ref={body} className="overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 4.4em), transparent calc(100% - 1.1em))' } : {}) }}>
                 <div>
                   <PostFiles value={post.attachments}>
                     <QuotingContext value={null}>

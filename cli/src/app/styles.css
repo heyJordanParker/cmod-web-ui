@@ -610,6 +610,9 @@ body {
   max-width: none;
   margin-block: 20px 0;
 }
+[data-forward] .message-quote {
+  margin-block: 0;
+}
 /* The line under a forwarded message takes no room until something is written on it. */
 [data-forward] .message-box > .node-quote + p:last-child:has(> br:only-child) {
   height: 0;
