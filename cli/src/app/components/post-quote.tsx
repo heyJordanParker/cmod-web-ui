@@ -90,23 +90,22 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
   )
   return (
     <div className="message-card group/card">
-      <div className="flex items-center gap-1.5 text-[14px] text-muted-foreground select-none">
-        <Avatar message={post} name={author} size="small" />
-        <button type="button" onClick={() => open(post.id)} className="ml-1 truncate font-medium text-foreground hover:underline">{author}</button>
-        <button type="button" onClick={() => open(post.id)} className="min-w-0 truncate font-medium text-foreground hover:underline">
-          <span className="font-normal text-muted-foreground">in </span>
-          {channelLabel(post.channel).replace(/^#/, '')}</button>
-        <TimeLabel at={post.createdAt} className="ml-0.5 shrink-0" />
-        {onRemove !== undefined && (
-          <button type="button" aria-label="Take out the message" onClick={onRemove} className="-my-1 -mr-1 ml-auto rounded-md p-1 hover:bg-accent hover:text-foreground pointer-coarse:p-2">
-            <X className="size-3.5" />
-          </button>
-        )}
-      </div>
+      <Avatar message={post} name={author} size="small" />
+      <div className="min-w-0 flex-1">
+        <div className="flex min-h-6 items-center gap-1.5 text-[14px] text-muted-foreground select-none">
+          <button type="button" onClick={() => open(post.id)} className="truncate font-semibold text-foreground hover:underline">{author}</button>
+          <button type="button" onClick={() => open(post.id)} className="min-w-0 truncate hover:text-foreground hover:underline">in {channelLabel(post.channel).replace(/^#/, '')}</button>
+          <TimeLabel at={post.createdAt} className="shrink-0" />
+          {onRemove !== undefined && (
+            <button type="button" aria-label="Take out the message" onClick={onRemove} className="-my-1 ml-auto rounded-md p-1 hover:bg-accent hover:text-foreground focus-visible:opacity-100 in-[[data-forward]]:hidden pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-coarse:p-2">
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
         <PressProvider value={press}>
           <PlaceProvider value={place}>
             <LinkOrigin value={{ session: post.author.handle }}>
-              <div ref={body} className="mt-1.5 overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 2.5em), transparent)' } : {}) }}>
+              <div ref={body} className="overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 2.5em), transparent)' } : {}) }}>
                 <div>
                   <PostFiles value={post.attachments}>
                     <QuotingContext value={null}>
@@ -119,7 +118,8 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
             </LinkOrigin>
           </PlaceProvider>
         </PressProvider>
-      {(isLonger || isWhole) && <div className="mt-1.5">{more}</div>}
+        {(isLonger || isWhole) && <div className="mt-1">{more}</div>}
+      </div>
     </div>
   )
 }
@@ -127,7 +127,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
 /** The message a draft names, in the box it is written in. */
 export function NamedPost({ id, onRemove }: { readonly id: string; readonly onRemove: () => void }) {
   const post = useQuery(queries.post(id)).data?.post
-  if (post === undefined || post.deleted) return <div className="message-card h-16 animate-pulse" />
+  if (post === undefined || post.deleted) return <div className="message-card h-16 animate-pulse rounded-lg bg-foreground/4" />
   return <WholePost post={post} onRemove={onRemove} />
 }
 

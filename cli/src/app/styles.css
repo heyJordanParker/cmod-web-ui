@@ -581,16 +581,15 @@ body {
   pointer-events: auto;
   margin-block: 6px;
 }
+/* A message inside another one is drawn as a post, by its picture and its writer, with no layer of its own. */
 .message-card {
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  display: flex;
+  gap: 10px;
   max-width: 40rem;
-  background: color-mix(in oklab, var(--foreground) 4%, transparent);
-  padding: 10px 12px;
   color: var(--foreground);
 }
 :is(.message-box, .quotable) .message-card {
-  margin-block: 8px;
+  margin-block: 10px;
 }
 /* An empty line over a quote only parts it from what stands above. It takes the room of a gap until something is written on it. */
 .message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)):not([data-forward] p) {
@@ -600,6 +599,9 @@ body {
   margin-bottom: -6px;
 }
 /* The line under a forwarded message takes no room until something is written on it. */
+[data-forward] .message-card {
+  margin-block: 14px 4px;
+}
 [data-forward] .message-box > .node-quote + p:last-child:has(> br:only-child) {
   height: 0;
 }

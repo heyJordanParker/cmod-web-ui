@@ -25,8 +25,7 @@ import { useDirectory } from './mention.js'
 import { useAuthor } from './post.js'
 import { sourceOf } from '../lib/quoted.js'
 import { Button } from './ui/button.js'
-import { DialogFooter, DialogHeader, DialogPopup, DialogTitle } from './ui/dialog.js'
-import { Label } from './ui/label.js'
+import { DialogPopup, DialogTitle } from './ui/dialog.js'
 
 /** One a post is forwarded to. An agent no session runs as is started once the post is sent. */
 type Picked = { readonly key: string; readonly name: string; readonly tile: ReactNode; /** Whose Skills the message can name. */ readonly audience: Audience; readonly channel: () => string | Promise<string> }
@@ -65,8 +64,8 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
     else if (event.key === 'ArrowDown' && !isListed) (event.preventDefault(), event.stopPropagation(), setListed(true))
   }
   return (
-    <Command loop shouldFilter={false} label="To" className="relative">
-      <div className="flex min-h-10 cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 focus-within:border-ring" onClick={() => field.current?.focus()}>
+    <Command loop shouldFilter={false} label="To" className="relative min-w-0 flex-1">
+      <div className="flex min-h-8 cursor-text flex-wrap items-center gap-1.5" onClick={() => field.current?.focus()}>
         {to.map((each) => (
           <span key={each.key} data-receiver={each.name} className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary/12 py-0.5 pr-0.5 pl-1.5 text-[13px] font-medium text-primary">
             {each.tile}
@@ -148,28 +147,22 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
             void send()
           }}
         >
-          <DialogHeader className="p-4 pb-3 sm:px-5">
-            <DialogTitle className="text-base">Forward message</DialogTitle>
-          </DialogHeader>
-          <div className="flex min-h-0 flex-col gap-4 px-4 pb-4 sm:px-5">
-            <div className="flex flex-col gap-1.5">
-              {/* cmdk names its field itself, by the label it is given. */}
-              <Label aria-hidden render={<span />} onClick={() => field.current?.focus()}>To</Label>
-              <To to={to} setTo={setTo} field={field} />
-            </div>
-            <div role="group" aria-labelledby="forward-message" className="flex min-h-0 flex-col gap-1.5">
-              <Label id="forward-message" render={<span />}>Message</Label>
-              <Composer draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[50dvh] min-h-28 text-[15px]" attached={attached} />
-            </div>
-            {refused !== undefined && <p role="alert" className="text-[13px] text-destructive">{refused}</p>}
+          <DialogTitle className="px-5 pt-4 pb-2 text-[15px] leading-6">Forward message</DialogTitle>
+          <div className="mx-5 flex items-start gap-3 border-b border-border py-2">
+            {/* cmdk names its field itself, by the label it is given. */}
+            <span aria-hidden onClick={() => field.current?.focus()} className="leading-8 text-[15px] text-muted-foreground">To</span>
+            <To to={to} setTo={setTo} field={field} />
           </div>
-          <DialogFooter className="px-4 py-3 sm:px-5">
-            <Button type="button" variant="outline" onClick={closeForward}>Cancel</Button>
-            <Button type="submit" disabled={to.length === 0 || isSending}>
+          <div className="flex min-h-0 flex-col px-3.5 pt-2.5">
+            <Composer isFramed draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[55dvh] min-h-40 text-[15px]" attached={attached} />
+          </div>
+          <div className="flex shrink-0 items-center gap-3 px-5 pt-3 pb-4">
+            {refused !== undefined && <p role="alert" className="text-[13px] text-destructive">{refused}</p>}
+            <Button type="submit" disabled={to.length === 0 || isSending} className="ml-auto">
               {isSending && <Loader2 className="size-3.5 animate-spin" />}
               Forward
             </Button>
-          </DialogFooter>
+          </div>
         </form>
       </DialogPopup>
     </AskedDialog>
