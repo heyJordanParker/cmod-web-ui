@@ -617,39 +617,6 @@ body {
 [data-forward] .message-box > .node-quote + p:last-child:has(> br:only-child) {
   height: 0;
 }
-/* A text longer than its box fades at the edge it goes on behind, so no line is cut in half. */
-@property --more-above {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-@property --more-below {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-@supports (animation-timeline: scroll(self)) {
-  .message-box[contenteditable] {
-    mask-image: linear-gradient(transparent, #000 var(--more-above), #000 calc(100% - var(--more-below)), transparent);
-    scroll-padding-block: 24px;
-    animation: more-in-the-box linear both;
-    animation-timeline: scroll(self);
-  }
-  @keyframes more-in-the-box {
-    0% {
-      --more-above: 0px;
-      --more-below: 24px;
-    }
-    12%, 88% {
-      --more-above: 24px;
-      --more-below: 24px;
-    }
-    100% {
-      --more-above: 24px;
-      --more-below: 0px;
-    }
-  }
-}
 .quote-bar {
   position: fixed;
   inset: 0 auto auto 0;

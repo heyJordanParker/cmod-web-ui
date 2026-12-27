@@ -45,7 +45,7 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: the search pane copies VS Code's Search view, with posts under the files <- Jordan asked for it, and T3 Code has no search of texts.
 - Deviation: a message inside another one, and the window that forwards one, copy Bluesky's composer and its quoted post, where the Board copies Slack <- Jordan refused Slack's, and wants the message in the editor he writes in.
 - Deviation: that window has a row "To", and no picture of the writer <- a person picks who gets it, and only ever writes as themselves.
-- Deviation: a box holds several messages, anywhere in its text, as a page in Notion holds its blocks, where Bluesky holds one under its text. So a box with messages grows to 60% of the screen, fades where it goes on, and shows the newest message on a phone <- a person answers several messages in one, and always sees the line they type.
+- Deviation: a box holds several messages, anywhere in its text, as a page in Notion holds its blocks, where Bluesky holds one under its text. So a box with messages grows to 60% of the screen and shows the newest message on a phone <- a person answers several messages in one, and always sees the line they type.
 - Deviation: that message ends after six lines with "Show more", where Bluesky shows 20 <- two messages fit into one box.
 - Deviation: focus is a soft grey edge, where T3 Code's is blue <- Jordan chose it, and blue says what a press does.
 - Deviation: four or more pictures on a post stand one at a time over a strip of all of them, as in Campsite's gallery, where T3 Code draws a grid <- Jordan chose it, and a post with 14 pictures takes the room of one.
