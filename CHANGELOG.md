@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.89.0] - 2026-12-27
+
+### Added
+
+- A file dropped anywhere in the app lands in the message box you write in, or starts a new message or session. The browser no longer opens a file dropped beside a box, on a PDF, or on an artifact.
+
+### Fixed
+
+- Usage's account rows stand still while their agents change.
+- Activity no longer breaks when another app answers at the web app's tailnet address.
+
 ## [1.88.0] - 2026-12-27
 
 ### Added
