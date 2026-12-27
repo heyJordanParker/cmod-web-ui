@@ -437,15 +437,15 @@ Sees: the thread open again, back in Open in its channel. A task stands at the s
 Goes to: stays
 
 ## Point at a post, on a Mac
-Sees: a bar on it with reactions, Reply, Forward, Snooze, and three dots
+Sees: a bar on it with reactions, Reply, Quote, Forward, Snooze, and three dots
 Goes to: stays
 
 ## Right click a post, or press its three dots
-Sees: React, Reply, Forward, Mark unread, Snooze, Save for later, Done, Notifications, Copy link, Copy text, and on their own post Edit message
+Sees: React, Reply, Quote, Forward, Mark unread, Snooze, Save for later, Done, Notifications, Copy link, Copy text, and on their own post Edit message
 Goes to: stays
 
 ## Press Forward on a post, in its bar, its menu, or on a phone after a long press
-Sees: a window, "Forward message", with "To", a message box, and the post under it. The cursor is in "To".
+Sees: a window with Cancel and Forward on top, "To", and a message box that holds the post as a card. The cursor is in "To".
 Goes to: stays
 
 ## Type in "To"
@@ -456,13 +456,21 @@ Goes to: stays
 Sees: the window closed, and "Forwarded to jarvis" with "Open". Each agent and channel has a new message with what they wrote and the whole post. A refused one says why, and the window has their words again.
 Goes to: stays
 
-## Close the window, with Esc or the cross
+## Close the window, with Esc or Cancel
 Sees: the post where it stood. Their words are there again when they forward the same post.
 Goes to: stays
 
 ## Read a forwarded post
-Sees: the message over it, then the post as its writer sent it, with its files, and under it who wrote it and its age. A press on those opens it in its own thread.
+Sees: the message, and the post in it as a card, with its writer, channel, and age over its first six lines. A press on the writer or the channel opens it in its own thread.
 Goes to: stays, or the thread
+
+## Press Quote on a post, or paste its link on an empty line of a message box
+Sees: the post as a card in the box, with its writer, its channel, its age, and its first six lines, and the cursor under it
+Goes to: stays
+
+## Press "Show more", or the cross, on a card
+Sees: the whole post in its place, or the card gone, which ⌘Z brings back
+Goes to: stays
 
 ## Pick Edit message
 Sees: their post as text in a box, with the same edit on every device until they save or cancel it. Saving shows "edited" on the post, and a press on that lists each version.

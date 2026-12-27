@@ -24,6 +24,7 @@ import { LinkMark } from './named-link.js'
 import { reads } from './reading.js'
 import { ownLetters, TagMark, tagOf, tagsIn, typedIn, type TagAttrs } from './tag.js'
 import { tagWords } from './tag-words.js'
+import { messageLinked } from '../../shared/quotes.js'
 
 /** Everything a box knows besides its text. A new object comes in when any of it changes. */
 export type Knows = {
@@ -76,14 +77,6 @@ type BoxOptions = {
 
 /** Whether a person wrote nothing over a message they forward. */
 const isBlank = (text: string) => text === '' || /^\n+> <cite>[^\n]*<\/cite>\n*$/.test(text)
-
-/** The message a copied link opens. */
-const postLinked = (text: string): string | undefined => {
-  const named = /^@(th_[a-z0-9]+(?:-[a-z0-9]+)?)$/.exec(text)?.[1]
-  if (named !== undefined || !/^https?:\/\/\S+$/.test(text)) return named
-  const { searchParams } = new URL(text)
-  return searchParams.get('at') ?? searchParams.get('thread') ?? undefined
-}
 
 type Change = { readonly from: number; readonly to: number; readonly text: string }
 
@@ -373,7 +366,7 @@ export function openBox({ text: first, knows: given, label, id, className, isFoc
     const text = event.clipboardData === null ? '' : isCode ? event.clipboardData.getData('text/plain') : pastedText(event.clipboardData, schema)
     if (text === '') return false
     if (isCode) return view.pasteText(text)
-    const linked = $from.parent.content.size === 0 && $from.depth === 1 ? postLinked(text.trim()) : undefined
+    const linked = $from.parent.content.size === 0 && $from.depth === 1 ? messageLinked(text.trim()) : undefined
     if (linked !== undefined) {
       const at = $from.before()
       const after = tr.replaceWith(at, $from.after(), [schema.nodes['quote']!.create({ written: `> <cite>@${linked}</cite>` }), schema.nodes['paragraph']!.create()])

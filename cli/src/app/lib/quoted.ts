@@ -85,10 +85,11 @@ export function sourceOf({ id, channel }: Pick<BoardMessage, 'id' | 'channel'>, 
 }
 
 /** What a forwarded post says: the message over it, and a quote with nothing but its source. The Board counts each tag and hashtag of a post, so it repeats none of the original's. */
-export function forwarding(message: string, { id, channel }: Pick<BoardMessage, 'id' | 'channel'>, author: string): string {
-  const place = agentIn(channel) === undefined ? channel : 'a direct message'
-  const source = `> <cite>${author.replace(/[<>@#]/g, '')} in ${place}, @${id}</cite>`
-  return message.trim() === '' ? source : `${message.trim()}\n\n${source}`
+export function forwarding(message: string, post: Pick<BoardMessage, 'id' | 'channel'>, author: string): string {
+  const said = message.trim()
+  if (said.includes(`@${post.id}</cite>`)) return said
+  const source = `> ${sourceOf(post, author)}`
+  return said === '' ? source : `${said}\n\n${source}`
 }
 
 /** The post a quote is of. One with only a source is the whole post it names. One with words is of a person's post: the one it names, else the one its post answers, else the newest one before it in the thread. */

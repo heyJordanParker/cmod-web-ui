@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Element, Nodes } from 'hast'
 import type { BoardMessage } from '../src/shared/board.js'
 import { forwarding, linesOfQuote, postOfQuote } from '../src/app/lib/quoted.js'
+import { messageLinked, messageNamed } from '../src/shared/quotes.js'
 import { markdownOf, quotedIn, treeOf, withQuotesEnded } from '../src/app/lib/text.js'
 
 const post = (id: string, text: string, more: Partial<BoardMessage> = {}) => ({ id, thread: 'th_1', text, re: 'th_1', replyTo: null, createdAt: `2026-12-26T10:0${id.at(-1)}:00Z`, author: { kind: 'person', handle: 'person', name: 'Jordan' }, ...more }) as BoardMessage
@@ -71,6 +72,10 @@ describe('a forwarded post is a quote with nothing but its source', () => {
     expect(forwarding(' ', original, 'jarvis')).toBe('> <cite>jarvis in copium, @th_abcdefghijkl-7rm4pj</cite>')
   })
 
+  test('a message with the original in it already is sent as it is written', () => {
+    expect(forwarding(`${words}\n\nand this`, original, 'jarvis')).toBe(`${words}\n\nand this`)
+  })
+
   test('a direct message says so, and a name can call nobody', () => {
     expect(forwarding('', { ...original, channel: 'dm/ag_1' }, '#1 <b>@jarvis')).toBe('> <cite>1 bjarvis in a direct message, @th_abcdefghijkl-7rm4pj</cite>')
   })
@@ -84,5 +89,21 @@ describe('a forwarded post is a quote with nothing but its source', () => {
 
   test('a quote with no words and no source is of nothing', () => {
     expect(postOfQuote({ parts: [], named: undefined }, post('p5', ''), [post('p1', message)])).toBeUndefined()
+  })
+})
+
+describe('a whole message stands in a box', () => {
+  test('its link or its reference is the message, a file or another page opened by a link is not', () => {
+    expect(messageLinked('https://macbook.tailac0786.ts.net/board?channel=copium&thread=th_abcdefghijkl&at=th_abcdefghijkl-7rm4pj')).toBe('th_abcdefghijkl-7rm4pj')
+    expect(messageLinked('http://127.0.0.1:47380/board?channel=copium&thread=th_abcdefghijkl')).toBe('th_abcdefghijkl')
+    expect(messageLinked('@th_abcdefghijkl-7rm4pj')).toBe('th_abcdefghijkl-7rm4pj')
+    expect(messageLinked('https://macbook.tailac0786.ts.net/sessions/6a9f9ff3?at=0b1c')).toBeUndefined()
+    expect(messageLinked('https://macbook.tailac0786.ts.net/board?thread=th_abcdefghijkl&file=%2Fa.ts')).toBeUndefined()
+    expect(messageLinked('see @th_abcdefghijkl')).toBeUndefined()
+  })
+
+  test('a quote with only its source names it, and one with words stays a quote', () => {
+    expect(messageNamed('> <cite>jarvis in copium, @th_abcdefghijkl-7rm4pj</cite>')).toBe('th_abcdefghijkl-7rm4pj')
+    expect(messageNamed('> can we fold it?\n> <cite>Jordan, @th_abcdefghijkl-7rm4pj</cite>')).toBeUndefined()
   })
 })

@@ -35,3 +35,16 @@ export const outsideQuotes = (text: string, change: (part: string) => string): s
     .split(/(^>.*$)/m)
     .map((part, index) => (index % 2 === 1 ? part : change(part)))
     .join('')
+
+/** The message a quote with nothing but its source names. */
+export const messageNamed = (quote: string): string | undefined => /^> <cite>[^<]*[@#](th_[a-z0-9-]+)<\/cite>$/.exec(quote.trim())?.[1]
+
+/** The message a copied reference or a link of the app opens. A link that opens a file or a page over it is no message. */
+export function messageLinked(text: string): string | undefined {
+  const named = /^@(th_[a-z0-9]+(?:-[a-z0-9]+)?)$/.exec(text)?.[1]
+  if (named !== undefined || !/^https?:\/\/\S+$/.test(text) || !URL.canParse(text)) return named
+  const { searchParams } = new URL(text)
+  if (['file', 'diff', 'artifact'].some((over) => searchParams.has(over))) return undefined
+  const opened = searchParams.get('at') ?? searchParams.get('thread') ?? ''
+  return /^th_[a-z0-9]+(-[a-z0-9]+)?$/.test(opened) ? opened : undefined
+}

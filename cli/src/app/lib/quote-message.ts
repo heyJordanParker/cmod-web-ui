@@ -16,4 +16,3 @@ export function quoteIn(key: string, post: BoardMessage, author: string): void {
     last.scrollIntoView({ block: 'nearest' })
   })
 }
-

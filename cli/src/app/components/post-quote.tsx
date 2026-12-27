@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Element } from 'hast'
+import { X } from 'lucide-react'
 import { createContext, Fragment, useContext, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { BoardMessage, BoardThread } from '../../shared/board.js'
+import { channelLabel } from '../../shared/direct.js'
 import { PostFiles } from '../lib/files.js'
 import { queries, queryClient } from '../lib/query.js'
 import { linesOfQuote, postOfQuote, type Lines } from '../lib/quoted.js'
@@ -14,8 +16,6 @@ import { useMentionables, useOpenReference } from './mention.js'
 import { Attachments, Avatar, useAuthor } from './post.js'
 import { PlaceProvider, PressProvider } from './press.js'
 import { Age } from './time.js'
-import { X } from 'lucide-react'
-import { channelLabel } from '../../shared/direct.js'
 
 /** The post whose text is drawn, for the quotes in it. */
 const QuotingContext = createContext<BoardMessage | null>(null)
@@ -133,10 +133,12 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
   )
 }
 
-/** The message a draft names, in the box it is written in. */
-export function NamedPost({ id, onRemove }: { readonly id: string; readonly onRemove: () => void }) {
-  const post = useQuery(queries.post(id)).data?.post
-  if (post === undefined || post.deleted) return <div className="message-card h-32 animate-pulse" />
+/** The message a draft names, in the box it is written in, or its source when the message is gone. */
+export function NamedPost({ id, onRemove, children }: { readonly id: string; readonly onRemove: () => void; readonly children: ReactNode }) {
+  const { data, isPending } = useQuery(queries.post(id))
+  if (isPending) return <div className="message-card h-32 animate-pulse" />
+  const post = data?.post
+  if (post === undefined || post.deleted) return children
   return <WholePost post={post} onRemove={onRemove} />
 }
 
