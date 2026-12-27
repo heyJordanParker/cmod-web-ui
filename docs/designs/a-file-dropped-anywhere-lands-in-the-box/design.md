@@ -49,7 +49,7 @@ The window takes every dropped file and hands it to one message box: the box und
 | The person sees which box takes the file before they let go | no | yes | yes |
 | A file dropped on a box stands where it fell, with undo | yes | yes | yes |
 | One way to take a dropped file | yes | no | yes |
-| A drag in straight over the file preview lands in the box | no | no | yes |
+| A drag in straight over an artifact lands in the box | no | no | yes |
 | A file pasted into a box stands at the cursor | yes | yes | yes |
 | A channel, section, or project is dragged to a new place | yes | yes | yes |
 | An agent's picture is dropped on its picker | yes | yes | yes |
@@ -70,7 +70,9 @@ Jordan has half a reply in a thread's box, and drags in a screenshot:
 - **The lit box**: today's highlight, on the box that takes it, wherever the pointer is.
 - **No box in view**, as Usage or a project's Overview: "Drop to start a new message", or "a new session" while the sidebar is on Agents, as "cmod" at the top left does. The drop opens it with the files.
 - **A window with no box**, as ⌘K: nothing takes it.
-- **An artifact, an HTML file, or a PDF**: each frame is a page the app writes, with a script that hands a dragged file to the app, so a drag in straight over the file preview lands in the box too. A PDF opens in pdf.js's viewer, Firefox's own, which the app serves, in place of Chromium's, whose toolbar it matches.
+- **An artifact or an HTML file**: its frame's script hands a dragged file to the app.
+- **A PDF**: Chromium's viewer, as today, takes no pointer during a drag.
+- **Not covered**: a drag in straight over a PDF opens a new tab. Only another viewer ends that, so it goes to Jordan apart.
 
 No control goes.
 
@@ -110,8 +112,8 @@ composer.tsx    the card's ref and light
 shell.tsx       followDrops once, DropOverlay
 pane.tsx, screens, forward.tsx   data-drop-area
 artifacts.ts    script tells of a file drag, posts the files
-rich, pill      HTML files through framedPage, PDFs in pdf.js
-file-preview    the PDF in pdf.js's viewer, with the script
+rich, pill      HTML files through framedPage
+rich, preview   a PDF takes no pointer in a drag
 agent-look.tsx  data-takes-files on the picker
 ```
 
@@ -266,7 +268,7 @@ none
 ## Verification
 Jordan drops in Ardia, so the proof runs there. A `cli/checks/` script opens a development copy on `localhost` in a background tab of Ardia, as a test user, writes blocked, and sends real drags with `ardia browse cdp Input.dispatchDragEvent`:
 
-- Over a thread's posts, and in straight over an artifact and the file preview's PDF: one pill in the thread's box, same address, and Ardia holds no new tab.
+- Over a thread's posts, in straight over an artifact, and over a PDF after the app: one pill in the thread's box, same address, and Ardia holds no new tab.
 - On the box: the pill where it fell.
 - On Usage: a new message with the file.
 - With ⌘K open: no pill, same address.
@@ -277,9 +279,10 @@ In `cli/`, the type check and the suite pass, with a test of the pick.
 
 ## Done when
 - A screenshot dropped anywhere over a thread stands in its box: the script above.
-- No drop opens a file, also in straight over a frame: the address and tab checks.
+- No drop opens a file, also in straight over an artifact: the address and tab checks.
 - "Drop files to attach" shows before he lets go: a screenshot mid-drag in the proof.
 
 ## Revisions
 - Revision 1.
 - Revision 2: every frame hands a dragged file to the app, PDFs open in pdf.js, and the proof runs in Ardia.
+- Revision 3: PDFs stay in Chromium's viewer; a drag in straight over one is not covered.
