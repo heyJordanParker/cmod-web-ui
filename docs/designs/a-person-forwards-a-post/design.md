@@ -95,7 +95,7 @@ Jordan points at a report of Jarvis and presses Forward. It stands as a card in 
 Each part against 1.85.1:
 - **The window**, from Bluesky's composer: 600 px wide, Cancel and Forward on top, and no title, because the button says it. Under them stand "To", his text, and the card, all from one left edge, 16 px in.
 - **The card**, from Bluesky's quoted post: a frame of 1 px with corners of 12 px and 12 px inside. The writer's small picture, name, channel, and age stand on one line, and the message under it from the same edge. It is the same in the window, in every box, and in an arrived post.
-- **Its length** is six lines, whose end fades out before "Show more", so no line is cut.
+- **Its length** is up to six lines. It ends after a whole line, and "Show more" stands under it.
 - **A box** with cards grows to 60% of the screen. One that holds more fades at the edge it goes on behind. On a phone it shows the newest card and the typed line.
 - **Focus** is the soft grey edge every box has.
 - **Quote**, new, stands beside Forward wherever Forward does. A list of several channels has none, because no box stands there.

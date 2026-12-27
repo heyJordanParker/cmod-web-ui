@@ -60,7 +60,17 @@ function Source({ post }: { readonly post: BoardMessage }) {
 }
 
 /** How much of a message its card shows before "Show more". */
-const folded = 'calc(6 * 1.46668em)'
+const folded = 6 * 22
+
+/** The height at which a text ends after its last whole line within the limit, or undefined when all of it fits. */
+const endOfLines = (text: Element, limit: number): number | undefined => {
+  const { top, bottom } = text.getBoundingClientRect()
+  if (bottom - top <= limit) return undefined
+  const all = document.createRange()
+  all.selectNodeContents(text)
+  const ends = [...all.getClientRects()].map((line) => line.bottom - top).filter((end) => end <= limit)
+  return ends.length === 0 ? limit : Math.ceil(Math.max(...ends)) + 1
+}
 
 /** A whole message inside another one: who wrote it, where, and when, over what it says. What a person answers in it goes to the original. */
 export function WholePost({ post, onRemove }: { readonly post: BoardMessage; readonly onRemove?: (() => void) | undefined }) {
@@ -71,18 +81,16 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
   const open = useOpenReference()
   const body = useRef<HTMLDivElement>(null)
   const [isWhole, setWhole] = useState(false)
-  const [isLonger, setLonger] = useState(false)
-  const most = isWhole ? undefined : folded
+  const [end, setEnd] = useState<number>()
   useLayoutEffect(() => {
-    const at = body.current
-    if (at === null) return
-    const measure = () => setLonger(at.scrollHeight > at.clientHeight + 4)
+    const text = body.current?.firstElementChild
+    if (text == null) return
+    const measure = () => setEnd(endOfLines(text, folded))
     measure()
     const watcher = new ResizeObserver(measure)
-    watcher.observe(at)
-    if (at.firstElementChild !== null) watcher.observe(at.firstElementChild)
+    watcher.observe(text)
     return () => watcher.disconnect()
-  }, [most, post])
+  }, [post])
   const more = (
     <button type="button" aria-expanded={isWhole} onClick={() => setWhole(!isWhole)} className="text-[13px] font-medium whitespace-nowrap text-muted-foreground select-none hover:text-foreground">
       {isWhole ? 'Show less' : 'Show more'}
@@ -106,7 +114,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
         <PressProvider value={press}>
           <PlaceProvider value={place}>
             <LinkOrigin value={{ session: post.author.handle }}>
-              <div ref={body} className="overflow-hidden text-[15px] leading-[1.46668]" style={most === undefined ? undefined : { maxHeight: most, ...(isLonger ? { maskImage: 'linear-gradient(#000 calc(100% - 4.4em), transparent calc(100% - 1.1em))' } : {}) }}>
+              <div ref={body} className="overflow-hidden text-[15px] leading-[1.46668]" style={isWhole ? undefined : { maxHeight: end ?? folded }}>
                 <div>
                   <PostFiles value={post.attachments}>
                     <QuotingContext value={null}>
@@ -119,7 +127,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
             </LinkOrigin>
           </PlaceProvider>
         </PressProvider>
-        {(isLonger || isWhole) && <div className="mt-2 leading-none">{more}</div>}
+        {end !== undefined && <div className="mt-2 leading-none">{more}</div>}
       </div>
     </div>
   )
