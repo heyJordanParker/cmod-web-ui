@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { plainAnswer } from '../../shared/plain.js'
 import { evenOf, paceText, until } from '../../shared/pool-bar.js'
 import type { Account, Codex } from '../../shared/schemas.js'
@@ -186,8 +186,11 @@ function AccountRow({ account, now, blockedUntil }: { readonly account: Account;
       </div>
       <div role="cell" className={cn(cell, 'hidden lg:block')}>{!isBroken && account.known && <Lane account={account} now={now} />}</div>
       <div role="cell" className={cn(cell, 'text-right whitespace-nowrap tabular-nums')}>{account.known ? until(account.resets_at, now) : '–'}</div>
-      <div role="cell" title={room === '' ? undefined : `Room for ${room} agents on this account`} className={cn(cell, 'hidden truncate text-xs whitespace-nowrap text-muted-foreground sm:block')}>
-        {agents === '' ? 'idle' : agents}
+      <div role="cell" title={room === '' ? undefined : `Room for ${room} agents on this account`} className={cn(cell, 'hidden text-xs text-muted-foreground sm:block')}>
+        {/* Two lines, which break only between families, so no family is cut and the row keeps its height. */}
+        <span className="line-clamp-2 leading-[1.125rem]">
+          {agents === '' ? 'idle' : agents.split(', ').map((family, index) => <Fragment key={family}>{index > 0 && ', '}<span className="whitespace-nowrap">{family}</span></Fragment>)}
+        </span>
         {throttled}
       </div>
       <div role="cell" className={cn(cell, 'hidden pr-5 text-right md:block')}>
