@@ -9,6 +9,16 @@ test('bold, italic, struck, and code words are drawn as such', () => {
   expect(shape(read('a **b *c*** ~~d~~ `e`'))).toEqual([['paragraph', 'a ', 'b |bold', 'c|bold|italic', ' ', 'd|strike', ' ', 'e|code']])
 })
 
+test('underlined words are drawn as such, with every format in them', () => {
+  expect(shape(read('a <u>b **c**</u> <u>`d`</u>'))).toEqual([['paragraph', 'a ', 'b |underline', 'c|underline|bold', ' ', 'd|underline|code']])
+  expect(shape(read('- <u>a</u>\n> b <u>c</u>'))).toEqual([['bulletList', ['listItem', ['paragraph', 'a|underline']]], ['blockquote', ['paragraph', 'b ', 'c|underline']]])
+})
+
+test('an underline sign with no partner stays text', () => {
+  for (const text of ['a <u>b', 'a</u> b', '<u></u>', '`<u>a</u>`', '<U>a</U>', '<u class="x">a</u>', '**a <u>b** c</u>']) expect(written(read(text))).toBe(text)
+  expect(shape(read('a <u>b'))).toEqual([['paragraph', 'a <u>b']])
+})
+
 test('a star between two letters is the writer\'s own, as in a post', () => {
   const text = 'no f*cking way, *no* f*cking `f*ck` way\n\n```\na f*ck\n```'
   expect(shape(read(text))).toEqual([['paragraph', 'no f*cking way, ', 'no|italic', ' f*cking ', 'f*ck|code', ' way'], ['paragraph'], ['codeBlock', 'a f*ck']])
@@ -54,6 +64,7 @@ test('a draft is read and written back word for word', () => {
     '**a** b *c* ~~d~~ `e`', '***a***', '**a\nb**'.replace('\n', ' '), 'snake_case __init__ _x_', '2 * 3 * 4', 'a\\*b', '- a\n- b', '- a\n  - b\n    1. c\n- d\n\ne', '3. a\n4. b', '- [ ] a\n- [x] b',
     '> **a**\n> - b\n\nc', '> [!note] T\n> b\n\nc', '> [a](http://b.c)\n\nd', '| a | b |\n| --- | --- |\n| **c** | d |', '# title\n\nwords', '- name: x\n  value:\n    deep: 1\n- b', 'a\n---\nb', '<details>\nx\n</details>', 'https://a.b/c_d_e',
     '[a.png](attachment:1) **[b.png](attachment:2)**', '### t ##\na\n\n# b', '#1 is not one', '# ', '> # q\n\nx', '- [a](https://b.c)\n- d', '> see [a](https://b.c)\n\nd', '**[a](https://b.c) d**', '[a **b** `c`](https://b.c)', '- a\n\n```\nx\n```\nb', '1. a\n   ```\n   x\n   ```\n2. b',
+    '<u>a</u>', 'a<u>b</u>c', '<u>a **b** *c*</u> ~~d~~', '<u>[a](https://b.c)</u>', '- <u>a</u>\n- b', '> <u>a</u>\n\nb', '## <u>a</u>', '<u>a <u>b</u> c</u>',
   ]
   for (const draft of drafts) expect(written(read(draft))).toBe(draft)
 })

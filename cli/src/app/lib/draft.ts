@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
-import type { Blockquote, Heading, Link, Nodes, Paragraph, PhrasingContent, Root } from 'mdast'
+import type { Blockquote, Heading, Link, Nodes, Paragraph, Parent, PhrasingContent, Root } from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified, type Processor } from 'unified'
@@ -8,17 +8,32 @@ import { placeOf } from '../../shared/attachments.js'
 import { fold, walk } from '../../shared/walk.js'
 import { calloutMark, starInWord } from './text.js'
 
+/** Words between `<u>` and `</u>`, which Markdown has no sign for. */
+interface Underline extends Parent {
+  type: 'underline'
+  children: PhrasingContent[]
+}
+declare module 'mdast' {
+  interface PhrasingContentMap {
+    underline: Underline
+  }
+  interface RootContentMap {
+    underline: Underline
+  }
+}
+
 type Mark = NonNullable<JSONContent['marks']>[number]
 type InlineOf = (line: string) => JSONContent[]
 
-const signs = { bold: '**', italic: '*', strike: '~~', code: '`' } as const
+/** What opens and closes each style. Underline is written outermost, because `a**<u>b</u>**` is not bold in Markdown. */
+const signs = { underline: ['<u>', '</u>'], bold: ['**', '**'], italic: ['*', '*'], strike: ['~~', '~~'], code: ['`', '`'] } as const
 type Styled = keyof typeof signs
 const styles = Object.keys(signs) as Styled[]
 
 /** What opens and closes a run of words: a style's name, or a link's address behind `link:`. */
 type Run = Styled | `link:${string}`
-const opens = (run: Run) => (run.startsWith('link:') ? '[' : signs[run as Styled])
-const closes = (run: Run) => (run.startsWith('link:') ? `](${run.slice(5)})` : signs[run as Styled])
+const opens = (run: Run) => (run.startsWith('link:') ? '[' : signs[run as Styled][0])
+const closes = (run: Run) => (run.startsWith('link:') ? `](${run.slice(5)})` : signs[run as Styled][1])
 const runsOf = (node: JSONContent): Run[] => {
   const link = node.marks?.find((mark) => mark.type === 'link')?.attrs?.['href']
   return [...styles.filter((style) => style !== 'code' && node.marks?.some((mark) => mark.type === style)), ...(link === undefined ? [] : [`link:${link}` as const]), ...(node.marks?.some((mark) => mark.type === 'code') ? ['code' as const] : [])]
@@ -125,18 +140,36 @@ const partsIn = (node: Nodes): readonly Nodes[] => ('children' in node ? node.ch
 /** Stands for a star between two letters while Markdown reads the text. It is as long as the star, so every place in the text stays right. */
 const ownStar = '\u{E000}'
 
+/** Markdown reads `<u>` and `</u>` as two tags that stand beside the words between them. */
+function withUnderlines(nodes: readonly PhrasingContent[]): PhrasingContent[] {
+  const paired: PhrasingContent[] = []
+  let closed = -1
+  for (const [at, node] of nodes.entries()) {
+    if (at <= closed) continue
+    const end = node.type === 'html' && node.value === '<u>' ? nodes.findIndex((each, index) => index > at + 1 && each.type === 'html' && each.value === '</u>') : -1
+    if (end === -1) paired.push(node)
+    else {
+      paired.push({ type: 'underline', children: nodes.slice(at + 1, end), position: { start: node.position!.start, end: nodes[end]!.position!.end } })
+      closed = end
+    }
+  }
+  return paired
+}
+
 /** A text as Markdown reads it, where a star between two letters styles nothing, as in a post. */
 function treeOf(text: string): Root {
   const tree = reader.parse(text.replace(starInWord, ownStar))
   walk<Nodes>([tree], (node) => {
     if ('value' in node) node.value = node.value.replaceAll(ownStar, '*')
     if ('url' in node) node.url = node.url.replaceAll(ownStar, '*')
+    if ('children' in node && node.children.some(({ type }) => type === 'html')) node.children = withUnderlines(node.children as PhrasingContent[])
     return partsIn(node)
   })
   return tree
 }
 
 const styleOf = (node: PhrasingContent, raw: string): Styled | undefined => {
+  if (node.type === 'underline') return 'underline'
   if (node.type === 'strong' && raw.startsWith('**')) return 'bold'
   if (node.type === 'emphasis' && raw.startsWith('*')) return 'italic'
   if (node.type === 'delete' && raw.startsWith('~~')) return 'strike'
@@ -146,7 +179,7 @@ const styleOf = (node: PhrasingContent, raw: string): Styled | undefined => {
 /** Whether a link is written as its words and its address, and nothing else. */
 const isNamedLink = (node: Link, raw: string) => raw.startsWith('[') && raw.endsWith(`](${node.url})`) && isLinkable(node.url) && node.children.length > 0
 
-const drawable = new Set(['text', 'strong', 'emphasis', 'delete', 'inlineCode', 'paragraph', 'list', 'listItem', 'code'])
+const drawable = new Set(['text', 'underline', 'strong', 'emphasis', 'delete', 'inlineCode', 'paragraph', 'list', 'listItem', 'code'])
 
 const isOwnLink = (node: Link, raw: string) => raw === node.url || isNamedLink(node, raw)
 
@@ -216,15 +249,15 @@ function linesOf(node: Paragraph | Heading, { text, lines }: Passage, inlineOf: 
       const raw = text.slice(first, last)
       const isLink = child.type === 'link' && isNamedLink(child, raw) && inlineOf(raw).every((part) => part.type === 'text' && part.marks === undefined)
       const style = isLink ? undefined : styleOf(child, raw)
-      if (!isLink && style === undefined) return []
+      if (!isLink && (style === undefined || marks.some(({ type }) => type === style))) return []
       sayTo(first)
       if (style === 'code') {
         drawn.at(-1)!.push({ type: 'text', text: text.slice(first + 1, last - 1), marks: [...marks, { type: 'code' }] })
         at = last
         return []
       }
-      const size = style === undefined ? 1 : signs[style].length
-      endOf.set(child, { words: last - (child.type === 'link' ? child.url.length + 3 : size), whole: last })
+      const size = style === undefined ? 1 : signs[style][0].length
+      endOf.set(child, { words: last - (child.type === 'link' ? child.url.length + 3 : signs[style!][1].length), whole: last })
       marks.push(child.type === 'link' ? { type: 'link', attrs: { href: child.url } } : { type: style! })
       at = first + size
       return 'children' in child ? child.children : []

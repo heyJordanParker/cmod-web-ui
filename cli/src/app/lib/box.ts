@@ -113,7 +113,7 @@ const plainText = (node: Node | null) => (node?.isText && tagOf(node) === undefi
 const tagsNobody = (at: ResolvedPos) => at.parent.type.spec.code === true || at.marks().some((mark) => mark.type.name === 'code') || at.node(1)?.type.name === 'blockquote'
 
 /** What the box draws itself. Everything else a post can hold stays the Markdown it is written as. */
-const Styling = StarterKit.configure({ heading: false, horizontalRule: false, hardBreak: false, link: false, underline: false, dropcursor: false, gapcursor: false, trailingNode: false, bold: false, italic: false })
+const Styling = StarterKit.configure({ heading: false, horizontalRule: false, hardBreak: false, link: false, dropcursor: false, gapcursor: false, trailingNode: false, bold: false, italic: false })
 
 /** Backspace at the start of the line under a quote takes the quote out whole. */
 const QuoteOut = Extension.create({

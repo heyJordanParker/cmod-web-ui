@@ -16,7 +16,7 @@ export const withoutFrontMatter = (text: string) => (text.startsWith('---\n') ? 
 
 const schema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'small', 'details', 'summary', 'header', 'cite', 'icon', 'button'],
+  tagNames: [...(defaultSchema.tagNames ?? []), 'mark', 'kbd', 'ins', 'u', 'small', 'details', 'summary', 'header', 'cite', 'icon', 'button'],
   attributes: {
     ...defaultSchema.attributes,
     mark: ['className', 'class'],
@@ -107,7 +107,7 @@ type Names = readonly Mentionable[]
 /** Stands after a name, so a word typed right against it stays apart from it. */
 const nameEnd = '\0'
 
-const inLine = new Set(['a', 'code', 'del', 'em', 'icon', 'ins', 'kbd', 'mark', 'small', 'span', 'strong', 'sub', 'sup', 'cite'])
+const inLine = new Set(['a', 'code', 'del', 'em', 'icon', 'ins', 'kbd', 'mark', 'small', 'span', 'strong', 'sub', 'sup', 'u', 'cite'])
 
 const withTimes = (label: string): string => label.replace(/[#@]time:([\d-]+T[\d:.]+Z)/g, (_, instant: string) => timeLabel(instant))
 

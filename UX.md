@@ -47,7 +47,7 @@ Sees: Return sends, and Shift+Return starts a new line
 Goes to: stays
 
 ## Select text in the box, on a Mac
-Sees: a bar over it, as in Notion, with Turn into, Bold, Italic, Link, Strikethrough, and Code. Turn into shows the icon of what the text is now. The formats the text has are blue. Pointing at a button shows its name and its key: ⌘B, ⌘I, ⌘K, ⇧⌘S, ⌘E
+Sees: a bar over it, as in Notion, with Turn into, Bold, Italic, Underline, Link, Strikethrough, and Code. Turn into shows the icon of what the text is now. The formats the text has are blue. Pointing at a button shows its name and its key: ⌘B, ⌘I, ⌘U, ⌘K, ⇧⌘S, ⌘E
 Goes to: stays
 
 ## Write in the box, on a phone
@@ -185,7 +185,7 @@ Sees: the post follow the finger with an arrow behind it, then come back, with t
 Goes to: stays
 
 ## Press Quote
-Sees: the text as a quote in the box they write in, with its bold, code, lists, and tables drawn as in the post, with the cursor on an empty line under it. With no box in use, a quote of the first post goes to the box at the end, and one of a reply opens the box under that reply.
+Sees: the text as a quote in the box they write in, with its bold, underline, code, lists, and tables drawn as in the post, with the cursor on an empty line under it. With no box in use, a quote of the first post goes to the box at the end, and one of a reply opens the box under that reply.
 Goes to: stays
 
 ## Press Quote again, on another part

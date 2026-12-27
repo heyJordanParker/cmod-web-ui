@@ -9,7 +9,7 @@ export const useSelected = create<{ readonly selected: Selected | null }>()(() =
 
 const blocks = 'p, h1, h2, h3, h4, h5, h6, pre, li, blockquote, table, div, ul, ol, details, summary, header'
 
-const marks = { STRONG: '**', B: '**', EM: '*', I: '*', DEL: '~~', CODE: '`' } as const
+const marks = { STRONG: ['**', '**'], B: ['**', '**'], EM: ['*', '*'], I: ['*', '*'], U: ['<u>', '</u>'], DEL: ['~~', '~~'], CODE: ['`', '`'] } as const
 
 const spaced = (text: string) => text.replace(/\s+/g, ' ')
 
@@ -68,10 +68,11 @@ function markdownOf(nodes: readonly Node[], nextTable: () => string): string {
     if (mark !== undefined) {
       const words = node.textContent ?? ''
       if (words.trim() === '') return say(spaced(words))
-      say((words.trimStart() === words ? '' : ' ') + mark)
+      const [opening, closing] = mark
+      say((words.trimStart() === words ? '' : ' ') + opening)
       const from = text.length
-      return inside(mark === '`', () => {
-        text = text.slice(0, from) + text.slice(from).trim() + mark + (words.trimEnd() === words ? '' : ' ')
+      return inside(opening === '`', () => {
+        text = text.slice(0, from) + text.slice(from).trim() + closing + (words.trimEnd() === words ? '' : ' ')
       })
     }
     const href = node.matches('a[href^=http]') ? node.getAttribute('href') : null

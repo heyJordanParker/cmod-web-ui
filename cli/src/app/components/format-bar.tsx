@@ -3,7 +3,7 @@ import { Extension, getMarkAttributes } from '@tiptap/core'
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { useEditorState } from '@tiptap/react'
-import { Bold, Check, Code, Heading1, Heading2, Heading3, Italic, Link, List, ListOrdered, SquareCode, Strikethrough, TextQuote, Type, Unlink, type LucideIcon } from 'lucide-react'
+import { Bold, Check, Code, Heading1, Heading2, Heading3, Italic, Link, List, ListOrdered, SquareCode, Strikethrough, TextQuote, Type, Underline, Unlink, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { linkableOf, written } from '../lib/draft.js'
 import { cn } from '../lib/utils.js'
@@ -74,6 +74,7 @@ export const BlockKeys = Extension.create({ name: 'blockKeys', priority: 200, ad
 const formats: readonly Format[] = [
   { name: 'Bold', type: 'bold', key: '⌘B', Icon: Bold, toggle: (chain) => chain.toggleBold() },
   { name: 'Italic', type: 'italic', key: '⌘I', Icon: Italic, toggle: (chain) => chain.toggleItalic() },
+  { name: 'Underline', type: 'underline', key: '⌘U', Icon: Underline, toggle: (chain) => chain.toggleUnderline() },
   { name: 'Link', type: 'link', key: '⌘K', Icon: Link, toggle: (chain) => chain },
   { name: 'Strikethrough', type: 'strike', key: '⇧⌘S', Icon: Strikethrough, toggle: (chain) => chain.toggleStrike() },
   { name: 'Code', type: 'code', key: '⌘E', Icon: Code, toggle: (chain) => chain.toggleCode() },
