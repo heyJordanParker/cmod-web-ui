@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { create } from 'zustand'
 import { attachmentHref } from '../../shared/pictures.js'
 import { pictureSize } from '../lib/query.js'
@@ -9,12 +9,11 @@ import { ZoomablePicture } from './zoomable-picture.js'
 
 export type Shown = { readonly id: string; readonly name: string }
 
-const layouts = { four: 'First four', grid: 'Two columns', rows: 'Small, whole' } as const
-const heights = { small: 72, medium: 104, large: 152 } as const
-type Settings = { readonly layout: keyof typeof layouts; readonly size: keyof typeof heights; readonly from: 2 | 4 }
+const layouts = { carousel: 'One, with the rest under it', scroll: 'Four, scrolls sideways', four: 'First four' } as const
+type Settings = { readonly layout: keyof typeof layouts; readonly from: 2 | 4 }
 
-const kept = 'prototype:pictures'
-const first: Settings = { layout: 'four', size: 'small', from: 4 }
+const kept = 'prototype:pictures-2'
+const first: Settings = { layout: 'carousel', from: 4 }
 export const useSettings = create<Settings>(() => ({ ...first, ...(JSON.parse(localStorage.getItem(kept) ?? '{}') as Partial<Settings>) }))
 useSettings.subscribe((now) => localStorage.setItem(kept, JSON.stringify(now)))
 
@@ -25,6 +24,7 @@ export function PictureViewer({ pictures, at, onMove }: { readonly pictures: rea
   const index = Math.min(last.current, pictures.length - 1)
   const picture = pictures[index]
   const content = useRef<HTMLDivElement>(null)
+  const turned = useRef(0)
   const from = useRef<{ readonly x: number; readonly y: number } | undefined>(undefined)
   if (picture === undefined) return null
   const go = (by: number) => {
@@ -65,6 +65,13 @@ export function PictureViewer({ pictures, at, onMove }: { readonly pictures: rea
         <div
           ref={content}
           className="relative min-h-0 flex-1 p-4 md:px-16 md:py-6"
+          onWheel={(event) => {
+            const across = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX
+            if (event.ctrlKey || isZoomed() || Math.abs(across) < 8 || Math.abs(across) <= Math.abs(event.shiftKey ? 0 : event.deltaY)) return
+            // One push of a trackpad is many events, and moves one picture.
+            if (event.timeStamp - turned.current > 350) go(across > 0 ? 1 : -1)
+            turned.current = event.timeStamp
+          }}
           onTouchStart={({ touches }) => (from.current = touches.length === 1 && !isZoomed() ? { x: touches[0]!.clientX, y: touches[0]!.clientY } : undefined)}
           onTouchEnd={({ changedTouches }) => {
             const [start, end] = [from.current, changedTouches[0]]
@@ -94,7 +101,7 @@ export function PictureViewer({ pictures, at, onMove }: { readonly pictures: rea
                   aria-label={`Show ${each.name}`}
                   aria-current={place === index}
                   onClick={() => onMove(place)}
-                  className="size-12 shrink-0 overflow-hidden rounded-md bg-muted opacity-60 hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:outline-2 aria-[current=true]:outline-primary"
+                  className="size-12 shrink-0 overflow-hidden rounded-md bg-muted opacity-60 hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:outline-2 aria-[current=true]:outline-foreground/60"
                 >
                   <img src={attachmentHref(each.id)} alt="" className="size-full object-cover object-left-top" />
                 </button>
@@ -116,29 +123,122 @@ function Tile({ picture, onOpen, className, style, fit = 'object-cover object-le
   )
 }
 
-/** Several pictures of one post, small, in the order they were added. */
-export function Pictures({ pictures }: { readonly pictures: readonly Shown[] }) {
-  const [at, setAt] = useState<number>()
-  const { layout, size } = useSettings()
-  const height = heights[size]
+/** Lets a mouse wheel, a trackpad, and a drag move a row sideways, and says at which ends more waits. */
+function useSideways() {
+  const row = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ before: false, after: false })
+  useEffect(() => {
+    const view = row.current
+    if (view === null) return
+    const look = () => setMore({ before: view.scrollLeft > 2, after: view.scrollLeft + view.clientWidth < view.scrollWidth - 2 })
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || !event.shiftKey || event.deltaX !== 0) return
+      event.preventDefault()
+      view.scrollLeft += event.deltaY
+    }
+    const watcher = new ResizeObserver(look)
+    watcher.observe(view)
+    look()
+    view.addEventListener('scroll', look, { passive: true })
+    view.addEventListener('wheel', wheel, { passive: false })
+    return () => (watcher.disconnect(), view.removeEventListener('scroll', look), view.removeEventListener('wheel', wheel))
+  }, [])
+  const page = (by: number) => row.current?.scrollBy({ left: by * row.current.clientWidth, behavior: 'smooth' })
+  return { row, more, page }
+}
+
+const arrow = 'absolute top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm transition-opacity hover:bg-black/85 focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0! pointer-fine:opacity-0 pointer-fine:group-hover/pictures:opacity-100 pointer-coarse:hidden'
+
+function Arrows({ hasBefore, hasAfter, go }: { readonly hasBefore: boolean; readonly hasAfter: boolean; readonly go: (by: -1 | 1) => void }) {
   return (
     <>
-      {layout === 'rows' ? (
-        <div className="flex max-w-3xl flex-wrap gap-2">
-          {pictures.map((picture, index) => {
-            const natural = pictureSize(attachmentHref(picture.id))
-            const ratio = natural === undefined ? 4 / 3 : natural.width / natural.height
-            return <Tile key={picture.id} picture={picture} onOpen={() => setAt(index)} fit="object-contain" className="max-w-full" style={{ height, width: Math.round(Math.min(Math.max(height * ratio, height * 0.6), height * 2.4)) }} />
-          })}
+      <button type="button" tabIndex={-1} aria-label="Previous picture" disabled={!hasBefore} onClick={() => go(-1)} className={cn(arrow, 'left-2')}><ChevronLeft className="size-4.5" /></button>
+      <button type="button" tabIndex={-1} aria-label="Next picture" disabled={!hasAfter} onClick={() => go(1)} className={cn(arrow, 'right-2')}><ChevronRight className="size-4.5" /></button>
+    </>
+  )
+}
+
+const frame = 'relative w-[480px] max-w-full overflow-hidden rounded-xl border border-border bg-card'
+
+/** Moves with the arrow keys while the focus is in the row. */
+const withArrows = (go: (by: -1 | 1) => void) => (event: KeyboardEvent) => {
+  if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || event.metaKey || event.altKey || event.ctrlKey) return
+  event.preventDefault()
+  event.stopPropagation()
+  go(event.key === 'ArrowLeft' ? -1 : 1)
+}
+
+/** One picture at a time, which slides, over a strip of all of them. */
+function Carousel({ pictures, onOpen }: { readonly pictures: readonly Shown[]; readonly onOpen: (at: number) => void }) {
+  const slides = useRef<HTMLDivElement>(null)
+  const strip = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState(0)
+  const show = (next: number, behavior: ScrollBehavior = 'smooth') => {
+    const view = slides.current
+    if (view !== null && next >= 0 && next < pictures.length) view.scrollTo({ left: next * view.clientWidth, behavior })
+  }
+  useEffect(() => {
+    const [row, thumb] = [strip.current, strip.current?.children[at] as HTMLElement | undefined]
+    if (row != null && thumb !== undefined) row.scrollTo({ left: thumb.offsetLeft - (row.clientWidth - thumb.clientWidth) / 2, behavior: 'smooth' })
+  }, [at])
+  return (
+    <div role="group" aria-label={`${pictures.length} pictures`} className={cn(frame, 'group/pictures')} onKeyDown={withArrows((by) => show(at + by))}>
+      <div className="relative">
+        <div ref={slides} tabIndex={0} aria-label={`Picture ${at + 1} of ${pictures.length}`} onScroll={({ currentTarget: view }) => setAt(Math.round(view.scrollLeft / view.clientWidth))} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && (event.preventDefault(), event.stopPropagation(), onOpen(at))} className="flex aspect-[16/10] snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]">
+          {pictures.map((picture, index) => (
+            <button key={picture.id} type="button" tabIndex={-1} onClick={() => onOpen(index)} aria-label={`Open ${picture.name}`} className="flex size-full shrink-0 cursor-zoom-in snap-center snap-always items-center justify-center p-3">
+              <img src={attachmentHref(picture.id)} alt={picture.name} loading="lazy" draggable={false} className="max-h-full max-w-full rounded-md object-contain" />
+            </button>
+          ))}
         </div>
-      ) : layout === 'grid' ? (
-        <div className="grid w-80 max-w-full grid-cols-2 gap-2">
-          {pictures.map((picture, index) => <Tile key={picture.id} picture={picture} onOpen={() => setAt(index)} className="aspect-[4/3]" />)}
-        </div>
+        <Arrows hasBefore={at > 0} hasAfter={at < pictures.length - 1} go={(by) => show(at + by)} />
+        <span className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums backdrop-blur-sm">{at + 1} / {pictures.length}</span>
+      </div>
+      <div ref={strip} className="relative flex gap-1.5 overflow-x-auto overscroll-x-contain border-t border-border p-2 [scrollbar-width:none]">
+        {pictures.map((picture, index) => (
+          <button key={picture.id} type="button" tabIndex={-1} aria-label={`Show ${picture.name}`} aria-current={index === at} onClick={() => show(index)} className="h-10 w-14 shrink-0 overflow-hidden rounded-md opacity-45 outline-1 -outline-offset-1 outline-border transition-opacity hover:opacity-80 aria-[current=true]:opacity-100 aria-[current=true]:outline-2 aria-[current=true]:outline-foreground/60">
+            <img src={attachmentHref(picture.id)} alt="" draggable={false} className="size-full object-cover object-left-top" />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Two rows of pictures, four in view, which scroll sideways to the rest. */
+function Sideways({ pictures, onOpen }: { readonly pictures: readonly Shown[]; readonly onOpen: (at: number) => void }) {
+  const { row, more, page } = useSideways()
+  return (
+    <div role="group" aria-label={`${pictures.length} pictures`} className="group/pictures relative w-[480px] max-w-full" onKeyDown={withArrows(page)}>
+      <div
+        ref={row}
+        tabIndex={0}
+        aria-label={`${pictures.length} pictures, side by side`}
+        className="grid snap-x snap-mandatory auto-cols-[calc((100%-0.375rem)/2.15)] grid-flow-col grid-rows-2 gap-1.5 overflow-x-auto overscroll-x-contain rounded-xl outline-none [scrollbar-width:none]"
+        style={{ maskImage: `linear-gradient(to right, ${more.before ? 'transparent, #000 2rem' : '#000 0'}, ${more.after ? '#000 calc(100% - 2rem), transparent' : '#000 100%'})` }}
+      >
+        {pictures.map((picture, index) => <Tile key={picture.id} picture={picture} onOpen={() => onOpen(index)} className="aspect-[4/3] w-full snap-start" />)}
+      </div>
+      <Arrows hasBefore={more.before} hasAfter={more.after} go={page} />
+      <span className="mt-1.5 block text-xs text-muted-foreground tabular-nums">{pictures.length} pictures</span>
+    </div>
+  )
+}
+
+/** Several pictures of one post, in the order they were added. */
+export function Pictures({ pictures }: { readonly pictures: readonly Shown[] }) {
+  const [at, setAt] = useState<number>()
+  const { layout } = useSettings()
+  return (
+    <>
+      {layout === 'carousel' ? (
+        <Carousel pictures={pictures} onOpen={setAt} />
+      ) : layout === 'scroll' ? (
+        <Sideways pictures={pictures} onOpen={setAt} />
       ) : (
-        <div className="relative grid w-[480px] max-w-full grid-cols-2 gap-1">
+        <div className="relative grid w-[480px] max-w-full grid-cols-2 gap-1.5 overflow-hidden rounded-xl">
           {pictures.slice(0, 4).map((picture, index) => <Tile key={picture.id} picture={picture} onOpen={() => setAt(index)} className="aspect-[4/3]" />)}
-          {pictures.length > 4 && <button type="button" onClick={() => setAt(4)} className="absolute right-2 bottom-2 h-6 rounded-md bg-popover px-2 text-xs font-medium text-foreground shadow-md hover:bg-accent">{pictures.length - 4} more</button>}
+          {pictures.length > 4 && <button type="button" onClick={() => setAt(4)} className="absolute right-2 bottom-2 rounded-full bg-black/65 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/85">{pictures.length - 4} more</button>}
         </div>
       )}
       <PictureViewer pictures={pictures} at={at} onMove={setAt} />
@@ -148,7 +248,6 @@ export function Pictures({ pictures }: { readonly pictures: readonly Shown[] }) 
 
 const choices = [
   { key: 'layout', label: 'Pictures', values: Object.entries(layouts) },
-  { key: 'size', label: 'Size', values: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']] },
   { key: 'from', label: 'From', values: [['2', '2 pictures'], ['4', '4 pictures']] },
 ] as const
 
@@ -159,7 +258,7 @@ export function PrototypeControls() {
   useEffect(() => setCopied(false), [now])
   return (
     <div className="fixed bottom-16 left-3 z-40 flex flex-wrap items-center justify-end gap-3 rounded-lg max-md:top-14 max-md:right-2 max-md:bottom-auto max-md:left-auto max-md:max-w-[calc(100vw-1rem)] max-md:gap-1.5 bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-lg ring-1 ring-border">
-      {choices.map(({ key, label, values }) => key === 'size' && now.layout !== 'rows' ? null : (
+      {choices.map(({ key, label, values }) => (
         <label key={key} className="flex items-center gap-1.5">
           <span className="max-md:sr-only">{label}</span>
           <select value={String(now[key])} onChange={({ target }) => useSettings.setState({ [key]: key === 'from' ? Number(target.value) : target.value })} className="rounded-md bg-accent px-1.5 py-1 text-foreground">
@@ -167,7 +266,7 @@ export function PrototypeControls() {
           </select>
         </label>
       ))}
-      <button type="button" className="rounded-md px-1.5 py-1 text-foreground hover:bg-accent" onClick={() => void navigator.clipboard.writeText(`Pictures: ${layouts[now.layout]}${now.layout === 'rows' ? `, ${now.size}` : ''}, from ${now.from} pictures`).then(() => setCopied(true))}>{isCopied ? 'Copied' : 'Copy'}</button>
+      <button type="button" className="rounded-md px-1.5 py-1 text-foreground hover:bg-accent" onClick={() => void navigator.clipboard.writeText(`Pictures: ${layouts[now.layout]}, from ${now.from} pictures`).then(() => setCopied(true))}>{isCopied ? 'Copied' : 'Copy'}</button>
     </div>
   )
 }
