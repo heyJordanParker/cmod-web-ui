@@ -4,6 +4,8 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.86.0] - 2026-12-27
+
 ### Added
 
 - A post with four or more pictures shows them one at a time, with the others in a strip below and their number. Swipe, scroll sideways, or use the arrow keys.
