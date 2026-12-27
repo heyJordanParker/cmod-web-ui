@@ -71,8 +71,7 @@ Jordan has half a reply in a thread's box, and drags in a screenshot:
 - **No box in view**, as Usage or a project's Overview: "Drop to start a new message", or "a new session" while the sidebar is on Agents, as "cmod" at the top left does. The drop opens it with the files.
 - **A window with no box**, as ⌘K: nothing takes it.
 - **An artifact or an HTML file**: its frame's script hands a dragged file to the app.
-- **A PDF**: Chromium's viewer, as today, takes no pointer during a drag.
-- **Not covered**: a drag in straight over a PDF opens a new tab. Only another viewer ends that, so it goes to Jordan apart.
+- **A PDF**: Chromium's viewer stays, under a clear cover while the pointer is off it, so a drag in from a screenshot or Finder lands on the cover.
 
 No control goes.
 
@@ -113,7 +112,7 @@ shell.tsx       followDrops once, DropOverlay
 pane.tsx, screens, forward.tsx   data-drop-area
 artifacts.ts    script tells of a file drag, posts the files
 rich, pill      HTML files through framedPage
-rich, preview   a PDF takes no pointer in a drag
+rich, preview   a cover over a PDF the pointer is not on
 agent-look.tsx  data-takes-files on the picker
 ```
 
@@ -268,7 +267,7 @@ none
 ## Verification
 Jordan drops in Ardia, so the proof runs there. A `cli/checks/` script opens a development copy on `localhost` in a background tab of Ardia, as a test user, writes blocked, and sends real drags with `ardia browse cdp Input.dispatchDragEvent`:
 
-- Over a thread's posts, in straight over an artifact, and over a PDF after the app: one pill in the thread's box, same address, and Ardia holds no new tab.
+- Over a thread's posts, in straight over an artifact, and straight over a PDF after the pointer left the window on each side: one pill in the thread's box, same address, and Ardia holds no new tab.
 - On the box: the pill where it fell.
 - On Usage: a new message with the file.
 - With ⌘K open: no pill, same address.
@@ -285,4 +284,4 @@ In `cli/`, the type check and the suite pass, with a test of the pick.
 ## Revisions
 - Revision 1.
 - Revision 2: every frame hands a dragged file to the app, PDFs open in pdf.js, and the proof runs in Ardia.
-- Revision 3: PDFs stay in Chromium's viewer; a drag in straight over one is not covered.
+- Revisions 3 and 4: PDFs stay in Chromium's viewer, under a cover that takes a drag.

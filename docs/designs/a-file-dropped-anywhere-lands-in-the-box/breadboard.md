@@ -27,7 +27,7 @@ Detail B of shape B in `shaping.md`, for `design.md`.
 | N6 | P1 | lib/drop.ts | no box: navigate | call | S2 | P3 |
 | N7 | P1, P3 | lib/drop.ts | `registerBox` | call | N4 | S1 |
 | N8 | P1 | artifacts.ts | the frame's script: `artifact.drag`, and `artifact.drop` with the files and point | observe | N1, N3 | |
-| N10 | P1 | rich.tsx, file-preview.tsx | a PDF frame takes no pointer while S1 holds a drag | render | | |
+| N10 | P1 | rich.tsx, file-preview.tsx | a cover lies over a PDF frame until the pointer comes onto it, and comes back at the window's `mouseleave`, a move over the app, or `blur` | render | | |
 | N9 | P1 | lib/drop.ts | dragleave out of the window, or dragend | observe | | S1 |
 
 | # | Place | Store | Description |
