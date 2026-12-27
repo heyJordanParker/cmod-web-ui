@@ -1,6 +1,0 @@
-{
-  "description": "cmod-web-ui hooks module",
-  "modules": [
-    "./register.ts"
-  ]
-}
