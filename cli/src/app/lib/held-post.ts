@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { z } from 'zod'
+import { tellFault } from './faults.js'
 import { isWaiting } from './panes.js'
 
 /** Where a thread stands: at its end, or with a post this far under the top edge. */
@@ -14,6 +15,9 @@ const nearEnd = 48
 const drawingTakes = 5000
 
 const handled = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+
+/** How long a sent reply may take to stand at the end before the page reports where it stood instead. */
+const followTakes = 2500
 
 export function heldPlace(place: string): Place | undefined {
   const kept = sessionStorage.getItem(prefix + place)
@@ -47,11 +51,15 @@ const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollT
 export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, { isReady, opensAt }: { readonly isReady: boolean; readonly opensAt: { readonly post: string } | null }) {
   const held = useRef<Place | undefined>(undefined)
   const release = useRef(() => {})
+  /** What set the held place since the last sent reply, so a reply the page did not follow names why. */
+  const trail = useRef<string[]>([])
+  const note = (what: string) => void (trail.current = [...trail.current.slice(-11), `${Math.round(performance.now())} ${what} ${JSON.stringify(held.current)}`])
   useLayoutEffect(() => {
     const element = ref.current
     const content = element?.firstElementChild
     if (element == null || content == null || !isReady) return
     held.current = heldPlace(place)
+    note('opened')
     let isOpening = true
     const open = (): Place | undefined => {
       if (opensAt === null) return 'end'
@@ -70,7 +78,11 @@ export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, {
       if (Math.abs(moved) >= 0.5) element.scrollTop += moved
     }
     const keep = () => {
-      if (!isOpening) held.current = isAtEnd(element) ? 'end' : placeOf(element)
+      if (!isOpening) {
+        const was = held.current
+        held.current = isAtEnd(element) ? 'end' : placeOf(element)
+        if (was === 'end' && held.current !== 'end') note(`scrolled from the end, ${Math.round(element.scrollHeight - element.scrollTop - element.clientHeight)} px before it`)
+      }
       const kept = isAtEnd(element) ? 'end' : placeOf(element)
       if (kept !== undefined) sessionStorage.setItem(prefix + place, JSON.stringify(kept))
     }
@@ -99,11 +111,19 @@ export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, {
     toEnd: useCallback(() => {
       release.current()
       held.current = 'end'
+      trail.current = []
+      note('sent')
+      window.setTimeout(() => {
+        const element = ref.current
+        if (element === null || isAtEnd(element)) return
+        tellFault('the end of a thread after a sent reply', new Error(`A sent reply left the thread ${Math.round(element.scrollHeight - element.scrollTop - element.clientHeight)} px before its end, at ${element.clientHeight} px high. ${trail.current.join('; ')}`))
+      }, followTakes)
     }, []),
     /** Keeps the page still while what the person pressed opens or folds, at the end of the thread too. */
     stay: useCallback(() => {
       release.current()
       if (ref.current !== null) held.current = placeOf(ref.current)
+      note('stayed')
     }, []),
   }
 }
