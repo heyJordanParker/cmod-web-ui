@@ -4,6 +4,18 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.87.0] - 2026-12-27
+
+### Added
+
+- Quote on a post puts the whole message into the box you write in, as a card with its writer, channel, and age. Its link pasted on an empty line does the same.
+- A box holds several messages, with your words over, between, and under them.
+
+### Changed
+
+- The forward window has Cancel and Forward on top, whom it goes to, and one box that holds your words and the message.
+- A forwarded message arrives as a card, and ends after a whole line with "Show more" under it.
+
 ## [1.86.0] - 2026-12-27
 
 ### Added
