@@ -11,21 +11,21 @@ import { encodeMentions } from '../../shared/mentions.js'
 import type { Audience } from '../../shared/skills.js'
 import { isGuest, mustSignIn, NotSignedIn } from '../lib/account.js'
 import { openDirect, startDirect } from '../lib/directs.js'
-import { draftText } from '../lib/drafts.js'
+import { draftText, useDrafts } from '../lib/drafts.js'
 import { closeForward, forward, forwardBox, useForwarded } from '../lib/forward.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile, NamedTile } from './agent-look.js'
 import { AskedDialog, Asking } from './asked.js'
-import { AttachedFiles, useAttachments } from './attach.js'
+import { useAttachments } from './attach.js'
+import { Composer } from './composer.js'
 import { IdleRow, idleKey, ReceiverRow, useReceivers } from './direct-messages.js'
 import { useDirectory } from './mention.js'
-import { MessageBox } from './message-box.js'
 import { useAuthor } from './post.js'
-import { WholePost } from './post-quote.js'
+import { sourceOf } from '../lib/quoted.js'
 import { Button } from './ui/button.js'
-import { DialogPopup, DialogTitle } from './ui/dialog.js'
+import { DialogClose, DialogPopup, DialogTitle } from './ui/dialog.js'
 
 /** One a post is forwarded to. An agent no session runs as is started once the post is sent. */
 type Picked = { readonly key: string; readonly name: string; readonly tile: ReactNode; /** Whose Skills the message can name. */ readonly audience: Audience; readonly channel: () => string | Promise<string> }
@@ -44,7 +44,7 @@ const pickedFrom = (choice: Choice): Picked => {
   }
 }
 
-/** Slack's field of whom a message goes to: a chip for each, and the list of who matches under it while the person types. */
+/** Where a post goes, at the top of the window: a chip for each, and the list of who matches under it while the person types. */
 function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly setTo: (to: readonly Picked[]) => void; readonly field: React.RefObject<HTMLInputElement | null> }) {
   const [query, setQuery] = useState('')
   const [isListed, setListed] = useState(false)
@@ -64,9 +64,8 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
     else if (event.key === 'ArrowDown' && !isListed) (event.preventDefault(), event.stopPropagation(), setListed(true))
   }
   return (
-    <Command loop shouldFilter={false} label="To" className="relative">
-      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 focus-within:border-ring" onClick={() => field.current?.focus()}>
-        <span className="text-[13px] text-muted-foreground">To</span>
+    <Command loop shouldFilter={false} label="To" className="relative min-w-0 flex-1">
+      <div className="flex min-h-8 cursor-text flex-wrap items-center gap-1.5" onClick={() => field.current?.focus()}>
         {to.map((each) => (
           <span key={each.key} data-receiver={each.name} className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary/12 py-0.5 pr-0.5 pl-1.5 text-[13px] font-medium text-primary">
             {each.tile}
@@ -76,7 +75,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
             </button>
           </span>
         ))}
-        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'An agent or a channel' : ''} className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
+        <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'Agents and channels' : ''} className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
       </div>
       {isListed && (
         <Command.List onPointerDown={(event) => event.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
@@ -100,6 +99,12 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
   const author = useAuthor(post)
   const attached = useAttachments(box)
   const field = useRef<HTMLInputElement>(null)
+  // The message stands in the editor, as in Bluesky, under what the person writes.
+  useState(() => {
+    const { drafts, write } = useDrafts.getState()
+    const written = drafts[box]?.text ?? ''
+    if (!written.includes(`@${post.id}</cite>`)) write(box, `${written.trimEnd()}\n> ${sourceOf(post, author)}`)
+  })
   const [to, setTo] = useState<readonly Picked[]>([])
   const [isSending, setSending] = useState(false)
   const [refused, setRefused] = useState<string>()
@@ -127,10 +132,10 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
         closeForward()
       }}
     >
-      <DialogPopup initialFocus={field} className="max-w-xl" closeButtonSize="icon-sm">
+      <DialogPopup initialFocus={field} className="max-w-[600px]" showCloseButton={false}>
         <form
           data-forward={post.id}
-          className="flex min-h-0 flex-col gap-3 p-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="flex min-h-0 flex-col max-sm:pb-[env(safe-area-inset-bottom)]"
           onSubmit={(event) => {
             event.preventDefault()
             void send()
@@ -142,25 +147,21 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
             void send()
           }}
         >
-          <DialogTitle className="text-base">Forward message</DialogTitle>
-          <To to={to} setTo={setTo} field={field} />
-          <div data-message-card {...attached.zone} className={cn('flex shrink-0 flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-ring', attached.isOver && 'border-primary bg-primary/5')}>
-            <MessageBox draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-40" attached={attached} />
-            <AttachedFiles attached={attached} />
-          </div>
-          <div className="prose-cmod max-h-[40dvh] min-h-16 overflow-y-auto text-[15px] leading-[1.46668]">
-            <WholePost post={post} />
-          </div>
-          {refused !== undefined && <p className="text-[13px] text-destructive">{refused}</p>}
-          <div className="flex shrink-0 items-center justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={closeForward}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={to.length === 0 || isSending}>
+          <DialogTitle className="sr-only">Forward message</DialogTitle>
+          <div className="flex shrink-0 items-center justify-between py-3 pr-4 pl-2">
+            <DialogClose render={<Button type="button" variant="ghost" size="sm" className="px-2 text-[15px]" />}>Cancel</DialogClose>
+            <Button type="submit" size="sm" disabled={to.length === 0 || isSending} className="px-4 text-[15px]">
               {isSending && <Loader2 className="size-3.5 animate-spin" />}
               Forward
             </Button>
           </div>
+          {refused !== undefined && <p role="alert" className="px-4 pb-2 text-[13px] text-destructive">{refused}</p>}
+          <div className="flex items-start gap-2 px-4 pt-1">
+            {/* cmdk names its field itself, by the label it is given. */}
+            <span aria-hidden onClick={() => field.current?.focus()} className="text-[15px] leading-8 text-muted-foreground">To</span>
+            <To to={to} setTo={setTo} field={field} />
+          </div>
+          <Composer isFramed draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-[60dvh] pointer-coarse:max-h-[45dvh]" attached={attached} />
         </form>
       </DialogPopup>
     </AskedDialog>

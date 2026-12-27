@@ -85,7 +85,7 @@ function Formats({ box }: { readonly box: Box }) {
 /** It holds nothing of the text, so it is never drawn for a letter. */
 const Content = memo(EditorContent)
 
-type MessageBoxProps = { readonly draft: string; readonly placeholder: string; readonly audience: Audience; readonly id?: string; readonly className?: string; readonly isFocusedFirst?: boolean; readonly attached?: Attachments; /** Runs after each letter. */ readonly onType?: () => void }
+export type MessageBoxProps = { readonly draft: string; readonly placeholder: string; readonly audience: Audience; readonly id?: string; readonly className?: string; readonly isFocusedFirst?: boolean; readonly attached?: Attachments; /** Runs after each letter. */ readonly onType?: () => void }
 
 function OpenBox({ draft, placeholder, audience, id, className, isFocusedFirst = false, attached, onType }: MessageBoxProps) {
   const knows = useKnows(draft, audience)

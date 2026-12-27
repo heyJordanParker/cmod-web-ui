@@ -1,11 +1,23 @@
 import { mergeAttributes, Node } from '@tiptap/core'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
+import { messageNamed } from '../../shared/quotes.js'
 import { Markdown } from './markdown.js'
+import { NamedPost } from './post-quote.js'
 
-function QuoteView({ node }: ReactNodeViewProps) {
+function QuoteView({ node, deleteNode }: ReactNodeViewProps) {
+  const written = String(node.attrs['written'])
+  const named = messageNamed(written)
+  if (named !== undefined)
+    return (
+      <NodeViewWrapper className="message-quote" data-whole contentEditable={false}>
+        <NamedPost id={named} onRemove={() => deleteNode()}>
+          <Markdown text={written} />
+        </NamedPost>
+      </NodeViewWrapper>
+    )
   return (
     <NodeViewWrapper className="message-quote" contentEditable={false}>
-      <Markdown text={String(node.attrs['written'])} />
+      <Markdown text={written} />
     </NodeViewWrapper>
   )
 }

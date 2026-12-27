@@ -577,6 +577,79 @@ body {
   pointer-events: none;
   user-select: none;
 }
+.message-quote[data-whole] {
+  pointer-events: auto;
+  margin-block: 6px;
+}
+/* A message inside another one stands in Bluesky's frame of a quoted post, and nothing else around it has one. */
+.message-card {
+  max-width: 40rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--foreground);
+}
+:is(.message-box, .quotable) .message-card {
+  margin-block: 8px;
+}
+.message-box:has(.message-quote[data-whole]) {
+  max-height: min(60dvh, 32rem);
+}
+/* An empty line over a quote only parts it from what stands above. It takes the room of a gap until something is written on it. */
+.message-box p:has(> br:only-child):has(+ :is(.node-quote, blockquote)):not([data-forward] p) {
+  height: 2px;
+}
+.message-box :is(.node-quote, blockquote) + p:has(> br:only-child):has(+ :is(.node-quote, blockquote)) {
+  margin-bottom: -6px;
+}
+[data-forward] .message-box {
+  padding: 12px 16px 16px;
+  font-size: 16px;
+}
+[data-forward] .message-card {
+  max-width: none;
+  margin-block: 20px 0;
+}
+[data-forward] .message-quote {
+  margin-block: 0;
+}
+/* The line under a forwarded message takes no room until something is written on it. */
+[data-forward] .message-box > .node-quote + p:last-child:has(> br:only-child) {
+  height: 0;
+}
+/* A text longer than its box fades at the edge it goes on behind, so no line is cut in half. */
+@property --more-above {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --more-below {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll(self)) {
+  .message-box[contenteditable] {
+    mask-image: linear-gradient(transparent, #000 var(--more-above), #000 calc(100% - var(--more-below)), transparent);
+    scroll-padding-block: 24px;
+    animation: more-in-the-box linear both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes more-in-the-box {
+    0% {
+      --more-above: 0px;
+      --more-below: 24px;
+    }
+    12%, 88% {
+      --more-above: 24px;
+      --more-below: 24px;
+    }
+    100% {
+      --more-above: 24px;
+      --more-below: 0px;
+    }
+  }
+}
 .quote-bar {
   position: fixed;
   inset: 0 auto auto 0;
@@ -765,6 +838,9 @@ body {
   form[data-draft]:has(.message-quote) .message-box,
   .message-box[aria-expanded='true'] {
     max-height: 6rem;
+  }
+  form[data-draft] .message-box:has(.message-quote[data-whole]) {
+    max-height: 15rem;
   }
 }
 .message-tag {

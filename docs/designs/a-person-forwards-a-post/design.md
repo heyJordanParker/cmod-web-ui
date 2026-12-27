@@ -145,8 +145,8 @@ Please **fix** this today
 
 The card is drawn from the post it names, so an edit of the original shows in it. Claude Code and Herdr draw the source line, and an agent opens it with `cmod board read`. A deleted original leaves that line, and an answer to a page in a card goes to the original, both as today.
 
-1. **One Precedent?** Yes, Bluesky's composer with a quoted post.
-2. **Do the Modules' Precedents hold?** Yes, with the deviation from Slack below.
+1. **One Precedent?** Yes, Bluesky's composer with a quoted post. Bluesky holds one under the text. A box here holds several at any place, as Jordan asked, and as Notion, which the message box copies already, holds its blocks.
+2. **Do the Modules' Precedents hold?** Yes, with the deviations below.
 3. **First principles?** The Board owns the original, and the new post names it at a place in its text.
 4. **Does today's Architecture support it?** The stored form does. The seven frames did not, so they become one.
 5. **One simple call for each action?** Yes, posting to a channel.
@@ -257,10 +257,11 @@ Decisions: none added. Data: the window's text is the draft `forward:<post id>`,
  - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
 ```
 ### Precedent
-T3 Code's web app, with the Board from Slack. Three lines are added to [Precedent.md](../../../Precedent.md):
+T3 Code's web app, with the Board from Slack. Four lines are added to [Precedent.md](../../../Precedent.md):
 ```diff
 +- Deviation: a message inside another one, and the window that forwards one, copy Bluesky's composer and its quoted post, where the Board copies Slack <- Jordan refused Slack's, and wants the message in the editor he writes in.
 +- Deviation: that window has a row "To", and no picture of the writer <- a person picks who gets it, and only ever writes as themselves.
++- Deviation: a box holds several messages, anywhere in its text, as a page in Notion holds its blocks, where Bluesky holds one under its text. So a box with messages grows to 60% of the screen, fades where it goes on, and shows the newest message on a phone <- a person answers several messages in one, and always sees the line they type.
 +- Deviation: that message ends after six lines with "Show more", where Bluesky shows 20 <- two messages fit into one box.
 ```
 ### API
@@ -294,6 +295,7 @@ none
 - An agent the original tags gets nothing from either.
 
 ## Revisions
+5. Several messages in one box, and what that needs, named as a departure from Bluesky.
 4. Bluesky in the place of Teams, which Jordan refused, with one frame around the message and none beside it.
 3. Even gaps between the cards in a box.
 2. Teams in the place of Slack, which Jordan refused, one editor for every box, and Quote on a whole message.

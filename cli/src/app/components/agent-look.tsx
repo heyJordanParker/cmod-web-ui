@@ -8,7 +8,7 @@ import { Button } from './ui/button.js'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Toggle, ToggleGroup } from './ui/toggle-group.js'
 
-const sizes = { large: 'size-8 rounded-lg [&>svg]:size-[18px]', small: 'size-6 rounded-full [&>svg]:size-3.5', row: 'size-5 rounded-md [&>svg]:size-3', chip: 'size-3.5 rounded-[4px] [&>svg]:size-2.5', preview: 'size-14 rounded-xl [&>svg]:size-7' } as const
+const sizes = { large: 'size-8 rounded-lg [&>svg]:size-[18px]', small: 'size-6 rounded-full [&>svg]:size-3.5', tiny: 'size-4 rounded-full [&>svg]:size-2.5', row: 'size-5 rounded-md [&>svg]:size-3', chip: 'size-3.5 rounded-[4px] [&>svg]:size-2.5', preview: 'size-14 rounded-xl [&>svg]:size-7' } as const
 
 /** An agent's picture, or its icon on its color. An agent with a color alone shows the robot on it, and one whose look is on its way shows its place. */
 export function LookTile({ look, size, className }: { readonly look: Look | undefined; readonly size: keyof typeof sizes; readonly className?: string }) {
