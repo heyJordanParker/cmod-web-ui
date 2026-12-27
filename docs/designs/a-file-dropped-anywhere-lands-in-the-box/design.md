@@ -17,7 +17,7 @@
 The pill where a file falls stays.
 
 ## Problem
-Jordan drags a screenshot from his desktop into a thread to answer a post. He lets go a little above the box, over the posts. Chrome leaves the app and shows the picture alone. He goes back, finds his thread, and drags again onto the box. It happened on 12-27, and costs him his place each time.
+Jordan drags a screenshot from his desktop into a thread to answer a post. He runs the app as a pinned tab of Ardia, a Chromium browser. He lets go a little above the box, over the posts, and Ardia leaves the app for the picture. He goes back, finds his thread, and drags again onto the box. It happened on 12-27, and costs him his place each time.
 
 ## Why
 He drops where he looks, and no longer aims at a box.
@@ -26,7 +26,7 @@ He drops where he looks, and no longer aims at a box.
 none
 
 ## Current state
-A file dropped on a box stands as a pill where it fell. Anywhere else, frames included, the browser opens it in place of the app.
+A file dropped on a box stands as a pill where it fell. Anywhere else the browser opens it in place of the app. On a frame, an artifact, an HTML file, or a PDF, it opens in a new tab.
 
 ## Root cause
 1. The browser opens any dropped file that no code cancels, and only a box cancels one.
@@ -34,8 +34,8 @@ A file dropped on a box stands as a pill where it fell. Anywhere else, frames in
 3. `docs/designs/an-attachment-stands-in-the-text/design.md` put the drop beside the paste, on the box.
 
 **Root cause:** that design made the drop a property of each box. In T3 Code the whole column takes a file and hands it to the composer.
-**Also causes:** a file dropped on an artifact or a PDF leaves the app too.
-**Proof:** a window capture listener takes a drop anywhere on a test page in Chrome, over a frame too once frames take no pointer (Verification).
+**Also causes:** a frame takes a file dragged in straight over it before the window hears of it, and Chromium's PDF viewer swallows a drop even inside a page of ours.
+**Proof:** in Ardia, a window listener takes every drop outside a frame, and a frame's own script hands the file itself to the app (Verification).
 **Decided by:** cmod-web-ui
 
 ## Solution
@@ -49,6 +49,7 @@ The window takes every dropped file and hands it to one message box: the box und
 | The person sees which box takes the file before they let go | no | yes | yes |
 | A file dropped on a box stands where it fell, with undo | yes | yes | yes |
 | One way to take a dropped file | yes | no | yes |
+| A drag in straight over the file preview lands in the box | no | no | yes |
 | A file pasted into a box stands at the cursor | yes | yes | yes |
 | A channel, section, or project is dragged to a new place | yes | yes | yes |
 | An agent's picture is dropped on its picker | yes | yes | yes |
@@ -69,7 +70,7 @@ Jordan has half a reply in a thread's box, and drags in a screenshot:
 - **The lit box**: today's highlight, on the box that takes it, wherever the pointer is.
 - **No box in view**, as Usage or a project's Overview: "Drop to start a new message", or "a new session" while the sidebar is on Agents, as "cmod" at the top left does. The drop opens it with the files.
 - **A window with no box**, as ⌘K: nothing takes it.
-- **An artifact, a PDF, or an HTML file**: frames take no pointer while a file is dragged, so it goes to the box. A drag that enters straight over a frame at the window's edge, as a PDF in the file preview, is taken once it crosses the app. An artifact's script cancels a file drop.
+- **An artifact, an HTML file, or a PDF**: each frame is a page the app writes, with a script that hands a dragged file to the app, so a drag in straight over the file preview lands in the box too. A PDF opens in pdf.js's viewer, Firefox's own, which the app serves, in place of Chromium's, whose toolbar it matches.
 
 No control goes.
 
@@ -101,52 +102,35 @@ After:
 ```text
 Finder drag -> window capture (lib/drop.ts) -> picked box -> box.put(files, at)
                                             -> no box: a new box, given the files
-artifact script -> "artifact.dragging" -> lib/drop.ts
+frame script -> "artifact.drag", "artifact.drop" + files -> lib/drop.ts
 
 lib/drop.ts     new  the listener, the boxes, the pick, waiting files
 attach.tsx      registers its card, loses its drag handlers
 composer.tsx    the card's ref and light
 shell.tsx       followDrops once, DropOverlay
 pane.tsx, screens, forward.tsx   data-drop-area
-artifacts.ts    script tells of a file drag, cancels its drop
+artifacts.ts    script tells of a file drag, posts the files
+rich, pill      HTML files through framedPage, PDFs in pdf.js
+file-preview    the PDF in pdf.js's viewer, with the script
 agent-look.tsx  data-takes-files on the picker
-index.css       frames take no pointer during a file drag
 ```
 
 The fault: the person drops on the window, and each box owns a drop. After this, `lib/drop.ts` alone takes dropped files, and a box only registers how it takes them. The paste stays on the box, which holds the cursor.
 
-`lib/drop.ts` is a Zustand store, as `CLAUDE.md` says for what parts share:
+`lib/drop.ts` is a Zustand store, as `CLAUDE.md` says for what parts share. Its calls and the order of its pick are in [breadboard.md](breadboard.md).
 
-```ts
-type DropBox = { element: HTMLElement; add: (files: readonly File[], at?: Point) => void }
-useDrop: { boxes; over: { box, area, words } | null; waiting: readonly File[] }
-registerBox(box: DropBox): () => void   // also hands it waiting files
-followDrops(): () => void               // once, from shell.tsx
-```
-
-The pick, on each `dragover` that carries `Files`:
-
-```text
-1 in [data-takes-files], or no Files       -> nothing: the picker and reorders keep their own
-2 an open dialog with no card              -> dropEffect 'none', drop cancelled
-3 the registered card under the pointer, not in [inert]
-4 else the [data-drop-area] under it       -> its focused card, else focused last, else its last
-5 else the focused card                    -> else the top pane's, else the main column's
-6 else no box                              -> the main column, "new message" or "new session"
-```
-
-On `drop` the listener always cancels the default, then calls the box's `add`, with the point when it fell on the card, else at the cursor. With no box, the files wait in `waiting` while it opens the new box, and `registerBox` hands them over.
+A frame's message counts only from a frame the app drew, its point moved by the frame's place. On `drop` the listener always cancels the default, then calls the box's `add`, with the point when it fell on the card, else at the cursor. With no box, the files wait in `waiting` while it opens the new box, and `registerBox` hands them over.
 
 1. **One Precedent?** T3 Code's column drop and overlay. The pick among several boxes is ours, since T3 Code has one composer, and follows the cursor as a paste does.
 2. **Does it hold?** Yes.
 3. **First principles?** One fact during a drag, which box takes it, in `useDrop`. The files stay in the draft.
-4. **Does today's Architecture support it?** Yes: `FileBox.put` places at a point or the cursor, and covered panes are `inert`.
+4. **Does today's Architecture support it?** Yes: `FileBox.put` places at a point or the cursor, covered panes are `inert`, and every HTML frame but a file's comes from `framedPage`.
 5. **One call for each action?** Yes: `registerBox`, and `followDrops` once.
 
 No data or Decision changes, and no check refuses an agent.
 
 ### Breadboard
-In [breadboard.md](breadboard.md): three Places, six UI and nine code affordances, and the store `useDrop`.
+In [breadboard.md](breadboard.md): three Places, six UI and ten code affordances, and the store `useDrop`.
 
 ## cmod-web-ui, `.`
 ### Capabilities
@@ -280,29 +264,22 @@ Other projects: none
 none
 
 ## Verification
-A `cli/checks/` script sends real drags by CDP's `Input.dispatchDragEvent`, as a test user, writes blocked:
+Jordan drops in Ardia, so the proof runs there. A `cli/checks/` script opens a development copy on `localhost` in a background tab of Ardia, as a test user, writes blocked, and sends real drags with `ardia browse cdp Input.dispatchDragEvent`:
 
-- Over a thread's posts, and over an artifact: one pill in the thread's box, same address.
+- Over a thread's posts, and in straight over an artifact and the file preview's PDF: one pill in the thread's box, same address, and Ardia holds no new tab.
 - On the box: the pill where it fell.
 - On Usage: a new message with the file.
 - With ⌘K open: no pill, same address.
 
-The spike behind it, on a test page with a frame:
-
-```text
-enters beside, drops on the frame    -> window: drop 1 at 400,350
-same, frames keep the pointer        -> the frame took it
-enters straight over the frame       -> window saw nothing
-```
-
-Chrome only: no headless Safari takes a file drag, so Jordan tries Safari once it ships.
+The spike behind it, in Ardia, is in [spike.md](spike.md).
 
 In `cli/`, the type check and the suite pass, with a test of the pick.
 
 ## Done when
 - A screenshot dropped anywhere over a thread stands in its box: the script above.
-- No drop opens a file: the script's address checks.
+- No drop opens a file, also in straight over a frame: the address and tab checks.
 - "Drop files to attach" shows before he lets go: a screenshot mid-drag in the proof.
 
 ## Revisions
 - Revision 1.
+- Revision 2: every frame hands a dragged file to the app, PDFs open in pdf.js, and the proof runs in Ardia.

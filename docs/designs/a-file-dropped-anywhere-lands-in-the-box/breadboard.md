@@ -26,10 +26,32 @@ Detail B of shape B in `shaping.md`, for `design.md`.
 | N5 | P1 | box.ts | `put` | call | | U3 |
 | N6 | P1 | lib/drop.ts | no box: navigate | call | S2 | P3 |
 | N7 | P1, P3 | lib/drop.ts | `registerBox` | call | N4 | S1 |
-| N8 | P1 | artifacts.ts | the frame's file drag | observe | N1 | |
+| N8 | P1 | artifacts.ts | the frame's script: `artifact.drag`, and `artifact.drop` with the files and point | observe | N1, N3 | |
+| N10 | P1 | pdf.tsx | a PDF in pdf.js's viewer, served by the app, with the same script | render | N8 | |
 | N9 | P1 | lib/drop.ts | dragleave out of the window, or dragend | observe | | S1 |
 
 | # | Place | Store | Description |
 | --- | --- | --- | --- |
-| S1 | P1 | `useDrop` boxes, over | the boxes, and where a dragged file goes; U1, U2, U4, and the root's `data-dragging-files` read it |
+| S1 | P1 | `useDrop` boxes, over | the boxes, and where a dragged file goes; U1, U2, and U4 read it |
 | S2 | P1 | `useDrop` waiting | the files a new box takes once it registers |
+
+## The store and its pick
+
+```ts
+type DropBox = { element: HTMLElement; add: (files: readonly File[], at?: Point) => void }
+useDrop: { boxes; over: { box, area, words } | null; waiting: readonly File[] }
+registerBox(box: DropBox): () => void   // also hands it waiting files
+followDrops(): () => void               // once, from shell.tsx
+```
+
+The pick, on each `dragover` that carries `Files`:
+
+```text
+1 in [data-takes-files], or no Files       -> nothing: the picker and reorders keep their own
+2 an open dialog with no card              -> dropEffect 'none', drop cancelled
+3 the registered card under the pointer, not in [inert]
+4 else the [data-drop-area] under it       -> its focused card, else focused last, else its last
+5 else the focused card                    -> else the top pane's, else the main column's
+6 else no box                              -> the main column, "new message" or "new session"
+```
+
