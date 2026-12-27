@@ -1,0 +1,24 @@
+<!doctype html><html><body style="margin:0;height:100vh;display:flex;flex-direction:column;background:#000;color:#fff">
+<div id="s" style="flex:1;overflow:auto"><div id="c"></div></div>
+<form id="box" style="flex-shrink:0;border-top:1px solid #444"><div id="t" contenteditable></div></form>
+<script>
+const s=document.getElementById('s'),c=document.getElementById('c'),t=document.getElementById('t');
+for(let i=0;i<60;i++){const p=document.createElement('p');p.textContent='post '+i;p.dataset.messageId='p'+i;c.append(p)}
+t.innerHTML='<p>para</p>'.repeat(12);
+const log=[];let held='end';
+const atEnd=()=>s.scrollHeight-s.scrollTop-s.clientHeight<48;
+s.addEventListener('scroll',()=>{held=atEnd()?'end':'post';log.push('scroll '+held+' gap '+Math.round(s.scrollHeight-s.scrollTop-s.clientHeight))});
+const settle=()=>{if(held==='end')s.scrollTop=s.scrollHeight;log.push('settle '+held)};
+const ro=new ResizeObserver(settle);ro.observe(s);ro.observe(c);
+s.scrollTop=s.scrollHeight;
+window.send=(gapMs)=>new Promise(r=>{requestAnimationFrame(()=>{held='end';log.length=0;
+  t.innerHTML='';                                  // the box empties at once
+  setTimeout(()=>{const p=document.createElement('div');p.innerHTML='<p>reply line</p>'.repeat(6);c.append(p)},gapMs); // the reply comes later
+  setTimeout(()=>r({held,gap:Math.round(s.scrollHeight-s.scrollTop-s.clientHeight),log:log.join(' | ')}),600)})});
+</script></body></html>
+<script>
+window.grow=(px)=>new Promise(r=>{held='end';log.length=0;
+  s.scrollTop=s.scrollHeight;                     // settle writes the end
+  setTimeout(()=>{const d=document.createElement('div');d.style.height=px+'px';c.append(d)},0); // content grows before the scroll event
+  setTimeout(()=>r({held,gap:Math.round(s.scrollHeight-s.scrollTop-s.clientHeight),log:log.join(' | ')}),600)});
+</script>
