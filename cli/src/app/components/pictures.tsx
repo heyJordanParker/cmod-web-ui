@@ -158,8 +158,6 @@ function Arrows({ hasBefore, hasAfter, go }: { readonly hasBefore: boolean; read
   )
 }
 
-const frame = 'relative w-[480px] max-w-full overflow-hidden rounded-xl border border-border bg-card'
-
 /** Moves with the arrow keys while the focus is in the row. */
 const withArrows = (go: (by: -1 | 1) => void) => (event: KeyboardEvent) => {
   if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || event.metaKey || event.altKey || event.ctrlKey) return
@@ -182,25 +180,25 @@ function Carousel({ pictures, onOpen }: { readonly pictures: readonly Shown[]; r
     if (row != null && thumb !== undefined) row.scrollTo({ left: thumb.offsetLeft - (row.clientWidth - thumb.clientWidth) / 2, behavior: 'smooth' })
   }, [at])
   return (
-    <div role="group" aria-label={`${pictures.length} pictures`} className={cn(frame, 'group/pictures')} onKeyDown={withArrows((by) => show(at + by))}>
-      <div className="relative">
+    <div role="group" aria-label={`${pictures.length} pictures`} className="group/pictures w-[480px] max-w-full" onKeyDown={withArrows((by) => show(at + by))}>
+      <div className="relative overflow-hidden rounded-xl bg-foreground/4">
         <div ref={slides} tabIndex={0} aria-label={`Picture ${at + 1} of ${pictures.length}`} onScroll={({ currentTarget: view }) => setAt(Math.round(view.scrollLeft / view.clientWidth))} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && (event.preventDefault(), event.stopPropagation(), onOpen(at))} className="flex aspect-[16/10] snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]">
           {pictures.map((picture, index) => (
-            <button key={picture.id} type="button" tabIndex={-1} onClick={() => onOpen(index)} aria-label={`Open ${picture.name}`} className="flex size-full shrink-0 cursor-zoom-in snap-center snap-always items-center justify-center p-3">
-              <img src={attachmentHref(picture.id)} alt={picture.name} loading="lazy" draggable={false} className="max-h-full max-w-full rounded-md object-contain" />
+            <button key={picture.id} type="button" tabIndex={-1} onClick={() => onOpen(index)} aria-label={`Open ${picture.name}`} className="flex size-full shrink-0 cursor-zoom-in snap-center snap-always items-center justify-center">
+              <img src={attachmentHref(picture.id)} alt={picture.name} loading="lazy" draggable={false} className="size-full object-contain" />
             </button>
           ))}
         </div>
         <Arrows hasBefore={at > 0} hasAfter={at < pictures.length - 1} go={(by) => show(at + by)} />
-        <span className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums backdrop-blur-sm">{at + 1} / {pictures.length}</span>
       </div>
-      <div ref={strip} className="relative flex gap-1.5 overflow-x-auto overscroll-x-contain border-t border-border p-2 [scrollbar-width:none]">
+      <div ref={strip} className="relative mt-1.5 flex gap-1.5 overflow-x-auto overscroll-x-contain rounded-lg [scrollbar-width:none]">
         {pictures.map((picture, index) => (
-          <button key={picture.id} type="button" tabIndex={-1} aria-label={`Show ${picture.name}`} aria-current={index === at} onClick={() => show(index)} className="h-10 w-14 shrink-0 overflow-hidden rounded-md opacity-45 outline-1 -outline-offset-1 outline-border transition-opacity hover:opacity-80 aria-[current=true]:opacity-100 aria-[current=true]:outline-2 aria-[current=true]:outline-foreground/60">
+          <button key={picture.id} type="button" tabIndex={-1} aria-label={`Show ${picture.name}`} aria-current={index === at} onClick={() => show(index)} className="h-11 w-[4.25rem] shrink-0 overflow-hidden rounded-lg opacity-40 transition-opacity hover:opacity-75 aria-[current=true]:opacity-100">
             <img src={attachmentHref(picture.id)} alt="" draggable={false} className="size-full object-cover object-left-top" />
           </button>
         ))}
       </div>
+      <span className="mt-1.5 block text-xs text-muted-foreground tabular-nums">{at + 1} of {pictures.length} pictures</span>
     </div>
   )
 }
