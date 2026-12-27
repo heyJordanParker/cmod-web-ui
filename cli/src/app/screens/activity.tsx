@@ -114,7 +114,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
           onClick={(event) => !wasSwiped() && (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && acts.open(row)}
           className="group relative cursor-pointer touch-pan-y bg-background"
         >
-          <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : isFocused && 'pointer-fine:bg-foreground/4', isLastOpen && 'max-lg:bg-primary/15 max-lg:shadow-[inset_3px_0_0_var(--color-primary)]', isFocused && 'lg:shadow-[inset_2px_0_0_var(--color-primary)]')}>
+          <div className={cn('flex gap-3 px-4 py-3 md:px-5', isOpen || isSelected ? 'bg-primary/8' : isFocused && 'pointer-fine:bg-foreground/4', isLastOpen && 'max-lg:bg-primary/15')}>
             {isSelecting && <Checkbox aria-label="Select" checked={isSelected} onCheckedChange={() => acts.select(row.thread)} className="mt-3" />}
             <span className="mt-0.5 size-9 shrink-0">
               <Avatar message={row.post} name={author} size="large" />

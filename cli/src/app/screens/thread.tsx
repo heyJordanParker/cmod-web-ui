@@ -573,7 +573,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
         if (isNext) onNext?.()
       }}
     >
-      <div data-message-card {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col rounded-xl border border-input bg-card focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+      <div data-message-card {...attached.zone} className={cn('mx-auto flex max-w-3xl flex-col rounded-xl border border-input bg-card focus-within:border-ring', attached.isOver && 'border-primary bg-primary/5')}>
         {quick.list}
         <div className="flex flex-col gap-2 p-2">
           <MessageBox draft={draftKey} onType={tellTyping} placeholder={to !== undefined ? `Reply to ${name}` : isWaitingOnYou(task) ? 'Answer the question' : 'Reply in the thread'} audience={audience} isFocusedFirst={to !== undefined || (isWriting && canTakeCursor())} attached={attached} />

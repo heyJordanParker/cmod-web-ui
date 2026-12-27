@@ -221,7 +221,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
       }}
       data-draft={box}
     >
-      <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+      <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-ring', attached.isOver && 'border-primary bg-primary/5')}>
         <MessageBox draft={box} placeholder={`New thread in #${channel}. The first line is its title.`} audience={{ channel }} attached={attached} />
         <AttachedFiles attached={attached} />
         <div className="flex items-center justify-end gap-2">
@@ -269,7 +269,7 @@ function BoardHome() {
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">Post to the Board</h2>
-          <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+          <div data-message-card {...attached.zone} className={cn('flex flex-col gap-2 rounded-2xl border border-input bg-card px-2 pt-2 pb-2 shadow-sm focus-within:border-ring', attached.isOver && 'border-primary bg-primary/5')}>
             <MessageBox draft="home" placeholder="Write a message. The first line is its title." audience={{ channel }} attached={attached} />
             <AttachedFiles attached={attached} />
             <div className="flex flex-wrap items-center gap-2">
@@ -569,7 +569,7 @@ function BoardStream() {
         className={screens.under}
         actions={
           <div className="flex items-center gap-1.5">
-            <label className="flex w-36 items-center rounded-md border border-border bg-card ps-2 focus-within:w-56 focus-within:border-primary/60 max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
+            <label className="flex w-36 items-center rounded-md border border-border bg-card ps-2 focus-within:w-56 focus-within:border-ring max-sm:w-24 max-sm:focus-within:w-40 motion-safe:transition-[width]">
               <Search className="size-3.5 shrink-0 text-muted-foreground/70" />
               <Input nativeInput unstyled size="sm" type="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search" aria-label="Search these threads" className="min-w-0 flex-1 text-[13px]" />
               {typed !== '' && (

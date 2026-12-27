@@ -43,3 +43,4 @@ cmod-web-ui copies T3 Code's web app (`references/t3code/apps/web`): one session
 - Deviation: a thread draws all its posts, where T3 Code draws the rows near the screen <- a link and the browser's search reach each one.
 - Deviation: what opens at the right lies over what is open there, where T3 Code gives each a tab <- Jordan chose it, and closing one shows the one under it.
 - Deviation: the search pane copies VS Code's Search view, with posts under the files <- Jordan asked for it, and T3 Code has no search of texts.
+- Deviation: focus is a soft grey edge, where T3 Code's is blue <- Jordan chose it, and blue says what a press does.

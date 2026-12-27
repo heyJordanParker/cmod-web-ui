@@ -88,7 +88,8 @@
   --destructive-foreground: #f87171;
   --border: rgb(255 255 255 / 8%);
   --input: rgb(255 255 255 / 11%);
-  --ring: var(--primary);
+  /* Focus is never blue: blue is for what a press does. */
+  --ring: color-mix(in srgb, var(--foreground) 24%, transparent);
   --info: #3b82f6;
   --chart-1: var(--primary);
   --chart-2: #2dd4bf;
@@ -188,6 +189,13 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The browser's own focus outline is blue too. */
+@layer base {
+  * {
+    outline-color: var(--ring);
+  }
 }
 
 ::selection {

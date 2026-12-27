@@ -84,7 +84,7 @@ export function NewSessionScreen() {
           }}
         >
           <h2 className="text-center text-2xl font-semibold tracking-tight">What should Claude work on?</h2>
-          <div data-message-card {...attached.zone} className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-primary/60">
+          <div data-message-card {...attached.zone} className="flex flex-col gap-2 rounded-2xl border border-input bg-card px-3 pt-3 pb-2 shadow-sm focus-within:border-ring">
             <MessageBox isFocusedFirst draft={newSessionBox} placeholder="Describe the task" audience={{ place: { machine: chosenMachine, folder: chosenFolder } }} className="max-h-80 min-h-18" attached={attached} />
             <AttachedFiles attached={attached} />
             <div className="flex flex-wrap items-center gap-2">

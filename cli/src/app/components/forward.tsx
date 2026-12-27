@@ -65,7 +65,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
   }
   return (
     <Command loop shouldFilter={false} label="To" className="relative">
-      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 focus-within:border-primary/60" onClick={() => field.current?.focus()}>
+      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 focus-within:border-ring" onClick={() => field.current?.focus()}>
         <span className="text-[13px] text-muted-foreground">To</span>
         {to.map((each) => (
           <span key={each.key} data-receiver={each.name} className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary/12 py-0.5 pr-0.5 pl-1.5 text-[13px] font-medium text-primary">
@@ -144,7 +144,7 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
         >
           <DialogTitle className="text-base">Forward message</DialogTitle>
           <To to={to} setTo={setTo} field={field} />
-          <div data-message-card {...attached.zone} className={cn('flex shrink-0 flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-primary/60', attached.isOver && 'border-primary bg-primary/5')}>
+          <div data-message-card {...attached.zone} className={cn('flex shrink-0 flex-col gap-2 rounded-xl border border-input bg-card p-2 focus-within:border-ring', attached.isOver && 'border-primary bg-primary/5')}>
             <MessageBox draft={box} placeholder="Add a message" audience={to[0]?.audience ?? { channel: post.channel }} className="max-h-40" attached={attached} />
             <AttachedFiles attached={attached} />
           </div>

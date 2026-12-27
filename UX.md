@@ -627,7 +627,7 @@ Sees: how many rows Unread holds, in red, and one less as a row leaves Unread. T
 Goes to: stays
 
 ## Point at a row, on a Mac
-Sees: the row marked with the blue line, with its check and its menu button. Every key acts on the marked row, and the arrow keys go on from it. Off the list, the open thread's row is marked. The age and the unread dot stay, so the age still opens its card.
+Sees: the row marked by its background, with its check and its menu button. Every key acts on the marked row, and the arrow keys go on from it. Off the list, the open thread's row is marked. The age and the unread dot stay, so the age still opens its card.
 Goes to: stays
 
 ## Point at the check on a row, or above a thread opened from Activity
@@ -651,7 +651,7 @@ Sees: the row as it was, with its dot when you have not answered it. The label o
 Goes to: stays
 
 ## Go back from a thread on the phone, with a swipe or the arrow
-Sees: the row they opened, marked with a blue line at its left and a blue tint. The list is where they left it, and moves only when news took that row off the screen. After an answer the row is still in its place. After a link to a thread with no row, the row they came from is marked. The mark stays until they open another row or leave Activity.
+Sees: the row they opened, marked with a blue tint. The list is where they left it, and moves only when news took that row off the screen. After an answer the row is still in its place. After a link to a thread with no row, the row they came from is marked. The mark stays until they open another row or leave Activity.
 Goes to: Activity
 
 ## Move with an arrow key while a thread is open
