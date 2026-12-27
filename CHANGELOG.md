@@ -4,6 +4,13 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.85.5] - 2026-12-27
+
+### Changed
+
+- The box, field, or button you are in has a soft grey edge in place of a blue one.
+- The marked row in Activity stands out by its background alone, with no blue bar at its left.
+
 ## [1.85.4] - 2026-12-27
 
 ### Fixed
