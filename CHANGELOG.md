@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.88.0] - 2026-12-27
+
+### Added
+
+- Underline in the message box, by its button or ⌘U. It stays underlined in the sent post, in a quote of it, and when you paste it.
+
+### Fixed
+
+- What you type after a long message is no longer dimmed in the message box.
+
 ## [1.87.0] - 2026-12-27
 
 ### Added
