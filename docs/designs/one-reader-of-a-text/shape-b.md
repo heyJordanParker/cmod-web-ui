@@ -14,7 +14,7 @@ ProseMirror's own Markdown reader, prosemirror-markdown, reads markdown-it's tok
 
 The nearest shape that holds keeps the post's tree but reads it with its places. The post's hast tree keeps the mdast positions through remark-rehype, rehype-raw, and rehype-sanitize. I printed them for every element the box draws. So `draft.ts` walks the hast that `text.ts` makes, with no reader of its own, and takes every word from the source by its place.
 
-I ported `docOf` to hast as a spike in `/tmp/th_co2vzkn7ej66/shape-b-spike/hast-draft.ts`:
+I ported `docOf` to hast as a spike in [proto-b/hast-draft.ts](proto-b/hast-draft.ts):
 
 - All 14 tests of `cli/tests/draft.test.ts` pass against it (`draft-hast.test.ts` beside it).
 - 56 of the 57 drafts come back letter for letter. The one that changes, `* a\n* b` to `- a\n- b`, changes today too.

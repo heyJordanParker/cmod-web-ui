@@ -4,8 +4,8 @@ import type { Nodes, Root } from 'mdast'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified, type Processor } from 'unified'
-import { rehypePlugins, withQuotesEnded } from '/tmp/th_co2vzkn7ej66/app/cli/src/app/lib/text.js'
-import { walk } from '/tmp/th_co2vzkn7ej66/app/cli/src/shared/walk.js'
+import { rehypePlugins, withQuotesEnded } from '../../../../cli/src/app/lib/text.js'
+import { walk } from '../../../../cli/src/shared/walk.js'
 import { remarkPlugins } from './reader.ts'
 
 /** The lines withQuotesEnded adds, by their line number in the text it returns. */

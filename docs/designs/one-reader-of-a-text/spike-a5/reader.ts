@@ -4,8 +4,8 @@ import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified, type PluggableList, type Processor } from 'unified'
-import { starInWord } from '/tmp/th_co2vzkn7ej66/app/cli/src/app/lib/text.js'
-import { walk } from '/tmp/th_co2vzkn7ej66/app/cli/src/shared/walk.js'
+import { starInWord } from '../../../../cli/src/app/lib/text.js'
+import { walk } from '../../../../cli/src/shared/walk.js'
 
 const ownStar = '\u{E000}'
 const partsIn = (node: Nodes): readonly Nodes[] => ('children' in node ? node.children : [])

@@ -37,7 +37,7 @@ E = A1 + A2 + A3 + A4 + A5.
 
 ## Evidence
 
-The prototype is in `/tmp/th_co2vzkn7ej66/proto-a/`, outside the worktree:
+The prototype is in [proto-a/](proto-a/); its corpus of live posts stays out of the repository:
 
 - `reader.ts`: A1.
 - `draft.ts`: `draft.ts` with A3 applied.
