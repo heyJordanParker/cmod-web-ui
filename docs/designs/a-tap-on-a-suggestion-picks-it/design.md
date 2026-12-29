@@ -4,10 +4,14 @@
 > In the tagging menus, I can’t actually tap on items on mobile. See what the scope of this actually is and fix it (maybe it’s desktop as well, I don’t really click those with my mouse much)
 > <cite>Jordan, 12-29</cite>
 
+> you should be doing your own research
+> <cite>Jordan, 12-29</cite>
+
 - **"the tagging menus"**: the suggestion list over every message box, of agents, projects, channels, threads, and people after @, of Skills after /, and of hashtags after #, in `suggestion-list.tsx`. One list draws all three, so one fix reaches all three.
 - **"can't actually tap on items on mobile"**: a tap on a row puts no chip in the box. This design makes the tap pick the row.
 - **"See what the scope of this actually is"**: every control over a box that keeps its focus the same way: the suggestion rows, the phone's format row, the quote bar, and the list under Forward's "To". This design changes all four.
-- **"maybe it's desktop as well"**: a click with a mouse. In headless Chrome a click picks the row today. Firefox and Safari on a Mac are not checked here, and the same change covers them.
+- **"maybe it's desktop as well"**: a click with a mouse. A click picks the row today in Chrome, and in headless WebKit and Firefox. The change keeps the click.
+- **"doing your own research"**: the cause below comes from what other apps with the same list met on iOS Safari, and from WebKit's own bug.
 
 ## Related requests
 Jordan, 12-25: "An INPUT fucking field shouldn't crash the app."
@@ -22,33 +26,34 @@ Jordan tags an agent with one tap, as the list promises, on the phone he answers
 none
 
 ## Current state
-A tap on a row of the list does nothing on his iPhone. The keys, Return and Tab, pick a row. In Chrome a tap and a click pick it.
+A tap on a row does nothing on his iPhone. Return and Tab pick a row. A click picks it on a Mac.
 
 ## Root cause
-1. A tap on a row sends the row a `mousedown`, whose default moves the focus out of the box. The box's blur closes the list, so the click that follows lands on the page under it. Headless Chrome as an iPhone shows it once the row's pointerdown handler does not run: `touchstart, pointerup, touchend, mousedown:row, focusout, click:BODY`, the text stays "@jar", and the box loses the cursor.
-2. The row keeps the box's focus only by `preventDefault` on `pointerdown`, which keeps the focus only where the browser ties the `mousedown` to the pointer. Chrome does. Safari on the iPhone sends a `mousedown` of its own after the tap. That step is read from what Jordan met, because no iPhone Safari runs here.
+1. Each row keeps the box's focus with `preventDefault` on `pointerdown`, and picks in its `click`.
+2. iOS Safari breaks that pair in two ways, both reported for this exact list. A prevented touch `pointerdown` counts as a canceled touch, so WebKit sends no `click` ([vercel-labs/ui #2417](https://github.com/vercel-labs/ui/issues/2417), [coforge #665](https://github.com/LRM-Teams/coforge/pull/665)). And iOS moves the focus at a tap even after the prevent (WebKit bug 312692, [atmos-weather-app #9](https://github.com/arafamdev/atmos-weather-app/pull/9)), so the box's blur closes the list before any `click` arrives.
+3. Chrome sends the `click` after a prevented touch `pointerdown`, and headless WebKit on a Mac does too, which is why every test here picked the row.
 
-**Root cause:** each control over a message box keeps the box's focus by preventing `pointerdown`, since the first message box: the suggestion rows, the phone's format row, the quote bar, and Forward's list. T3 Code prevents the `mousedown`, whose default is the focus move in every browser.
-**Also causes:** the phone's format row takes the focus and gives it back at each press, and Forward's list on the phone. Searched the Board and every design's Root cause: nothing else.
-**Proof:** with the row's pointerdown handler kept from running, the tap picks nothing. With a `mousedown` `preventDefault` on the row, the same tap gives `mousedown:row, click:row`, the chip in the box, and the cursor still in it.
+**Root cause:** each control over a message box acts in `click`, which iOS Safari drops or sends too late after a held `pointerdown`, since the first message box: the suggestion rows, the phone's format row, the quote bar, and Forward's list.
+**Also causes:** a tap on Bold in the phone's format row, on Quote, and on a row under Forward's "To".
+**Proof:** headless Chrome as an iPhone shows the second way once the focus leaves: `touchstart, pointerup, touchend, mousedown:row, focusout, click:BODY`, and the text stays "@jar". The first way shows only on an iPhone, so the reports above stand for it, and Jordan's tap on the release proves the fix.
 **Decided by:** the cmod-web-ui orchestrator
 
 ## Solution
-Each control over a box prevents the press's `mousedown`, as T3 Code's composer menu does, so a tap and a click leave the box its focus in every browser, and the row's click picks it.
+A control over a box keeps preventing `pointerdown`, so the box keeps the focus and the keyboard stays up, and a touch acts at its `pointerup`, which iOS Safari sends before it moves the focus or drops the `click`. The `click` after it is skipped, and a mouse still acts in `click`. This is the fix coforge shipped for the same list ([coforge #666](https://github.com/LRM-Teams/coforge/pull/666)).
 
 ## Ways
-| What he wants | CURRENT | A: prevent `mousedown`, as T3 Code | B: the list outlives the blur |
+| What he wants | CURRENT | A: act at a touch's `pointerup` | B: prevent `mousedown`, as T3 Code |
 | --- | --- | --- | --- |
 | A tap on a row picks it on the phone | no | yes | yes |
-| A click picks it on a Mac | yes in Chrome | yes | yes |
-| Every control with the same cause works | no | yes | no |
+| A click picks it on a Mac | yes | yes | yes |
 | The keyboard and the cursor stay | no | yes | no |
+| Every control with the same cause works | no | yes | yes |
 
-CURRENT: the tap above gives `click:BODY` and no chip. B: the box still loses the focus at the tap, so the phone drops its keyboard and raises it again, and the format row and Forward's list keep the fault.
+B is revision 1. A tap then blurs the box, so the keyboard drops at every pick and comes back, and iOS moves the focus at a tap anyway.
 
 ## User's perspective
-- **New:** a tap on a suggestion tags it, on the phone and with a mouse.
-- **Stays:** the list, its order, its keys, and every format button.
+- **New:** a tap on a suggestion tags it, and a tap on Bold, Quote, or a row under "To" does its action, on the phone.
+- **Stays:** the list, its order, its keys, every format button, and the click with a mouse.
 - **Gives up:** nothing.
 
 ## UX
@@ -59,27 +64,29 @@ No control is added, moved, or taken away. UX.md: none.
 ## Architecture
 ```mermaid
 flowchart TD
-  T["a tap or a click on a control over the box"] --> M["mousedown: prevented, so the box keeps its focus"]
-  M --> C["click: the control does its action"]
-  C --> B["the box, still focused, with the list open until the pick"]
+  P["pointerdown on a control over the box: prevented"] --> T{"touch?"}
+  T -->|yes| U["pointerup on the same control: it acts, and the click after it is skipped"]
+  T -->|no| C["click: it acts"]
+  U --> B["the box, still focused, keyboard up"]
+  C --> B
 ```
-Before, the first step was `pointerdown: prevented`, and in Safari the `mousedown` after it moved the focus out.
+Before, every press acted in `click`, which iOS Safari drops after the prevented `pointerdown`.
 
-1. **One Precedent?** Yes. T3 Code's composer menu row prevents `mousedown` and acts on `click`. `direct-conversation.tsx` does the same already.
+1. **One Precedent?** Yes. coforge's mention list fixed the same fault this way. T3 Code acts in `click` and keeps the focus by `mousedown`, which drops the keyboard on iOS.
 2. **Do the Modules' Precedents hold?** Yes.
-3. **First principles?** The box holds the focus while a person presses a control over it. The browser moves the focus in the default of `mousedown`, so that is the one event to prevent.
+3. **First principles?** A press over the box must act without the box losing the focus. `pointerup` is the last event iOS sends before it moves the focus, so a touch acts there.
 4. **Does today's Architecture support it?** Yes: `pick` and every format button already give the box its focus back.
-5. **One simple call for each action?** Yes, no call changes.
+5. **One simple call for each action?** Yes. One function, `pressOverBox` in `cli/src/app/lib/press.ts`, gives a control its three handlers, and the four controls use it in the place of their own `onPointerDown`.
 
-The work changes the press handler of four files: `components/suggestion-list.tsx`, `components/format-bar.tsx`, `components/selection-bar.tsx`, and `components/forward.tsx`. A field inside the format row, the link's address, still takes its focus. No data and no Decision changes.
+`pressOverBox()` returns `onPointerDown`, `onPointerUp`, and `onClickCapture`. The first prevents the default, except on a field, such as the link's address, which takes the focus. The second, for a touch that ends on the control it started on, sends that control a `click`. The third skips the browser's own `click` that follows it. A finger that scrolls the list sends `pointercancel`, so a scroll picks nothing. No data and no Decision changes.
 
 ### Breadboard
 | Affordance | Place | Wires out |
 | --- | --- | --- |
-| Suggestion row | the list over the box | `mousedown`: prevented. `click`: `box.pick(choice)` |
-| Format button | the phone's row, the Mac's bar | `mousedown`: prevented unless the target is the link field. `click`: the format |
-| Quote | the bar over selected post text | `mousedown`: prevented, so the selection stays. `click`: the quote |
-| Forward's "To" row | the list under "To" | `mousedown`: prevented. `click`: the pick |
+| Suggestion row | the list over the box | `pressOverBox()`. `click`: `box.pick(choice)` |
+| Format button | the phone's row, the Mac's bar | `pressOverBox()` on the row, the link field excepted. `click`: the format |
+| Quote | the bar over selected post text | `pressOverBox()` on the bar, so the selection stays. `click`: the quote |
+| Forward's "To" row | the list under "To" | `pressOverBox()` on the list. `click`: the pick |
 
 ## cmod-web-ui, `cli`
 ### Capabilities
@@ -208,13 +215,15 @@ Other projects: none
 none
 
 ## Verification
-- Headless Chrome as an iPhone, signed in as a test user, with every write aborted: type "@jar" in a reply box, keep the page's pointerdown handlers from running, and tap the third row. Expected: `mousedown:row, click:row`, its chip in the box, and the box still focused.
-- The same with a mouse click at 1280 px: its chip in the box.
+- A test of `pressOverBox` in `cli/tests/`: a touch `pointerdown` and `pointerup` on one control runs its action once, also when the browser's `click` follows; a mouse `click` runs it once; a `pointercancel` runs nothing.
+- Headless WebKit and Chrome as an iPhone, signed in as a test user, with every write aborted: type "@jar" in a reply box and tap the third row. Expected: its chip in the box, once, and the box still focused.
+- The same with a mouse click at 1280 px.
 - `grep -rn "onPointerDown" cli/src/app/components | grep preventDefault` prints nothing.
 
 ## Done when
 - A tap on any row of the @, /, and # lists puts its chip in the box with the cursor after it and the keyboard up, in Safari on Jordan's iPhone, which he tries in the release.
-- A click does the same in Chrome, seen in headless Chrome.
+- A click does the same on a Mac.
 
 ## Revisions
-- Revision 1.
+- Revision 1: prevent `mousedown`, as T3 Code. Withdrawn: headless WebKit picked the row on today's code, so it fixed nothing seen, and it drops the keyboard.
+- Revision 2: a touch acts at its `pointerup`, from what coforge and others met on iOS Safari.
