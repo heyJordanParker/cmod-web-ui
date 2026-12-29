@@ -3,7 +3,7 @@ import type { Element, Nodes } from 'hast'
 import type { BoardMessage } from '../src/shared/board.js'
 import { forwarding, linesOfQuote, postOfQuote } from '../src/app/lib/quoted.js'
 import { messageLinked, messageNamed } from '../src/shared/quotes.js'
-import { markdownOf, quotedIn, treeOf, withQuotesEnded } from '../src/app/lib/text.js'
+import { markdownOf, quotedIn, treeOf } from '../src/app/lib/text.js'
 
 const post = (id: string, text: string, more: Partial<BoardMessage> = {}) => ({ id, thread: 'th_1', text, re: 'th_1', replyTo: null, createdAt: `2026-12-26T10:0${id.at(-1)}:00Z`, author: { kind: 'person', handle: 'person', name: 'Jordan' }, ...more }) as BoardMessage
 
@@ -11,7 +11,7 @@ const agent = { author: { kind: 'agent', handle: 'a1b2c3d4', name: 'dent' } } as
 
 function quoteIn(text: string) {
   const find = (node: Nodes): Element | undefined => (node.type === 'element' && node.tagName === 'blockquote' ? node : 'children' in node ? (node.children as Nodes[]).map(find).find((each) => each !== undefined) : undefined)
-  return quotedIn(find(treeOf(withQuotesEnded(markdownOf(text))))!)
+  return quotedIn(find(treeOf(markdownOf(text)))!)
 }
 
 const message = ['The menu is **too long**.', '', '@[person+ag_1] can we fold it? It hides my text.', 'And the date is unclear.', '', 'Ship it after.'].join('\n')

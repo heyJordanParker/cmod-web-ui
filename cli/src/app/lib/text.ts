@@ -1,15 +1,16 @@
 import { timeLabel } from '@cmodjs/core/references.js'
 import type { Element, Nodes, Root } from 'hast'
+import type { Html, Nodes as MarkdownNode, Parent, PhrasingContent, Root as MarkdownTree } from 'mdast'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
-import { unified, type PluggableList } from 'unified'
+import { unified, type PluggableList, type Processor } from 'unified'
 import { artifactIn } from '../../shared/artifacts.js'
 import { labelHref, linkHashtags } from '../../shared/labels.js'
-import { linkReferences, linkSkills, nameOf, outsideLinks, referencesIn, refOf, type FoundRef, type Mentionable, type Ref } from '../../shared/mentions.js'
+import { linkReferences, linkSkills, nameOf, referencesIn, refOf, type FoundRef, type Mentionable, type Ref } from '../../shared/mentions.js'
 import { fold, walk } from '../../shared/walk.js'
 import { reads } from './reading.js'
 
@@ -50,39 +51,105 @@ const keepLines = () => (tree: Root): void =>
     return childrenOf(node)
   })
 
-/** How every text in the app is read, drawn with its styling or as plain words. */
-export const remarkPlugins: PluggableList = [remarkGfm, remarkBreaks]
-export const rehypePlugins: PluggableList = [keepMeta, rehypeRaw, [rehypeSanitize, schema], keepLines]
+const partsIn = (node: MarkdownNode): readonly MarkdownNode[] => ('children' in node ? node.children : [])
 
-export const calloutMark = /^\[!([a-z]+)\]([^\n]*)\n?/i
+/** The lines a text needs after a quote, by their number once they stand there. Markdown takes a line right under a quote into the quote, and its writer meant it as their own. */
+function linesAfterQuotes(text: string): number[] {
+  const lines = text.split('\n')
+  let isCode = false
+  const added: number[] = []
+  for (const [index, line] of lines.entries()) {
+    if (/^(?:```|~~~)/.test(line.trimStart())) isCode = !isCode
+    if (!isCode && line.startsWith('>') && /^[^>\s]/.test(lines[index + 1] ?? '')) added.push(index + 2 + added.length)
+  }
+  return added
+}
+
+/** Ends each quote before the line under it, and counts every place back in the text as it was written. */
+function quotesEnded(this: Processor) {
+  const parse = this.parser!
+  let added: number[] = []
+  this.parser = (doc, file) => {
+    added = linesAfterQuotes(doc)
+    if (added.length === 0) return parse(doc, file)
+    const lines = doc.split('\n')
+    for (const line of added) lines.splice(line - 1, 0, '')
+    return parse(lines.join('\n'), file)
+  }
+  const back = (point: { line: number; offset?: number | undefined }) => {
+    const before = added.filter((line) => line < point.line).length
+    point.line -= before
+    if (point.offset !== undefined) point.offset -= before
+  }
+  return (tree: MarkdownTree) => {
+    if (added.length === 0) return
+    walk<MarkdownNode>([tree], (node) => {
+      if (node.position !== undefined) {
+        back(node.position.start)
+        back(node.position.end)
+      }
+      return partsIn(node)
+    })
+  }
+}
 
 /** A star between two letters is the writer's own, so it styles nothing. */
 export const starInWord = /(?<=[\p{L}\p{N}])\*(?=[\p{L}\p{N}])/gu
 
+/** Stands for a star between two letters while Markdown reads the text. It is as long as the star, so every place in the text stays right. */
+const ownStar = '\u{E000}'
+
+function ownStars(this: Processor) {
+  const parse = this.parser!
+  this.parser = (doc, file) => parse(doc.replace(starInWord, ownStar), file)
+  return (tree: MarkdownTree) =>
+    walk<MarkdownNode>([tree], (node) => {
+      const fields = node as unknown as Record<string, unknown>
+      for (const key of ['value', 'url', 'alt', 'title', 'lang', 'meta']) if (typeof fields[key] === 'string') fields[key] = fields[key].replaceAll(ownStar, '*')
+      return partsIn(node)
+    })
+}
+
+const isTag = (node: MarkdownNode, tag: string): boolean => node.type === 'html' && (node as Html).value === tag
+
+/** Markdown reads `<u>` and `</u>` as two tags beside the words between them. This makes them one node, which the post draws as `u` and the box as its underline. */
+function underlines() {
+  const paired = (nodes: readonly PhrasingContent[]): PhrasingContent[] => {
+    const out: PhrasingContent[] = []
+    let closed = -1
+    for (const [at, node] of nodes.entries()) {
+      if (at <= closed) continue
+      const end = isTag(node, '<u>') ? nodes.findIndex((each, index) => index > at + 1 && isTag(each, '</u>')) : -1
+      if (end === -1) out.push(node)
+      else {
+        out.push({ type: 'underline', data: { hName: 'u' }, children: nodes.slice(at + 1, end), position: { start: node.position!.start, end: nodes[end]!.position!.end } } as never)
+        closed = end
+      }
+    }
+    return out
+  }
+  return (tree: MarkdownTree) =>
+    walk<MarkdownNode>([tree], (node) => {
+      if ('children' in node && node.children.some(({ type }) => type === 'html')) (node as Parent).children = paired(node.children as PhrasingContent[]) as never
+      return partsIn(node)
+    })
+}
+
+/** How every text in the app is read, for the post and the message box alike. Each step keeps every place in the text as it was written. */
+export const remarkPlugins: PluggableList = [quotesEnded, ownStars, remarkGfm, remarkBreaks, underlines]
+export const rehypePlugins: PluggableList = [keepMeta, rehypeRaw, [rehypeSanitize, schema], keepLines]
+
+const markdownReader = unified().use(remarkParse).use(remarkPlugins).freeze()
+
+/** The Markdown tree of a text, with the place of each node in it. */
+export const markdownTreeOf = (text: string): MarkdownTree => markdownReader.runSync(markdownReader.parse(text)) as MarkdownTree
+
+export const calloutMark = /^\[!([a-z]+)\]([^\n]*)\n?/i
+
 const noSkills: ReadonlyMap<string, unknown> = new Map()
 
 /** A text as Markdown whose references, Skills, and hashtags are links. */
-export const markdownOf = (text: string, references?: readonly FoundRef[], skills = noSkills): string =>
-  outsideLinks(linkHashtags(linkSkills(linkReferences(text, references), skills)), (part) => part.replace(starInWord, '\\*'))
-
-/** Markdown takes a line right under a quote into the quote, and its writer meant it as their own. */
-export function withQuotesEnded(text: string): string {
-  const lines = text.split('\n')
-  let isCode = false
-  return lines
-    .flatMap((line, index) => {
-      if (/^(?:```|~~~)/.test(line.trimStart())) isCode = !isCode
-      return !isCode && line.startsWith('>') && /^[^>\s]/.test(lines[index + 1] ?? '') ? [line, ''] : [line]
-    })
-    .join('\n')
-}
-
-/** The line of the drawn text that a line of its file is on. */
-export function lineDrawn(file: string, line: number): number {
-  const shown = withoutFrontMatter(file)
-  const before = file.slice(0, file.length - shown.length).split('\n').length - 1
-  return withQuotesEnded(shown.split('\n').slice(0, line - before).join('\n')).split('\n').length
-}
+export const markdownOf = (text: string, references?: readonly FoundRef[], skills = noSkills): string => linkHashtags(linkSkills(linkReferences(text, references), skills))
 
 const reader = unified().use(remarkParse).use(remarkPlugins).use(remarkRehype).freeze()
 
@@ -194,7 +261,7 @@ export function saidIn(text: string, names: Names, references?: readonly FoundRe
   for (const upTo of parts) {
     const end = upTo === Infinity ? -1 : shown.indexOf('\n\n', upTo)
     const part = end === -1 ? shown : shown.slice(0, end)
-    const own = oneLine(wordsOf(treeOf(withQuotesEnded(markdownOf(part, within(text, references, part)))), false, namesWith(names)))
+    const own = oneLine(wordsOf(treeOf(markdownOf(part, within(text, references, part))), false, namesWith(names)))
     if (own.length >= enough || (end === -1 && own !== '')) return own
     if (end === -1) break
   }

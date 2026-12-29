@@ -11,7 +11,7 @@ import { Hashtag } from './label.js'
 import { toneOf } from '../lib/constructs.js'
 import { checkVersion } from '../lib/version.js'
 import { reads } from '../lib/reading.js'
-import { calloutMark, markdownOf, rehypePlugins, remarkPlugins, withQuotesEnded } from '../lib/text.js'
+import { calloutMark, markdownOf, rehypePlugins, remarkPlugins } from '../lib/text.js'
 import { Reference } from './mention.js'
 import { noticeTooOld } from './notice.js'
 import { PostButton } from './press.js'
@@ -141,7 +141,7 @@ const keptMost = 500
 const drawn = new Map<string, ReactElement>()
 
 function drawnOf(text: string, references: readonly FoundRef[] | undefined, skills: ReadonlyMap<string, unknown>): ReactElement {
-  const key = withQuotesEnded(markdownOf(text, references, skills))
+  const key = markdownOf(text, references, skills)
   const kept = drawn.get(key)
   if (kept !== undefined) return kept
   const element = reads(key, () => ReactMarkdown({ remarkPlugins, rehypePlugins, components, urlTransform: (url, name) => ((name === 'href' && url.startsWith('attachment:')) || name === 'src' && artifactIn(url) !== undefined ? url : defaultUrlTransform(name === 'src' ? pictureSrc(url) : url)), children: key }), () => <PlainText text={text} />)

@@ -1,12 +1,9 @@
 import type { JSONContent } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
 import type { Blockquote, Heading, Link, Nodes, Paragraph, Parent, PhrasingContent, Root } from 'mdast'
-import remarkGfm from 'remark-gfm'
-import remarkParse from 'remark-parse'
-import { unified, type Processor } from 'unified'
 import { placeOf } from '../../shared/attachments.js'
 import { fold, walk } from '../../shared/walk.js'
-import { calloutMark, starInWord } from './text.js'
+import { calloutMark, markdownTreeOf as treeOf } from './text.js'
 
 /** Words between `<u>` and `</u>`, which Markdown has no sign for. */
 interface Underline extends Parent {
@@ -127,46 +124,7 @@ export const written = (blocks: readonly JSONContent[] = []): string => fold<JSO
 /** The text a message box holds, each tag as the message says it. */
 export const writtenIn = (doc: Node): string => written((doc.toJSON() as JSONContent).content)
 
-/** remark-gfm looks through the finished tree once more for addresses, and what it finds there has no place in the text. The box draws by places, so it reads without that look. */
-function withPlaces(this: Processor): void {
-  const data = this.data()
-  data.fromMarkdownExtensions = (data.fromMarkdownExtensions ?? []).flat().map(({ transforms: _, ...extension }) => extension)
-}
-
-const reader = unified().use(remarkParse).use(remarkGfm).use(withPlaces).freeze()
-
 const partsIn = (node: Nodes): readonly Nodes[] => ('children' in node ? node.children : [])
-
-/** Stands for a star between two letters while Markdown reads the text. It is as long as the star, so every place in the text stays right. */
-const ownStar = '\u{E000}'
-
-/** Markdown reads `<u>` and `</u>` as two tags that stand beside the words between them. */
-function withUnderlines(nodes: readonly PhrasingContent[]): PhrasingContent[] {
-  const paired: PhrasingContent[] = []
-  let closed = -1
-  for (const [at, node] of nodes.entries()) {
-    if (at <= closed) continue
-    const end = node.type === 'html' && node.value === '<u>' ? nodes.findIndex((each, index) => index > at + 1 && each.type === 'html' && each.value === '</u>') : -1
-    if (end === -1) paired.push(node)
-    else {
-      paired.push({ type: 'underline', children: nodes.slice(at + 1, end), position: { start: node.position!.start, end: nodes[end]!.position!.end } })
-      closed = end
-    }
-  }
-  return paired
-}
-
-/** A text as Markdown reads it, where a star between two letters styles nothing, as in a post. */
-function treeOf(text: string): Root {
-  const tree = reader.parse(text.replace(starInWord, ownStar))
-  walk<Nodes>([tree], (node) => {
-    if ('value' in node) node.value = node.value.replaceAll(ownStar, '*')
-    if ('url' in node) node.url = node.url.replaceAll(ownStar, '*')
-    if ('children' in node && node.children.some(({ type }) => type === 'html')) node.children = withUnderlines(node.children as PhrasingContent[])
-    return partsIn(node)
-  })
-  return tree
-}
 
 const styleOf = (node: PhrasingContent, raw: string): Styled | undefined => {
   if (node.type === 'underline') return 'underline'
@@ -179,11 +137,11 @@ const styleOf = (node: PhrasingContent, raw: string): Styled | undefined => {
 /** Whether a link is written as its words and its address, and nothing else. */
 const isNamedLink = (node: Link, raw: string) => raw.startsWith('[') && raw.endsWith(`](${node.url})`) && isLinkable(node.url) && node.children.length > 0
 
-const drawable = new Set(['text', 'underline', 'strong', 'emphasis', 'delete', 'inlineCode', 'paragraph', 'list', 'listItem', 'code'])
+const drawable = new Set(['break', 'text', 'underline', 'strong', 'emphasis', 'delete', 'inlineCode', 'paragraph', 'list', 'listItem', 'code'])
 
 const isOwnLink = (node: Link, raw: string) => raw === node.url || isNamedLink(node, raw)
 
-const isDrawable = (node: Nodes, text: string): boolean => drawable.has(node.type) || (node.type === 'link' && isOwnLink(node, text.slice(node.position!.start.offset, node.position!.end.offset)))
+const isDrawable = (node: Nodes, text: string): boolean => drawable.has(node.type) || (node.type === 'link' && (node.position === undefined || isOwnLink(node, text.slice(node.position.start.offset, node.position.end.offset))))
 
 /** Whether the box can draw all of a quote itself. A table or a picture in one is drawn as the post draws it, and not edited. */
 const isEditable = (quote: Blockquote, text: string): boolean => {
@@ -245,7 +203,8 @@ function linesOf(node: Paragraph | Heading, { text, lines }: Passage, inlineOf: 
   walk<PhrasingContent>(
     node.children,
     (child) => {
-      const [first, last] = [child.position!.start.offset!, child.position!.end.offset!]
+      if (child.position === undefined) return []
+      const [first, last] = [child.position.start.offset!, child.position.end.offset!]
       const raw = text.slice(first, last)
       const isLink = child.type === 'link' && isNamedLink(child, raw) && inlineOf(raw).every((part) => part.type === 'text' && part.marks === undefined)
       const style = isLink ? undefined : styleOf(child, raw)
@@ -274,12 +233,24 @@ function linesOf(node: Paragraph | Heading, { text, lines }: Passage, inlineOf: 
   return drawn.map(paragraph)
 }
 
+/** The quotes with a line of words right under them. Markdown ends the quote there for the post, and the box keeps both as the lines they are written as, so its text stays letter for letter. */
+function followedQuotes(tree: Root): ReadonlySet<Nodes> {
+  const followed = new Set<Nodes>()
+  walk<Nodes>([tree], (node) => {
+    const children = partsIn(node)
+    for (const [index, child] of children.entries()) if (child.type === 'blockquote' && children[index + 1]?.position?.start.line === child.position!.end.line + 1) followed.add(child)
+    return children
+  })
+  return followed
+}
+
 /** The blocks of a passage. `insides` are those of its quotes, in their order. */
 function drawnPassage(passage: Passage, insides: readonly (readonly JSONContent[])[], inlineOf: InlineOf): JSONContent[] {
   const { lines, tree } = passage
   const insideOf = new Map(passage.quotes.map(({ quote }, index) => [quote, insides[index]!]))
   const plain = (each: readonly string[]) => each.map((line) => paragraph(inlineOf(line)))
   const top = new Set<Nodes>(tree.children)
+  const followed = followedQuotes(tree)
 
   const blockOf = (node: Nodes, inside: readonly (readonly JSONContent[])[]): readonly JSONContent[] => {
     const isTop = top.has(node)
@@ -303,7 +274,7 @@ function drawnPassage(passage: Passage, insides: readonly (readonly JSONContent[
       const box: JSONContent[] = typeof node.checked === 'boolean' ? [{ type: 'text', text: node.checked ? '[x] ' : '[ ] ' }] : []
       return [{ type: 'listItem', content: [paragraph([...box, ...(first.content ?? [])]), ...content.slice(1)] }]
     }
-    if (node.type !== 'list' && node.type !== 'blockquote') return asWritten()
+    if ((node.type !== 'list' && node.type !== 'blockquote') || followed.has(node)) return asWritten()
     const own = node.type === 'blockquote' ? insideOf.get(node) : undefined
     if (node.type === 'blockquote' && own === undefined) return [{ type: 'quote', attrs: { written: ownLines(node, lines).join('\n') } }]
     const block: JSONContent = node.type === 'list' ? { type: node.ordered === true ? 'orderedList' : 'bulletList', ...(node.ordered === true && { attrs: { start: node.start ?? 1 } }), content: inside.flat() } : { type: 'blockquote', content: [...own!] }

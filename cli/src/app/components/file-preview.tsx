@@ -4,7 +4,7 @@ import { FileText, Folder, FolderTree, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { isMarkdown, linkedCommit, linkedFile } from '../../shared/files.js'
 import { queries } from '../lib/query.js'
-import { headingsOf, lineDrawn, withoutFrontMatter } from '../lib/text.js'
+import { headingsOf, withoutFrontMatter } from '../lib/text.js'
 import { Age } from './time.js'
 import { LineFound, Markdown } from './markdown.js'
 import { PaneBar, useEscape } from './pane.js'
@@ -106,10 +106,12 @@ const treeKept = 'file-tree'
 function Content({ file, from, line }: { readonly line: number | undefined; readonly file: Exclude<Opened, { kind: 'folder' }>; readonly from: string | undefined }) {
   if (file.kind === 'picture') return <ZoomablePicture src={file.src} name={file.name} />
   if (file.kind === 'pdf') return <CoveredFrame src={file.src} title={file.name} className="size-full" />
+  const shown = withoutFrontMatter(file.text)
+  const frontMatter = file.text.slice(0, file.text.length - shown.length).split('\n').length - 1
   return (
     <LinkOrigin value={{ session: from, beside: file.path }}>
       {isMarkdown(file.name) ? (
-        <MarkdownFile text={withoutFrontMatter(file.text)} line={line === undefined ? undefined : lineDrawn(file.text, line)} />
+        <MarkdownFile text={shown} line={line === undefined ? undefined : line - frontMatter} />
       ) : (
         <div className="px-4 py-4">
           <CodeBlock code={file.text} language={file.name.split('.').at(-1) ?? ''} title={file.name} line={line} />
