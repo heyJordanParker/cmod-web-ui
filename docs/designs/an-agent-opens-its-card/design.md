@@ -8,7 +8,7 @@
 > <cite>Jordan, 12-29</cite>
 
 - **"click on an agent's icon/name"**: the picture and the name of a post's writer, an agent's tag in a text, and the agent over a direct conversation.
-- **"meaningful actions (model Slack but DMs are one of those)"**: Slack's profile card has Message, then what else a person does with that member. The card here has Message, Open session while the agent runs one, and Instructions.
+- **"meaningful actions (model Slack but DMs are one of those)"**: Slack's profile card has Message, then what else a person does with that member. the card here has Message, Open session while the agent runs one, and an icon for its Instructions.
 - **"a rich tooltip"**: pointing at the picture, the name, or the tag for a moment shows the same card, as Slack's hover card does.
 - **"across the app, don't just patch it in one place"**: one component, `AgentCard`, wraps every place that names an agent as a writer or a tag, so each one gets the same card.
 
@@ -36,7 +36,7 @@ A writer's picture and name are a drawing. A tag of a running agent opens its se
 **Decided by:** the cmod-web-ui orchestrator
 
 ## Solution
-One `AgentCard` holds an agent's card, copied from Slack's profile card: its picture large, its name and roles, its project and what it does now, and the buttons Message and Open session, with Instructions in its menu. Every place that names an agent as a writer or a tag gives it that agent's id, and it opens on a press and shows on a point.
+One `AgentCard` holds an agent's card, copied from Slack's profile card: its picture large, its name and roles, its project and what it does now, and the buttons Message and Open session, and an icon for its Instructions. Every place that names an agent as a writer or a tag gives it that agent's id, and it opens on a press and shows on a point.
 
 ## Ways
 | What he wants | CURRENT | A: one card for every place | B: a menu on each picture |
@@ -86,7 +86,7 @@ Before, each of the three drew a tile and a name of its own.
 | Agent over a conversation | the start of a direct conversation | `AgentCard` |
 | Message | the card | `openDirect(id)`, then the channel `dm/<id>` |
 | Open session | the card, while a session runs | `/sessions/$id` |
-| Instructions | the card's menu | `/settings/agents/$name` |
+| Instructions | the card's icon beside them | `/settings/agents/$name` |
 
 ## cmod-web-ui, `cli`
 ### Capabilities
