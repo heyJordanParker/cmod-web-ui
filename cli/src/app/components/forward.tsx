@@ -26,6 +26,7 @@ import { useAuthor } from './post.js'
 import { sourceOf } from '../lib/quoted.js'
 import { Button } from './ui/button.js'
 import { DialogClose, DialogPopup, DialogTitle } from './ui/dialog.js'
+import { pressOverBox } from '../lib/press.js'
 
 /** One a post is forwarded to. An agent no session runs as is started once the post is sent. */
 type Picked = { readonly key: string; readonly name: string; readonly tile: ReactNode; /** Whose Skills the message can name. */ readonly audience: Audience; readonly channel: () => string | Promise<string> }
@@ -78,7 +79,7 @@ function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly set
         <Command.Input ref={field} value={query} onValueChange={(next) => (setQuery(next), setListed(next !== ''))} onKeyDown={onKeyDown} onBlur={() => setListed(false)} placeholder={to.length === 0 ? 'Agents and channels' : ''} className="min-w-24 flex-1 bg-transparent py-0.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70" />
       </div>
       {isListed && (
-        <Command.List onPointerDown={(event) => event.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
+        <Command.List {...pressOverBox()} className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
           <Command.Empty className="px-3 py-4 text-center text-[13px] text-muted-foreground">Nothing matches.</Command.Empty>
           {rows('agent')}
           {idle.map((each) => !has(idleKey(each)) && <IdleRow key={idleKey(each)} agent={each} query={query} onPick={() => pick({ key: idleKey(each), name: each.name, tile: <NamedTile name={each.name} project={each.project} size="chip" className="size-4" />, audience: {}, channel: () => startDirect(each.name, each.project) })} />)}

@@ -9,6 +9,7 @@ import { linkableOf, written } from '../lib/draft.js'
 import { cn } from '../lib/utils.js'
 import { SelectionBar, type SelectedAt } from './selection-bar.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
+import { pressOverBox } from '../lib/press.js'
 
 type Format = { readonly name: string; readonly type: string; readonly key: string; readonly Icon: LucideIcon; readonly toggle: (chain: ChainedCommands) => ChainedCommands }
 type Block = { readonly name: string; readonly type: string; readonly level?: 1 | 2 | 3; readonly key: string; readonly keys: string; readonly Icon: LucideIcon; readonly set: (chain: ChainedCommands) => ChainedCommands }
@@ -241,7 +242,7 @@ export function FormatBar({ editor, isTouch, isLinking, setLinking }: { readonly
   const tools = isLinking ? <LinkField editor={editor} onDone={() => setLinking(false)} /> : <Tools editor={editor} active={active.split(' ')} block={blocks[block]!} onLink={() => setLinking(true)} />
   if (isTouch)
     return (
-      <div role="toolbar" aria-label="Format" className="format-row" onPointerDown={(event) => event.target instanceof HTMLInputElement || event.preventDefault()}>
+      <div role="toolbar" aria-label="Format" className="format-row" {...pressOverBox()}>
         {tools}
       </div>
     )

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../lib/utils.js'
+import { pressOverBox } from '../lib/press.js'
 
 const edge = 8
 
@@ -36,7 +37,7 @@ export function SelectionBar({ at, label, role = 'toolbar', align = 'center', cl
     }
   }, [])
   return createPortal(
-    <div ref={bar} data-quote-bar role={role} aria-label={label} className={cn('quote-bar', className)} onPointerDown={(event) => event.target instanceof HTMLInputElement || event.preventDefault()}>
+    <div ref={bar} data-quote-bar role={role} aria-label={label} className={cn('quote-bar', className)} {...pressOverBox()}>
       {children}
     </div>,
     document.body,

@@ -7,6 +7,7 @@ import type { TagKind } from '../../shared/mentions.js'
 import type { Box, Knows } from '../lib/box.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile } from './agent-look.js'
+import { pressOverBox } from '../lib/press.js'
 
 const icons: Readonly<Record<TagKind, ReactNode>> = {
   agent: <Bot className="size-4" />,
@@ -114,7 +115,7 @@ export const SuggestionList = memo(function SuggestionList({ box, knows }: { rea
                       role="option"
                       data-kind={choice.kind}
                       aria-selected={index === picked}
-                      onPointerDown={(event) => event.preventDefault()}
+                      {...pressOverBox()}
                       onPointerMove={() => index !== picked && box.point(index)}
                       onClick={() => box.pick(choice)}
                       className={cn('flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors duration-100', index === picked && 'bg-accent')}
