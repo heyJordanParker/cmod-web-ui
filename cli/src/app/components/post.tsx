@@ -16,6 +16,7 @@ import { remindChoices, useRemind } from '../components/remind.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
 import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
+import { AgentCard } from './agent-card.js'
 import { AgentTile } from './agent-look.js'
 import { useNames } from '../lib/names.js'
 import { askForward } from '../lib/forward.js'
@@ -39,8 +40,22 @@ const isPersonAuthor = (message: BoardMessage) => message.author.kind === 'perso
 
 const hues = [20, 60, 100, 150, 200, 250, 290, 330]
 
+const authorOf = (message: BoardMessage) => String(message.by.profile ?? message.author.handle)
+
 export function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'tiny' | 'small' | 'large' }) {
-  return isPersonAuthor(message) ? <Initial name={name} isPerson size={size} /> : <AgentTile id={String(message.by.profile ?? message.author.handle)} size={size} />
+  if (isPersonAuthor(message)) return <Initial name={name} isPerson size={size} />
+  return (
+    <AgentCard id={authorOf(message)} render={<span className="flex" />}>
+      <AgentTile id={authorOf(message)} size={size} />
+    </AgentCard>
+  )
+}
+
+/** The writer's name over a post, which opens the card of an agent. */
+export function AuthorName({ message, name }: { readonly message: BoardMessage; readonly name: string }) {
+  const className = 'max-w-full truncate text-[15px] font-bold text-foreground'
+  if (isPersonAuthor(message)) return <span className={className}>{name}</span>
+  return <AgentCard id={authorOf(message)} render={<span className={`${className} hover:underline`} />}>{name}</AgentCard>
 }
 
 export function Initial({ name, isPerson, size }: { readonly name: string; readonly isPerson: boolean; readonly size: 'tiny' | 'small' | 'large' }) {

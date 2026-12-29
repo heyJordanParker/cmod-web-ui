@@ -2,7 +2,7 @@ import { Part, PlainComposer, PlainText, SendButton } from '../components/part.j
 import { PlainThread } from '../components/plain-screen.js'
 import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
-import { useAuthor, Avatar, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
+import { useAuthor, Avatar, AuthorName, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
 import { foldsKey, heldPlace, useHeldPost, useLeaving } from '../lib/held-post.js'
 import { threadBefore } from '../lib/panes.js'
 import { deepest, linesOf, newIn, type Line } from '../../shared/tree.js'
@@ -168,7 +168,7 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
             <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
           </span>
           <span className={cn('flex min-w-0 flex-wrap items-baseline gap-x-2', to !== undefined && 'max-w-3/5 shrink-0')}>
-            <span className="max-w-full truncate text-[15px] font-bold text-foreground">{author}</span>
+            <AuthorName message={message} name={author} />
             <RoleBadges id={message.author.handle} />
           </span>
           {to !== undefined && <AnswerTo post={to} />}

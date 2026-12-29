@@ -14,6 +14,7 @@ import { TimeLabel } from './time.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 import { cn } from '../lib/utils.js'
 import { Loading } from './loading.js'
+import { AgentCard } from './agent-card.js'
 
 const noSessions: readonly Session[] = []
 
@@ -144,10 +145,9 @@ export function Reference({ kind, id, label }: Ref) {
     )
   }
   const session = sessionOf(id, sessions)
-  if (session === undefined) return <span data-written={`@[person+${id}]`} className={chip}>@{label ?? nameOf(id, sessions)}</span>
   return (
-    <Link to="/sessions/$id" params={{ id: session.id }} data-written={`@[person+${id}]`} className={chip}>
-      @{plainOf(session.title, [])}
-    </Link>
+    <AgentCard id={id} render={<span data-written={`@[person+${id}]`} className={chip} />}>
+      @{session === undefined ? (label ?? nameOf(id, sessions)) : plainOf(session.title, [])}
+    </AgentCard>
   )
 }

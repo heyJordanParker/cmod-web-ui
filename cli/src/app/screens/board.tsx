@@ -4,7 +4,7 @@ import { Part, PlainComposer, PlainLines, SendButton } from '../components/part.
 import { threadPath } from '../../shared/links.js'
 import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
-import { useAuthor, Avatar, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
+import { useAuthor, Avatar, AuthorName, useMessageActions, messageItems, useLongPress, pressable, MessageActions, Attachments, Reactions } from '../components/post.js'
 import { NewLine, OpenThread, ThinkingRow } from './thread.js'
 import { agentIn, channelLabel, goesOn } from '../../shared/direct.js'
 import { withoutAnswers } from '../../shared/answers.js'
@@ -166,7 +166,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
       <div className={cn('flex min-w-0 flex-1 flex-col gap-0.5', isGoingOn && 'pointer-coarse:pl-11')}>
         {!isGoingOn && <div className="flex items-baseline gap-2">
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="max-w-full truncate text-[15px] font-bold text-foreground">{author}</span>
+            <AuthorName message={message} name={author} />
             <RoleBadges id={message.author.handle} />
           </span>
           {showChannel && <span className="truncate text-xs text-muted-foreground">{channelLabel(message.channel)}</span>}
