@@ -8,7 +8,7 @@
 > <cite>Jordan, 12-29</cite>
 
 - **"click on an agent's icon/name"**: the picture and the name of a post's writer, an agent's tag in a text, and the agent over a direct conversation.
-- **"meaningful actions (model Slack but DMs are one of those)"**: Slack's profile card has Message, then what else a person does with that member. the card here has Message, Open session while the agent runs one, and an icon for its Instructions.
+- **"meaningful actions (model Slack but DMs are one of those)"**: Slack's profile card has Message, then what else a person does with that member. The card here has Message, Open session while the agent runs one, and an icon for its Instructions.
 - **"a rich tooltip"**: pointing at the picture, the name, or the tag for a moment shows the same card, as Slack's hover card does.
 - **"across the app, don't just patch it in one place"**: one component, `AgentCard`, wraps every place that names an agent as a writer or a tag, so each one gets the same card.
 
