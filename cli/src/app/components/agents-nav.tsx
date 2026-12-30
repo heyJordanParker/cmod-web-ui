@@ -16,6 +16,7 @@ import { baseProjectSection, dropped, projectSections, type Drop, type Move, typ
 import { lengthSince } from '../lib/time.js'
 import { AgentTile } from './agent-look.js'
 import { cn } from '../lib/utils.js'
+import { dropLine } from '../lib/drop-line.js'
 import { useMentionables } from './mention.js'
 import { useSessionItems } from './session-items.js'
 import { ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
@@ -352,7 +353,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
                             event.preventDefault()
                             drop(dragged, { before: project.key })
                           }}
-                          className={cn('rounded-control', over === project.key && 'shadow-[inset_0_2px_0_var(--color-primary)]')}
+                          className={cn('rounded-control', over === project.key && dropLine)}
                         >
                           <button type="button" onClick={() => pick({ project: project.key, checkout: null })} className={cn(row, filter.project === project.key && filter.checkout === null && 'bg-accent')}>
                             <Mark name={project.name} isFolder={project.key === noProject} />

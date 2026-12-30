@@ -15,6 +15,7 @@ import { unreadCount, unreadIn } from '../../shared/activity.js'
 import { useIsGuest } from '../lib/account.js'
 import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
+import { dropLine } from '../lib/drop-line.js'
 import { useIsBehind } from '../lib/version.js'
 import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
@@ -154,7 +155,7 @@ function ChannelLink({ channel, isDynamic, section, sections, isHere, isUnread, 
         event.preventDefault()
         onDropBefore(dragged)
       }}
-      className={cn('group/channel relative flex items-center rounded-control', isOver && 'shadow-[inset_0_2px_0_var(--color-primary)]')}
+      className={cn('group/channel relative flex items-center rounded-control', isOver && dropLine)}
     >
       <Link to="/board" search={{ channel }} onClick={onNavigate} className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground', isHere && 'bg-accent !text-foreground')}>
         {isDynamic ? <ListFilter className="size-3.5 shrink-0 text-muted-foreground/70" /> : <Hash className="size-3.5 shrink-0 text-muted-foreground/70" />}
@@ -268,7 +269,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
         return (
           <section
             key={section.id}
-            className={cn('group/section mb-3 rounded-control', over === section.id && 'shadow-[inset_0_2px_0_var(--color-primary)]')}
+            className={cn('group/section mb-3 rounded-control', over === section.id && dropLine)}
             onDragOver={(event) => {
               const isSection = event.dataTransfer.types.includes(sectionType)
               if (isSection) setOver(section.id)
