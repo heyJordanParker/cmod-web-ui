@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { attachmentHref } from '../../shared/pictures.js'
 import { acrossOf, pushOf } from '../../shared/row-step.js'
 import { cn } from '../lib/utils.js'
@@ -9,12 +9,11 @@ import { ZoomablePicture } from './zoomable-picture.js'
 type Shown = { readonly id: string; readonly name: string }
 
 /** The pictures of one post, one at a time over the screen, with all of them in a strip below. */
-export function PictureViewer({ pictures, at, onMove }: { readonly pictures: readonly Shown[]; readonly at: number | undefined; readonly onMove: (at: number | undefined) => void }) {
-  const last = useRef(0)
-  if (at !== undefined) last.current = at
-  const index = Math.min(last.current, pictures.length - 1)
+export function PictureViewer({ pictures, open, at, onMove, onOpenChange }: { readonly pictures: readonly Shown[]; readonly open: boolean; readonly at: number; readonly onMove: (at: number) => void; readonly onOpenChange: (open: boolean) => void }) {
+  const index = Math.min(at, pictures.length - 1)
   const picture = pictures[index]
   const content = useRef<HTMLDivElement>(null)
+  const isZoomed = useRef(false)
   const turned = useRef(0)
   const from = useRef<{ readonly x: number; readonly y: number } | undefined>(undefined)
   if (picture === undefined) return null
@@ -22,13 +21,9 @@ export function PictureViewer({ pictures, at, onMove }: { readonly pictures: rea
     const next = index + by
     if (next >= 0 && next < pictures.length) onMove(next)
   }
-  const isZoomed = () => {
-    const view = content.current?.querySelector('[data-zoomable]')
-    return view != null && (view.scrollWidth > view.clientWidth + 1 || view.scrollHeight > view.clientHeight + 1)
-  }
   const step = 'absolute top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-popover/90 text-foreground shadow-md hover:bg-accent disabled:opacity-0 max-md:hidden'
   return (
-    <Dialog open={at !== undefined} onOpenChange={(open) => !open && onMove(undefined)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup
         variant="media"
         showCloseButton={false}
@@ -36,7 +31,7 @@ export function PictureViewer({ pictures, at, onMove }: { readonly pictures: rea
         initialFocus={() => content.current?.querySelector<HTMLElement>('[data-zoomable]') ?? true}
         onKeyDownCapture={(event) => {
           const step = acrossOf(event)
-          if (step === 0 || isZoomed()) return
+          if (step === 0 || isZoomed.current) return
           event.preventDefault()
           event.stopPropagation()
           go(step)
@@ -59,12 +54,12 @@ export function PictureViewer({ pictures, at, onMove }: { readonly pictures: rea
           className="relative min-h-0 flex-1 p-4 md:px-16 md:py-6"
           onWheel={(event) => {
             const step = pushOf(event)
-            if (step === 0 || isZoomed()) return
+            if (step === 0 || isZoomed.current) return
             // One push of a trackpad is many events, and moves one picture.
             if (event.timeStamp - turned.current > 350) go(step)
             turned.current = event.timeStamp
           }}
-          onTouchStart={({ touches }) => (from.current = touches.length === 1 && !isZoomed() ? { x: touches[0]!.clientX, y: touches[0]!.clientY } : undefined)}
+          onTouchStart={({ touches }) => (from.current = touches.length === 1 && !isZoomed.current ? { x: touches[0]!.clientX, y: touches[0]!.clientY } : undefined)}
           onTouchEnd={({ changedTouches }) => {
             const [start, end] = [from.current, changedTouches[0]]
             from.current = undefined
@@ -73,7 +68,7 @@ export function PictureViewer({ pictures, at, onMove }: { readonly pictures: rea
             if (Math.abs(across) > 50 && Math.abs(across) > 2 * Math.abs(down)) go(across < 0 ? 1 : -1)
           }}
         >
-          <ZoomablePicture key={picture.id} src={attachmentHref(picture.id)} name={picture.name} />
+          <ZoomablePicture key={picture.id} src={attachmentHref(picture.id)} name={picture.name} onZoomChange={(zoomed) => (isZoomed.current = zoomed)} />
           {pictures.length > 1 && (
             <>
               <button type="button" aria-label="Previous picture" disabled={index === 0} onClick={() => go(-1)} className={cn(step, 'left-3')}><ChevronLeft className="size-5" /></button>
@@ -118,14 +113,18 @@ function Arrows({ hasBefore, hasAfter, go }: { readonly hasBefore: boolean; read
 }
 
 /** One picture at a time, which slides, over a strip of all of them. */
-export function PictureCarousel({ pictures, onOpen }: { readonly pictures: readonly Shown[]; readonly onOpen: (at: number) => void }) {
+export function PictureCarousel({ pictures, at, onMove, onOpen }: { readonly pictures: readonly Shown[]; readonly at: number; readonly onMove: (at: number) => void; readonly onOpen: (at: number) => void }) {
   const slides = useRef<HTMLDivElement>(null)
   const strip = useRef<HTMLDivElement>(null)
-  const [at, setAt] = useState(0)
   const show = (next: number) => {
     const view = slides.current
     if (view !== null && next >= 0 && next < pictures.length) view.scrollTo({ left: next * view.clientWidth, behavior: 'smooth' })
   }
+  // The place follows the slides as they scroll, so only a move made elsewhere, as over the screen, scrolls them.
+  useEffect(() => {
+    const view = slides.current
+    if (view !== null && view.clientWidth > 0 && Math.round(view.scrollLeft / view.clientWidth) !== at) view.scrollTo({ left: at * view.clientWidth, behavior: 'instant' })
+  }, [at])
   useEffect(() => {
     const [row, thumb] = [strip.current, strip.current?.children[at] as HTMLElement | undefined]
     if (row != null && thumb !== undefined) row.scrollTo({ left: thumb.offsetLeft - (row.clientWidth - thumb.clientWidth) / 2, behavior: 'smooth' })
@@ -144,7 +143,7 @@ export function PictureCarousel({ pictures, onOpen }: { readonly pictures: reado
       }}
     >
       <div className="relative overflow-hidden rounded-xl bg-foreground/4">
-        <div ref={slides} tabIndex={0} aria-label={`Picture ${at + 1} of ${pictures.length}`} onScroll={({ currentTarget: view }) => setAt(Math.round(view.scrollLeft / view.clientWidth))} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && (event.preventDefault(), event.stopPropagation(), onOpen(at))} className="flex aspect-[16/10] snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]">
+        <div ref={slides} tabIndex={0} aria-label={`Picture ${at + 1} of ${pictures.length}`} onScroll={({ currentTarget: view }) => view.clientWidth > 0 && onMove(Math.round(view.scrollLeft / view.clientWidth))} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && (event.preventDefault(), event.stopPropagation(), onOpen(at))} className="flex aspect-[16/10] snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]">
           {pictures.map((picture, index) => (
             <button key={picture.id} type="button" tabIndex={-1} onClick={() => onOpen(index)} aria-label={`Open ${picture.name}`} className="flex size-full shrink-0 cursor-zoom-in snap-center snap-always items-center justify-center">
               <img src={attachmentHref(picture.id)} alt={picture.name} loading="lazy" draggable={false} className="size-full object-contain" />

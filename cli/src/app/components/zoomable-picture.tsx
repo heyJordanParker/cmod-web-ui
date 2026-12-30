@@ -8,7 +8,7 @@ type Point = { readonly x: number; readonly y: number }
 const between = ([a, b]: TouchList | readonly Touch[]): { readonly at: Point; readonly apart: number } => ({ at: { x: (a!.clientX + b!.clientX) / 2, y: (a!.clientY + b!.clientY) / 2 }, apart: Math.hypot(a!.clientX - b!.clientX, a!.clientY - b!.clientY) })
 
 /** A picture fitted to its window. A press or a pinch zooms it at that point, and a scroll or a drag moves around in it. */
-export function ZoomablePicture({ src, name }: { readonly src: string; readonly name: string }) {
+export function ZoomablePicture({ src, name, onZoomChange }: { readonly src: string; readonly name: string; readonly onZoomChange?: (isZoomed: boolean) => void }) {
   const viewport = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState({ width: 0, height: 0 })
   const [natural, setNatural] = useState({ width: 0, height: 0 })
@@ -36,6 +36,10 @@ export function ZoomablePicture({ src, name }: { readonly src: string; readonly 
   }
   const live = useRef({ zoom, change })
   live.current = { zoom, change }
+  const isZoomed = zoom > 1
+  useEffect(() => {
+    onZoomChange?.(isZoomed)
+  }, [isZoomed, onZoomChange])
 
   useEffect(() => {
     const view = viewport.current

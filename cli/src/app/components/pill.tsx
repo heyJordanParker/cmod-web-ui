@@ -24,12 +24,15 @@ export function FileOpener({ file, children }: { readonly file: AttachedFile; re
   const [isOpen, setOpen] = useState(false)
   const pictures = useContext(PostFiles).filter(({ type }) => type.startsWith('image/'))
   const place = pictures.findIndex(({ id }) => id === file.id)
-  const [at, setAt] = useState<number>()
+  const [at, setAt] = useState(0)
   if (place !== -1)
     return (
       <>
-        {children(() => setAt(place))}
-        <PictureViewer pictures={pictures} at={at} onMove={setAt} />
+        {children(() => {
+          setAt(place)
+          setOpen(true)
+        })}
+        <PictureViewer pictures={pictures} open={isOpen} at={at} onMove={setAt} onOpenChange={setOpen} />
       </>
     )
   return (
