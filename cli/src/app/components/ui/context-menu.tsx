@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type R
 import { copyLinkTo } from '../../lib/link.js'
 import { fallbackMenu, surfaceMenu, type Click, type Fallback } from '../../../shared/context-menu.js'
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuShortcut, MenuSub, MenuSubPopup, MenuSubTrigger } from './menu.js'
+import { stored } from '../../lib/storage.js'
 
 export type Action = {
   readonly label: string
@@ -73,7 +74,6 @@ export function MenuActions({ items }: { readonly items: readonly Action[] }) {
   })
 }
 
-export const sidebarModeKey = 'cmod-web-ui:sidebar-mode'
 
 const editable = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
 
@@ -90,7 +90,7 @@ function clickOf(event: MouseEvent, isOnSurface: boolean): Click {
     isEditable: target?.closest(editable) != null,
     link: anchor?.href ?? null,
     selected,
-    mode: (isSidebar ? localStorage.getItem(sidebarModeKey) === 'board' : location.pathname.startsWith('/board')) ? 'board' : 'agents',
+    mode: (isSidebar ? stored.sidebarMode.read() === 'board' : location.pathname.startsWith('/board')) ? 'board' : 'agents',
     hasBox: target !== null && boxNear(target) !== null,
   }
 }

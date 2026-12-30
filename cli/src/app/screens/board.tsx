@@ -59,6 +59,7 @@ import { withoutFrontMatter } from '../lib/text.js'
 import { boardRoute } from '../router.js'
 import { homeChannel, isBoardHome, postableChannels } from '../../shared/home.js'
 import { Loading } from '../components/loading.js'
+import { stored } from '../lib/storage.js'
 
 function dayOf(at: string): string {
   const day = new Date(at)
@@ -234,20 +235,19 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
   )
 }
 
-const homeChannelKey = 'cmod-web-ui:home-channel'
 
 function BoardHome() {
   const navigate = useNavigate({ from: '/board' })
   const channels = useShown(queries.channels())
   const postable = postableChannels(channels.data ?? [])
-  const [picked, setPicked] = useState(() => localStorage.getItem(homeChannelKey))
+  const [picked, setPicked] = useState(() => stored.homeChannel.read())
   const channel = homeChannel(postable, picked)
   const directory = useDirectory()
   const attached = useAttachments('home')
   const post = useMutation({
     mutationFn: ({ body, draft }: { readonly body: Body; readonly draft: string }) => startThread(channel, body, { box: 'home', draft }),
     onSuccess: (message) => {
-      localStorage.setItem(homeChannelKey, channel)
+      stored.homeChannel.write(channel)
       void navigate({ search: { channel, thread: message.id } })
     },
   })

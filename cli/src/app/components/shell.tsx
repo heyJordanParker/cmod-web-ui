@@ -43,11 +43,12 @@ import { Fold } from './fold.js'
 import { SectionName } from './sections.js'
 import { ChannelNameDialog, ConfirmDialog, useChannelActions } from './channel-actions.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
-import { AppContextMenu, ContextMenu, MenuActions, sidebarModeKey, type Action } from './ui/context-menu.js'
+import { AppContextMenu, ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
 import { Sidebar as SidebarFrame, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from './ui/sidebar.js'
 import { Loading } from './loading.js'
 import { useFolds } from '../lib/folds.js'
 import { followDrops, useDrop } from '../lib/drop.js'
+import { browserStore, foldKeys, stored } from '../lib/storage.js'
 
 
 function Count({ channel }: { readonly channel: string }) {
@@ -59,14 +60,12 @@ const tab = 'flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 
 
 type Mode = 'agents' | 'board'
 
-const modeKey = sidebarModeKey
-const lastPageKey = 'cmod-web-ui:last-page'
-const useChosenMode = create<{ readonly mode: Mode }>(() => ({ mode: localStorage.getItem(modeKey) === 'board' ? 'board' : 'agents' }))
+const useChosenMode = create<{ readonly mode: Mode }>(() => ({ mode: stored.sidebarMode.read() === 'board' ? 'board' : 'agents' }))
 const setMode = (mode: Mode) => {
-  localStorage.setItem(modeKey, mode)
+  stored.sidebarMode.write(mode)
   useChosenMode.setState({ mode })
 }
-const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', ...(JSON.parse(localStorage.getItem(lastPageKey) ?? '{}') as Partial<Record<Mode, string>>) })
+const lastPages = (): Record<Mode, string> => ({ agents: '/', board: '/board', ...stored.lastPages.read() })
 
 function useMode(): Mode {
   useKeptBoardPlace()
@@ -76,7 +75,7 @@ function useMode(): Mode {
   useEffect(() => {
     if (isBoardPage) setMode('board')
   }, [isBoardPage])
-  useEffect(() => localStorage.setItem(lastPageKey, JSON.stringify({ ...lastPages(), [isBoardPage ? 'board' : mode]: href })), [href, mode, isBoardPage])
+  useEffect(() => stored.lastPages.write({ ...lastPages(), [isBoardPage ? 'board' : mode]: href }), [href, mode, isBoardPage])
   return mode
 }
 
@@ -223,7 +222,7 @@ function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const [over, setOver] = useState<string | null>(null)
   const actions = useChannelActions()
   const navigate = useNavigate()
-  const folds = useFolds('cmod-web-ui:folded-sections', { store: localStorage })
+  const folds = useFolds(foldKeys.sections, { store: browserStore })
   const { saved, save, error } = useSidebarSections()
   const marks = useShown(queries.readMarks())
   const forYou = unreadIn(useShown(queries.activity()).data ?? [])
@@ -468,8 +467,8 @@ export function Shell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <SidebarProvider storageKey="cmod-web-ui:sidebar-open" className="h-dvh overflow-hidden bg-background">
-      <SidebarFrame collapsible="offcanvas" resizable={{ minWidth: 220, maxWidth: 480, storageKey: 'cmod-web-ui:sidebar-width' }} className="border-r border-sidebar-border">
+    <SidebarProvider kept={stored.sidebarOpen} className="h-dvh overflow-hidden bg-background">
+      <SidebarFrame collapsible="offcanvas" resizable={{ minWidth: 220, maxWidth: 480, kept: stored.sidebarWidth }} className="border-r border-sidebar-border">
         <Part name="the sidebar" plain={() => <PlainPlaces />}>
           <Sidebar />
         </Part>

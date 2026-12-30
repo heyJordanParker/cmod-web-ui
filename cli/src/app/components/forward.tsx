@@ -12,7 +12,8 @@ import type { Audience } from '../../shared/skills.js'
 import { isGuest, mustSignIn, NotSignedIn } from '../lib/account.js'
 import { openDirect, startDirect } from '../lib/directs.js'
 import { draftText, useDrafts } from '../lib/drafts.js'
-import { closeForward, forward, forwardBox, useForwarded } from '../lib/forward.js'
+import { closeForward, forward, forwardBox } from '../lib/forward.js'
+import { useOverlay } from '../lib/overlay.js'
 import { countPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
@@ -171,6 +172,6 @@ function ForwardWindow({ post }: { readonly post: BoardMessage }) {
 
 /** The window that forwards a post, on every screen. */
 export function ForwardHost() {
-  const post = useForwarded((state) => state.post)
+  const post = useOverlay((overlay) => overlay.forwarded)
   return <Asking>{post !== null && <ForwardWindow key={post.id} post={post} />}</Asking>
 }

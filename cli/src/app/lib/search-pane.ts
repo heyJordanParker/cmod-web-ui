@@ -1,18 +1,17 @@
 import { create } from 'zustand'
 import type { AskedPlaces } from '../../shared/places.js'
+import { stored } from './storage.js'
 
 /** What the search pane holds on this device: the search, and how often it was asked for, which brings it on top. */
 export type PaneSearch = AskedPlaces & { readonly isOpen: boolean; readonly isMore: boolean; readonly asks: number }
 
-const key = 'cmod-web-ui:search-pane'
-
 const closed: PaneSearch = { isOpen: false, text: '', isCase: false, isWord: false, isMore: false, within: '', without: '', asks: 0 }
 
-export const usePane = create<PaneSearch>(() => ({ ...closed, ...(JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<PaneSearch>) }))
+export const usePane = create<PaneSearch>(() => ({ ...closed, ...(stored.searchPane.read() as Partial<PaneSearch> | null) }))
 
 export function setPane(change: Partial<PaneSearch>): void {
   usePane.setState(change)
-  localStorage.setItem(key, JSON.stringify(usePane.getState()))
+  stored.searchPane.write(usePane.getState())
 }
 
 export const paneField = 'search-pane-field'

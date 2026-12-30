@@ -4,12 +4,12 @@ import { useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { ArrowRightLeft, AtSign, Bell, BellOff, Bookmark, Check, CircleDot, Clock, CornerDownLeft, Cpu, Gauge, Hash, Inbox, Layers, Link, MessageSquare, File, Folder, ScrollText, Search, Settings2, SquarePen, Unlock, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { create } from 'zustand'
 import { canRun, chipsOf, emptyLine, pickCommand, pickOf, pickOption, rowsFor, slotOf, stepBack, suggested, type Command as Choice, type Line } from '../../shared/command-line.js'
 import { cutTo } from '../../shared/held-words.js'
 import { cn } from '../lib/utils.js'
 import { useCommands } from '../lib/commands.js'
 import { conversationsRow, useFound, type Found, type FoundGroup } from '../lib/found.js'
+import { useOverlay } from '../lib/overlay.js'
 import { countMenuPick } from '../lib/picks.js'
 import { queries } from '../lib/query.js'
 import { Loading } from './loading.js'
@@ -17,9 +17,7 @@ import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Kbd, KbdGroup } from './ui/kbd.js'
 import { Underlined } from './suggestion-list.js'
 
-const useMenu = create(() => ({ isOpen: false }))
-
-const setOpen = (isOpen: boolean) => useMenu.setState({ isOpen })
+const setOpen = (isMenuOpen: boolean) => useOverlay.setState({ isMenuOpen })
 
 export const openCommandMenu = () => setOpen(true)
 
@@ -45,14 +43,14 @@ function RowIcon({ id }: { readonly id: string }) {
 }
 
 export function CommandMenu() {
-  const open = useMenu((state) => state.isOpen)
+  const open = useOverlay((overlay) => overlay.isMenuOpen)
   // Read ahead, so the suggestions stand there as the menu opens.
   useQuery(queries.picks())
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if ((event.key === 'k' || event.key === 'p') && !event.shiftKey && !event.altKey && (isMac ? event.metaKey : event.ctrlKey)) {
         event.preventDefault()
-        setOpen(!useMenu.getState().isOpen)
+        setOpen(!useOverlay.getState().isMenuOpen)
       }
     }
     window.addEventListener('keydown', onKey)

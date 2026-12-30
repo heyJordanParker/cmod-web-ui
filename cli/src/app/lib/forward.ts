@@ -1,16 +1,13 @@
-import { create } from 'zustand'
 import type { BoardMessage } from '../../shared/board.js'
 import { agentIn } from '../../shared/direct.js'
 import { noticeOpen } from '../components/notice.js'
+import { useOverlay } from './overlay.js'
 import { forwarding } from './quoted.js'
 import { startThread } from './send.js'
 
-/** The post a person is about to forward. */
-export const useForwarded = create<{ readonly post: BoardMessage | null }>(() => ({ post: null }))
+export const askForward = (post: BoardMessage): void => useOverlay.setState({ forwarded: post })
 
-export const askForward = (post: BoardMessage): void => useForwarded.setState({ post })
-
-export const closeForward = (): void => useForwarded.setState({ post: null })
+export const closeForward = (): void => useOverlay.setState({ forwarded: null })
 
 /** The draft of the message over a forwarded post. */
 export const forwardBox = (post: string): string => `forward:${post}`
