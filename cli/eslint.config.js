@@ -16,14 +16,17 @@ const noSelfCall = {
 
 /** The code that reads a text a person typed or an agent wrote. A search in it goes once through a list it was given, so it always ends. */
 const shared = ['row-step', 'known', 'near', 'direct', 'walk', 'mentions', 'answers', 'fence-diff', 'attachments', 'quotes', 'labels', 'picks', 'project', 'rows', 'artifacts', 'typed', 'skills']
-const app = ['box', 'draft', 'text', 'selected', 'tag', 'tag-words', 'leave-block', 'named-link', 'clipboard', 'reading']
+const app = ['draft', 'text', 'selected', 'tag', 'tag-words', 'leave-block', 'named-link', 'clipboard', 'reading']
+
+/** The message box: each of its files. */
+const editor = ['attached', 'changes', 'content', 'guard', 'look', 'open-box', 'outside', 'paste', 'types', 'keys', 'quote', 'styling', 'suggestions', 'tags']
 
 /** What a reader may import besides another one: the shapes of what the server sends. */
 const shapes = ['board', 'schemas']
 
 export default [
   {
-    files: [`src/shared/{${shared.join(',')}}.ts`, `src/app/lib/{${app.join(',')}}.ts`],
+    files: [`src/shared/{${shared.join(',')}}.ts`, `src/app/lib/{${app.join(',')}}.ts`, 'src/app/editor/**/*.ts'],
     linterOptions: { noInlineConfig: true },
     languageOptions: { parser, parserOptions: { requireConfigFile: false, babelOptions: { parserOpts: { plugins: ['typescript'] } } } },
     plugins: { app: { rules: { 'no-self-call': noSelfCall } }, regexp },
@@ -31,7 +34,7 @@ export default [
       'app/no-self-call': 'error',
       'no-use-before-define': ['error', { functions: true, variables: true }],
       'no-restricted-syntax': ['error', ...['WhileStatement', 'DoWhileStatement', 'ForStatement'].map((selector) => ({ selector, message: 'Go once through a list with for of, so the search ends.' }))],
-      'no-restricted-imports': ['error', { patterns: [{ regex: `^\\.{1,2}/(?!(?:.*/)?(?:${[...shared, ...app, ...shapes].join('|')})\\.js$)`, message: 'A reader of a text imports readers alone, so each search it runs is under this rule. Add the file to the list in eslint.config.js.' }] }],
+      'no-restricted-imports': ['error', { patterns: [{ regex: `^\\.{1,2}/(?!(?:.*/)?(?:${[...shared, ...app, ...editor, ...shapes].join('|')})\\.js$)`, message: 'A reader of a text imports readers alone, so each search it runs is under this rule. Add the file to the list in eslint.config.js.' }] }],
       'regexp/no-super-linear-backtracking': ['error', { report: 'potential' }],
       'regexp/no-super-linear-move': ['error', { report: 'potential' }],
     },

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { withBoth } from '../src/app/lib/box.js'
+import { isBlank, withBoth } from '../src/app/editor/changes.js'
 import { endedIn } from '../src/app/lib/reading.js'
 
 test('a word a phone composes and a change from outside both stay', () => {
@@ -17,4 +17,10 @@ test('a text that ended a page is known to the next one, until a new version is 
   expect([...endedIn(storage, [...shelf.keys()], 'one', 100_000)]).toEqual(['the endless one'])
   expect([...endedIn(storage, [...shelf.keys()], 'one', 100_500)]).toEqual(['the endless one'])
   expect([...endedIn(storage, [...shelf.keys()], 'two', 101_000)]).toEqual([])
+})
+
+test('a forwarded message with nothing written over it leaves the box blank', () => {
+  expect(isBlank('')).toBe(true)
+  expect(isBlank('\n\n> <cite>@th_a</cite>\n')).toBe(true)
+  expect(isBlank('look\n> <cite>@th_a</cite>')).toBe(false)
 })
