@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
 import { Bell, BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useMeta, useModOptions, useRemoveMod, useSaveOption, useTurnMod, type ModName } from '../data/settings.js'
 import type { OptionSpec } from '../../shared/schemas.js'
 import { OverList } from '../components/over-list.js'
 import { Header } from '../components/shell.js'
@@ -10,18 +11,9 @@ import { Dialog, DialogClose, DialogDescription, DialogPopup, DialogTitle, Dialo
 import { Input } from '../components/ui/input.js'
 import { Switch } from '../components/ui/switch.js'
 import { signOut, useIsGuest } from '../lib/account.js'
-import { api, read } from '../lib/api.js'
 import { allowNotifications, permissionOf } from '../lib/notifications.js'
 import { cn } from '../lib/utils.js'
-import { eachRow, withFields } from '../../shared/early.js'
-import type { ModRow } from '../../server/mods.js'
-import { change, useShown } from '../lib/pending.js'
-import { queries, queryClient } from '../lib/query.js'
 import { Loading } from '../components/loading.js'
-
-type ModName = Parameters<typeof api.mods[':name']['on']['$post']>[0]['param']['name']
-
-const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['meta'] }), queryClient.invalidateQueries({ queryKey: ['options'] })])
 
 const sections = [
   { to: '/settings/mods', label: 'Mods', icon: Puzzle, needs: undefined },
@@ -34,7 +26,7 @@ const sections = [
 ] as const
 
 export function SettingsLayout() {
-  const meta = useShown(queries.meta())
+  const meta = useMeta()
   const on = new Set<string>(meta.data?.sections ?? [])
   const isGuest = useIsGuest()
   const leave = useMutation({ mutationFn: signOut })
@@ -108,7 +100,7 @@ export function ModsScreen() {
 }
 
 function ModsList({ onOpen }: { readonly onOpen: (mod: string) => void }) {
-  const meta = useShown(queries.meta())
+  const meta = useMeta()
   return (
     <SettingsPage title="Mods" description="Our mods installed on this computer. Each one adds to Claude Code, and to this app while it is on.">
       {meta.isPending && <Loading />}
@@ -136,7 +128,7 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
   const shown = value === undefined ? (spec.default === undefined ? '' : String(spec.default)) : String(value)
   const [draft, setDraft] = useState(spec.sensitive === true ? '' : shown)
   useEffect(() => setDraft(spec.sensitive === true ? '' : shown), [shown, spec.sensitive])
-  const save = useMutation({ mutationFn: (next: string) => change({ lane: mod, draws: spec.sensitive === true ? [] : [{ key: queries.options(mod).queryKey, isExact: true, draw: (held: { readonly person: Readonly<Record<string, unknown>> }) => (String(held.person[name]) === next ? held : { ...held, person: { ...held.person, [name]: next } }) }], refused: `${spec.title ?? name} not saved`, send: () => read(api.mods[':name'].options.$put({ param: { name: mod }, json: { key: name, value: next } })) }) })
+  const save = useSaveOption(mod, name, spec)
   const commit = (next: string) => {
     if (next !== shown || spec.sensitive === true) save.mutate(next)
   }
@@ -170,16 +162,12 @@ function OptionRow({ mod, name, spec, value }: { readonly mod: ModName; readonly
 
 function ModSettings({ mod, onClose }: { readonly mod: string; readonly onClose: () => void }) {
   const navigate = useNavigate()
-  const meta = useShown(queries.meta())
+  const meta = useMeta()
   const row = meta.data?.mods.find((each) => each.name === mod)
-  const options = useShown({ ...queries.options(mod), enabled: row !== undefined && Object.keys(row.options).length > 0 })
+  const options = useModOptions(mod, row !== undefined && Object.keys(row.options).length > 0)
   const name = mod as ModName
-  const turn = useMutation({ mutationFn: (isOn: boolean) => change({ lane: name, draws: [{ key: queries.meta().queryKey, isExact: true, draw: (meta: { readonly mods: readonly ModRow[] }) => withFields(meta, { mods: eachRow(meta.mods, (each) => (each.name === name ? withFields(each, { isOn }) : each)) }) }], refused: isOn ? `${name} not turned on` : `${name} not turned off`, send: () => read(isOn ? api.mods[':name'].on.$post({ param: { name } }) : api.mods[':name'].off.$post({ param: { name } })) }) })
-  const remove = useMutation({
-    mutationFn: () => read(api.mods[':name'].remove.$post({ param: { name } })),
-    onSuccess: () => (onClose(), void navigate({ to: '/settings/mods' })),
-    onSettled: refresh,
-  })
+  const turn = useTurnMod(name)
+  const remove = useRemoveMod(name, () => (onClose(), void navigate({ to: '/settings/mods' })))
   const [isRemoving, setRemoving] = useState(false)
   if (row === undefined) return meta.isPending ? <Loading className="p-8" /> : <div className="flex flex-1 items-center justify-center p-8 text-muted-foreground">{mod} is not installed.</div>
   const isSelf = row.name === 'cmod' || row.name === 'cmod-web-ui'

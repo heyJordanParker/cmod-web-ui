@@ -1,18 +1,15 @@
 import { timeLabel } from '@cmodjs/core/references.js'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useAddMachine, useCandidates, useInviteMachine, useMachines, useRemoveMachine } from '../data/machines.js'
+import { useServerSessions } from '../data/sessions.js'
 import { Cpu, Plus } from 'lucide-react'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import type { Machine } from '../../shared/schemas.js'
 import { Dialog, DialogClose, DialogPopup, DialogTitle, DialogTrigger } from '../components/ui/dialog.js'
 import { Input } from '../components/ui/input.js'
 import { SettingsPage } from './settings.js'
-import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
-import { queries, queryClient } from '../lib/query.js'
 import { Age } from '../components/time.js'
 import { Loading } from '../components/loading.js'
-
-const refresh = () => queryClient.invalidateQueries({ queryKey: ['machines'] })
 
 function Modal({ trigger, title, children, open, onOpenChange }: { readonly trigger: ReactElement; readonly title: string; readonly children: ReactNode; readonly open: boolean; readonly onOpenChange: (open: boolean) => void }) {
   return (
@@ -29,10 +26,10 @@ function Modal({ trigger, title, children, open, onOpenChange }: { readonly trig
 function AddMachine() {
   const [open, setOpen] = useState(false)
   const [target, setTarget] = useState('')
-  const candidates = useQuery({ ...queries.candidates(), enabled: open })
-  const machines = useQuery(queries.machines())
-  const add = useMutation({ mutationFn: (target: string) => read(api.machines.$post({ json: { target } })), onSettled: refresh })
-  const invite = useMutation({ mutationFn: () => read(api.machines.invite.$post()) })
+  const candidates = useCandidates(open)
+  const machines = useMachines()
+  const add = useAddMachine()
+  const invite = useInviteMachine()
   const joined = new Set(machines.data?.machines.map((machine) => machine.name.toLowerCase()))
   const adding = new Set(machines.data?.adding.filter((each) => each.error === undefined).map((each) => each.target))
   return (
@@ -103,7 +100,7 @@ function AddMachine() {
 
 function RemoveMachine({ machine }: { readonly machine: Machine }) {
   const [open, setOpen] = useState(false)
-  const remove = useMutation({ mutationFn: () => read(api.machines[':machine'].$delete({ param: { machine: machine.id } })), onSuccess: () => setOpen(false), onSettled: refresh })
+  const remove = useRemoveMachine(machine.id, () => setOpen(false))
   return (
     <Modal
       open={open}
@@ -128,8 +125,8 @@ function RemoveMachine({ machine }: { readonly machine: Machine }) {
 }
 
 export function MachinesScreen() {
-  const machines = useQuery(queries.machines())
-  const sessions = useQuery(queries.sessions())
+  const machines = useMachines()
+  const sessions = useServerSessions()
   const counts = new Map<string, number>()
   for (const session of sessions.data ?? []) if (session.device !== undefined) counts.set(session.device.id, (counts.get(session.device.id) ?? 0) + 1)
   return (
