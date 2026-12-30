@@ -16,7 +16,7 @@ const noSelfCall = {
 
 /** The code that reads a text a person typed or an agent wrote. A search in it goes once through a list it was given, so it always ends. */
 const shared = ['row-step', 'known', 'near', 'direct', 'walk', 'mentions', 'answers', 'fence-diff', 'attachments', 'quotes', 'labels', 'picks', 'project', 'rows', 'artifacts', 'typed', 'skills']
-const app = ['draft', 'text', 'selected', 'tag', 'tag-words', 'leave-block', 'named-link', 'clipboard', 'reading']
+const app = ['draft', 'text', 'selected', 'tag', 'tag-words', 'leave-block', 'named-link', 'clipboard', 'reading', 'storage']
 
 /** The message box: each of its files. */
 const editor = ['attached', 'changes', 'content', 'guard', 'look', 'open-box', 'outside', 'paste', 'types', 'keys', 'quote', 'styling', 'suggestions', 'tags']

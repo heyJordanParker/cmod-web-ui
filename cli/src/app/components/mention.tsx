@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { nameOf, sessionOf, withParents, type Named, type Ref } from '../../shared/mentions.js'
 import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
-import { boardPlaceKey } from '../lib/board-place.js'
+import { stored } from '../lib/storage.js'
 import { useNames } from '../lib/names.js'
 import { queries, queryClient } from '../lib/query.js'
 import { plainOf, titleOf, wholeOf } from '../lib/text.js'
@@ -52,7 +52,7 @@ export function useOpenReference() {
     }
     void queryClient
       .fetchQuery(queries.thread(id))
-      .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...besidePlace(location.pathname === '/board' ? before : {}, localStorage.getItem(boardPlaceKey), message.channel), thread: message.id, at: message.id === id ? undefined : id, under: undefined }) }))
+      .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...besidePlace(location.pathname === '/board' ? before : {}, stored.boardPlace.read(), message.channel), thread: message.id, at: message.id === id ? undefined : id, under: undefined }) }))
       .then(() => message(id))
   }
 }

@@ -7,7 +7,8 @@ import { channelLabel } from '../../shared/direct.js'
 import type { HeldLine } from '../../shared/places.js'
 import { useNames } from '../lib/names.js'
 import { queries } from '../lib/query.js'
-import { fileIn, openThreadOver, usePanes } from '../lib/panes.js'
+import { useOverlay } from '../lib/overlay.js'
+import { fileIn, openThreadOver } from '../lib/panes.js'
 import { focusField, paneField, setPane, usePane } from '../lib/search-pane.js'
 import { titleOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
@@ -19,6 +20,7 @@ import { InputGroup, InputGroupInput } from './ui/input-group.js'
 import { Toggle } from './ui/toggle.js'
 import { useFolds } from '../lib/folds.js'
 import { Fold } from './fold.js'
+import { browserStore, foldKeys } from '../lib/storage.js'
 
 const leastLetters = 2
 
@@ -114,8 +116,8 @@ export function SearchPane() {
     setPicked('')
   }, [place])
   const close = () => setPane({ isOpen: false })
-  const { isOpen, turn } = useFolds('cmod-web-ui:folded-places', { store: localStorage })
-  const isOnTop = usePanes().stack.at(-1)?.name === 'search'
+  const { isOpen, turn } = useFolds(foldKeys.places, { store: browserStore })
+  const isOnTop = useOverlay((overlay) => overlay.stack.at(-1)?.name === 'search')
   useEffect(() => {
     if (isOnTop) focusField()
   }, [isOnTop])

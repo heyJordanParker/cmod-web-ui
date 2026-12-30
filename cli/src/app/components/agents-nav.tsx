@@ -27,6 +27,7 @@ import { SectionName } from './sections.js'
 import { Loading } from './loading.js'
 import { Age } from './time.js'
 import { useFolds } from '../lib/folds.js'
+import { browserStore, foldKeys, stored, type Kept } from '../lib/storage.js'
 
 const stateLooks: Readonly<Record<AgentState, { readonly name: string; readonly icon: LucideIcon; readonly color: string }>> = {
   blocked: { name: 'Needs you', icon: CircleHelp, color: '#fbbf24' },
@@ -113,18 +114,9 @@ const branchOf = (folder: string) => folder.split('/').filter(Boolean).at(-1) ??
 
 type Filter = { readonly project: string | null; readonly checkout: string | null }
 
-const filterKey = 'cmod-web-ui:agents-filter'
-
-const openedKey = 'cmod-web-ui:agents-shelves'
-
-const unfoldedKey = 'cmod-web-ui:agents-unfolded'
-
-function useStored<Value>(key: string, initial: Value): readonly [Value, (value: Value) => void] {
-  const [value, setValue] = useState<Value>(() => {
-    const stored = localStorage.getItem(key)
-    return stored === null ? initial : (JSON.parse(stored) as Value)
-  })
-  useEffect(() => localStorage.setItem(key, JSON.stringify(value)), [key, value])
+function useStored<Value>(kept: Kept<Value>, initial: Value): readonly [Value, (value: Value) => void] {
+  const [value, setValue] = useState<Value>(() => kept.read() ?? initial)
+  useEffect(() => kept.write(value), [kept, value])
   return [value, setValue]
 }
 
@@ -248,9 +240,9 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const listing = useShown(queries.agents())
   const params = useParams({ strict: false }) as { readonly id?: string }
   const navigate = useNavigate()
-  const [filter, setFilter] = useStored<Filter>(filterKey, { project: null, checkout: null })
-  const shelves = useFolds(openedKey, { store: localStorage, isOpenFirst: false })
-  const subagents = useFolds(unfoldedKey, { store: localStorage, isOpenFirst: false })
+  const [filter, setFilter] = useStored<Filter>(stored.agentsFilter, { project: null, checkout: null })
+  const shelves = useFolds(foldKeys.agentsShelves, { store: browserStore, isOpenFirst: false })
+  const subagents = useFolds(foldKeys.agentsUnfolded, { store: browserStore, isOpenFirst: false })
   const data = listing.data
   const model = useMemo(() => {
     const agents = data?.agents ?? []
@@ -284,7 +276,7 @@ export function AgentsNav({ onNavigate }: { readonly onNavigate: () => void }) {
     save(next)
     if (move !== null) arranged.order(move)
   }
-  const folds = useFolds('cmod-web-ui:folded-project-sections', { store: localStorage })
+  const folds = useFolds(foldKeys.projectSections, { store: browserStore })
   const [over, setOver] = useState<string | null>(null)
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
   const sectionItems = (id: string, name: string, isBase: boolean): Action[] => [

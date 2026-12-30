@@ -2,14 +2,15 @@ import { useRouterState } from '@tanstack/react-router'
 import { ArrowLeft, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { z } from 'zod'
 import { isCovered, isTyping } from '../lib/screen-keys.js'
+import { isOnTop, takesEscape } from '../../shared/overlay.js'
 import { paneBounds, paneWidth } from '../../shared/pane-width.js'
-import { getLocalStorageItem, setLocalStorageItem } from '../hooks/useLocalStorage.js'
 import { useResizeDrag } from '../hooks/useResizeDrag.js'
 import { forgetThread } from '../lib/thread-scroll.js'
-import { closed, forgetWaiting, opened, setPlace, usePanes, type PaneName } from '../lib/panes.js'
+import { useOverlay } from '../lib/overlay.js'
+import { closed, forgetWaiting, opened, setPlace, usePanePlace, type PaneName } from '../lib/panes.js'
 import type { Move } from '../lib/screen-motion.js'
+import { stored } from '../lib/storage.js'
 import { cn } from '../lib/utils.js'
 import { Button } from './ui/button.js'
 
@@ -40,7 +41,7 @@ export function useEscape(onClose: () => void, isOnTop: boolean): void {
   useEffect(() => {
     if (!isOnTop) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.shiftKey || isTyping(event.target) || isCovered()) return
+      if (!takesEscape(event, { isTyping: isTyping(event.target), isCovered: isCovered() })) return
       event.preventDefault()
       event.stopImmediatePropagation()
       close.current()
@@ -52,7 +53,8 @@ export function useEscape(onClose: () => void, isOnTop: boolean): void {
 
 /** One of the things that open at the right of a screen. A new one lies over the one that is open, at the same place and as wide, and closing it shows that one again. `raisedBy` names what it holds: once that changes, the pane comes on top. */
 export function Pane({ name, raisedBy, onClose, move, children }: { readonly name: PaneName; readonly raisedBy?: string; readonly onClose: () => void; readonly move?: Move | undefined; readonly children: ReactNode }) {
-  const { stack, place } = usePanes()
+  const stack = useOverlay((overlay) => overlay.stack)
+  const place = usePanePlace((panes) => panes.place)
   const isFirst = useRef(true)
   useLayoutEffect(() => {
     opened(name)
@@ -63,7 +65,7 @@ export function Pane({ name, raisedBy, onClose, move, children }: { readonly nam
     isFirst.current = false
   }, [name, raisedBy])
   const at = stack.findIndex((each) => each.name === name && each.address === undefined)
-  useEscape(onClose, at !== -1 && at === stack.length - 1)
+  useEscape(onClose, isOnTop(stack, name))
   if (place === null) return null
   return createPortal(
     <section data-pane={name} data-drop-area inert={at !== stack.length - 1} style={{ zIndex: at + 1 }} onAnimationEnd={(event) => event.target === event.currentTarget && move?.onEnd()} className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col bg-background', move?.to !== undefined && `screen-over-${move.to}`)}>
@@ -73,12 +75,9 @@ export function Pane({ name, raisedBy, onClose, move, children }: { readonly nam
   )
 }
 
-/** Kept under the name it had when only a thread opened here, so a person's width stays. */
-const kept = 'cmod-web-ui:thread-width'
-
 /** The one place at the right of every screen where panes open. Its left edge drags, and the width is kept. On a phone it covers the screen. */
 export function PanePlace() {
-  const { stack } = usePanes()
+  const stack = useOverlay((overlay) => overlay.stack)
   const isOpen = stack.length > 0
   const isThreadOpen = useRouterState({ select: ({ location }) => (location.search as { readonly thread?: string }).thread !== undefined })
   useEffect(() => {
@@ -89,7 +88,7 @@ export function PanePlace() {
     setPlace(place.current)
     return () => setPlace(null)
   }, [])
-  const [saved, setSaved] = useState(() => getLocalStorageItem(kept, z.number()))
+  const [saved, setSaved] = useState(() => stored.paneWidth.read())
   const [room, setRoom] = useState(() => window.innerWidth)
   useLayoutEffect(() => {
     const row = place.current?.parentElement
@@ -128,7 +127,7 @@ export function PanePlace() {
         }
         setSaved(width)
         try {
-          setLocalStorageItem(kept, width, z.number())
+          stored.paneWidth.write(width)
         } catch {}
       },
       cleanup(committed) {
@@ -152,7 +151,7 @@ export function PanePlace() {
         onDoubleClick={() => {
           setSaved(null)
           try {
-            localStorage.removeItem(kept)
+            stored.paneWidth.remove()
           } catch {}
         }}
         className="absolute inset-y-0 -left-1 z-20 hidden w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-primary/50 lg:block"

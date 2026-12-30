@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { accountIn, isTestUser, person } from '../../shared/account.js'
+import { browserStore } from './storage.js'
 
 /** Who this browser is signed in as, or undefined for a guest. Every tab reads the one cookie. */
 const accountNow = (): string | undefined => (typeof document === 'undefined' ? person : accountIn(document.cookie))
@@ -27,10 +28,10 @@ export const ownKey = (key: string): string | undefined => (key.startsWith(befor
 
 /** The browser's storage as the signed in account has it. */
 export const ownStorage = {
-  getItem: (key: string) => localStorage.getItem(before + key),
-  setItem: (key: string, value: string) => localStorage.setItem(before + key, value),
-  removeItem: (key: string) => localStorage.removeItem(before + key),
-  keys: () => Object.keys(localStorage).flatMap((key) => ownKey(key) ?? []),
+  getItem: (key: string) => browserStore.getItem(before + key),
+  setItem: (key: string, value: string) => browserStore.setItem(before + key, value),
+  removeItem: (key: string) => browserStore.removeItem(before + key),
+  keys: () => browserStore.keys().flatMap((key) => ownKey(key) ?? []),
 }
 
 /** What a guest pressed, for the words of the question. */

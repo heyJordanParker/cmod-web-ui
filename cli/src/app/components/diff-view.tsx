@@ -17,6 +17,7 @@ import { Toggle } from './ui/toggle.js'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
 import { useFolds } from '../lib/folds.js'
 import { FoldArrow } from './fold.js'
+import { stored } from '../lib/storage.js'
 
 type Shown = { readonly key: string; readonly file: FileDiffMetadata }
 
@@ -24,7 +25,6 @@ const statusOf = ({ type }: FileDiffMetadata): GitStatus => (type === 'new' ? 'a
 
 const line = 'px-5 py-6 text-[13px] md:px-8'
 
-const layoutKept = 'diff-layout'
 
 const isIn = (name: string, inside: string) => inside === '' || name === inside || name.startsWith(`${inside}/`)
 
@@ -49,7 +49,7 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
   // Opened without a choice, it shows what this thread changed, or else the newest change of the open file.
   const which = shown !== 'newest' ? shown : changes.data === undefined ? undefined : ofThread.length > 0 ? 'thread' : isUncommitted ? 'uncommitted' : (commits[0]?.hash ?? 'uncommitted')
   const [isEverySpace, setEverySpace] = useState(false)
-  const [layout, setLayout] = useState<'split' | 'unified'>(() => (localStorage.getItem(layoutKept) === 'split' ? 'split' : 'unified'))
+  const [layout, setLayout] = useState<'split' | 'unified'>(() => (stored.diffLayout.read() === 'split' ? 'split' : 'unified'))
   const diff = useQuery({ ...queries.diff(on, root, which ?? '', asked, isEverySpace), enabled: which !== undefined && isAsking })
   const parts = useMemo(() => (diff.data?.parts ?? []).map(({ commit, patch }, index) => ({ commit, files: patch === '' ? [] : parsePatchFiles(patch).flatMap((each) => each.files).map((file): Shown => ({ key: `${index} ${file.name}`, file })) })), [diff.data])
   const all = useMemo(() => parts.flatMap(({ files }) => files), [parts])
@@ -129,7 +129,7 @@ export function DiffView({ on, root, inside, shown, onShow }: { readonly on: str
           <Button variant="ghost-muted" size="icon-xs" aria-label={foldAll} title={foldAll} onClick={() => turn(all.map(({ key }) => key), isAllFolded)}>
             {isAllFolded ? <ChevronsUpDown /> : <ChevronsDownUp />}
           </Button>
-          <ToggleGroup aria-label="Diff layout" className="hidden @2xl:flex" value={[layout]} onValueChange={([next]) => (next === 'split' || next === 'unified') && (localStorage.setItem(layoutKept, next), setLayout(next))}>
+          <ToggleGroup aria-label="Diff layout" className="hidden @2xl:flex" value={[layout]} onValueChange={([next]) => (next === 'split' || next === 'unified') && (stored.diffLayout.write(next), setLayout(next))}>
             <ToggleGroupItem value="unified" aria-label="Stacked diff view" title="Stacked diff view"><Rows3 /></ToggleGroupItem>
             <ToggleGroupItem value="split" aria-label="Split diff view" title="Split diff view"><Columns2 /></ToggleGroupItem>
           </ToggleGroup>
