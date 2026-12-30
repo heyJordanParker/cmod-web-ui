@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { answeringIn, givenBack, outboxIn, type Outgoing } from '../src/shared/outbox.js'
+import { answeringIn, givenBack, mergeFromTab, outboxIn, refusedBack, type Outgoing } from '../src/shared/outbox.js'
 import { Refused, Unanswered } from '../src/app/lib/api.js'
 import { untilTaken } from '../src/app/lib/api.js'
 
@@ -57,4 +57,14 @@ test('an answer from an artifact is found again after a refresh, with all it hel
   answeringIn(() => storage).put(sent)
   expect(answeringIn(() => storage).read([...stored.keys()])).toEqual([sent])
   expect(outboxIn(() => storage).read([...stored.keys()])).toEqual([])
+})
+
+test('a tab sends what another tab left on its way, and nothing it sends already', () => {
+  const found = [reply('mine', '2026-12-25T12:00:00Z'), reply('theirs', '2026-12-25T12:01:00Z')]
+  expect(mergeFromTab(found, new Set(['mine'])).map(({ key }) => key)).toEqual(['theirs'])
+})
+
+test('a refused message goes back in its box only in the tab that was refused first', () => {
+  const draft = { text: 'and this', at: 1 }
+  expect([refusedBack(draft, true, 'Ship it', 2), refusedBack(draft, false, 'Ship it', 2)]).toEqual([{ text: 'Ship it\n\nand this', at: 2 }, draft])
 })

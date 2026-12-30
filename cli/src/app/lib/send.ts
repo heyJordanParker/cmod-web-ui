@@ -5,7 +5,7 @@ import type { ArtifactAnswer } from '../../shared/artifacts.js'
 import type { ServerEvent } from '../../shared/schemas.js'
 import { sendable } from '../../shared/attachments.js'
 import { create } from 'zustand'
-import { answeringIn, givenBack, outboxIn, promptsIn, startsIn, type Answering, type Outgoing, type Prompt, type Start } from '../../shared/outbox.js'
+import { answeringIn, mergeFromTab, outboxIn, promptsIn, refusedBack, startsIn, type Answering, type Outgoing, type Prompt, type Start } from '../../shared/outbox.js'
 import { isUnstarted, sentFrom, withUnsent, withUnstarted } from '../../shared/refused.js'
 import { isGuest, mustSignIn, ownKey, ownStorage } from './account.js'
 import { api, read, untilTaken } from './api.js'
@@ -90,8 +90,7 @@ async function send(outgoing: Outgoing): Promise<BoardMessage> {
     return saved
   } catch (error) {
     const isFirst = outbox.take(key)
-    // The tab that was refused first put the text back, and this one takes it from the browser's store.
-    if (from !== null) useDrafts.getState().change(from.box, (draft) => (isFirst ? { ...draft, text: givenBack(draft.text, from.draft), at: Date.now() } : draft))
+    if (from !== null) useDrafts.getState().change(from.box, (draft) => refusedBack(draft, isFirst, from.draft, Date.now()))
     throw error
   } finally {
     postings.delete(key)
@@ -221,7 +220,7 @@ const goOn = (outgoing: Outgoing): void => void send(outgoing).catch((error: unk
 export const followTabs = (): void =>
   window.addEventListener('storage', ({ key, newValue }) => {
     if (key === null || newValue === null) return
-    for (const outgoing of outbox.read([ownKey(key) ?? ''])) if (!postings.has(outgoing.key)) goOn(outgoing)
+    mergeFromTab(outbox.read([ownKey(key) ?? '']), postings).forEach(goOn)
   })
 
 /** Goes on with each message the last page had not brought to the server. */

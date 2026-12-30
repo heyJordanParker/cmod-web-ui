@@ -1,5 +1,6 @@
-import { useQuery, type QueryKey, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
+import { useQuery, type Query, type QueryKey, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
 import { create } from 'zustand'
+import { acceptChange, addChange, applyChanges, drawnBy, lacks, matches, refuseChange, settledChanges, type Change, type Draw, type Held } from '../../shared/pending.js'
 import { isGuest, mustSignIn } from './account.js'
 import { noticeRefused } from '../components/notice.js'
 import { isCurrent } from './lists.js'
@@ -11,45 +12,35 @@ import { queryClient } from './query.js'
  * A refused change is taken off. An accepted one stays until each answer has reached its number.
  */
 
-/** What a change does to the answers under a query key. It gives the same object back when the answer already shows it. */
-export type Draw = { readonly key: QueryKey; readonly isExact?: boolean; /** The drawing is all the write changes, so an accepted one goes into the answer, and nothing is read again. */ readonly isWhole?: boolean; readonly draw: (data: any, key: QueryKey) => unknown }
-
-type Change = { readonly draws: readonly Draw[]; number: number | undefined }
+export type { Draw }
 
 let changes: readonly Change[] = []
 
 const useVersion = create(() => ({ version: 0 }))
 
-const matches = ({ key, isExact }: Draw, queryKey: QueryKey) => (isExact !== true || key.length === queryKey.length) && key.every((part, index) => part === queryKey[index])
-
-const isAbove = ({ number }: Change, data: unknown) => number === undefined || number > numberOf(data)
-
-const drawnBy = (change: Change, queryKey: QueryKey, data: unknown): unknown => change.draws.reduce((drawn, each) => (matches(each, queryKey) ? each.draw(drawn, queryKey) : drawn), data)
-
-export const drawn = <Data>(queryKey: QueryKey, data: Data): Data => changes.reduce<unknown>((now, change) => (isAbove(change, data) ? drawnBy(change, queryKey, now) : now), data) as Data
+export const drawn = <Data>(queryKey: QueryKey, data: Data): Data => applyChanges(changes, queryKey, data, numberOf(data)) as Data
 
 export function redraw(): void {
   settle()
   useVersion.setState(({ version }) => ({ version: version + 1 }))
 }
 
-const lacks = (change: Change, queryKey: QueryKey, data: unknown) => data !== undefined && isAbove(change, data) && drawnBy(change, queryKey, data) !== data
+const held = ({ queryKey, state }: Query): Held => ({ key: queryKey, data: state.data, at: numberOf(state.data) })
 
 /** Forgets each accepted change that every answer on this page holds. One that nobody looks at takes the change now, and is read again when it is opened. */
 function settle(): void {
   const cached = queryClient.getQueryCache().getAll()
-  const isDone = (change: Change) => change.number !== undefined && !cached.some((query) => (query.isActive() || isCurrent(query.queryKey)) && lacks(change, query.queryKey, query.state.data))
-  const done = changes.filter(isDone)
+  const done = settledChanges(changes, cached.filter((query) => query.isActive() || isCurrent(query.queryKey)).map(held))
   if (done.length === 0) return
   for (const change of done)
     for (const query of cached)
-      if (!query.isActive() && lacks(change, query.queryKey, query.state.data)) query.setState({ data: numbered(drawnBy(change, query.queryKey, query.state.data), numberOf(query.state.data)), isInvalidated: true })
+      if (!query.isActive() && lacks(change, held(query))) query.setState({ data: numbered(drawnBy(change, query.queryKey, query.state.data), numberOf(query.state.data)), isInvalidated: true })
   changes = changes.filter((change) => !done.includes(change))
 }
 
 /** Reads again each open answer that lacks the change and that no stream keeps current. */
 function askAgain(change: Change): void {
-  for (const query of queryClient.getQueryCache().getAll()) if (query.isActive() && !isCurrent(query.queryKey) && lacks(change, query.queryKey, query.state.data)) void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true })
+  for (const query of queryClient.getQueryCache().getAll()) if (query.isActive() && !isCurrent(query.queryKey) && lacks(change, held(query))) void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true })
 }
 
 /** Puts an accepted change in the answers its drawing is whole for. */
@@ -74,17 +65,17 @@ function inLane<Answer>(lane: string, send: () => Promise<Answer>): Promise<Answ
 /** Draws a change at once, and sends it. When the server refuses it, it is taken off, and a notice says why, unless nobody pressed for it. */
 export async function change<Answer>({ lane, draws, send, refused }: { readonly lane: string; readonly draws: readonly Draw[]; readonly send: () => Promise<Answer>; readonly refused?: string }): Promise<Answer> {
   if (refused !== undefined && isGuest()) await mustSignIn('other')
-  const pending: Change = { draws, number: undefined }
-  changes = [...changes, pending]
+  let pending: Change = { draws, number: undefined }
+  changes = addChange(changes, pending)
   redraw()
   try {
     const answer = await inLane(lane, send)
-    pending.number = numberOf(answer)
+    ;({ changes, accepted: pending } = acceptChange(changes, pending, numberOf(answer)))
     takeIn(pending)
     askAgain(pending)
     return answer
   } catch (error) {
-    changes = changes.filter((each) => each !== pending)
+    changes = refuseChange(changes, pending)
     if (refused !== undefined) noticeRefused(refused, error instanceof Error ? error.message : String(error))
     throw error
   } finally {

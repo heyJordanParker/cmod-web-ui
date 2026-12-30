@@ -95,3 +95,9 @@ export const startsIn = onTheirWay('cmod-web-ui:starting:', startSchema)
 
 /** A refused message goes back in its box, above what the person wrote there since. */
 export const givenBack = (box: string, draft: string): string => (box.trim() === '' || box === draft ? draft : `${draft}\n\n${box}`)
+
+/** What another tab left on its way, without what this tab sends already. */
+export const mergeFromTab = (found: readonly Outgoing[], sending: { readonly has: (key: string) => boolean }): Outgoing[] => found.filter(({ key }) => !sending.has(key))
+
+/** The box of a refused message. The tab that was refused first puts the words back, and every other one takes them from the browser's store. */
+export const refusedBack = <Draft extends { readonly text: string; readonly at: number }>(box: Draft, isFirst: boolean, words: string, at: number): Draft => (isFirst ? { ...box, text: givenBack(box.text, words), at } : box)
