@@ -9,8 +9,6 @@ import { useAgentName } from '../lib/directs.js'
 import { draftText, useDrafts } from '../lib/drafts.js'
 import type { Listed } from '../lib/filters.js'
 import { useNames } from '../lib/names.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { useIsGuest } from '../lib/account.js'
 import { startThread } from '../lib/send.js'
 import { wholeOf } from '../lib/text.js'
@@ -26,6 +24,8 @@ import { useDirectory } from './mention.js'
 import { SendButton } from './part.js'
 import { RoleBadges } from './role-badges.js'
 import { AgentCard } from './agent-card.js'
+import { useActivity } from '../data/inbox.js'
+import { useShownPost } from '../data/posts.js'
 
 /** The start of a conversation, as Slack draws it. */
 export function DirectStart({ agent }: { readonly agent: string }) {
@@ -67,7 +67,7 @@ function Answered({ question, onTakeOff }: { readonly question: BoardMessage; re
 
 /** The question a sent message answered. */
 export function AnsweredQuestion({ id }: { readonly id: string }) {
-  const question = useShown(queries.post(id)).data
+  const question = useShownPost(id).data
   return question === undefined || question === null ? null : <Answered question={question.post} />
 }
 
@@ -75,7 +75,7 @@ export type Asked = { readonly asking: BoardMessage | undefined; readonly takeOf
 
 /** The question that stands on the box of a conversation: the one that waits longest. One that comes in while the person writes waits for their next message, and one they took off stays off until they come back. */
 export function useAsked(channel: string | undefined): Asked {
-  const rows = useShown(queries.activity()).data
+  const rows = useActivity().data
   const isBlank = useDrafts((state) => (state.drafts[`channel:${channel}`]?.text ?? '').trim() === '')
   const [takenOff, setTakenOff] = useState<{ readonly channel: string | undefined; readonly ids: readonly string[] }>({ channel, ids: [] })
   if (takenOff.channel !== channel) setTakenOff({ channel, ids: [] })

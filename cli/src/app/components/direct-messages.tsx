@@ -8,9 +8,7 @@ import { choicesFor, type Choice } from '../../shared/known.js'
 import { mentionIdOf } from '../../shared/mentions.js'
 import { openDirect, startDirect, useAgentName } from '../lib/directs.js'
 import { useDrafts } from '../lib/drafts.js'
-import { useShown } from '../lib/pending.js'
 import { countPick } from '../lib/picks.js'
-import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile, NamedTile } from './agent-look.js'
 import { useChannelActions } from './channel-actions.js'
@@ -22,6 +20,9 @@ import { useLevelItems } from './notification-settings.js'
 import { ContextMenu, MenuActions, type Action } from './ui/context-menu.js'
 import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/menu.js'
+import { useShownChannels, useShownThreads } from '../data/channels.js'
+import { useShownPicks } from '../data/picks.js'
+import { useLooks } from '../data/instructions.js'
 
 const row = 'flex w-full min-w-0 items-center gap-2 rounded-control px-2.5 py-1 text-left text-muted-foreground hover:bg-accent hover:text-foreground'
 
@@ -71,8 +72,8 @@ function DirectLink({ channel, agent, isHere, isUnread, onNavigate }: { readonly
 
 /** The agents the person added, and a row that adds one. */
 export function DirectMessages({ openChannel, unread, onAdd, onNavigate }: { readonly openChannel: string | undefined; readonly unread: ReadonlySet<string>; readonly onAdd: () => void; readonly onNavigate: () => void }) {
-  const channels = useShown(queries.channels()).data ?? []
-  const threads = useShown(queries.threads([], [])).data?.threads ?? []
+  const channels = useShownChannels().data ?? []
+  const threads = useShownThreads().data?.threads ?? []
   const newest = new Map<string, string>()
   for (const { message } of threads) if (message.createdAt > (newest.get(message.channel) ?? '')) newest.set(message.channel, message.createdAt)
   return (
@@ -145,8 +146,8 @@ type Idle = { readonly name: string; readonly project: string | null }
 export function useReceivers(wanted: string, channels: readonly string[] = noChannels): { readonly choices: readonly Choice[]; readonly idle: readonly Idle[] } {
   const names = useDirectory()
   const sessions = useMentionables()
-  const picks = useShown(queries.picks()).data ?? {}
-  const looks = useShown(queries.looks()).data
+  const picks = useShownPicks().data ?? {}
+  const looks = useLooks().data
   const known = useMemo(() => ({ names, sessions, channels, threads: [] }), [names, sessions, channels])
   const choices = choicesFor(wanted, known, new Date(), picks).filter((each) => each.kind === 'agent' || each.kind === 'channel')
   const running = new Set(sessions.map((each) => looks?.authors[mentionIdOf(each)]))

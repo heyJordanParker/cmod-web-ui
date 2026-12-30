@@ -1,10 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext, useMemo } from 'react'
 import { readersOf, skillsFor, type Audience, type Reader, type Skills } from '../../shared/skills.js'
 import { useNames } from '../lib/names.js'
 import { useDirectory } from './mention.js'
-import { queries } from '../lib/query.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
+import { useSkills } from '../data/skills.js'
 
 type Known = { readonly names: ReadonlyMap<string, readonly Reader[]>; readonly readers: readonly Reader[]; readonly skills: Skills | undefined }
 
@@ -12,7 +11,7 @@ const none: Known = { names: new Map(), readers: [], skills: undefined }
 
 /** The Skills the readers of a text can run. A text with no slash reads none. */
 export function useSkillsOf(text: string, { session, place, agent, channel }: Audience): Known {
-  const skills = useQuery(queries.skills()).data
+  const skills = useSkills().data
   const sessions = useNames()
   const directory = useDirectory()
   const asked = text.includes('/') ? text : ''
@@ -27,7 +26,7 @@ export const SkillNames = createContext<ReadonlyMap<string, unknown>>(none.names
 export const useSkillNames = () => useContext(SkillNames)
 
 export function SkillChip({ name }: { readonly name: string }) {
-  const description = useQuery(queries.skills()).data?.descriptions[name] ?? ''
+  const description = useSkills().data?.descriptions[name] ?? ''
   const chip = <span className="cursor-default rounded-[5px] bg-primary/12 px-1 font-medium whitespace-nowrap text-primary">/{name}</span>
   if (description === '') return chip
   return (

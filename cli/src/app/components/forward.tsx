@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { Hash, Loader2, X } from 'lucide-react'
@@ -15,7 +14,6 @@ import { draftText, useDrafts } from '../lib/drafts.js'
 import { closeForward, forward, forwardBox } from '../lib/forward.js'
 import { useOverlay } from '../lib/overlay.js'
 import { countPick } from '../lib/picks.js'
-import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { AgentTile, NamedTile } from './agent-look.js'
 import { AskedDialog, Asking } from './asked.js'
@@ -28,6 +26,7 @@ import { sourceOf } from '../lib/quoted.js'
 import { Button } from './ui/button.js'
 import { DialogClose, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { pressOverBox } from '../lib/press.js'
+import { useChannels } from '../data/channels.js'
 
 /** One a post is forwarded to. An agent no session runs as is started once the post is sent. */
 type Picked = { readonly key: string; readonly name: string; readonly tile: ReactNode; /** Whose Skills the message can name. */ readonly audience: Audience; readonly channel: () => string | Promise<string> }
@@ -50,7 +49,7 @@ const pickedFrom = (choice: Choice): Picked => {
 function To({ to, setTo, field }: { readonly to: readonly Picked[]; readonly setTo: (to: readonly Picked[]) => void; readonly field: React.RefObject<HTMLInputElement | null> }) {
   const [query, setQuery] = useState('')
   const [isListed, setListed] = useState(false)
-  const channels = useQuery(queries.channels()).data
+  const channels = useChannels().data
   const postable = useMemo(() => postableChannels(channels ?? []), [channels])
   const { choices, idle } = useReceivers(query, postable)
   const has = (key: string) => to.some((each) => each.key === key)

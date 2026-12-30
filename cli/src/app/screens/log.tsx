@@ -1,18 +1,17 @@
 import { Part, PlainLines } from '../components/part.js'
 import { plainAnswer } from '../../shared/plain.js'
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import type { LogEntry } from '../../shared/schemas.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
 import { cn } from '../lib/utils.js'
-import { queries } from '../lib/query.js'
 import { Age } from '../components/time.js'
 import { logRoute } from '../router.js'
 import { SettingsPage } from './settings.js'
 import { Loading } from '../components/loading.js'
 import { Fold } from '../components/fold.js'
+import { useLog } from '../data/log.js'
 
 const levelColors: Readonly<Record<string, string>> = { error: 'bg-destructive', critical: 'bg-destructive', warning: 'bg-warning', warn: 'bg-warning' }
 
@@ -61,7 +60,7 @@ function EntryRow({ entry }: { readonly entry: LogEntry }) {
 }
 
 export function LogScreen() {
-  const log = useQuery(queries.log())
+  const log = useLog()
   const { mod } = logRoute.useSearch()
   const navigate = useNavigate()
   const entries = (log.data ?? []).filter((entry) => mod === undefined || entry.mod === mod)
