@@ -3,7 +3,7 @@ import { createRootRoute, createRoute, createRouter, redirect, stripSearchParams
 import { z } from 'zod'
 import { ruleSchema } from '../shared/board.js'
 import { activityViews } from '../shared/activity.js'
-import { Shell } from './components/shell.js'
+import { Shell } from './features/shell/shell.js'
 import { queries, queryClient } from './lib/query.js'
 import { pageSize } from './screens/conversation.js'
 import { BoardScreen } from './screens/board.js'
