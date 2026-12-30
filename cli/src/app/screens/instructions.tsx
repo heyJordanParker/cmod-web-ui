@@ -1,19 +1,14 @@
 import { MultiFileDiff } from '@pierre/diffs/react'
-import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, GitCommitHorizontal, Loader2, Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useInstruction, useLooks, useSaveInstruction, useSkillFiles, type Kind, type Saved } from '../data/instructions.js'
 import { useDrafts, useEdit } from '../lib/drafts.js'
 import { MarkdownEditor } from '../components/markdown-editor.js'
 import { OverList } from '../components/over-list.js'
 import { LookDialog, LookTile } from '../components/agent-look.js'
-import { useShown } from '../lib/pending.js'
-import { api, read } from '../lib/api.js'
-import { queries, queryClient } from '../lib/query.js'
 import { SettingsPage } from './settings.js'
 import { Loading } from '../components/loading.js'
-
-type Kind = 'agents' | 'skills'
 
 const pages: Readonly<Record<Kind, { readonly title: string; readonly one: string; readonly description: string }>> = {
   agents: { title: 'Agents', one: 'agent', description: 'Every agent you have. Open one to change its icon and its instructions. A save commits the file in its own repository.' },
@@ -32,7 +27,7 @@ export function InstructionsScreen({ kind }: { readonly kind: Kind }) {
 }
 
 function SkillsList({ onOpen }: { readonly onOpen: (name: string) => void }) {
-  const list = useQuery(queries.instructions())
+  const list = useSkillFiles()
   return (
     <SettingsPage title={pages.skills.title} description={pages.skills.description}>
       {list.isPending && <Loading rows={6} />}
@@ -55,7 +50,7 @@ function SkillsList({ onOpen }: { readonly onOpen: (name: string) => void }) {
 }
 
 function AgentsList({ onOpen }: { readonly onOpen: (row: string) => void }) {
-  const list = useShown(queries.looks())
+  const list = useLooks()
   const agents = list.data?.agents ?? []
   const projects = [...new Set(agents.map((each) => each.project))].toSorted((a, b) => Number(a !== null) - Number(b !== null) || projectName(a).localeCompare(projectName(b)))
   return (
@@ -91,7 +86,7 @@ function AgentsList({ onOpen }: { readonly onOpen: (row: string) => void }) {
 export const projectName = (project: string | null) => (project === null ? 'Every project' : (project.split('/')[1] ?? project))
 
 function LookButton({ name, project }: { readonly name: string; readonly project: string | undefined }) {
-  const agent = useShown(queries.looks()).data?.agents.find((each) => each.name === name && (each.project ?? undefined) === project)
+  const agent = useLooks().data?.agents.find((each) => each.name === name && (each.project ?? undefined) === project)
   const [isOpen, setOpen] = useState(false)
   if (agent === undefined) return null
   return (
@@ -107,10 +102,8 @@ function LookButton({ name, project }: { readonly name: string; readonly project
   )
 }
 
-type Saved = { readonly before: string; readonly text: string; readonly commit: { readonly hash: string; readonly subject: string } | null; readonly repository: string | null }
-
 function InstructionEditor({ kind, name, project, onClose }: { readonly kind: Kind; readonly name: string; readonly project: string | undefined; readonly onClose: () => void }) {
-  const file = useQuery(queries.instruction(kind, name, project))
+  const file = useInstruction(kind, name, project)
   const box = `${kind} ${rowOf(name, project)}`
   const { text: draft, setText: setDraft, close } = useEdit(box)
   const begunFrom = useDrafts((state) => state.drafts[box]?.base)
@@ -119,19 +112,15 @@ function InstructionEditor({ kind, name, project, onClose }: { readonly kind: Ki
   const base = file.data?.text
   const text = draft ?? base ?? ''
   const isChanged = base !== undefined && text !== base
-  const save = useMutation({
-    mutationFn: () => read(api.instructions[':kind'][':name'].$put({ param: { kind, name }, query: { project }, json: { text, base: begunFrom ?? base ?? '' } })),
-    onSuccess: (answer) => {
+  const save = useSaveInstruction(kind, name, project, {
+    onSaved: (answer) => {
       setSaved(answer)
       close()
-      queryClient.setQueryData(queries.instruction(kind, name, project).queryKey, (before) => (before === undefined ? before : { ...before, text: answer.text }))
-      void queryClient.invalidateQueries({ queryKey: ['instructions', kind] })
-      if (kind === 'agents') void queryClient.invalidateQueries({ queryKey: ['looks'] })
     },
     /** The person sees that the file changed. The next save writes over it. */
-    onError: () => void file.refetch().then(({ data }) => data !== undefined && useDrafts.getState().change(box, (before) => (before.isOpen === true ? { ...before, base: data.text, at: Date.now() } : before))),
+    onRefused: () => void file.refetch().then(({ data }) => data !== undefined && useDrafts.getState().change(box, (before) => (before.isOpen === true ? { ...before, base: data.text, at: Date.now() } : before))),
   })
-  const onSave = () => isChanged && !save.isPending && save.mutate()
+  const onSave = () => isChanged && !save.isPending && save.mutate({ text, base: begunFrom ?? base ?? '' })
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">

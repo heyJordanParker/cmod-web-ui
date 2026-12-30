@@ -1,14 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useRequests, useUsage } from '../data/usage.js'
 import { until } from '../../shared/pool-bar.js'
 import { Loading } from '../components/loading.js'
 import { PoolBar, PoolPace } from '../components/pool-bar.js'
 import { Header } from '../components/shell.js'
-import { Accounts, useRequests } from '../components/usage-accounts.js'
+import { Accounts } from '../components/usage-accounts.js'
 import { moment, PanelButton, percent, Section, shownRows, smallButton } from '../components/usage-parts.js'
 import { Requests } from '../components/usage-requests.js'
 import { Spent } from '../components/usage-spent.js'
-import { queries } from '../lib/query.js'
 
 const problems: Readonly<Record<string, string>> = {
   'proxy-down': 'CLIProxyAPI does not answer, so oneclaude reads no usage.',
@@ -50,7 +49,7 @@ function Log({ lastDay, now }: { readonly lastDay: readonly Entry[]; readonly no
 }
 
 export function UsageScreen() {
-  const usage = useQuery(queries.usage())
+  const usage = useUsage()
   const reading = usage.data?.reading
   const status = reading?.status
   const pool = status?.pool

@@ -1,15 +1,15 @@
 import { AgentTile } from '../components/agent-look.js'
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useSession, useSessions, useVisit } from '../data/sessions.js'
+import { useMeta } from '../data/settings.js'
 import { plainOf } from '../lib/text.js'
 import { projectNameOf, rowOf } from '../../shared/rows.js'
 import type { Session } from '../../shared/schemas.js'
 import { Header } from '../components/shell.js'
-import { useSessionItems, useVisit } from '../components/session-items.js'
+import { useSessionItems } from '../components/session-items.js'
 import { ContextMenu, MenuActions } from '../components/ui/context-menu.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { sessionRoute } from '../router.js'
 import { Conversation } from './conversation.js'
 import { Loading } from '../components/loading.js'
@@ -36,10 +36,10 @@ function SessionMenu({ session, canMove }: { readonly session: Session; readonly
 export function SessionScreen() {
   const { id } = sessionRoute.useParams()
   const { at } = sessionRoute.useSearch()
-  const sessions = useShown(queries.sessions())
-  const meta = useShown(queries.meta())
+  const sessions = useSessions()
+  const meta = useMeta()
   const listed = sessions.data?.find((session) => session.id === id)
-  const fetched = useShown({ ...queries.session(id), enabled: sessions.isSuccess && listed === undefined })
+  const fetched = useSession(id, sessions.isSuccess && listed === undefined)
   const session = listed ?? fetched.data
   const visit = useVisit()
   const { items } = useSessionItems(id, meta.data?.sections.includes('machines') === true)

@@ -1,7 +1,7 @@
 import { Part, PlainComposer, PlainText, SendButton } from '../components/part.js'
+import { useAnswerQuestion, useMessages, useRefusedPrompts, useSendPrompt, useStopTurn } from '../data/sessions.js'
 import { plainOf } from '../lib/text.js'
-import { readAgain } from '../lib/lists.js'
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { ArrowUp, Copy, Link2, Loader2, ShieldQuestion, Square, Wrench, X } from 'lucide-react'
 import { draftText, pullDrafts, useDrafts } from '../lib/drafts.js'
 import { sendPrompt } from '../lib/send.js'
@@ -19,15 +19,12 @@ import { Fold } from '../components/fold.js'
 import { SkillNames, useSkillsOf } from '../components/skill.js'
 import { Markdown } from '../components/markdown.js'
 import { ContextMenu, type Action } from '../components/ui/context-menu.js'
-import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { copyLinkTo } from '../lib/link.js'
 import { encodeMentions } from '../../shared/mentions.js'
 import { useDirectory } from '../components/mention.js'
 import { useAttachments } from '../components/attach.js'
 import { Composer } from '../components/composer.js'
-import { useShown } from '../lib/pending.js'
-import { queries, queryClient } from '../lib/query.js'
 import { keptScroll, useKeptNumber, useKeptScroll } from '../lib/useKeptScroll.js'
 import { sessionRoute } from '../router.js'
 import { TimeLabel } from '../components/time.js'
@@ -164,7 +161,7 @@ export function Conversation({ session }: { readonly session: Session }) {
   const { at } = sessionRoute.useSearch()
   const place = `session ${session.id} ${at ?? ''}`
   const [last, setLast] = useKeptNumber(place, pageSize)
-  const messages = useShown({ ...queries.messages(session.id, last, at), placeholderData: keepPreviousData })
+  const messages = useMessages(session.id, last, at)
   const items = useMemo(() => itemsOf(messages.data ?? []), [messages.data])
   const { names: skillNames } = useSkillsOf('/', { session: session.id })
   const scroller = useRef<HTMLDivElement>(null)
@@ -248,10 +245,7 @@ export function Conversation({ session }: { readonly session: Session }) {
 }
 
 function WaitingCard({ session }: { readonly session: Session }) {
-  const answer = useMutation({
-    mutationFn: (picked: { readonly question: string; readonly choice: number }) => read(api.sessions[':id'].answer.$post({ param: { id: session.id }, json: picked })),
-    onSettled: () => readAgain(['sessions']),
-  })
+  const answer = useAnswerQuestion(session.id)
   if (session.process?.status !== 'waiting' || session.waitingFor === undefined) return null
   const { tool: wanted, input, question = '', choices = [] } = session.waitingFor
   const described = describedIn(input)
@@ -288,7 +282,7 @@ const noneRefused: readonly RefusedPrompt[] = []
 function PromptBox({ session }: { readonly session: Session }) {
   const directory = useDirectory()
   const box = `session:${session.id}`
-  const refused = useQuery(queries.refused(session.id)).data ?? noneRefused
+  const refused = useRefusedPrompts(session.id).data ?? noneRefused
   const [looked, setLooked] = useState(noneRefused)
   useEffect(() => {
     // Another device may have had this prompt back, and sent it again since.
@@ -300,11 +294,8 @@ function PromptBox({ session }: { readonly session: Session }) {
   }, [box, refused])
   const why = useDrafts((state) => JSON.stringify(reasonsOf(state.drafts[box] ?? { text: '', at: 0 }, looked)))
   const reasons = JSON.parse(why) as readonly Reason[]
-  const send = useMutation({
-    mutationFn: (prompt: string) => sendPrompt(session.id, encodeMentions(prompt, directory), prompt),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['messages', session.id] }),
-  })
-  const stop = useMutation({ mutationFn: () => read(api.sessions[':id'].stop.$post({ param: { id: session.id } })) })
+  const send = useSendPrompt(session.id, (prompt) => encodeMentions(prompt, directory))
+  const stop = useStopTurn(session.id)
   const attached = useAttachments(box)
   const submit = () => {
     const text = draftText(box)

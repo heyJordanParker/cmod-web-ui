@@ -1,10 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import { useServerSessions } from '../data/sessions.js'
+import { useOptimizeUsage, useUsageTable } from '../data/usage.js'
 import { plainOf } from '../lib/text.js'
 import type { Tokens, UsageRow } from '../../shared/schemas.js'
-import { api, read } from '../lib/api.js'
-import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { usageRoute, type UsageSearch } from '../router.js'
 import { Loading } from './loading.js'
@@ -130,7 +129,7 @@ export function Spent() {
   const { period, by, units, project } = usageRoute.useSearch()
   const navigate = usageRoute.useNavigate()
   const choose = (choice: Partial<UsageSearch>) => void navigate({ search: (before) => ({ ...before, ...choice }), replace: true })
-  const table = useQuery({ ...queries.usageTable({ period, by, units, project }), placeholderData: (before) => before })
+  const table = useUsageTable({ period, by, units, project })
   const [pointed, setPointed] = useState<string>()
   const [isWhole, setWhole] = useState(false)
   const data = table.data
@@ -265,11 +264,11 @@ export function Spent() {
 
 function Optimize() {
   const [isAsking, setAsking] = useState(false)
-  const sessions = useQuery(queries.sessions())
+  const sessions = useServerSessions()
   const running = (sessions.data ?? []).filter((session) => session.isRunning)
   const [chosen, setChosen] = useState('')
   const target = chosen === '' ? running[0]?.id : chosen
-  const optimize = useMutation({ mutationFn: (session: string) => read(api.usage.optimize.$post({ json: { session } })) })
+  const optimize = useOptimizeUsage()
   if (!isAsking)
     return (
       <div className="flex items-center gap-2">

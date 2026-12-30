@@ -1,10 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
 import { Fragment, useState, type ReactNode } from 'react'
+import { useRequests, useResetAccount, useRetryAccount } from '../data/usage.js'
 import { plainAnswer } from '../../shared/plain.js'
 import { evenOf, paceText, until } from '../../shared/pool-bar.js'
 import type { Account, Codex } from '../../shared/schemas.js'
-import { api, read } from '../lib/api.js'
-import { queries, queryClient } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { Part, PlainLines } from './part.js'
 import { paceColor, PoolBar } from './pool-bar.js'
@@ -43,7 +41,7 @@ function Trouble({ text, children }: { readonly text: string; readonly children:
 }
 
 function RetryButton({ account }: { readonly account: Account }) {
-  const retry = useMutation({ mutationFn: () => read(api.usage.retry.$post({ json: { account: account.name } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['usage'] }) })
+  const retry = useRetryAccount(account.name)
   return (
     <span className="flex items-center gap-2">
       <button type="button" disabled={retry.isPending} onClick={() => retry.mutate()} className={smallButton}>
@@ -56,7 +54,7 @@ function RetryButton({ account }: { readonly account: Account }) {
 
 function ResetOffer({ account, now }: { readonly account: Account; readonly now: string }) {
   const [isAsking, setAsking] = useState(false)
-  const reset = useMutation({ mutationFn: () => read(api.usage.reset.$post({ json: { account: account.name } })), onSettled: () => queryClient.invalidateQueries({ queryKey: ['usage'] }) })
+  const reset = useResetAccount(account.name)
   const offer = account.reset
   if (offer === undefined) return null
   if (!isAsking)
@@ -96,10 +94,6 @@ function ResetOffer({ account, now }: { readonly account: Account; readonly now:
   )
 }
 
-/** Each account's requests by the hour. It is undefined while oneclaude can't tell. */
-export function useRequests() {
-  return useQuery(queries.requests()).data
-}
 
 const calendarDays = 8
 

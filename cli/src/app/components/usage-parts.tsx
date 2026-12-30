@@ -1,7 +1,6 @@
-import { useMutation } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { timeLabel } from '@cmodjs/core/references.js'
-import { api, read } from '../lib/api.js'
+import { useOpenPanel } from '../data/usage.js'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
 
 export const dayMs = 24 * 60 * 60 * 1000
@@ -15,12 +14,8 @@ export const moment = (at: string, now: string) => timeLabel(at, { now: new Date
 
 export const smallButton = 'rounded-md border border-border px-2.5 py-1 text-[13px] whitespace-nowrap hover:bg-accent disabled:opacity-40'
 
-function usePanel() {
-  return useMutation({ mutationFn: (page: 'dashboard' | 'sign-in') => read(api.usage.panel.$post({ json: { page } })) })
-}
-
 export function PanelButton({ page, label }: { readonly page: 'dashboard' | 'sign-in'; readonly label: string }) {
-  const panel = usePanel()
+  const panel = useOpenPanel()
   return (
     <span className="flex items-center gap-2">
       <button type="button" disabled={panel.isPending} onClick={() => panel.mutate(page)} className={smallButton}>

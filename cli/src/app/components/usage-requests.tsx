@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cn } from '../lib/utils.js'
-import { outcomeNames, useRequests } from './usage-accounts.js'
+import { useRequests } from '../data/usage.js'
+import { outcomeNames } from './usage-accounts.js'
 import { Section } from './usage-parts.js'
 
 /** Every account's requests by the hour, for the last 7 days. */

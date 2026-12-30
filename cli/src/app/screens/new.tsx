@@ -1,5 +1,8 @@
 import { SendButton } from '../components/part.js'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMachines } from '../data/machines.js'
+import { useAgentsAt, useServerSessions } from '../data/sessions.js'
+import { useServerMeta } from '../data/settings.js'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowUp, Bot, Check, ChevronDown, Folder, Monitor } from 'lucide-react'
 import { draftText, useDrafts } from '../lib/drafts.js'
@@ -15,13 +18,12 @@ import { Header } from '../components/shell.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { Input } from '../components/ui/input.js'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select.js'
-import { queries, queryClient } from '../lib/query.js'
 
 export function NewSessionScreen() {
-  const meta = useQuery(queries.meta())
-  const sessions = useQuery(queries.sessions())
+  const meta = useServerMeta()
+  const sessions = useServerSessions()
   const hasMachines = meta.data?.sections.includes('machines') === true
-  const machines = useQuery({ ...queries.machines(), enabled: hasMachines })
+  const machines = useMachines(hasMachines)
   const navigate = useNavigate()
   const directory = useDirectory()
   const folders = useMemo(() => {
@@ -41,8 +43,7 @@ export function NewSessionScreen() {
   const chosenFolder = folder === '' ? (folders[0] ?? '') : folder
 
   const [picked, setPicked] = useState<string>()
-  const agentsThere = queries.agentsAt(chosenMachine, chosenFolder)
-  const agents = useQuery(agentsThere).data ?? []
+  const { agents, readAgents } = useAgentsAt(chosenMachine, chosenFolder)
   const shown = startingAs(agents, picked)
 
   const starting = useStarts().at(-1)
@@ -60,7 +61,7 @@ export function NewSessionScreen() {
   }, [starting?.key])
   const ask = useMutation({
     mutationFn: async () => {
-      const agent = startingAs(await queryClient.ensureQueryData(agentsThere).catch(() => []), picked)
+      const agent = startingAs(await readAgents().catch(() => []), picked)
       const prompt = draftText(newSessionBox)
       startSession({ folder: chosenFolder, machine: hasMachines && chosenMachine !== '' ? chosenMachine : null, agent: agent ?? null, prompt: encodeMentions(prompt.trim(), directory), draft: prompt }).catch(() => undefined)
     },

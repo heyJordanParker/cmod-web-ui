@@ -53,6 +53,8 @@ const typingEnds = (signal: AbortSignal) => new Promise<void>((resolve) => setTi
 
 const placesOptions = { initialPageParam: null as string | null, getNextPageParam: ({ next }: { readonly next: string | null }) => next, staleTime: 10_000, gcTime: 60_000 }
 
+export const prefetchThreads = () => queryClient.prefetchQuery(queries.threads([], []))
+
 export const queries = {
   filePlaces: (asked: AskedPlaces) => infiniteQueryOptions({ queryKey: ['search', 'places', 'files', asked], queryFn: async ({ pageParam, signal }) => (await typingEnds(signal), read(api.search.places.files.$get({ query: placesQuery(asked, pageParam) }, { init: { signal } }))), ...placesOptions }),
   postPlaces: (asked: AskedPlaces) => infiniteQueryOptions({ queryKey: ['search', 'places', 'posts', asked], queryFn: async ({ pageParam, signal }) => (await typingEnds(signal), read(api.search.places.posts.$get({ query: placesQuery(asked, pageParam) }, { init: { signal } }))), ...placesOptions }),

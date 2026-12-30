@@ -3,7 +3,6 @@ import { PlainFile, PlainPlaces } from './plain-screen.js'
 import { Notices } from './notice.js'
 import { ForwardHost } from './forward.js'
 import { GuestBar, SignInHost } from './sign-in.js'
-import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams, useRouterState } from '@tanstack/react-router'
 import { Archive, Bell, BellOff, Bot, CheckCheck, Ellipsis, FolderInput, Gauge, Hash, ListFilter, MessagesSquare, Paperclip, Pencil, Plus, RotateCw, Search, Settings2, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
@@ -13,7 +12,6 @@ import { isForScreen } from '../lib/screen-keys.js'
 import { rowsOf } from '../../shared/rows.js'
 import { unreadCount, unreadIn } from '../../shared/activity.js'
 import { useIsGuest } from '../lib/account.js'
-import { api, read } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { dropLine } from '../lib/drop-line.js'
 import { useIsBehind } from '../lib/version.js'
@@ -21,10 +19,10 @@ import type { Section } from '../../shared/board.js'
 import { useFilterThreads } from '../lib/filters.js'
 import { useNotifications } from '../lib/notifications.js'
 import { useKeptBoardPlace } from '../lib/board-place.js'
-import { withFields } from '../../shared/early.js'
-import type { Sidebar as SidebarLayout } from '../../shared/board.js'
-import { change, useShown } from '../lib/pending.js'
-import { queries, queryClient } from '../lib/query.js'
+import { useShown } from '../lib/pending.js'
+import { useSessions, useSidebarSections } from '../data/sessions.js'
+import { useMeta } from '../data/settings.js'
+import { prefetchThreads, queries } from '../lib/query.js'
 import { baseSection, directSection, moved, sectionMoved, sectionsOf } from '../../shared/board-sections.js'
 import { agentIn } from '../../shared/direct.js'
 import { DirectMessages, MessageAnAgent } from './direct-messages.js'
@@ -104,15 +102,6 @@ function ModeSwitch({ mode, onNavigate }: { readonly mode: Mode; readonly onNavi
 }
 
 const blankRule = [{ channels: [], labels: [] }]
-
-function useSidebarSections() {
-  const sidebar = useShown(queries.sidebar())
-  const save = useMutation({
-    mutationFn: (sections: readonly Section[]) => change({ lane: 'sidebar', draws: [{ key: queries.sidebar().queryKey, isExact: true, draw: (held: SidebarLayout) => withFields(held, { sections: [...sections] }) }], refused: 'Sidebar not changed', send: () => read(api.board.sidebar.$put({ json: { sections: [...sections] } })) }),
-  })
-  return { saved: sidebar.data?.sections ?? [], save: (sections: readonly Section[]) => save.mutate(sections), error: sidebar.error }
-}
-
 
 const ForYou = ({ count, className }: { readonly count: number; readonly className: string }) => <span aria-label={`${count} waiting on your answer`} className={cn('text-xs font-normal text-muted-foreground tabular-nums', className)}>{count}</span>
 
@@ -215,7 +204,7 @@ function useMentionsBadge(): void {
 
 function BoardNav({ onNavigate }: { readonly onNavigate: () => void }) {
   const channels = useShown(queries.channels())
-  useEffect(() => void queryClient.prefetchQuery(queries.threads([], [])), [])
+  useEffect(() => void prefetchThreads(), [])
   const [naming, setNaming] = useState<{ readonly id: string | null; readonly name: string } | null>(null)
   const [acting, setActing] = useState<{ readonly does: 'create' | 'rename' | 'delete'; readonly channel: string } | null>(null)
   const [isAdding, setAdding] = useState(false)
@@ -341,7 +330,7 @@ function UpdateSign() {
 function Sidebar() {
   const { setOpenMobile } = useSidebar()
   const onNavigate = () => setOpenMobile(false)
-  const meta = useShown(queries.meta())
+  const meta = useMeta()
   const sections = new Set(meta.data?.sections ?? [])
   const chosen = useMode()
   const mode = sections.has('board') ? chosen : 'agents'
@@ -383,7 +372,7 @@ function Sidebar() {
 }
 
 function useSessionKeys() {
-  const sessions = useShown(queries.sessions())
+  const sessions = useSessions()
   const params = useParams({ strict: false }) as { readonly id?: string }
   const navigate = useNavigate()
   const isBoard = useRouterState({ select: (state) => state.location.pathname === '/board' })
@@ -412,7 +401,7 @@ function useSessionKeys() {
 /** The window takes every dropped file. Where no box is in view, a file starts a new message, or a new session while the sidebar is on Agents, as "cmod" at the top left does. */
 function useDrops() {
   const navigate = useNavigate()
-  const meta = useShown(queries.meta())
+  const meta = useMeta()
   const chosen = useChosenMode((state) => state.mode)
   const mode = new Set(meta.data?.sections ?? []).has('board') ? chosen : 'agents'
   const kind = useRef<'message' | 'session'>('message')
