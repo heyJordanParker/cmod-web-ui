@@ -9,6 +9,7 @@ import { NewLine, OpenThread, ThinkingRow } from './thread.js'
 import { agentIn, channelLabel, goesOn } from '../../shared/direct.js'
 import { withoutAnswers } from '../../shared/answers.js'
 import { AgentTile } from '../components/agent-look.js'
+import { AgentCard } from '../components/agent-card.js'
 import { AnsweredQuestion, DirectComposer, DirectStart, thinkingOn, useAsked, useAtEnd, useReadDirect } from '../components/direct-conversation.js'
 import { useDirectItems } from '../components/direct-messages.js'
 import { useAgentName } from '../lib/directs.js'
@@ -436,8 +437,10 @@ function ChannelMenu({ menu, isDynamic, isChanged, isSaved }: { readonly menu: R
 function DirectTitle({ agent }: { readonly agent: string }) {
   return (
     <>
-      <AgentTile id={agent} size="small" className="rounded-md" />
-      <span className="truncate">{useAgentName(agent)}</span>
+      <AgentCard id={agent} render={<span className="flex shrink-0" />}>
+        <AgentTile id={agent} size="small" className="rounded-md" />
+      </AgentCard>
+      <AgentCard id={agent} render={<span className="truncate hover:underline" />}>{useAgentName(agent)}</AgentCard>
       <span className="max-sm:hidden"><RoleBadges id={agent} /></span>
     </>
   )

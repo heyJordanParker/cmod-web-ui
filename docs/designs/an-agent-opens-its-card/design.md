@@ -83,7 +83,7 @@ Before, each of the three drew a tile and a name of its own.
 | --- | --- | --- |
 | Writer's picture and name | a post in a thread, a channel, a conversation | `AgentCard` |
 | Agent's tag | a text | `AgentCard` |
-| Agent over a conversation | the start of a direct conversation | `AgentCard` |
+| Agent over a conversation | the title and the start of a direct conversation | `AgentCard` |
 | Message | the card | `openDirect(id)`, then the channel `dm/<id>` |
 | Open session | the card, while a session runs | `/sessions/$id` |
 | Instructions | the card's icon beside them | `/settings/agents/$name` |
