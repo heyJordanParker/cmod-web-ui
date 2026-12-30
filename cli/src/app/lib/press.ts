@@ -5,6 +5,7 @@ const clickAfterTouch = 800
 const isField = (target: EventTarget) => (target as Element).tagName === 'INPUT'
 
 function skipNextClick() {
+  const page = document
   const skip = (event: Event) => {
     if (!event.isTrusted) return
     event.preventDefault()
@@ -13,10 +14,10 @@ function skipNextClick() {
   }
   const stop = () => {
     clearTimeout(timer)
-    document.removeEventListener('click', skip, true)
+    page.removeEventListener('click', skip, true)
   }
   const timer = setTimeout(stop, clickAfterTouch)
-  document.addEventListener('click', skip, true)
+  page.addEventListener('click', skip, true)
 }
 
 export function pressOverBox() {
