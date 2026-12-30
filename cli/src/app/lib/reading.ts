@@ -1,8 +1,9 @@
+import { browserStore, readingKeys } from './storage.js'
+
 /** What tells a text from another one without keeping all of it. */
 const signOf = (text: string): string => `${text.length}\n${text.slice(0, 200)}\n${text.slice(-200)}`
 
-const noted = 'cmod-web-ui:reading:'
-const endedKey = 'cmod-web-ui:ended'
+const { note: noted, ended: endedKey } = readingKeys
 
 type Note = { readonly sign: string; readonly at: number }
 
@@ -32,8 +33,8 @@ let isReading = false
 /** Reads the notes the pages before this one left behind. */
 export function openReading(version: string): void {
   try {
-    ended = endedIn(localStorage, Object.keys(localStorage), version, Date.now())
-    here = { shelf: localStorage, key: noted + crypto.randomUUID() }
+    ended = endedIn(browserStore, browserStore.keys(), version, Date.now())
+    here = { shelf: browserStore, key: noted + crypto.randomUUID() }
   } catch (error) {
     console.error(`cmod-web-ui can not note which text it reads: ${error instanceof Error ? error.message : String(error)}`)
   }

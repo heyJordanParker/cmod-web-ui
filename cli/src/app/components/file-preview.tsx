@@ -17,6 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 import { Loading } from './loading.js'
 import { CoveredFrame } from './covered-frame.js'
+import { stored } from '../lib/storage.js'
 
 type Origin = { readonly session?: string | undefined; readonly beside?: string | undefined }
 
@@ -101,7 +102,6 @@ export function Preview({ icon, title, detail, tools, children }: { readonly ico
 
 type Opened = Awaited<ReturnType<NonNullable<ReturnType<typeof queries.file>['queryFn']>>>
 
-const treeKept = 'file-tree'
 
 function Content({ file, from, line }: { readonly line: number | undefined; readonly file: Exclude<Opened, { kind: 'folder' }>; readonly from: string | undefined }) {
   if (file.kind === 'picture') return <ZoomablePicture src={file.src} name={file.name} />
@@ -126,14 +126,14 @@ function OpenFile({ path, line, from, diff }: { readonly path: string; readonly 
   const read = useQuery({ ...queries.file(path, from), placeholderData: (before) => before })
   const file = read.data
   const tree = useQuery({ ...queries.tree(file?.on ?? '', file?.root ?? ''), enabled: file !== undefined })
-  const [isTreeOpen, setTreeOpen] = useState(() => localStorage.getItem(treeKept) === 'open')
+  const [isTreeOpen, setTreeOpen] = useState(() => stored.fileTree.read() === 'open')
   const isFolder = file?.kind === 'folder'
   const isDiff = diff !== undefined && file !== undefined
   const isNext = read.isPlaceholderData
   const name = isNext ? (path.split('/').at(-1) ?? path) : (file?.name ?? path.split('/').at(-1) ?? path)
   const go = (to: { readonly file?: string; readonly diff?: string | undefined }) => void navigate({ to: '.', search: (before) => ({ ...before, ...to }) })
   const toggle = () => {
-    localStorage.setItem(treeKept, isTreeOpen ? '' : 'open')
+    stored.fileTree.write(isTreeOpen ? '' : 'open')
     setTreeOpen(!isTreeOpen)
   }
   const isTreeShown = !isDiff && (isFolder || isTreeOpen)

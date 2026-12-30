@@ -1,33 +1,28 @@
 import { create } from 'zustand'
-import { back, inPlace, onTop, over, without, type PaneStack } from '../../shared/pane-stack.js'
+import type { BoardMessage } from '../../shared/board.js'
+import { closed as closedIn, forgot, opened as openedIn, openedOver, raised, steppedBack, type Overlay, type PaneStack } from '../../shared/overlay.js'
+import { useOverlay } from './overlay.js'
 
 export type PaneName = 'thread' | 'search'
 
 const key = 'cmod-web-ui:panes'
 
-/** The panes this page had before a refresh, or that a thread coming back finds, until a person opens one. */
-let before = JSON.parse(sessionStorage.getItem(key) ?? '[]') as PaneStack
+useOverlay.setState({ before: JSON.parse(sessionStorage.getItem(key) ?? '[]') as PaneStack })
 
-/** The panes that are open, the top one last, and where they stand in the page. */
-export const usePanes = create<{ readonly stack: PaneStack; readonly place: HTMLElement | null }>(() => ({ stack: [], place: null }))
+/** Where the panes stand in the page. */
+export const usePanePlace = create<{ readonly place: HTMLElement | null }>(() => ({ place: null }))
 
-const stackNow = (): PaneStack => usePanes.getState().stack
+const now = () => useOverlay.getState()
 
-const setStack = (stack: PaneStack) => (sessionStorage.setItem(key, JSON.stringify(stack)), usePanes.setState({ stack }))
+const setPanes = (next: Overlay<BoardMessage>) => (sessionStorage.setItem(key, JSON.stringify(next.stack)), useOverlay.setState(next))
 
 /** Brings a pane on top. */
-export function raise(name: PaneName): void {
-  before = []
-  setStack(onTop(stackNow(), name))
-}
+export const raise = (name: PaneName): void => setPanes(raised(now(), name))
 
 /** A pane is there, or shows something else. */
-export function opened(name: PaneName): void {
-  setStack(inPlace(stackNow(), before, name))
-  if (before.every((each) => stackNow().some((open) => open.name === each.name && open.address === each.address))) before = []
-}
+export const opened = (name: PaneName): void => setPanes(openedIn(now(), name))
 
-export const closed = (name: PaneName): void => setStack(without(stackNow(), name))
+export const closed = (name: PaneName): void => setPanes(closedIn(now(), name))
 
 const fileKeys = ['file', 'line', 'from', 'diff', 'version'] as const
 
@@ -48,31 +43,26 @@ const withFileOf = (address: string, now: string): string => {
 const threadIn = (address: string) => new URL(address, location.origin).searchParams.get('thread') ?? ''
 
 /** Opens a thread over the pane on top, and keeps the one that was read where it stands. */
-export function openThreadOver(): void {
-  before = []
-  setStack(over(stackNow(), 'thread', location.pathname + location.search))
-}
+export const openThreadOver = (): void => setPanes(openedOver(now(), 'thread', location.pathname + location.search))
 
 /** Closes the thread on top and gives the address of the one that was read before it, if one waits under a pane. The open file stays. */
 export function threadBefore(): string | undefined {
-  const found = back(stackNow(), 'thread')
+  const found = steppedBack(now(), 'thread')
   if (found === undefined) return undefined
-  before = found.stack
-  setStack(found.stack)
+  setPanes(found.overlay)
   return withFileOf(found.address, location.search)
 }
 
 /** Whether a thread waits under a pane, so what a person had open in it is kept. */
-export const isWaiting = (thread: string): boolean => stackNow().some(({ address }) => address !== undefined && threadIn(address) === thread)
+export const isWaiting = (thread: string): boolean => now().stack.some(({ address }) => address !== undefined && threadIn(address) === thread)
 
 /** Forgets the threads that wait, once a person went to a place with no thread, and names them. */
 export function forgetWaiting(): readonly string[] {
-  const waiting = stackNow().flatMap(({ address }) => (address === undefined ? [] : [threadIn(address)]))
-  if (waiting.length > 0) setStack(stackNow().filter(({ address }) => address === undefined))
-  return waiting
+  const { overlay, addresses } = forgot(now())
+  if (addresses.length > 0) setPanes(overlay)
+  return addresses.map(threadIn)
 }
 
-/** Where the panes stand in the page. */
-export const setPlace = (place: HTMLElement | null): void => usePanes.setState({ place })
+export const setPlace = (place: HTMLElement | null): void => usePanePlace.setState({ place })
 
-export const topPane = (): string | undefined => stackNow().at(-1)?.name
+export const topPane = (): string | undefined => now().stack.at(-1)?.name

@@ -18,13 +18,8 @@ import {
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useResizeDrag } from "~/hooks/useResizeDrag";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
-import {
-  getLocalStorageItem,
-  setLocalStorageItem,
-  writeLocalStorageValue,
-} from "~/hooks/useLocalStorage";
+import type { Kept } from "~/lib/storage";
 import { resolveSidebarState, type ResponsiveSidebarState } from "./sidebarState";
-import { z } from "zod";
 import { announceSidebarVisibility } from "~/lib/accessibilityAnnouncements";
 
 const SIDEBAR_WIDTH = "27rem";
@@ -60,7 +55,7 @@ type SidebarResizableOptions = {
     sidebarRoot: HTMLElement;
     wrapper: HTMLElement;
   }) => boolean;
-  storageKey?: string;
+  kept?: Kept<number>;
 };
 
 type SidebarResolvedResizableOptions = {
@@ -76,7 +71,7 @@ type SidebarResolvedResizableOptions = {
     sidebarRoot: HTMLElement;
     wrapper: HTMLElement;
   }) => boolean;
-  storageKey: string | null;
+  kept: Kept<number> | null;
 };
 
 type SidebarInstanceContextProps = {
@@ -127,10 +122,10 @@ function isMobileViewport(): boolean {
   return typeof window !== "undefined" && window.matchMedia(SIDEBAR_MOBILE_QUERY).matches;
 }
 
-function readStoredSidebarOpen(storageKey: string | undefined): boolean | null {
-  if (!storageKey) return null;
+function readStoredSidebarOpen(kept: Kept<boolean> | undefined): boolean | null {
+  if (!kept) return null;
   try {
-    return getLocalStorageItem(storageKey, z.boolean());
+    return kept.read();
   } catch (error) {
     console.error("Could not restore persisted sidebar state.", error);
     return null;
@@ -156,9 +151,9 @@ interface SidebarOpenState {
 }
 
 /** Per-provider open state, kept outside React so shortcuts can toggle it at event time. */
-function createSidebarOpenStore(defaultOpen: boolean, storageKey: string | undefined) {
+function createSidebarOpenStore(defaultOpen: boolean, kept: Kept<boolean> | undefined) {
   let state: SidebarOpenState = {
-    open: readStoredSidebarOpen(storageKey) ?? defaultOpen,
+    open: readStoredSidebarOpen(kept) ?? defaultOpen,
     openMobile: false,
   };
   const listeners = new Set<() => void>();
@@ -176,7 +171,8 @@ function createSidebarOpenStore(defaultOpen: boolean, storageKey: string | undef
       if (!isMobileViewport()) announceSidebarVisibility(open);
       publish({ ...state, open });
     }
-    if (storageKey) writeLocalStorageValue(storageKey, open, defaultOpen, z.boolean());
+    if (open === defaultOpen) kept?.remove();
+    else kept?.write(open);
   };
   const setOpenMobile = (openMobile: boolean) => {
     if (openMobile !== state.openMobile) publish({ ...state, openMobile });
@@ -203,17 +199,17 @@ function createSidebarOpenStore(defaultOpen: boolean, storageKey: string | undef
 
 function SidebarProvider({
   defaultOpen = true,
-  storageKey,
+  kept,
   className,
   style,
   children,
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean;
-  storageKey?: string;
+  kept?: Kept<boolean>;
 }) {
   const isMobile = useMediaQuery(SIDEBAR_MOBILE_QUERY);
-  const [store] = React.useState(() => createSidebarOpenStore(defaultOpen, storageKey));
+  const [store] = React.useState(() => createSidebarOpenStore(defaultOpen, kept));
   const { open, openMobile } = React.useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -287,7 +283,7 @@ function resolveSidebarResizable({
     collapseOnResize: options.collapseOnResize ?? false,
     maxWidth: options.maxWidth ?? Number.POSITIVE_INFINITY,
     minWidth: options.minWidth ?? SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH,
-    storageKey: options.storageKey ?? null,
+    kept: options.kept ?? null,
     ...(options.onResize ? { onResize: options.onResize } : {}),
     ...(options.shouldAcceptWidth ? { shouldAcceptWidth: options.shouldAcceptWidth } : {}),
   };
@@ -478,9 +474,9 @@ function commitSidebarWidth(
   width: number,
 ) {
   wrapper.style.setProperty("--sidebar-width", `${width}px`);
-  if (options.storageKey) {
+  if (options.kept) {
     try {
-      setLocalStorageItem(options.storageKey, width, z.number());
+      options.kept.write(width);
     } catch (error) {
       console.error("Could not persist sidebar width.", error);
     }
