@@ -1,9 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { FileText, Folder, FolderTree, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { isMarkdown, linkedCommit, linkedFile } from '../../shared/files.js'
-import { queries } from '../lib/query.js'
 import { headingsOf, withoutFrontMatter } from '../lib/text.js'
 import { Age } from './time.js'
 import { LineFound, Markdown } from './markdown.js'
@@ -18,6 +16,7 @@ import { ZoomablePicture } from './zoomable-picture.js'
 import { Loading } from './loading.js'
 import { CoveredFrame } from './covered-frame.js'
 import { stored } from '../lib/storage.js'
+import { useCheckouts, useFile, useTree, type Opened } from '../data/files.js'
 
 type Origin = { readonly session?: string | undefined; readonly beside?: string | undefined }
 
@@ -28,7 +27,7 @@ export function TextLink({ href, children }: { readonly href: string | undefined
   const { session, beside } = useContext(LinkOrigin)
   const navigate = useNavigate()
   const commit = linkedCommit(href)
-  const checkouts = useQuery({ ...queries.looks(), enabled: commit !== undefined }).data?.checkouts
+  const checkouts = useCheckouts(commit !== undefined)
   // A commit of a repository this computer does not hold opens on GitHub.
   const checkout = commit === undefined ? undefined : checkouts?.[commit.repository]
   const file = checkout ?? linkedFile(href, beside)
@@ -100,8 +99,6 @@ export function Preview({ icon, title, detail, tools, children }: { readonly ico
   )
 }
 
-type Opened = Awaited<ReturnType<NonNullable<ReturnType<typeof queries.file>['queryFn']>>>
-
 
 function Content({ file, from, line }: { readonly line: number | undefined; readonly file: Exclude<Opened, { kind: 'folder' }>; readonly from: string | undefined }) {
   if (file.kind === 'picture') return <ZoomablePicture src={file.src} name={file.name} />
@@ -123,9 +120,9 @@ function Content({ file, from, line }: { readonly line: number | undefined; read
 
 function OpenFile({ path, line, from, diff }: { readonly path: string; readonly line: number | undefined; readonly from: string | undefined; readonly diff: string | undefined }) {
   const navigate = useNavigate()
-  const read = useQuery({ ...queries.file(path, from), placeholderData: (before) => before })
+  const read = useFile(path, from)
   const file = read.data
-  const tree = useQuery({ ...queries.tree(file?.on ?? '', file?.root ?? ''), enabled: file !== undefined })
+  const tree = useTree(file?.on ?? '', file?.root ?? '', file !== undefined)
   const [isTreeOpen, setTreeOpen] = useState(() => stored.fileTree.read() === 'open')
   const isFolder = file?.kind === 'folder'
   const isDiff = diff !== undefined && file !== undefined

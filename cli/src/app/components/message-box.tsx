@@ -1,5 +1,4 @@
 import { agentIn } from '../../shared/direct.js'
-import { useQueries, useQuery } from '@tanstack/react-query'
 import { EditorContent } from '@tiptap/react'
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
@@ -14,7 +13,6 @@ import { tellFault } from '../lib/faults.js'
 import { useNames } from '../lib/names.js'
 import { countPick } from '../lib/picks.js'
 import { isPlainBox, keepPlain } from '../lib/plain-box.js'
-import { queries } from '../lib/query.js'
 import { titleOf } from '../lib/text.js'
 import { useNewestTitles } from '../lib/titles.js'
 import { cn } from '../lib/utils.js'
@@ -25,11 +23,15 @@ import { Part, PlainBox } from './part.js'
 import { AttachmentNode } from './pill.js'
 import { Quote } from './quote.js'
 import { SuggestionList } from './suggestion-list.js'
+import { useChannels } from '../data/channels.js'
+import { usePicks } from '../data/picks.js'
+import { usePosts } from '../data/posts.js'
+import { useSkills } from '../data/skills.js'
 
 function useKnown(): Known {
   const names = useDirectory()
   const sessions = useMentionables()
-  const channels = useQuery(queries.channels()).data
+  const channels = useChannels().data
   const threads = useNewestTitles()
   return useMemo(
     () => ({
@@ -48,7 +50,7 @@ const threadsIn = (text: string) => [...new Set(refsIn(text).flatMap((ref) => (r
 function useTitles(draft: string, { sessions, threads }: Known): ReadonlyMap<string, string> {
   const named = useDrafts((state) => threadsIn(state.drafts[draft]?.text ?? '').join(' '))
   const ids = named === '' ? [] : named.split(' ').filter((id) => !threads.some((each) => each.id === id))
-  const posts = useQueries({ queries: ids.map((id) => queries.post(id)) })
+  const posts = usePosts(ids)
   const titles = JSON.stringify(ids.map((id, index) => {
     const post = posts[index]?.data?.post
     return [id, post === undefined ? '' : titleOf(post.text, sessions, post.references)]
@@ -61,9 +63,9 @@ const noPicks: Picks = {}
 function useKnows(draft: string, audience: Audience): Knows {
   const known = useKnown()
   const titles = useTitles(draft, known)
-  const skills = useQuery(queries.skills()).data
+  const skills = useSkills().data
   const workers = useNames()
-  const picks = useQuery(queries.picks()).data ?? noPicks
+  const picks = usePicks().data ?? noPicks
   const reads = JSON.stringify(audience)
   return useMemo(() => ({ known, titles, skills, workers, picks, audience: JSON.parse(reads) as Audience }), [known, titles, skills, workers, picks, reads])
 }

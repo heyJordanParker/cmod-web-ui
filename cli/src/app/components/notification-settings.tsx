@@ -4,13 +4,12 @@ import { levels, threadLevels, type Level, type ThreadLevel } from '../../shared
 import { agentIn } from '../../shared/direct.js'
 import { comesBackAt, pauseTimes } from '../../shared/reminders.js'
 import { notifyAbout, notifyAboutThread } from '../lib/thread-acts.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { askCustomPause, usePause } from './remind.js'
 import { Button } from './ui/button.js'
 import { ContextMenu, type Action } from './ui/context-menu.js'
 import { noticeState } from './notice.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
+import { useInboxSettings } from '../data/inbox.js'
 
 /** What a channel's choices are called. */
 export const levelNames: Readonly<Record<Level, string>> = { all: 'All messages', mentions: 'Tags', mute: 'Mute' }
@@ -34,10 +33,6 @@ const levelsItem = <Each extends Level | ThreadLevel>(level: Each, picked: reado
 export const threadLevelsItem = (thread: string, level: ThreadLevel): Action => levelsItem(level, threadLevels, threadLevelNames, (next) => void notifyAboutThread(thread, next).catch(() => undefined))
 
 export const isPaused = (paused: string | null | undefined) => paused !== null && paused !== undefined && Date.parse(paused) > Date.now()
-
-export function useInboxSettings() {
-  return useShown(queries.inboxSettings()).data
-}
 
 export function useLevelItems(channel: string | undefined): { readonly level: Level; readonly item: Action } {
   const settings = useInboxSettings()

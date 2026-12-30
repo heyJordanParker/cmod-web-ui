@@ -1,5 +1,4 @@
 import { artifactColors, type ArtifactTheme } from '@cmodjs/core/artifacts.js'
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Loader2, Maximize2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -7,13 +6,13 @@ import { isDeleted, pageDraft, pageMessageSchema, shortReason, themeMessage, typ
 import { itemsIn } from '../../shared/options.js'
 import { answerInPage, useDraft, useDrafts } from '../lib/drafts.js'
 import { sendAnswer } from '../lib/send.js'
-import { keepPageHeight, pageHeight, queries } from '../lib/query.js'
 import { keptPage, leavePage, newPage, showPage, type Page } from '../lib/pages.js'
 import { cn } from '../lib/utils.js'
 import { Markdown } from './markdown.js'
-import { Options, OptionsState, useAnswered, useAnswers } from './options.js'
+import { Options, OptionsState, useAnswered } from './options.js'
 import { PlaceProvider, usePlace } from './press.js'
 import { ClockTime } from './time.js'
+import { keepPageHeight, pageHeight, useAnswers, useArtifact } from '../data/artifacts.js'
 
 const light = matchMedia('(prefers-color-scheme: light)')
 
@@ -167,7 +166,7 @@ export function ArtifactView({ id, title: given }: { readonly id: string; readon
 function Placed({ id, given, onClose }: { readonly id: string; readonly given: string; readonly onClose?: (() => void) | undefined }) {
   const isAlone = onClose !== undefined
   const { box, isReached } = useIsReached(isAlone)
-  const read = useQuery({ ...queries.artifact(id), enabled: isReached })
+  const read = useArtifact(id, isReached)
   const dialog = useRef<HTMLDialogElement>(null)
   const [isWide, setWide] = useState(false)
   const [isUsed, setUsed] = useState(false)

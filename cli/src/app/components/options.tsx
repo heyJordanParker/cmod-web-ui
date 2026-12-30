@@ -1,12 +1,9 @@
 import { optionsOf, wordsOf, type OptionsFile } from '@cmodjs/core/artifacts.js'
-import { useQuery } from '@tanstack/react-query'
 import { Check, MessageSquare } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { AnsweredOn, Artifact, ArtifactAnswer } from '../../shared/artifacts.js'
 import { answerIn, commentOf, isAnswered, isPicked, itemsIn, optionsDraft, otherOf, standing, versionShown, withItem, withPick, wrote, type Items, type Question } from '../../shared/options.js'
 import { useDrafts } from '../lib/drafts.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { sendAnswer } from '../lib/send.js'
 import { cn } from '../lib/utils.js'
 import { Loading } from './loading.js'
@@ -15,11 +12,7 @@ import { ClockTime } from './time.js'
 import { Button } from './ui/button.js'
 import { Textarea } from './ui/textarea.js'
 import { Fold } from './fold.js'
-
-const none: readonly ArtifactAnswer[] = []
-
-/** The answers a person sent from an artifact, the oldest first. */
-export const useAnswers = (id: string, enabled = true): readonly ArtifactAnswer[] => useShown({ ...queries.artifactAnswers(id), enabled }).data ?? none
+import { useAnswers, useArtifactVersion } from '../data/artifacts.js'
 
 export type Answered = {
   readonly version: number
@@ -181,7 +174,7 @@ function Questions({ options, answered: { items, sent, write }, onSubmit }: { re
 export function Options({ artifact, answered, on }: { readonly artifact: Artifact; readonly answered: Answered; readonly on: AnsweredOn | null }) {
   const { version, items, sent, look } = answered
   const isNewest = version === artifact.version
-  const read = useQuery({ ...queries.artifactVersion(artifact.id, version), enabled: !isNewest })
+  const read = useArtifactVersion(artifact.id, version, !isNewest)
   const text = isNewest ? artifact.text : read.data?.text
   const options = useMemo(() => (text === undefined ? undefined : optionsOf(text)), [text])
   const submit = () => {

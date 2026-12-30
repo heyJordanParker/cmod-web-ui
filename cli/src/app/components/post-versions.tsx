@@ -1,17 +1,16 @@
 import { MultiFileDiff } from '@pierre/diffs/react'
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronDown, History } from 'lucide-react'
 import { useState } from 'react'
 import type { PostVersion } from '../../shared/board.js'
 import { versionAt, versionPlace } from '../../shared/links.js'
-import { queries } from '../lib/query.js'
 import { Age } from './time.js'
 import { Markdown } from './markdown.js'
 import { Preview } from './file-preview.js'
 import { diffOptions } from './rich.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, MenuItemDetail, MenuItemLabel } from './ui/menu.js'
 import { Loading } from './loading.js'
+import { useVersions } from '../data/posts.js'
 
 const authorOf = ({ author }: PostVersion) => (author.kind === 'person' ? 'Jordan' : author.name)
 
@@ -19,7 +18,7 @@ const line = 'px-5 py-6 text-[13px] md:px-8'
 
 export function EditedMenu({ id }: { readonly id: string }) {
   const [isOpen, setOpen] = useState(false)
-  const versions = useQuery({ ...queries.versions(id), enabled: isOpen })
+  const versions = useVersions(id, isOpen)
   const navigate = useNavigate()
   const edits = (versions.data?.length ?? 1) - 1
   return (
@@ -47,7 +46,7 @@ export function EditedMenu({ id }: { readonly id: string }) {
 
 export function OpenVersion({ place }: { readonly place: string }) {
   const { post, number } = versionAt(place) ?? { post: place, number: 0 }
-  const versions = useQuery(queries.versions(post))
+  const versions = useVersions(post)
   const version = versions.data?.[number - 1]
   const before = versions.data?.[number - 2]
   return (

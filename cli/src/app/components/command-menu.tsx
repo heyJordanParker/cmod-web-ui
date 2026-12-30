@@ -1,5 +1,5 @@
 import { AgentTile } from './agent-look.js'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { ArrowRightLeft, AtSign, Bell, BellOff, Bookmark, Check, CircleDot, Clock, CornerDownLeft, Cpu, Gauge, Hash, Inbox, Layers, Link, MessageSquare, File, Folder, ScrollText, Search, Settings2, SquarePen, Unlock, type LucideIcon } from 'lucide-react'
@@ -11,11 +11,11 @@ import { useCommands } from '../lib/commands.js'
 import { conversationsRow, useFound, type Found, type FoundGroup } from '../lib/found.js'
 import { useOverlay } from '../lib/overlay.js'
 import { countMenuPick } from '../lib/picks.js'
-import { queries } from '../lib/query.js'
 import { Loading } from './loading.js'
 import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Kbd, KbdGroup } from './ui/kbd.js'
 import { Underlined } from './suggestion-list.js'
+import { usePicks } from '../data/picks.js'
 
 const setOpen = (isMenuOpen: boolean) => useOverlay.setState({ isMenuOpen })
 
@@ -45,7 +45,7 @@ function RowIcon({ id }: { readonly id: string }) {
 export function CommandMenu() {
   const open = useOverlay((overlay) => overlay.isMenuOpen)
   // Read ahead, so the suggestions stand there as the menu opens.
-  useQuery(queries.picks())
+  usePicks()
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if ((event.key === 'k' || event.key === 'p') && !event.shiftKey && !event.altKey && (isMac ? event.metaKey : event.ctrlKey)) {
@@ -106,7 +106,7 @@ function CommandLine({ onClose }: { readonly onClose: () => void }) {
   const slot = slotOf(line)
   const isReady = canRun(line)
   const hasChips = line.open !== null || line.clauses.length > 0
-  const picks = useQuery(queries.picks()).data ?? {}
+  const picks = usePicks().data ?? {}
   const isFresh = !hasChips && query === ''
   const suggestions = isFresh ? suggested(commands, picks) : []
   const isSuggested = new Set(suggestions.map(({ id }) => id))

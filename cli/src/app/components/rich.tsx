@@ -6,12 +6,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect }
 import { filesOf } from '../../shared/fence-diff.js'
 import { boxOf } from '../../shared/pictures.js'
 import { highlight } from '../lib/highlight.js'
-import { pictureSize } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { isOfOldPage } from '../lib/version.js'
 import { Dialog, DialogClose, DialogDescription, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { ZoomablePicture } from './zoomable-picture.js'
 import { CoveredFrame } from './covered-frame.js'
+import { pictureSize } from '../data/pictures.js'
 
 function useCopy(text: string) {
   const [isCopied, setCopied] = useState(false)
