@@ -1,6 +1,5 @@
 import { channelLabel } from '../../shared/direct.js'
 import { timeLabel } from '@cmodjs/core/references.js'
-import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { nameOf, sessionOf, withParents, type Named, type Ref } from '../../shared/mentions.js'
@@ -8,7 +7,7 @@ import { besidePlace } from '../../shared/board-place.js'
 import type { Session } from '../../shared/schemas.js'
 import { stored } from '../lib/storage.js'
 import { useNames } from '../lib/names.js'
-import { queries, queryClient } from '../lib/query.js'
+import { fetchThread, useAgents, useBoardNames, useServerPost, useServerThread, useSessions } from '../data/board.js'
 import { plainOf, titleOf, wholeOf } from '../lib/text.js'
 import { TimeLabel } from './time.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
@@ -19,15 +18,15 @@ import { AgentCard } from './agent-card.js'
 const noSessions: readonly Session[] = []
 
 export const useMentionables = () => {
-  const sessions = useQuery(queries.sessions()).data ?? noSessions
-  const agents = useQuery(queries.agents()).data?.agents
+  const sessions = useSessions().data ?? noSessions
+  const agents = useAgents().data?.agents
   return useMemo(() => (agents === undefined ? sessions : withParents(sessions, agents)), [sessions, agents])
 }
 
 const noNames: readonly Named[] = []
 
 /** The Board's one directory of names, which a post, the @ list, and a typed name all read. */
-export const useDirectory = () => useQuery(queries.names()).data ?? noNames
+export const useDirectory = () => useBoardNames().data ?? noNames
 
 /** Looks as `.message-tag` does in the message box. */
 const chip = 'inline-flex max-w-full items-baseline whitespace-nowrap rounded-[5px] bg-primary/12 px-1 font-medium text-primary no-underline hover:bg-primary/20'
@@ -50,8 +49,7 @@ export function useOpenReference() {
       flash(here)
       return
     }
-    void queryClient
-      .fetchQuery(queries.thread(id))
+    void fetchThread(id)
       .then(({ message }) => navigate({ to: '/board', search: (before) => ({ ...besidePlace(location.pathname === '/board' ? before : {}, stored.boardPlace.read(), message.channel), thread: message.id, at: message.id === id ? undefined : id, under: undefined }) }))
       .then(() => message(id))
   }
@@ -59,7 +57,7 @@ export function useOpenReference() {
 
 function ThreadCard({ id }: { readonly id: string }) {
   const sessions = useNames()
-  const thread = useQuery(queries.thread(id))
+  const thread = useServerThread(id)
   if (thread.data === undefined) return <Loading rows={2} className="w-60" />
   const { message, replies } = thread.data
   const post = [message, ...replies].find((each) => each.id === id)
@@ -89,7 +87,7 @@ const isMessageId = (id: string) => !id.startsWith('th_') || id.includes('-')
 function ThreadChip({ id, label }: { readonly id: string; readonly label?: string | undefined }) {
   const sessions = useNames()
   const isLabeled = label !== undefined && label !== id
-  const found = useQuery({ ...queries.post(id), enabled: !isLabeled || isMessageId(id) }).data ?? undefined
+  const found = useServerPost(id, !isLabeled || isMessageId(id)).data ?? undefined
   const open = useOpenReference()
   const post = found === undefined || found.thread.id === id ? undefined : found.post
   const title =

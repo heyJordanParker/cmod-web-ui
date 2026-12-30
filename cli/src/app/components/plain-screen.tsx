@@ -3,7 +3,9 @@ import { useEffect } from 'react'
 import type { BoardMessage } from '../../shared/board.js'
 import { plainActivity, plainAnswer, plainThread, plainThreads, type PlainLine } from '../../shared/plain.js'
 import { tellFault } from '../lib/faults.js'
-import { queries, queryClient } from '../lib/query.js'
+import { heldActivity } from '../data/activity.js'
+import { heldChannels, heldProjectWork, heldThread, heldThreads } from '../data/board.js'
+import { heldFile, heldSessions, heldUnder } from '../data/held.js'
 import { sendReply } from '../lib/send.js'
 import { PlainComposer, PlainLines } from './part.js'
 
@@ -11,12 +13,10 @@ type Search = Readonly<Record<string, unknown>>
 
 const word = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
 
-const heldUnder = (key: readonly unknown[]): unknown[] => queryClient.getQueriesData({ queryKey: key }).flatMap(([, data]) => (data === undefined ? [] : [data]))
-
 function boardLines(search: Search): PlainLine[] {
-  if (search['view'] === 'activity') return plainActivity(queryClient.getQueryData(queries.activity().queryKey) ?? [])
+  if (search['view'] === 'activity') return plainActivity(heldActivity() ?? [])
   const channel = word(search['channel'])
-  const listing = channel === undefined ? undefined : (queryClient.getQueryData(queries.threads([channel], []).queryKey) ?? queryClient.getQueryData(queries.threads([], []).queryKey))
+  const listing = channel === undefined ? undefined : heldThreads(channel)
   if (channel === undefined || listing === undefined) return []
   const own = listing.threads.filter(({ message }) => message.channel === channel)
   return plainThreads({ threads: own.length === 0 ? listing.threads : own }, channel)
@@ -37,15 +37,15 @@ function linesAt(path: string, search: Search): PlainLine[] {
   if (path === '/board') return boardLines(search)
   const [, kind, one = '', two = ''] = path.split('/')
   if (kind === 'sessions') return heldUnder(['messages', one]).slice(0, 1).flatMap((messages) => (messages as readonly { readonly text?: string }[]).flatMap(({ text }) => (text === undefined ? [] : [{ text }])))
-  if (kind === 'projects') return (queryClient.getQueryData(queries.projectWork(one, two).queryKey)?.tasks ?? []).flatMap((message) => plainThreads({ threads: [{ message: message as BoardMessage }] }))
+  if (kind === 'projects') return (heldProjectWork(one, two)?.tasks ?? []).flatMap((message) => plainThreads({ threads: [{ message: message as BoardMessage }] }))
   const found = answersAt.find(([at]) => at.test(path))
   return found === undefined ? [] : heldUnder(found[1]).flatMap(plainAnswer)
 }
 
 /** The places of the sidebar, each a link. */
 export function PlainPlaces() {
-  const channels = queryClient.getQueryData(queries.channels().queryKey) ?? []
-  const sessions = queryClient.getQueryData(queries.sessions().queryKey) ?? []
+  const channels = heldChannels() ?? []
+  const sessions = heldSessions() ?? []
   const lines: PlainLine[] = [
     { text: 'New session', to: '/' },
     { text: 'New message', to: '/board' },
@@ -59,7 +59,7 @@ export function PlainPlaces() {
 }
 
 export function PlainThread({ id, onClose }: { readonly id: string; readonly onClose?: () => void }) {
-  const held = queryClient.getQueryData(queries.thread(id).queryKey)
+  const held = heldThread(id)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {onClose !== undefined && (
@@ -76,7 +76,7 @@ export function PlainThread({ id, onClose }: { readonly id: string; readonly onC
 export function PlainFile() {
   const search = useRouterState({ select: ({ location }) => location.search as Search })
   const file = word(search['file'])
-  const held = file === undefined ? undefined : queryClient.getQueryData(queries.file(file, word(search['from'])).queryKey)
+  const held = file === undefined ? undefined : heldFile(file, word(search['from']))
   if (held === undefined) return null
   return <PlainLines lines={'text' in held ? [{ text: held.text }] : plainAnswer(held)} className="file-preview fixed inset-0 z-40 overflow-y-auto bg-background" />
 }

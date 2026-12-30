@@ -46,7 +46,6 @@ import { Input } from '../components/ui/input.js'
 import { Textarea } from '../components/ui/textarea.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
-import { api, read } from '../lib/api.js'
 import { draftText, useDrafts, useEdit } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import type { Move } from '../lib/screen-motion.js'
@@ -54,13 +53,12 @@ import { isGuest, useIsGuest } from '../lib/account.js'
 import { sendReply, type Body } from '../lib/send.js'
 import { canTakeCursor, replyIn } from '../lib/thread-box.js'
 import { cn } from '../lib/utils.js'
-import { isCurrent } from '../lib/lists.js'
 import { useTyping } from '../lib/typing.js'
 import { AgentTile } from '../components/agent-look.js'
 import { useNames } from '../lib/names.js'
 import { threadLevelsItem, ThreadNotifications, useThreadLevels } from '../components/notification-settings.js'
-import { useShown } from '../lib/pending.js'
-import { listedOf, queries, queryClient } from '../lib/query.js'
+import { useActivity, useActivityList } from '../data/activity.js'
+import { isThreadCurrent, listedOf, readThreadAgain, tellTyping as tellTheBoard, usePost, useThread } from '../data/board.js'
 import { assignTo, changeLabels, editPost, inboxAct, unblockTask, type LabelChange } from '../lib/thread-acts.js'
 import { Age, TimeLabel } from '../components/time.js'
 import { plainOf, wholeOf, withoutFrontMatter } from '../lib/text.js'
@@ -273,10 +271,10 @@ function LabelEditor({ message }: { readonly message: BoardMessage }) {
 
 function WaitingCard({ task, thread }: { readonly task: Task; readonly thread: BoardThread }) {
   const names = useNames()
-  const all = useShown({ ...queries.activityList('all'), enabled: isWaitingOnYou(task) })
+  const all = useActivityList('all', isWaitingOnYou(task))
   const asked = refsIn(task.blocked?.reason ?? '').find((ref) => ref.kind === 'thread')?.id ?? all.data?.find((row) => row.thread === thread.message.id)?.post.id
   const here = [thread.message, ...thread.replies].find((each) => each.id === asked)
-  const elsewhere = useShown({ ...queries.post(asked ?? ''), enabled: isWaitingOnYou(task) && asked !== undefined && here === undefined })
+  const elsewhere = usePost(asked ?? '', isWaitingOnYou(task) && asked !== undefined && here === undefined)
   const question = here ?? elsewhere.data?.post
   const open = useOpenReference()
   const isYours = isWaitingOnYou(task)
@@ -347,8 +345,7 @@ function AwaitedPosts({ id, error, className }: { readonly id: string; readonly 
   }, [isLong])
   const again = async () => {
     setLong(false)
-    await queryClient.cancelQueries({ queryKey: queries.thread(id).queryKey, exact: true })
-    await queryClient.refetchQueries({ queryKey: queries.thread(id).queryKey, exact: true })
+    await readThreadAgain(id)
   }
   return (
     <div className={cn('flex flex-col', className)}>
@@ -363,7 +360,7 @@ function AwaitedPosts({ id, error, className }: { readonly id: string; readonly 
 }
 
 function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boolean; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
-  const thread = useShown(queries.thread(id))
+  const thread = useThread(id)
   const level = useThreadLevels()(id)
   const { at } = useSearch({ strict: false })
   const place = `${id} ${at ?? ''}`
@@ -446,7 +443,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   )
   const quote = useCallback((post: string, text: string) => writeUnder(post, (draft) => withQuote(draft, text)), [writeUnder])
   const first = thread.data?.message
-  const needing = useShown(queries.activity()).data?.find((row) => row.thread === id && isUnanswered(row))
+  const needing = useActivity().data?.find((row) => row.thread === id && isUnanswered(row))
   const asked = needing?.post.id
   const asking = useMemo(() => (thread.data === undefined || asked === undefined ? undefined : [thread.data.message, ...thread.data.replies].find((each) => each.id === asked)), [thread.data, asked])
   const answeredPost = useRef<string>(undefined)
@@ -521,7 +518,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                   )
               }
             })}
-            {isCurrent(queries.thread(id).queryKey) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
+            {isThreadCurrent(id) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
             <TypingRows thread={id} />
           </div>
           <div id="thread-end" />
@@ -546,7 +543,7 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
   const tellTyping = () => {
     if (isGuest() || Date.now() - typedAt.current < typingEvery) return
     typedAt.current = Date.now()
-    read(api.board.threads[':id'].typing.$post({ param: { id } })).catch((error: unknown) => console.error(`cmod-web-ui could not tell the Board you type in ${id}: ${error instanceof Error ? error.message : String(error)}`))
+    tellTheBoard(id)
   }
   const reply = useMutation({
     mutationFn: ({ body, draft, answers: ended }: { readonly body: Body; readonly draft: string; readonly answers: readonly string[] | undefined }) => sendReply({ thread: id, channel, to: to?.id ?? null, answers: ended, body, from: { box: draftKey, draft } }),
@@ -635,7 +632,7 @@ const DoneHint = ({ hasKey }: { readonly hasKey: boolean }) => (hasKey && docume
 
 /** T3 Code's Settle: a check, on a thread that has a row to clear. */
 function DoneButton({ thread, inbox }: { readonly thread: string; readonly inbox: InActivity | undefined }) {
-  const hasRow = useShown(queries.activity()).data?.some((row) => row.thread === thread && row.cleared === null) === true
+  const hasRow = useActivity().data?.some((row) => row.thread === thread && row.cleared === null) === true
   const done = useMutation({ mutationFn: () => inboxAct(thread, 'done') })
   const onDone = inbox === undefined ? (hasRow ? () => done.mutate() : undefined) : inbox.onDone
   if (onDone === undefined) return null

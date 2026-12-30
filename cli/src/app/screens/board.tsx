@@ -32,7 +32,9 @@ import { Composer } from '../components/composer.js'
 import { useDirectory } from '../components/mention.js'
 import { quoteIn } from '../lib/quote-message.js'
 import { encodeMentions } from '../../shared/mentions.js'
-import { ChannelNameDialog, ConfirmDialog, useChannelActions } from '../components/channel-actions.js'
+import { ChannelNameDialog, ConfirmDialog } from '../components/channel-actions.js'
+import { useMarks } from '../data/activity.js'
+import { prefetchThread, useChannelActions, useChannels } from '../data/board.js'
 import { Header } from '../components/shell.js'
 import { Button } from '../components/ui/button.js'
 import { Input } from '../components/ui/input.js'
@@ -41,7 +43,6 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { ContextMenu, MenuActions, type Action } from '../components/ui/context-menu.js'
 import { useMarkChannelRead } from '../components/mark-all-read.js'
 import { useLevelItems, useThreadLevels } from '../components/notification-settings.js'
-import { read } from '../lib/api.js'
 import { draftText, useDrafts } from '../lib/drafts.js'
 import { useArrived } from '../lib/arrived.js'
 import { Asking } from '../components/asked.js'
@@ -51,8 +52,6 @@ import { startThread, type Body } from '../lib/send.js'
 import { tabLook } from '../lib/tabs.js'
 import { cn } from '../lib/utils.js'
 import { sameRules, useFilterThreads, type Listed } from '../lib/filters.js'
-import { useShown } from '../lib/pending.js'
-import { queries, queryClient } from '../lib/query.js'
 import { useKeptScroll } from '../lib/useKeptScroll.js'
 import { Age, ClockTime, TimeLabel } from '../components/time.js'
 import { withoutFrontMatter } from '../lib/text.js'
@@ -71,7 +70,7 @@ function dayOf(at: string): string {
 }
 
 function useReadMarks() {
-  const marks = useShown(queries.readMarks())
+  const marks = useMarks()
   return new Map((marks.data ?? []).map((mark) => [mark.thread, mark]))
 }
 
@@ -146,7 +145,7 @@ const StreamMessage = memo(function StreamMessage({ each, isSelected, isUnread, 
     <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, level, 'Reply in thread', quote)} isTouchSheet>
     <div
       role="button"
-      onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))}
+      onPointerEnter={() => prefetchThread(message.id)}
       tabIndex={-1}
       data-thread={message.id}
       {...press.handlers}
@@ -238,7 +237,7 @@ function ChannelComposer({ channel, onPosted }: { readonly channel: string; read
 
 function BoardHome() {
   const navigate = useNavigate({ from: '/board' })
-  const channels = useShown(queries.channels())
+  const channels = useChannels()
   const postable = postableChannels(channels.data ?? [])
   const [picked, setPicked] = useState(() => stored.homeChannel.read())
   const channel = homeChannel(postable, picked)
@@ -467,7 +466,7 @@ export function BoardScreen() {
 function BoardStream() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
-  const channels = useShown(queries.channels())
+  const channels = useChannels()
   const current = search.channel === undefined ? undefined : channels.data?.find((each) => each.channel === search.channel)
   const isDynamic = current?.rules !== undefined
   const base: readonly Rule[] = search.channel === undefined ? blankRules : (current?.rules ?? [{ channels: [search.channel], labels: [] }])
@@ -525,7 +524,7 @@ function BoardStream() {
     return () => cancelAnimationFrame(frame)
   }, [search.thread])
   const isListed = !listing.isPending && !listing.isPlaceholder
-  const newFrom = useReadDirect(direct === undefined ? undefined : search.channel, stream, useShown(queries.readMarks()).data)
+  const newFrom = useReadDirect(direct === undefined ? undefined : search.channel, stream, useMarks().data)
   const toEnd = useAtEnd(streamRef, direct !== undefined && isSettled ? place : undefined)
   useKeptScroll(streamRef, place, {
     isReady: !listing.isPending && direct === undefined,
