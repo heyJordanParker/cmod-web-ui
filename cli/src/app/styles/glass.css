@@ -1,0 +1,108 @@
+@utility surface-glass {
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
+}
+@utility dialog-glass {
+  background: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  border-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--contrast-foreground) 10%, transparent),
+    var(--foreground) var(--appearance-contrast-border-boost)
+  );
+  box-shadow: 0 24px 64px -24px rgb(0 0 0 / 65%);
+
+  @variant dark {
+    border-color: color-mix(
+      in srgb,
+      color-mix(in srgb, #fff 8%, transparent),
+      var(--foreground) var(--appearance-contrast-border-boost)
+    );
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 4%),
+      0 24px 72px -20px rgb(0 0 0 / 90%);
+  }
+
+  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    background: var(--popover) !important;
+  }
+}
+
+@utility dialog-backdrop {
+  background: color-mix(in srgb, var(--background) 60%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+
+  @variant dark {
+    background: color-mix(in srgb, var(--background) 64%, transparent);
+  }
+}
+
+[data-slot='menu-popup'],
+[data-slot='menu-sub-content'] {
+  transition:
+    opacity 180ms var(--ease-out-smooth),
+    scale 220ms var(--ease-out-smooth),
+    clip-path 220ms var(--ease-out-smooth);
+}
+[data-slot='menu-popup'][data-starting-style] {
+  opacity: 0;
+  scale: 0.96;
+}
+[data-slot='menu-sub-content'] {
+  clip-path: inset(-3rem round 0.5rem);
+}
+[data-slot='menu-sub-content'][data-starting-style] {
+  clip-path: inset(0 0 calc(100% - 2.375rem) 0 round 0.5rem);
+}
+[data-slot='menu-sub-content'][data-side='top'][data-starting-style] {
+  clip-path: inset(calc(100% - 2.375rem) 0 0 0 round 0.5rem);
+}
+[data-slot='menu-popup'][data-ending-style],
+[data-slot='menu-sub-content'][data-ending-style] {
+  opacity: 0;
+  transition-duration: 150ms;
+}
+[data-slot='menu-popup'] > div,
+[data-slot='menu-sub-content'] > div {
+  transition: opacity 220ms var(--ease-out-smooth);
+}
+[data-slot='menu-popup'] > div:has([data-popup-open]),
+[data-slot='menu-sub-content'] > div:has([data-popup-open]) {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='menu-popup'][data-starting-style] {
+    scale: 1;
+  }
+  [data-slot='menu-sub-content'][data-starting-style] {
+    clip-path: inset(-3rem round 0.5rem);
+    opacity: 0;
+  }
+}
+
+@utility dropdown-glass {
+  --dropdown-glass-surface: var(--popover);
+  @supports (color: oklch(from white l c h / 1)) {
+    --dropdown-glass-surface: oklch(from var(--popover) l c h / 1);
+  }
+  background: color-mix(
+    in srgb,
+    var(--dropdown-glass-surface) 18%,
+    color-mix(in srgb, var(--dropdown-glass-surface) var(--glass-opacity), transparent)
+  );
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--contrast-foreground) 10%, transparent),
+      var(--foreground) var(--appearance-contrast-border-boost)
+    );
+
+  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    background: var(--dropdown-glass-surface) !important;
+  }
+}

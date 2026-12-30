@@ -1,0 +1,122 @@
+.prose-cmod pre {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75em 0.9em;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.prose-cmod .fence pre {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.prose-cmod pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.prose-cmod blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.9em;
+  color: var(--muted-foreground);
+}
+.prose-cmod table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+.prose-cmod th,
+.prose-cmod td {
+  border: 1px solid var(--border);
+  padding: 0.3em 0.6em;
+  text-align: left;
+}
+/* A cell never breaks a word, and a name in it wraps as its text does, so no column takes the width of the others. */
+.prose-cmod td,
+.prose-cmod th {
+  overflow-wrap: break-word;
+}
+.prose-cmod td [data-written]:not([data-written^='@time:']),
+.prose-cmod td [data-written]:not([data-written^='@time:']) * {
+  white-space: normal;
+}
+.prose-cmod th {
+  background: var(--card);
+  font-weight: 600;
+}
+.prose-cmod hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.prose-cmod mark {
+  border-radius: 999px;
+  padding: 0.05em 0.55em;
+  font-size: 0.86em;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--info) 22%, transparent);
+  color: var(--info);
+}
+.prose-cmod mark.success,
+.prose-cmod mark[data-tone='success'] {
+  background: color-mix(in srgb, var(--success) 22%, transparent);
+  color: var(--success);
+}
+.prose-cmod mark.warning,
+.prose-cmod mark[data-tone='warning'] {
+  background: color-mix(in srgb, var(--warning) 22%, transparent);
+  color: var(--warning);
+}
+.prose-cmod mark.danger,
+.prose-cmod mark[data-tone='danger'] {
+  background: color-mix(in srgb, var(--destructive) 22%, transparent);
+  color: var(--destructive);
+}
+.prose-cmod kbd {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 0.35em;
+  background: var(--popover);
+}
+.prose-cmod ins {
+  text-decoration: none;
+  color: var(--success);
+}
+.prose-cmod del {
+  color: var(--destructive);
+}
+.prose-cmod small {
+  color: var(--muted-foreground);
+}
+.prose-cmod details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4em 0.8em;
+}
+.prose-cmod summary {
+  cursor: pointer;
+  color: var(--muted-foreground);
+}
+.callout {
+  border: 1px solid color-mix(in srgb, var(--callout, var(--info)) 40%, transparent);
+  border-radius: 8px;
+  padding: 0.6em 0.9em;
+  background: color-mix(in srgb, var(--callout, var(--info)) 7%, transparent);
+  color: var(--foreground);
+}
+.callout-title {
+  font-weight: 600;
+  color: var(--callout, var(--info));
+  margin-bottom: 0.2em;
+}
+
+.preview :is(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  margin: 0;
+}

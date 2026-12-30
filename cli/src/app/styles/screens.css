@@ -1,0 +1,26 @@
+/* React Navigation's forHorizontalIOS, the screens T3 Code's phone app moves: the thread crosses the whole width, and the list 30% of it, under a 10% shade. */
+@keyframes screen-over {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes screen-under {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.9);
+  }
+}
+.screen-over-in {
+  animation: screen-over 240ms var(--ease-drawer) both;
+}
+.screen-over-out {
+  animation: screen-over 240ms var(--ease-drawer) both reverse;
+  animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28);
+  pointer-events: none;
+}
+.screen-under-in {
+  animation: screen-under 240ms var(--ease-drawer) both;
+}
+.screen-under-out {
+  animation: screen-under 240ms cubic-bezier(1, 0, 0.68, 0.28) both reverse;
+}
