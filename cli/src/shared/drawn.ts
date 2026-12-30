@@ -15,6 +15,9 @@ export const firstDrawn = (count: number, at: number | undefined): Drawn => {
   return { from, to: Math.min(count, from + first) }
 }
 
+/** About how tall a line not drawn yet stands. The page keeps that room above what is read, so the browser holds the read post in place as the lines draw, also at the top of what is drawn. */
+export const notDrawnHeight = 200
+
 export const isWhole = ({ from, to }: Drawn, count: number): boolean => from === 0 && to >= count
 
 /** The next replies to draw: the ones below first, since only the ones above move what is read. */

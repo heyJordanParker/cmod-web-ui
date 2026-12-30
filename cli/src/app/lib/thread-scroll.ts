@@ -11,17 +11,10 @@ const prefix = 'cmod-web-ui:post:'
 
 const nearEnd = 48
 
-const drawingTakes = 5000
-
-const handled = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
-
-export function heldPlace(place: string): Place | undefined {
+/** Where a thread stood when the person left it or refreshed the page. */
+export function placeIn(place: string): Place | undefined {
   const kept = sessionStorage.getItem(prefix + place)
   return kept === null ? undefined : placeSchema.safeParse(JSON.parse(kept)).data
-}
-
-function forgetPlaces(thread: string): void {
-  for (const key of Object.keys(sessionStorage)) if (key.startsWith(`${prefix}${thread} `) || key.startsWith(foldsKey(`${thread} `))) sessionStorage.removeItem(key)
 }
 
 const postIn = (element: HTMLElement, id: string) => element.querySelector(`[data-message-id="${CSS.escape(id)}"]`)
@@ -41,69 +34,61 @@ function placeOf(element: HTMLElement): Place | undefined {
 const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollTop - element.clientHeight < nearEnd
 
 /**
- * Holds the post the person reads in its place, whatever is drawn, opened, or posted above and below it.
+ * Opens a thread at its place, and follows its end while the person stands there. The browser's own scroll anchoring keeps the post they read in place, whatever is drawn, opened, or posted above and below it.
  * `opensAt` is the post a thread opens at, or null for its end. A refresh opens it where it stood.
  */
-export function useHeldPost(ref: RefObject<HTMLElement | null>, place: string, { isReady, opensAt }: { readonly isReady: boolean; readonly opensAt: { readonly post: string } | null }) {
-  const held = useRef<Place | undefined>(undefined)
-  const release = useRef(() => {})
+export function useThreadScroll(ref: RefObject<HTMLElement | null>, place: string, { isReady, opensAt }: { readonly isReady: boolean; readonly opensAt: { readonly post: string } | null }) {
+  const isFollowing = useRef(false)
+  /** Where the app itself last scrolled to, so only a scroll of the person's decides whether the thread follows its end. */
+  const ownTop = useRef<number>(undefined)
+  const toEnd = (element: HTMLElement) => {
+    element.scrollTop = element.scrollHeight
+    ownTop.current = element.scrollTop
+  }
   useLayoutEffect(() => {
     const element = ref.current
     const content = element?.firstElementChild
     if (element == null || content == null || !isReady) return
-    held.current = heldPlace(place)
-    let isOpening = true
-    const open = (): Place | undefined => {
-      if (opensAt === null) return 'end'
-      const post = postIn(element, opensAt.post)
-      if (post === null) return 'end'
+    const start = placeIn(place) ?? (opensAt === null ? 'end' : { post: opensAt.post, from: undefined })
+    const post = start === 'end' ? null : postIn(element, start.post)
+    isFollowing.current = post === null
+    if (post === null) toEnd(element)
+    else {
       const { height } = post.getBoundingClientRect()
-      return { post: opensAt.post, from: height > element.clientHeight ? 0 : (element.clientHeight - height) / 2 }
+      const from = start !== 'end' && start.from !== undefined ? start.from : height > element.clientHeight ? 0 : (element.clientHeight - height) / 2
+      element.scrollTop += topOf(element, post) - from
     }
-    const settle = () => {
-      held.current ??= open()
-      if (held.current === undefined) return
-      if (held.current === 'end') return void (element.scrollTop = element.scrollHeight)
-      const post = postIn(element, held.current.post)
-      if (post === null) return
-      const moved = topOf(element, post) - held.current.from
-      if (Math.abs(moved) >= 0.5) element.scrollTop += moved
+    const follow = () => {
+      if (isFollowing.current) toEnd(element)
+    }
+    const scrolled = () => {
+      if (element.scrollTop !== ownTop.current) isFollowing.current = isAtEnd(element)
     }
     const keep = () => {
-      if (!isOpening) held.current = isAtEnd(element) ? 'end' : placeOf(element)
       const kept = isAtEnd(element) ? 'end' : placeOf(element)
       if (kept !== undefined) sessionStorage.setItem(prefix + place, JSON.stringify(kept))
     }
-    const stopOpening = () => {
-      if (!isOpening) return
-      isOpening = false
-      keep()
-    }
-    settle()
-    const watcher = new ResizeObserver(settle)
+    const watcher = new ResizeObserver(follow)
     watcher.observe(element)
     watcher.observe(content)
-    const stop = window.setTimeout(stopOpening, drawingTakes)
-    for (const each of handled) window.addEventListener(each, stopOpening, { passive: true, capture: true })
-    element.addEventListener('scroll', keep, { passive: true })
-    release.current = stopOpening
+    element.addEventListener('scroll', scrolled, { passive: true })
+    window.addEventListener('pagehide', keep)
     return () => {
-      window.clearTimeout(stop)
+      keep()
       watcher.disconnect()
-      for (const each of handled) window.removeEventListener(each, stopOpening, { capture: true })
-      element.removeEventListener('scroll', keep)
+      element.removeEventListener('scroll', scrolled)
+      window.removeEventListener('pagehide', keep)
     }
   }, [place, isReady])
   return {
     /** Follows the end from now on, as after a sent reply. */
     toEnd: useCallback(() => {
-      release.current()
-      held.current = 'end'
+      isFollowing.current = true
+      if (ref.current !== null) toEnd(ref.current)
     }, []),
-    /** Keeps the page still while what the person pressed opens or folds, at the end of the thread too. */
+    /** Stops following the end, so what the person pressed opens or folds with the page still. */
     stay: useCallback(() => {
-      release.current()
-      if (ref.current !== null) held.current = placeOf(ref.current)
+      isFollowing.current = false
     }, []),
   }
 }
@@ -113,7 +98,7 @@ export const foldsKey = (place: string) => `cmod-web-ui:folds:${place}`
 
 /** Forgets where a person stood in a thread, and what they opened there. */
 export function forgetThread(thread: string): void {
-  forgetPlaces(thread)
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith(`${prefix}${thread} `) || key.startsWith(foldsKey(`${thread} `))) sessionStorage.removeItem(key)
 }
 
 /** A thread that waits under a pane keeps its place, and any other one starts fresh. */

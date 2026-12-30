@@ -3,7 +3,8 @@ import { PlainThread } from '../components/plain-screen.js'
 import { plainPost } from '../../shared/plain.js'
 import { RoleBadges } from '../components/role-badges.js'
 import { useAuthor, Avatar, AuthorName, Initial, useMessageActions, useLongPress, pressable, MessageActions, Attachments, Reactions, messageItems } from '../components/post.js'
-import { foldsKey, heldPlace, useHeldPost, useLeaving } from '../lib/held-post.js'
+import { drawnNext, firstDrawn, isWhole, notDrawnHeight, type Drawn } from '../../shared/drawn.js'
+import { foldsKey, placeIn, useLeaving, useThreadScroll } from '../lib/thread-scroll.js'
 import { threadBefore } from '../lib/panes.js'
 import { deepest, linesOf, newIn, type Line } from '../../shared/tree.js'
 import { readPosts } from '../lib/thread-acts.js'
@@ -12,7 +13,6 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlarmClock, Bookmark, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleSlash, Ellipsis, Hand, Link2, Loader2, Plus, Reply, X } from 'lucide-react'
 import { Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { drawnNext, firstDrawn, isWhole, type Drawn } from '../../shared/drawn.js'
 import { ownerOf, type BoardMessage, type BoardThread, type Task, type ThreadLevel } from '../../shared/board.js'
 import { blockersText, isBlocked, isWaitingOnYou } from '../../shared/blockers.js'
 import { LinkOrigin } from '../components/file-preview.js'
@@ -378,11 +378,11 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
   const isArriving = useArrived(id, isRead ? thread.data.replies : undefined)
   const target = at ?? opened
   const isReady = isRead && (at !== undefined || opened !== undefined)
-  const { toEnd, stay } = useHeldPost(scroller, place, { isReady, opensAt: target == null ? null : { post: target } })
+  const { toEnd, stay } = useThreadScroll(scroller, place, { isReady, opensAt: target == null ? null : { post: target } })
   const [grown, setGrown] = useState<{ readonly place: string; readonly drawn: Drawn | 'whole' }>()
   const drawn = useMemo((): Drawn => {
     if (grown?.place === place) return grown.drawn === 'whole' ? { from: 0, to: lines.length } : grown.drawn
-    const kept = heldPlace(place)
+    const kept = placeIn(place)
     const first = kept === undefined ? target : kept === 'end' ? undefined : kept.post
     const index = lines.findIndex((line) => line.kind === 'post' && line.post.id === first)
     return firstDrawn(lines.length, index !== -1 ? index : first === id ? 0 : undefined)
@@ -401,8 +401,23 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
     if (posts.length > 0) void readPosts(id, posts)
   }, [isReady, lines, unread, isReadOnly])
   const answer = useCallback((post: string | undefined) => (stay(), setAnswering(post)), [stay])
+  /** The box under a post, once it is open. */
+  const boxUnder = (post: string) => scroller.current?.querySelector<HTMLElement>(`[data-draft="${CSS.escape(`reply:${post}`)}"]`)
+  /** Opens the box under a post, and shows it with the cursor in it, also when it was open already. */
+  const replyUnder = useCallback(
+    (post: string) => {
+      flushSync(() => answer(post))
+      const box = boxUnder(post)
+      box?.scrollIntoView({ block: 'nearest' })
+      box?.querySelector<HTMLElement>('[contenteditable]')?.focus({ preventScroll: true })
+    },
+    [answer],
+  )
   /** Opens the box of a refused reply again, unless another reply is being written. */
-  const reopen = (post: string) => (stay(), setAnswering((open) => open ?? post))
+  const reopen = (post: string) => {
+    flushSync(() => (stay(), setAnswering((open) => open ?? post)))
+    boxUnder(post)?.scrollIntoView({ block: 'nearest' })
+  }
   /** A reply to the first post is written in the box at the end. */
   const writeAtEnd = useCallback(() => (flushSync(() => answer(undefined)), replyIn(id)), [answer, id])
   useSelecting(scroller, isReady)
@@ -460,7 +475,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
       <ThreadBar id={id} message={message} taskItems={taskItems} onClose={onClose} inbox={inbox} />
       <div
         ref={scroller}
-        className="relative min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+        className="relative min-h-0 flex-1 overflow-y-auto"
       >
         <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isReady && 'invisible')}>
           <div className="-mx-4 md:-mx-8">
@@ -484,6 +499,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                 <span className="h-px flex-1 bg-border" />
               </div>
             )}
+            {drawn.from > 0 && <div aria-hidden className="[overflow-anchor:none]" style={{ height: drawn.from * notDrawnHeight }} />}
             {lines.slice(drawn.from, drawn.to).map((line) => {
               switch (line.kind) {
                 case 'post':
@@ -492,7 +508,7 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
                       {line.post.id === opened && (
                         <NewLine className={indents[line.depth]} />
                       )}
-                      <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isAsking={line.post.id === asking?.id} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={answer} onQuote={quote} />
+                      <MessageView message={line.post} thread={id} audience={audience} isHighlighted={line.post.id === at} isAsking={line.post.id === asking?.id} isArriving={isArriving(line.post)} depth={line.depth} to={line.to} onReply={replyUnder} onQuote={quote} />
                     </Fragment>
                   )
                 case 'replies':
@@ -521,10 +537,6 @@ function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boo
 function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestion = false, isWriting = false, onAnswer, onSend, onRefused, onNext, to, onCancel }: { /** The thread this box can close. */ readonly closes?: BoardMessage; /** Whether the thread opens with the cursor in this box. */ readonly isWriting?: boolean; /** The post whose answers the box offers. */ readonly asking?: BoardMessage | undefined; /** Whether that post is a question the Board holds open. */ readonly isQuestion?: boolean; readonly onAnswer?: (post: string) => void; readonly to?: BoardMessage; readonly onCancel?: () => void; readonly onRefused?: () => void; readonly id: string; readonly channel: string; readonly task: BoardMessage['task']; readonly audience: Audience; readonly onSend: () => void; readonly onNext?: (() => void) | undefined }) {
   const draftKey = to === undefined ? `thread:${id}` : `reply:${to.id}`
   const isEmpty = useDrafts((state) => (state.drafts[draftKey]?.text ?? '') === '')
-  const form = useRef<HTMLFormElement>(null)
-  useEffect(() => {
-    if (to !== undefined) form.current?.scrollIntoView({ block: 'nearest' })
-  }, [])
   const directory = useDirectory()
   const attached = useAttachments(draftKey)
   const names = useNames()
@@ -550,7 +562,6 @@ function ThreadComposer({ id, closes, channel, task, audience, asking, isQuestio
   })
   return (
     <form
-      ref={form}
       data-draft={draftKey}
       onKeyDownCapture={(event) => {
         if ((event.target as HTMLElement).closest('[data-link-field]') !== null) return
