@@ -102,7 +102,7 @@ export const reacted = (emoji: string, isOn: boolean): OnMessage => (message) =>
 
 export const labeled = (set: Readonly<Record<string, string>>, unset: readonly string[]): OnMessage => (message) => withFields(message, { labels: { ...Object.fromEntries(Object.entries(message.labels).filter(([name]) => !unset.includes(name))), ...set } })
 
-export const edited = (text: string, now: string): OnMessage => (message) => (message.text === text ? message : { ...message, text, references: undefined, editedAt: now })
+export const edited = (text: string, now: string, references: BoardMessage['references']): OnMessage => (message) => (message.text === text ? message : { ...message, text, references, editedAt: now })
 
 /** A thread closed, or open again. A task opens as ready, and a post with no task stays one. */
 export const closedAs = (as: 'completed' | 'canceled' | null): OnMessage => (message) =>

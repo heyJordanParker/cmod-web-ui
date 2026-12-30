@@ -13,7 +13,7 @@ import { useDrafts } from './drafts.js'
 import { storedIn } from './files.js'
 import { change, redraw, type Draw } from './pending.js'
 import { readAgain } from './lists.js'
-import { queries, queryClient } from './query.js'
+import { queries, queryClient, referencesNow } from './query.js'
 
 export type Body = { readonly text: string }
 
@@ -37,7 +37,7 @@ function personAuthor(): Pick<BoardMessage, 'author' | 'by'> {
 
 function postingOf({ key, at, channel, thread, to, text, answers }: Outgoing): Posting {
   const id = `pending-${key}`
-  const posting: Posting = { saved: undefined, message: { id, channel, text, re: thread, replyTo: to, thread: thread ?? id, labels: {}, reactions: {}, createdAt: at, editedAt: null, deleted: false, attachments: [], ...(answers === undefined ? {} : { answersTo: [...answers] }), ...personAuthor() } }
+  const posting: Posting = { saved: undefined, message: { id, channel, text, re: thread, replyTo: to, thread: thread ?? id, labels: {}, reactions: {}, references: referencesNow(text), createdAt: at, editedAt: null, deleted: false, attachments: [], ...(answers === undefined ? {} : { answersTo: [...answers] }), ...personAuthor() } }
   postings.set(key, posting)
   return posting
 }

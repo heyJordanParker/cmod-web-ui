@@ -1,3 +1,4 @@
+import { referencesOf } from '../../shared/mentions.js'
 import { infiniteQueryOptions, QueryClient, queryOptions } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
 import { threadList, threadsList } from '../../shared/changes.js'
@@ -133,3 +134,6 @@ export const queries = {
       },
     }),
 }
+
+/** The tags of a text as the Board will name them, from the directory the message box reads. */
+export const referencesNow = (text: string) => referencesOf(text, queryClient.getQueryData(queries.names().queryKey) ?? [])

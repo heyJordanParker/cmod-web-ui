@@ -6,7 +6,7 @@ import { noticeUndo } from '../components/notice.js'
 import { isGuest } from './account.js'
 import { api, read, untilTaken } from './api.js'
 import { change, drawn, type Draw } from './pending.js'
-import { listedOf, queries, queryClient } from './query.js'
+import { listedOf, queries, queryClient, referencesNow } from './query.js'
 
 export type InboxAct = 'read' | 'unread' | 'done' | 'save' | 'unsave'
 
@@ -105,7 +105,7 @@ const postedAt = (id: string): string => {
   return (held === undefined ? undefined : [held.message, ...held.replies].find((each) => each.id === id))?.createdAt ?? ''
 }
 
-export const editPost = (id: string, text: string) => change({ lane: threadOf(id), draws: onMessage(id, edited(text, new Date().toISOString())), refused: 'Edit not saved', send: () => read(api.board.messages[':id'].edit.$post({ param: { id }, json: { text } })) })
+export const editPost = (id: string, text: string) => change({ lane: threadOf(id), draws: onMessage(id, edited(text, new Date().toISOString(), referencesNow(text))), refused: 'Edit not saved', send: () => read(api.board.messages[':id'].edit.$post({ param: { id }, json: { text } })) })
 
 export type LabelChange = { readonly set?: Record<string, string>; readonly unset?: string[] }
 

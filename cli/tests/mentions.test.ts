@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { withoutAnswers } from '../src/shared/answers.js'
 import { choicesFor, startsName } from '../src/shared/known.js'
-import { encodeMentions, linkReferences, partsOf, referencesIn, refOf, refsIn, withParents } from '../src/shared/mentions.js'
+import { encodeMentions, linkReferences, partsOf, referencesIn, referencesOf, refOf, refsIn, withParents } from '../src/shared/mentions.js'
 import { plainOf, titleOf } from '../src/app/lib/text.js'
 
 const sessions = [
@@ -290,5 +290,23 @@ describe('a time reference, drawn in the reader zone', () => {
   test('cmod time reference draws as a time chip', () => {
     const text = 'due #time:2026-12-20T03:30Z sharp'
     expect(refsOf(linkReferences(text, [{ kind: 'time', id: '2026-12-20T03:30Z', start: 4, end: 27, label: '2026-12-20T03:30Z' }]))).toEqual([{ kind: 'time', id: '2026-12-20T03:30Z', label: '2026-12-20T03:30Z' }])
+  })
+})
+
+describe('a sent post names its tags before the Board answers', () => {
+  const directory = [{ id: 'ag_bf5ng32m3ghm', name: 'cmod-web-ui' }, { id: 'person', name: 'Jordan' }]
+  const text = '@[person+ag_bf5ng32m3ghm] ask @[person] about `@[person+ag_bf5ng32m3ghm]` and @[person+ag_unknown]'
+
+  test('each tag the directory names carries its name, where the Board puts it', () => {
+    expect(referencesOf(text, directory)).toEqual([
+      { kind: 'agent', id: 'ag_bf5ng32m3ghm', start: 0, end: 25, label: 'cmod-web-ui' },
+      { kind: 'person', id: 'person', start: 30, end: 39, label: 'Jordan' },
+    ])
+  })
+
+  test('the post, its title, and its plain words show the name and never the id', () => {
+    const references = referencesOf('Ask @[person+ag_bf5ng32m3ghm] about it', directory)
+    expect(linkReferences('Ask @[person+ag_bf5ng32m3ghm] about it', references)).toContain('[cmod-web-ui]')
+    expect(titleOf('Ask @[person+ag_bf5ng32m3ghm] about it', [], references)).toBe('Ask cmod-web-ui about it')
   })
 })

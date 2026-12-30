@@ -135,6 +135,20 @@ export const referencesIn = (whole: string, references: readonly FoundRef[], sho
   return references.filter((found) => found.start >= at && found.end <= at + shown.length).map((found) => ({ ...found, start: found.start - at, end: found.end - at }))
 }
 
+const tagged = /@\[person(?:\+([^\]\s]+))?\]/g
+
+/** The references the Board gives a text's tags, from the directory the page holds, so a post drawn before the Board answers names each tag as the answer will. */
+export const referencesOf = (text: string, directory: readonly Named[]): FoundRef[] => {
+  const names = new Map(directory.map(({ id, name }) => [id, name]))
+  const code = codeRanges(text)
+  return [...text.matchAll(tagged)].flatMap(({ 0: whole, 1: agent, index }) => {
+    const id = agent ?? 'person'
+    const label = names.get(id)
+    if (label === undefined || code.some(([start, end]) => index >= start && index < end)) return []
+    return [{ kind: id === 'person' ? 'person' : 'agent', id, start: index, end: index + whole.length, label }]
+  })
+}
+
 const linkPlain = (text: string, isNamedToo: boolean): string => outsideCode(text, (part) => eachRef(part, linked, isNamedToo))
 
 export const linkReferences = (text: string, references?: readonly FoundRef[]): string => {
