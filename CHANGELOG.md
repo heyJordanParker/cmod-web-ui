@@ -4,6 +4,16 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.90.0] - 2026-12-30
+
+### Added
+
+- A press on an agent's picture or name, on its tag in a post, or on the agent over a conversation opens its card, and pointing at it shows the card. The card has Message, Open session, and its Instructions.
+
+### Fixed
+
+- The message box reads what you write the way the sent post does, so a post shows what the box showed.
+
 ## [1.89.0] - 2026-12-27
 
 ### Added
