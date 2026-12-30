@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.91.0] - 2026-12-30
+
+### Fixed
+
+- A tap on a suggestion, a format button, Quote, or Forward over a message box acts on a phone.
+- A long thread keeps the post you read in place while replies open and arrive, and Reply brings its box into view.
+- A dragged channel or project lands under a straight line.
+- Mark read and Mark unread work on a thread with no row in Activity.
+- A sent post names each tagged agent from its first frame, never its id.
+- A carousel stays on the picture you closed it on.
+
 ## [1.90.0] - 2026-12-30
 
 ### Added
