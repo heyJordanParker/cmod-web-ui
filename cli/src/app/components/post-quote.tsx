@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import type { Element } from 'hast'
 import { X } from 'lucide-react'
 import { createContext, Fragment, useContext, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import type { BoardMessage, BoardThread } from '../../shared/board.js'
+import type { BoardMessage } from '../../shared/board.js'
 import { channelLabel } from '../../shared/direct.js'
 import { PostFiles } from '../lib/files.js'
-import { queries, queryClient } from '../lib/query.js'
+import { heldThread, useServerPost } from '../data/board.js'
 import { linesOfQuote, postOfQuote, type Lines } from '../lib/quoted.js'
 import { quotedIn, saidIn, withoutFrontMatter } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
@@ -30,10 +29,10 @@ function useQuoted(quote: Element | undefined): { readonly post: BoardMessage; r
   const quoted = useMemo(() => (quote === undefined || quoting === null ? nothing : quotedIn(quote)), [quote, quoting])
   const id = useMemo(() => {
     if (quoting === null) return undefined
-    const thread = queryClient.getQueryData<BoardThread>(['board', 'thread', quoting.re ?? quoting.id])
+    const thread = heldThread(quoting.re ?? quoting.id)
     return postOfQuote(quoted, quoting, thread === undefined ? [] : [thread.message, ...thread.replies])
   }, [quoted, quoting])
-  const post = useQuery({ ...queries.post(id ?? ''), enabled: id !== undefined }).data?.post
+  const post = useServerPost(id ?? '', id !== undefined).data?.post
   return useMemo(() => {
     if (post === undefined || post.deleted) return undefined
     if (quoted.parts.length === 0) return { post, lines: undefined }
@@ -145,7 +144,7 @@ export function WholePost({ post, onRemove }: { readonly post: BoardMessage; rea
 
 /** The message a draft names, in the box it is written in, or its source when the message is gone. */
 export function NamedPost({ id, onRemove, children }: { readonly id: string; readonly onRemove: () => void; readonly children: ReactNode }) {
-  const { data, isPending } = useQuery(queries.post(id))
+  const { data, isPending } = useServerPost(id)
   if (isPending) return <div className="message-card h-32 animate-pulse" />
   const post = data?.post
   if (post === undefined || post.deleted) return children

@@ -21,8 +21,8 @@ import { ContextMenu, MenuActions, type Action } from '../components/ui/context-
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../components/ui/menu.js'
 import { copyLinkTo } from '../lib/link.js'
 import { useNames } from '../lib/names.js'
-import { useShown } from '../lib/pending.js'
-import { queries, queryClient } from '../lib/query.js'
+import { prefetchActivityLists, useActivity, useActivityList } from '../data/activity.js'
+import { prefetchThread, readThreadAhead } from '../data/board.js'
 import { inboxAct, type InboxAct } from '../lib/thread-acts.js'
 import { saidAfterTitle, saidIn, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
@@ -110,7 +110,7 @@ const ActivityRow = memo(function ActivityRow({ row, isOpen, isLastOpen, isFocus
           tabIndex={-1}
           {...handlers}
           onPointerMove={(event) => event.pointerType === 'mouse' && (event.movementX !== 0 || event.movementY !== 0) && acts.point(row.thread)}
-          onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(row.thread))}
+          onPointerEnter={() => prefetchThread(row.thread)}
           onClick={(event) => !wasSwiped() && (event.target as HTMLElement).closest('button, a, input, [role=checkbox], [role=menu]') === null && acts.open(row)}
           className="group relative cursor-pointer touch-pan-y bg-background"
         >
@@ -164,13 +164,13 @@ const readAhead = 24
 /** Reads the threads this page lacks, one after another, so a press shows its thread without waiting for cmod. */
 function useThreadsReadAhead(threads: readonly string[]): void {
   const key = threads.join(' ')
-  const changed = useShown(queries.activity()).dataUpdatedAt
+  const changed = useActivity().dataUpdatedAt
   useEffect(() => {
     let isOn = true
     const readNext = async () => {
       for (const id of threads) {
         if (!isOn) return
-        await queryClient.prefetchQuery({ ...queries.thread(id), staleTime: Infinity })
+        await readThreadAhead(id)
       }
     }
     const soon = window.setTimeout(() => void readNext(), 300)
@@ -190,8 +190,8 @@ export function ActivityScreen() {
   const search = boardRoute.useSearch()
   const navigate = useNavigate({ from: '/board' })
   const view: ActivityView = search.show ?? 'unread'
-  const activity = useShown(queries.activity())
-  const listed = useShown({ ...queries.activityList(view === 'unread' ? 'all' : view), enabled: view !== 'unread' })
+  const activity = useActivity()
+  const listed = useActivityList(view === 'unread' ? 'all' : view, view !== 'unread')
   const isStill = useRef(false)
   const asked = view === 'unread' ? activity : listed
   const waiting = activity.data ?? []
@@ -265,7 +265,7 @@ export function ActivityScreen() {
     else if (thread !== search.thread) openThread(rows.find((row) => row.thread === thread))
   }
   useEffect(() => {
-    for (const list of ['all', 'saved', 'snoozed', 'done'] as const) void queryClient.prefetchQuery(queries.activityList(list))
+    prefetchActivityLists()
   }, [])
   const openRow = rows.find((row) => row.thread === search.thread)
   useEffect(() => {

@@ -6,10 +6,9 @@ import { CircleCheck, CircleDashed, CircleDot, CircleSlash, Hand } from 'lucide-
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Header } from '../features/shell/header.js'
 import { useNames } from '../lib/names.js'
-import { useShown } from '../lib/pending.js'
 import { useRowMotion } from '../lib/row-motion.js'
 import { useScreenMotion } from '../lib/screen-motion.js'
-import { queries, queryClient } from '../lib/query.js'
+import { prefetchThread, usePost, useProjectFinished, useProjectWork } from '../data/board.js'
 import { plainOf, titleOf } from '../lib/text.js'
 import { tabLook } from '../lib/tabs.js'
 import { Age } from '../components/time.js'
@@ -43,7 +42,7 @@ function useNameOf() {
 }
 
 function ThreadTitle({ id }: { readonly id: string }) {
-  const post = useShown(queries.post(id))
+  const post = usePost(id)
   const names = useNames()
   return <>{post.data == null ? 'another thread' : titleIn(post.data.post, names)}</>
 }
@@ -79,7 +78,7 @@ function Card({ message, done, isOpen, onOpen }: { readonly message: BoardMessag
   const holder = done?.by ?? claim
   const hasStarted = startedStages.has(stageOf(message))
   return (
-    <div role="button" tabIndex={0} onClick={(event) => (event.target as HTMLElement).closest('button, [role=menu]') === null && onOpen()} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onOpen()} onPointerEnter={() => void queryClient.prefetchQuery(queries.thread(message.id))} data-open={isOpen} data-card={message.id} className="flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-ring">
+    <div role="button" tabIndex={0} onClick={(event) => (event.target as HTMLElement).closest('button, [role=menu]') === null && onOpen()} onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onOpen()} onPointerEnter={() => prefetchThread(message.id)} data-open={isOpen} data-card={message.id} className="flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-card p-3 text-left ring-1 ring-border hover:bg-accent data-[open=true]:ring-ring">
       <span className="flex items-start gap-1.5">
         {done === undefined && <PriorityMenu message={message} className="-my-1 -ml-1.5 pointer-coarse:-my-2.5 pointer-coarse:-ml-3" />}
         <span className="line-clamp-3 min-w-0 text-[13px] leading-snug font-medium break-words text-foreground">{titleIn(message, names)}</span>
@@ -111,8 +110,8 @@ export function ProjectBoardScreen() {
   const { owner, name } = projectBoardRoute.useParams()
   const { thread } = projectBoardRoute.useSearch()
   const navigate = useNavigate()
-  const work = useShown(queries.projectWork(owner, name))
-  const finished = useShown(queries.projectFinished(owner, name))
+  const work = useProjectWork(owner, name)
+  const finished = useProjectFinished(owner, name)
   const [shown, setShown] = useState<string>('triage')
   const board = useRef<HTMLDivElement>(null)
   const screens = useScreenMotion(thread)
