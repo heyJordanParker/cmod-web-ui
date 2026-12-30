@@ -98,8 +98,14 @@ export const boardRoute = new Hono()
     await readThread(c.req.valid('param').id)
     return c.json(await call(z.looseObject({ ok: z.literal(true) }), board, 'inboxDone', [pressed(), c.req.valid('param').id]))
   })
-  .post('/inbox/:id/read', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [viewed(), c.req.valid('param').id])))
-  .post('/inbox/:id/unread', id, async (c) => c.json(await call(readMark, board, 'inboxMark', [pressed(), c.req.valid('param').id, { unread: true }])))
+  .post('/inbox/:id/read', id, async (c) => {
+    await call(readMark.nullable(), board, 'inboxMark', [viewed(), c.req.valid('param').id])
+    return c.json({ ok: true as const })
+  })
+  .post('/inbox/:id/unread', id, async (c) => {
+    await call(readMark.nullable(), board, 'inboxMark', [pressed(), c.req.valid('param').id, { unread: true }])
+    return c.json({ ok: true as const })
+  })
   .post('/inbox/:id/snooze', id, zValidator('json', z.object({ until: z.iso.datetime().nullable() })), async (c) => c.json(await call(readMark, board, 'inboxSnooze', [pressed(), c.req.valid('param').id, c.req.valid('json').until])))
   .get('/channels', async (c) => c.json(await channels()))
   .post('/channels', zValidator('json', z.object({ path: z.string().trim().min(1), rules: z.array(ruleSchema).optional() })), async (c) => {
