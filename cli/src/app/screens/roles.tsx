@@ -1,6 +1,5 @@
 import { Part, PlainLines } from '../components/part.js'
 import { plainAnswer } from '../../shared/plain.js'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { projectOf, sessionsOf, type Role } from '../../shared/roles.js'
 import type { Session } from '../../shared/schemas.js'
@@ -8,19 +7,18 @@ import { NamedTile } from '../components/agent-look.js'
 import { Loading } from '../components/loading.js'
 import { Markdown } from '../components/markdown.js'
 import { colorNamed, colors } from '../lib/looks.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { plainOf } from '../lib/text.js'
 import { projectName } from './instructions.js'
 import { SettingsPage } from './settings.js'
 import { Fold } from '../components/fold.js'
 import { useState } from 'react'
+import { useRoleSessions, useRoles } from '../data/roles.js'
 
 type Running = Pick<Session, 'id' | 'title' | 'agentType' | 'repository'>
 
 export function RolesScreen() {
-  const roles = useQuery(queries.roles())
-  const sessions = useShown(queries.sessions()).data
+  const roles = useRoles()
+  const sessions = useRoleSessions().data
   const projects = [...new Set(roles.data?.map((role) => role.project))]
   return (
     <SettingsPage title="Roles" description="Every role, and the agents that hold it. Open a role to read its instructions. A running session gets a change to them when it restarts.">

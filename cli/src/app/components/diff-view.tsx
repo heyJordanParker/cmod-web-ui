@@ -1,12 +1,10 @@
 import { parsePatchFiles, type FileDiffMetadata } from '@pierre/diffs'
 import { FileDiff } from '@pierre/diffs/react'
 import type { GitStatus } from '@pierre/trees'
-import { useQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Columns2, Pilcrow, Rows3 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Commit } from '../../shared/files.js'
-import { queries } from '../lib/query.js'
 import { FileTree } from './file-tree.js'
 import { Loading } from './loading.js'
 import { diffOptions } from './rich.js'
@@ -18,6 +16,8 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.js'
 import { useFolds } from '../lib/folds.js'
 import { FoldArrow } from './fold.js'
 import { stored } from '../lib/storage.js'
+import { useChanges, useDiff } from '../data/files.js'
+import { useThread } from '../data/posts.js'
 
 type Shown = { readonly key: string; readonly file: FileDiffMetadata }
 
@@ -41,16 +41,16 @@ function CommitLine({ commit, repository }: { readonly commit: Commit; readonly 
 /** What changed in a checkout: the thread's commits, its branch, what is uncommitted, or one commit. `inside` is the file or folder a person came from. */
 export function DiffView({ on, root, inside, shown, onShow }: { readonly on: string; readonly root: string; readonly inside: string; readonly shown: string; readonly onShow: (next: string) => void }) {
   const { thread } = useSearch({ strict: false }) as { readonly thread?: string }
-  const opened = useQuery({ ...queries.thread(thread ?? ''), enabled: thread !== undefined })
+  const opened = useThread(thread)
   const asked = thread === undefined || opened.data === undefined ? undefined : { id: thread, since: opened.data.message.createdAt }
   const isAsking = thread === undefined || opened.data !== undefined || opened.isError
-  const changes = useQuery({ ...queries.changes(on, root, inside, asked), enabled: isAsking })
+  const changes = useChanges(on, root, inside, asked, isAsking)
   const { thread: ofThread = [], commits = [], base = null, isUncommitted = false, repository = null } = changes.data ?? {}
   // Opened without a choice, it shows what this thread changed, or else the newest change of the open file.
   const which = shown !== 'newest' ? shown : changes.data === undefined ? undefined : ofThread.length > 0 ? 'thread' : isUncommitted ? 'uncommitted' : (commits[0]?.hash ?? 'uncommitted')
   const [isEverySpace, setEverySpace] = useState(false)
   const [layout, setLayout] = useState<'split' | 'unified'>(() => (stored.diffLayout.read() === 'split' ? 'split' : 'unified'))
-  const diff = useQuery({ ...queries.diff(on, root, which ?? '', asked, isEverySpace), enabled: which !== undefined && isAsking })
+  const diff = useDiff(on, root, which ?? '', asked, isEverySpace, which !== undefined && isAsking)
   const parts = useMemo(() => (diff.data?.parts ?? []).map(({ commit, patch }, index) => ({ commit, files: patch === '' ? [] : parsePatchFiles(patch).flatMap((each) => each.files).map((file): Shown => ({ key: `${index} ${file.name}`, file })) })), [diff.data])
   const all = useMemo(() => parts.flatMap(({ files }) => files), [parts])
   const names = useMemo(() => [...new Map(all.toReversed().map(({ file }) => [file.name, statusOf(file)]))], [all])

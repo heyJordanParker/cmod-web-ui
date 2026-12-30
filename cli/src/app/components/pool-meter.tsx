@@ -4,11 +4,10 @@ import { Gauge } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { evenOf, paceParts, paceText, until } from '../../shared/pool-bar.js'
 import type { Account, PoolView } from '../../shared/schemas.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { cn } from '../lib/utils.js'
 import { paceColor, PoolBar } from './pool-bar.js'
 import { Popover, PopoverPopup, PopoverTrigger } from './ui/popover.js'
+import { usePool } from '../data/pool.js'
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
@@ -99,7 +98,7 @@ const PoolDetails = ({ pool, pace, accounts, now }: { readonly pool: Reading['po
 
 /** The pool at the foot of the sidebar: its week, how fast the agents spend now, and its next refill. */
 export function PoolMeter({ onNavigate }: { readonly onNavigate: () => void }) {
-  const usage = useShown(queries.usage())
+  const usage = usePool()
   const status = usage.data?.reading?.status
   if (status !== undefined) return <Meter status={status} onNavigate={onNavigate} />
   return (

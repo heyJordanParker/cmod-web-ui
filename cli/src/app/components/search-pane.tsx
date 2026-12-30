@@ -1,4 +1,3 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CaseSensitive, Ellipsis, FileText, MessageSquare, WholeWord } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -6,7 +5,6 @@ import { nextAt, stepOf } from '../../shared/row-step.js'
 import { channelLabel } from '../../shared/direct.js'
 import type { HeldLine } from '../../shared/places.js'
 import { useNames } from '../lib/names.js'
-import { queries } from '../lib/query.js'
 import { useOverlay } from '../lib/overlay.js'
 import { fileIn, openThreadOver } from '../lib/panes.js'
 import { focusField, paneField, setPane, usePane } from '../lib/search-pane.js'
@@ -21,6 +19,7 @@ import { Toggle } from './ui/toggle.js'
 import { useFolds } from '../lib/folds.js'
 import { Fold } from './fold.js'
 import { browserStore, foldKeys } from '../lib/storage.js'
+import { useFilePlaces, usePostPlaces } from '../data/search.js'
 
 const leastLetters = 2
 
@@ -104,8 +103,8 @@ export function SearchPane() {
   const asked = { text, isCase, isWord, within, without }
   const place = JSON.stringify(asked)
   const isLong = text.length >= leastLetters
-  const files = useInfiniteQuery({ ...queries.filePlaces(asked), enabled: isLong, placeholderData: keepPreviousData })
-  const posts = useInfiniteQuery({ ...queries.postPlaces(asked), enabled: isLong, placeholderData: keepPreviousData })
+  const files = useFilePlaces(asked, isLong)
+  const posts = usePostPlaces(asked, isLong)
   const navigate = useNavigate()
   const names = useNames()
   const [picked, setPicked] = useState('')

@@ -4,8 +4,6 @@ import type { ReactNode } from 'react'
 import { useMentionables } from '../components/mention.js'
 import { Header } from '../components/shell.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '../components/ui/tooltip.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { Age } from '../components/time.js'
 import { cn } from '../lib/utils.js'
 import { projectRoute } from '../router.js'
@@ -14,6 +12,7 @@ import { isBlocked } from '../../shared/blockers.js'
 import type { FoundRef } from '../../shared/mentions.js'
 import { plainOf, titleOf } from '../lib/text.js'
 import { Loading } from '../components/loading.js'
+import { useProject } from '../data/projects.js'
 
 const minutesShown = 60
 
@@ -99,11 +98,7 @@ function Heading({ title, count }: { readonly title: string; readonly count?: nu
 
 export function ProjectScreen() {
   const { owner, name } = projectRoute.useParams()
-  const project = useShown(queries.project(owner, name))
-  const agents = useShown(queries.projectAgents(owner, name))
-  const tokens = useShown(queries.projectTokens(owner, name))
-  const commits = useShown(queries.projectCommits(owner, name))
-  const work = useShown(queries.projectWork(owner, name))
+  const { project, agents, tokens, commits, work } = useProject(owner, name)
   const now = Date.now()
   const lastHour = (() => {
     if (tokens.data === undefined) return undefined
