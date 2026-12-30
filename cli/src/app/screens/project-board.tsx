@@ -19,7 +19,7 @@ import { columnsOf, stageOf, stages, startedStages, type Finished } from '../../
 import type { BoardMessage } from '../../shared/board.js'
 import { sessionOf } from '../../shared/mentions.js'
 import { PriorityMenu } from '../components/priority.js'
-import { OpenThread } from './thread.js'
+import { OpenThread } from '../features/thread/open-thread.js'
 
 const columns = [...stages, 'done'] as const
 
