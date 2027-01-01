@@ -26,10 +26,12 @@ const keyOf = (list: string): QueryKey => {
 }
 
 const nameOf = (queryKey: QueryKey): string | undefined => {
-  if (queryKey[0] === 'board' && queryKey[1] === 'thread' && queryKey.length === 3) return threadList(queryKey[2] as string)
-  if (queryKey[0] === 'board' && queryKey[1] === 'threads') return threadsList(queryKey[2] as string[], queryKey[3] as string[])
-  const key = JSON.stringify(queryKey)
-  return Object.entries(listKeys).find(([, each]) => JSON.stringify(each) === key)?.[0]
+  if (queryKey[0] === 'sessions') return queryKey.length === 1 ? 'sessions' : queryKey.length === 2 && queryKey[1] === 'agents' ? 'agents' : undefined
+  if (queryKey[0] !== 'board') return undefined
+  if (queryKey[1] === 'thread' && queryKey.length === 3) return threadList(queryKey[2] as string)
+  if (queryKey[1] === 'threads') return threadsList(queryKey[2] as string[], queryKey[3] as string[])
+  if (queryKey[1] === 'inbox') return queryKey.length === 2 ? 'marks' : queryKey.length === 3 && queryKey[2] === 'activity' ? 'activity' : undefined
+  return undefined
 }
 
 /** Whether the stream keeps this answer current now. */

@@ -104,7 +104,8 @@ function boxNear(element: Element): HTMLElement | null {
   return null
 }
 
-export function ContextMenu({ items, children, isTouchSheet = false }: { readonly items: readonly Action[]; readonly children: ReactElement; readonly isTouchSheet?: boolean }) {
+export function ContextMenu({ items, children, isTouchSheet = false }: { readonly items: readonly Action[] | (() => readonly Action[]); readonly children: ReactElement; readonly isTouchSheet?: boolean }) {
+  const [isOpen, setOpen] = useState(false)
   const onContextMenu = (event: ReactMouseEvent & { preventBaseUIHandler?: () => void }) => {
     const isTouch = (event.nativeEvent as PointerEvent).pointerType === 'touch'
     const answer = isTouch && isTouchSheet ? 'native' : surfaceMenu(clickOf(event.nativeEvent, true))
@@ -112,12 +113,13 @@ export function ContextMenu({ items, children, isTouchSheet = false }: { readonl
     event.preventBaseUIHandler?.()
     if (answer === 'native') event.stopPropagation()
   }
-  if (items.length === 0) return children
+  if (typeof items !== 'function' && items.length === 0) return children
+  const shown = isOpen ? (typeof items === 'function' ? items() : items) : undefined
   return (
-    <ContextMenuPrimitive.Root>
+    <ContextMenuPrimitive.Root open={isOpen} onOpenChange={setOpen}>
       <ContextMenuPrimitive.Trigger render={children} onContextMenu={onContextMenu} onTouchStart={isTouchSheet ? (event: { preventBaseUIHandler?: () => void }) => event.preventBaseUIHandler?.() : undefined} />
       <MenuPopup align="start" sideOffset={0}>
-        <MenuActions items={items} />
+        {shown !== undefined && shown.length > 0 && <MenuActions items={shown} />}
       </MenuPopup>
     </ContextMenuPrimitive.Root>
   )

@@ -49,6 +49,8 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
   })
   const author = useAuthor(message)
   const [isSheetOpen, setSheetOpen] = useState(false)
+  const [isHovered, setHovered] = useState(false)
+  const [isBarOpen, setBarOpen] = useState(false)
   const reply = onReply === undefined ? undefined : () => onReply(message.id)
   const quoteWhole = () => onQuote(message.id, sourceOf(message, author))
   const press = useLongPress(() => editing === null && setSheetOpen(true))
@@ -64,10 +66,10 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
     <SkillNames value={names}>
     <PressProvider value={boardPress}>
     <PlaceProvider value={place}>
-    <ContextMenu items={editing === null ? [...messageItems(actions, message, isOwn, reply, onEdit, level, 'Reply', quoteWhole), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
+    <ContextMenu items={editing === null ? () => [...messageItems(actions, message, isOwn, reply, onEdit, level, 'Reply', quoteWhole), ...(taskItems.length > 0 ? [null, ...taskItems] : [])] : []} isTouchSheet>
     <div className="relative overflow-x-clip">
     <Reply aria-hidden data-swipe-reply className="absolute top-3 left-4 size-5 text-primary opacity-0" />
-    <div ref={row} {...bothHandlers(press.handlers, swipe.handlers)} data-message-id={message.id} className={cn('group relative flex touch-pan-y flex-col gap-1 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
+    <div ref={row} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} {...bothHandlers(press.handlers, swipe.handlers)} data-message-id={message.id} className={cn('group relative flex touch-pan-y flex-col gap-1 pr-4 hover:bg-foreground/4 md:pr-5', depth === 0 ? 'py-2' : 'py-1.5', indents[depth], isHighlighted && 'bg-needs/8 shadow-[inset_3px_0_0] shadow-needs hover:bg-needs/12', editing === null && pressable, isArriving && 'post-in')}>
         <div className="flex items-center gap-2">
           <span className={cn('shrink-0 md:self-start', depth === 0 ? 'md:-ml-11 md:mr-1 md:h-6' : 'md:-ml-8 md:h-5')}>
             <Avatar message={message} name={author} size={depth === 0 ? 'large' : 'small'} />
@@ -109,7 +111,7 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
         )}
         <Attachments message={message} />
         <Reactions message={message} />
-      {editing === null && <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={reply} replyName="Reply" onEdit={onEdit} onQuote={quoteWhole} />}
+      {editing === null && (isHovered || isBarOpen || isSheetOpen) && <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isActive={isHovered} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onMenuChange={setBarOpen} onReply={reply} replyName="Reply" onEdit={onEdit} onQuote={quoteWhole} />}
       <QuoteBar post={message.id} onQuote={(text) => onQuote(message.id, text)} onMore={() => setSheetOpen(true)} />
     </div>
     </div>

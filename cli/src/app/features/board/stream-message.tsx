@@ -29,6 +29,8 @@ export const StreamMessage = memo(function StreamMessage({ each, isSelected, isU
   const author = useAuthor(message)
   const waiting = isWaitingOnYou(message.task) ? (message.task?.blocked?.reason ?? '') : undefined
   const [isSheetOpen, setSheetOpen] = useState(false)
+  const [isHovered, setHovered] = useState(false)
+  const [isBarOpen, setBarOpen] = useState(false)
   const press = useLongPress(() => setSheetOpen(true))
   const actions = useMessageActions(message, message.id)
   const isOwn = message.by.actor === 'person'
@@ -36,10 +38,14 @@ export const StreamMessage = memo(function StreamMessage({ each, isSelected, isU
   const quote = showChannel ? undefined : () => quoteIn(`channel:${message.channel}`, message, author)
   return (
     <SkillNames value={names}>
-    <ContextMenu items={messageItems(actions, message, isOwn, onOpen, undefined, level, 'Reply in thread', quote)} isTouchSheet>
+    <ContextMenu items={() => messageItems(actions, message, isOwn, onOpen, undefined, level, 'Reply in thread', quote)} isTouchSheet>
     <div
       role="button"
-      onPointerEnter={() => prefetchThread(message.id)}
+      onPointerEnter={() => {
+        setHovered(true)
+        prefetchThread(message.id)
+      }}
+      onPointerLeave={() => setHovered(false)}
       tabIndex={-1}
       data-thread={message.id}
       {...press.handlers}
@@ -91,7 +97,7 @@ export const StreamMessage = memo(function StreamMessage({ each, isSelected, isU
           </button>
         )}
       </div>
-      <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onReply={onOpen} onQuote={quote} />
+      {(isHovered || isBarOpen || isSheetOpen) && <MessageActions message={message} actions={actions} level={level} isOwn={isOwn} isActive={isHovered} isSheetOpen={isSheetOpen} onSheetChange={setSheetOpen} onMenuChange={setBarOpen} onReply={onOpen} onQuote={quote} />}
     </div>
     </ContextMenu>
     </SkillNames>

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { BellOff, CheckCheck, Ellipsis, Hash, Loader2, Pencil, Plus, Search, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { directsIn } from '../../shared/direct.js'
 import { choicesFor, type Choice } from '../../shared/known.js'
@@ -43,7 +43,7 @@ export function useDirectItems(channel: string | undefined, onClosed: () => void
   }
 }
 
-function DirectLink({ channel, agent, isHere, isUnread, onNavigate }: { readonly channel: string; readonly agent: string; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void }) {
+const DirectLink = memo(function DirectLink({ channel, agent, isHere, isUnread, onNavigate }: { readonly channel: string; readonly agent: string; readonly isHere: boolean; readonly isUnread: boolean; readonly onNavigate: () => void }) {
   const navigate = useNavigate()
   const name = useAgentName(agent)
   const { items, isMuted } = useDirectItems(channel, () => isHere && void navigate({ to: '/board', search: { view: 'activity' } }))
@@ -68,17 +68,20 @@ function DirectLink({ channel, agent, isHere, isUnread, onNavigate }: { readonly
       </div>
     </ContextMenu>
   )
-}
+})
 
 /** The agents the person added, and a row that adds one. */
 export function DirectMessages({ openChannel, unread, onAdd, onNavigate }: { readonly openChannel: string | undefined; readonly unread: ReadonlySet<string>; readonly onAdd: () => void; readonly onNavigate: () => void }) {
-  const channels = useShownChannels().data ?? []
-  const threads = useShownThreads().data?.threads ?? []
-  const newest = new Map<string, string>()
-  for (const { message } of threads) if (message.createdAt > (newest.get(message.channel) ?? '')) newest.set(message.channel, message.createdAt)
+  const channels = useShownChannels().data
+  const threads = useShownThreads().data?.threads
+  const directs = useMemo(() => {
+    const newest = new Map<string, string>()
+    for (const { message } of threads ?? []) if (message.createdAt > (newest.get(message.channel) ?? '')) newest.set(message.channel, message.createdAt)
+    return directsIn(channels ?? [], newest)
+  }, [channels, threads])
   return (
     <>
-      {directsIn(channels, newest).map(({ channel, agent }) => (
+      {directs.map(({ channel, agent }) => (
         <DirectLink key={channel} channel={channel} agent={agent} isHere={openChannel === channel} isUnread={unread.has(channel)} onNavigate={onNavigate} />
       ))}
       <button type="button" onClick={onAdd} className={row}>

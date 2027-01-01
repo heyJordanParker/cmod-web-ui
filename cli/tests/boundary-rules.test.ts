@@ -22,7 +22,7 @@ test('a screen, a component, and a feature read the server through the data laye
   expect(await refusedBy(query, 'src/app/components/post.tsx')).toEqual(['no-restricted-imports'])
   expect(await refusedBy(query, 'src/app/components/ui/button.tsx')).toEqual(['no-restricted-imports'])
   expect(await refusedBy(query, 'src/app/data/board.ts')).toEqual([])
-  expect(await refusedBy(query, 'src/app/components/agent-card.tsx')).toEqual([])
+  expect(await refusedBy(query, 'src/app/components/agent-card.tsx')).toEqual(['no-restricted-imports'])
 })
 
 test('a base control knows no feature and no data', async () => {

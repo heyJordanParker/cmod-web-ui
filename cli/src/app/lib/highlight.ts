@@ -15,6 +15,8 @@ const theme = 'github-dark-default'
  */
 const timeLimitOf = (code: string) => (code.split('\n').some((line) => line.length > 1000) ? 500 : 0)
 
+const maxHighlighted = 300
+
 const highlighted = new Map<string, Promise<string>>()
 
 export const highlight = (code: string, language: string) => {
@@ -32,6 +34,7 @@ export const highlight = (code: string, language: string) => {
       },
     )
   })
+  if (highlighted.size >= maxHighlighted) highlighted.delete(highlighted.keys().next().value ?? '')
   highlighted.set(key, made)
   return made
 }

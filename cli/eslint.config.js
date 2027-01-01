@@ -48,7 +48,7 @@ export default [
       'no-restricted-properties': ['error', ...['window', 'globalThis'].map((object) => ({ object, property: 'localStorage', message: storage }))],
     },
   },
-  { files: ['src/app/{screens,components,features}/**/*.{ts,tsx}'], ignores: ['src/app/components/agent-card.tsx'], rules: { 'no-restricted-imports': ['error', { patterns: [throughData] }] } },
+  { files: ['src/app/{screens,components,features}/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', { patterns: [throughData] }] } },
   { files: ['src/app/components/ui/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', { patterns: [throughData, { regex: '(^|/)(features|data)/', message: 'A base control knows no feature and no data. Pass it what it shows.' }] }] } },
   { files: ['src/{shared,app/editor}/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', { patterns: [noReact] }] } },
   {

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { mentionIdOf, sessionOf, withParents } from '../../shared/mentions.js'
+import { better, mentionIdOf, withParents } from '../../shared/mentions.js'
 import type { Session } from '../../shared/schemas.js'
 import { queries, queryClient } from './query.js'
 
@@ -9,12 +9,42 @@ let from: readonly unknown[] = []
 
 let names: readonly Named[] = []
 
-let key = ''
+let snapshot: readonly Named[] = []
 
-/** What a post shows of the sessions: who speaks for each agent, under which title, and where it works. */
-const keyOf = (sessions: readonly Named[]): string => {
-  const agents = new Set(sessions.map(mentionIdOf))
-  return JSON.stringify([sessions.map(({ id, title, agent, parent, project, cwd, repository, device }) => [id, title, agent, parent, project, cwd, repository, device?.id]).sort(), [...agents].sort().map((id) => sessionOf(id, sessions)?.id)])
+let speakers = new Map<string, string>()
+
+const sameNamed = (a: Named, b: Named): boolean =>
+  a.id === b.id &&
+  a.title === b.title &&
+  a.agent === b.agent &&
+  a.parent === b.parent &&
+  a.project === b.project &&
+  a.cwd === b.cwd &&
+  a.repository === b.repository &&
+  a.device?.id === b.device?.id
+
+/** The one session that speaks for each agent, in a single pass. */
+function speakersOf(sessions: readonly Named[]): Map<string, string> {
+  const best = new Map<string, Named>()
+  for (const session of sessions) {
+    const id = mentionIdOf(session)
+    const held = best.get(id)
+    if (held === undefined || better(session, held)) best.set(id, session)
+  }
+  const ids = new Map<string, string>()
+  for (const [agent, session] of best) ids.set(agent, session.id)
+  return ids
+}
+
+function isSameNames(next: readonly Named[], nextSpeakers: Map<string, string>): boolean {
+  if (next.length !== snapshot.length || nextSpeakers.size !== speakers.size) return false
+  for (const [agent, id] of nextSpeakers) if (speakers.get(agent) !== id) return false
+  const byId = new Map(snapshot.map((each) => [each.id, each]))
+  for (const session of next) {
+    const prior = byId.get(session.id)
+    if (prior === undefined || !sameNamed(prior, session)) return false
+  }
+  return true
 }
 
 function namesNow(): readonly Named[] {
@@ -22,8 +52,8 @@ function namesNow(): readonly Named[] {
   if (from[0] === sessions && from[1] === agents) return names
   from = [sessions, agents]
   const next = withParents(sessions ?? [], agents ?? [])
-  const nextKey = keyOf(next)
-  if (nextKey !== key) [names, key] = [next, nextKey]
+  const nextSpeakers = speakersOf(next)
+  if (!isSameNames(next, nextSpeakers)) [names, snapshot, speakers] = [next, next, nextSpeakers]
   return names
 }
 

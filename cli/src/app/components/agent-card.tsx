@@ -3,9 +3,9 @@ import { ScrollText } from 'lucide-react'
 import type { ReactElement, ReactNode, SyntheticEvent } from 'react'
 import { lookOf } from '../../shared/looks.js'
 import { sessionsOf } from '../../shared/roles.js'
+import { useSessions } from '../data/board.js'
+import { useLooks } from '../data/instructions.js'
 import { openDirect, startDirect, useAgentName } from '../lib/directs.js'
-import { useShown } from '../lib/pending.js'
-import { queries } from '../lib/query.js'
 import { plainOf } from '../lib/text.js'
 import { AgentTile } from './agent-look.js'
 import { RoleBadges } from './role-badges.js'
@@ -17,8 +17,8 @@ const keep = (event: SyntheticEvent) => event.stopPropagation()
 /** Slack's profile card of an agent, from the id of its session, its Board author, or the Board's agent. */
 function Card({ id }: { readonly id: string }) {
   const navigate = useNavigate()
-  const looks = useShown(queries.looks()).data
-  const sessions = useShown(queries.sessions()).data
+  const looks = useLooks().data
+  const sessions = useSessions().data
   const name = useAgentName(id)
   const agent = looks === undefined ? undefined : lookOf(looks, id)
   const running = agent === undefined || sessions === undefined ? [] : sessionsOf(agent, sessions.filter((each) => each.isRunning))
