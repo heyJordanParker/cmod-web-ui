@@ -5,6 +5,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { partsOf } from '../../../shared/mentions.js'
 import { tagsIn, typedIn, type TagAttrs } from '../../lib/tag.js'
 import { tagWords } from '../../lib/tag-words.js'
+import { dragChips } from './drag-chips.js'
 import type { Content } from '../content.js'
 import type { Knows } from '../types.js'
 
@@ -14,8 +15,9 @@ const namesKey = new PluginKey<DecorationSet>('names')
 export function tagNames(content: Content, knows: () => Knows) {
   /** It stays text, so it is typed on and deleted as text. */
   const typedNames = (doc: Node) => typedIn(doc, (text) => partsOf(text, knows().known.names, content.skillsHere(doc).names, content.hashtagsNow()))
-  const namesIn = (doc: Node): DecorationSet => DecorationSet.create(doc, typedNames(doc).map(({ from, to, tag }) => Decoration.inline(from, to, { 'data-tag': tag.kind, role: 'mark', class: 'message-tag' })))
-  const words = tagWords((doc) => [...tagsIn(doc).map(({ from, text }) => ({ from, to: from + text.length })), ...typedNames(doc)])
+  const namesIn = (doc: Node): DecorationSet => DecorationSet.create(doc, typedNames(doc).map(({ from, to, tag }) => Decoration.inline(from, to, { 'data-tag': tag.kind, role: 'mark', class: 'message-tag', draggable: 'true' })))
+  const tagsOf = (doc: Node) => [...tagsIn(doc).map(({ from, text }) => ({ from, to: from + text.length })), ...typedNames(doc)]
+  const words = tagWords(tagsOf)
   const names = new Plugin<DecorationSet>({
     key: namesKey,
     state: {
@@ -24,7 +26,7 @@ export function tagNames(content: Content, knows: () => Knows) {
     },
     props: { decorations: (state) => namesKey.getState(state) },
   })
-  return Extension.create({ name: 'tagNames', addProseMirrorPlugins: () => [names, words] })
+  return Extension.create({ name: 'tagNames', addProseMirrorPlugins: () => [names, words, dragChips(tagsOf)] })
 }
 
 /** Draws the names again once the box knows other things. `skillsCameIn` says the Skills are known now and were not before. */

@@ -106,6 +106,10 @@ Goes to: stays
 Sees: the pill at the lit box's cursor, or where it fell on a box, and the file in its list. With no box, the new message or session with it. The browser never opens it.
 Goes to: stays, or a new message, or a new session
 
+## Drag a pill, or a chip of an agent, a Skill, a hashtag, or a channel, inside the box
+Sees: it move to where they let go, whole, with a space between it and a word it lands against. ⌘Z puts it back.
+Goes to: stays
+
 ## Point at a pill
 Sees: the picture larger, its whole name, its size, and its dimensions
 Goes to: stays
@@ -445,7 +449,7 @@ Sees: the thread open again, back in Open in its channel. A task stands at the s
 Goes to: stays
 
 ## Point at a post, on a Mac
-Sees: a bar on it with reactions, Reply, Quote, Forward, Snooze, and three dots
+Sees: a bar on it with 👍 and ✅, which react in one press, the other reactions, Reply, Quote, Forward, Snooze, and three dots
 Goes to: stays
 
 ## Right click a post, or press its three dots
@@ -485,7 +489,11 @@ Sees: their post as text in a box, with the same edit on every device until they
 Goes to: stays
 
 ## Pick a reaction
-Sees: it under the post with a count. A press on it takes theirs back or adds it.
+Sees: it under the post as a pill with a count, blue while it holds theirs, and after the last pill a button to add another. A press on a pill takes theirs back or adds it.
+Goes to: stays
+
+## Press the button after the reactions
+Sees: the reactions they have not given yet. A press on one adds it.
 Goes to: stays
 
 ## Point at a reaction, on a Mac

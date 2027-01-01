@@ -308,6 +308,14 @@
   background: color-mix(in oklab, var(--primary) 12%, transparent);
   animation: tag-in 200ms var(--ease-out-smooth);
 }
+.message-box .message-tag,
+.message-box .attachment-pill {
+  cursor: grab;
+}
+.message-box .message-tag:active,
+.message-box .attachment-pill:active {
+  cursor: grabbing;
+}
 .message-tag[data-tag='label'] {
   color: var(--needs);
   background: color-mix(in oklab, var(--needs) 12%, transparent);

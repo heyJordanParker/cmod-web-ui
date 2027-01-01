@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { AlarmClock, Bookmark, Check, CircleDot, Copy, Forward, Link2, MessageSquareText, Pencil, Quote, SmilePlus } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { threadLevels, type BoardMessage, type ThreadLevel } from '../../shared/board.js'
 import { threadPath } from '../../shared/links.js'
 import { askForward } from '../lib/forward.js'
@@ -17,6 +17,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 
 export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', heart: '❤️', party: '🎉' }
+
+/** The reactions the bar over a post gives in one press, as Slack's bar does. */
+const quickReactions = ['thumbs_up', 'check'] as const
 
 /** A sheet that rises from the bottom of a phone. */
 export const sheetPopup = 'fixed inset-x-0 bottom-0 gap-1 rounded-t-2xl rounded-b-none border-x-0 border-b-0 bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full data-ending-style:scale-100 data-starting-style:scale-100 data-ending-style:opacity-100 data-starting-style:opacity-100'
@@ -81,6 +84,9 @@ export function MessageActions({ message, actions, level, isOwn, isActive = true
     <>
       {(isActive || openMenus > 0) && (
         <div className="absolute -top-4 right-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-md group-hover:flex has-[[data-popup-open]]:flex">
+          {quickReactions.map((emoji) => (
+            <Fragment key={emoji}>{action(`React with :${emoji}:`, <span className="text-base leading-none">{glyphs[emoji]}</span>, () => react.mutate({ emoji, remove: false }))}</Fragment>
+          ))}
           <DropdownMenu onOpenChange={onMenuOpenChange}>
             <Tooltip>
               <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="React" />} />}>
