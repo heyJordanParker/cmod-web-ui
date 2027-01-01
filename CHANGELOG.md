@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.92.4] - 2027-01-01
+
+### Fixed
+
+- A Skill or a hashtag with letters typed right against it turns into plain text in the box, as it is sent. A mark such as . , or ? after it keeps it a Skill.
+
 ## [1.92.3] - 2027-01-01
 
 ### Fixed
