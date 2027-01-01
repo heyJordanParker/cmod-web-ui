@@ -1,7 +1,7 @@
 import { Mark, mergeAttributes } from '@tiptap/core'
 import type { Mark as MarkOf, Node } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
-import type { Part, Tag } from '../../shared/mentions.js'
+import { standsAlone, type Part, type Tag } from '../../shared/mentions.js'
 
 /** A tag is its name as text, so it is typed in and deleted letter by letter. `written` is what the message says for it. */
 export type TagAttrs = Tag & { readonly label: string; readonly written: string }
@@ -48,12 +48,20 @@ export const keepOwnLetters = new Plugin<OwnLetters | null>({
   },
 })
 
-/** Turns each tag whose name was edited back into plain text, and frees text typed against a whole one. */
+/** Turns each tag whose name was edited back into plain text, and frees text typed against a whole one. A Skill or a hashtag with a letter glued to it turns into plain text too, because the sent message reads it as none. */
 export const freeEdited = (state: EditorState): Transaction | null => {
   const { tr } = state
   for (const { from, text, mark } of tagsIn(state.doc).toReversed()) {
-    const { label } = mark.attrs as TagAttrs
-    if (text === label) continue
+    const { label, kind } = mark.attrs as TagAttrs
+    if (text === label) {
+      if (kind === 'skill' || kind === 'label') {
+        const to = from + text.length
+        const line = state.doc.resolve(from)
+        const [before, after] = [state.doc.textBetween(Math.max(line.start(), from - 1), from), state.doc.textBetween(to, Math.min(line.end(), to + 2))]
+        if (!standsAlone(kind, before, label, after)) tr.removeMark(from, to, mark).setMeta(ownLetters, { from, to, isWhole: true })
+      }
+      continue
+    }
     const to = from + text.length
     if (text.startsWith(label)) tr.removeMark(from + label.length, to, mark)
     else if (text.endsWith(label)) tr.removeMark(from, to - label.length, mark)

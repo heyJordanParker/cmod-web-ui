@@ -252,6 +252,12 @@ export type Part = { readonly text: string; readonly tag?: Tag }
 /** A # and a word, which labels its post when the word is a defined one. */
 export const hashtag = /(?<![\w#/&[])#([a-z][a-z0-9-]*)(?![\w:/-])/gi
 
+/** Whether a Skill or a hashtag, written as `name`, still reads as one between the letters `before` and `after`, as the sent message reads it. */
+export const standsAlone = (kind: 'skill' | 'label', before: string, name: string, after: string): boolean => {
+  const pattern = kind === 'skill' ? slashed : hashtag
+  return [...`${before}${name}${after}`.matchAll(new RegExp(pattern.source, pattern.flags))].some((match) => match.index === before.length && match[0].length === name.length)
+}
+
 const none: ReadonlyMap<string, unknown> = new Map()
 
 export const partsOf = (text: string, names: readonly Named[], skills = none, labels = none): Part[] => {

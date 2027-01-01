@@ -26,8 +26,8 @@ Goes to: stays
 Sees: the chip taken as one word. A step over the words beside it ends at its edge and changes nothing in it, also with no space between. A step from its edge, or from inside it, goes to its far edge. A double click selects the chip, or the word beside it alone.
 Goes to: stays
 
-## Delete or type a letter inside a chip
-Sees: that one letter change, the chip turn into plain text, and the list open again on what is left
+## Delete or type a letter inside a chip, or type a letter right against a Skill or a hashtag
+Sees: that one letter change, the chip turn into plain text, and the list open again on what is left. A mark such as . , ? or ) right after a Skill or a hashtag keeps it a chip, because the sent message reads it as one.
 Goes to: stays
 
 ## Type the whole name of an agent, a Skill, or a hashtag
