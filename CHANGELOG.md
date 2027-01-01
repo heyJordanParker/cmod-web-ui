@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.94.1] - 2027-01-01
+
+### Fixed
+
+- A long thread opens at its reply and stays there, with no jump as it loads, and scrolls smoothly on a phone, because only the posts near the screen are drawn.
+
 ## [1.94.0] - 2027-01-01
 
 ### Changed

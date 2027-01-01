@@ -2678,7 +2678,7 @@ var keyedDrawnIn;
 function drawnIn() {
   return drawing?.drawnIn ?? keyedDrawnIn ?? plainTerminal;
 }
-var unbuilt = Symbol("an element built outside a render");
+var unbuilt = /* @__PURE__ */ Symbol("an element built outside a render");
 var drawing;
 var lowerings = new Map;
 function hostComponent(name, canonical, lower) {
@@ -2702,7 +2702,7 @@ function drawWith(table, draw, markdown) {
 function element(name) {
   return (props) => elementNamed(name, props);
 }
-var dropped = Symbol("an element its app does not draw");
+var dropped = /* @__PURE__ */ Symbol("an element its app does not draw");
 function build(current, name, props) {
   const lower = lowerings.get(name);
   if (lower !== undefined)
@@ -4182,7 +4182,6 @@ function checkInterfaceName(name) {
 function methodName(name, method) {
   return `${name}.${method}`;
 }
-var cancellableMark = Symbol("cancellable");
 var forwardPath = "/programs/";
 var unforwardedHeaders = new Set(["host", "content-length", "connection", "authorization"]);
 function providerClient(name, identity, call, listen) {
@@ -4387,7 +4386,7 @@ var lifetimes = ["memory", "session", "project", "global"];
 var keptProjects = 20;
 var listeners = new WeakMap;
 var writebackMs = 5000;
-var unread = Symbol("unread");
+var unread = /* @__PURE__ */ Symbol("unread");
 function sessionKeyOf(name, key, session) {
   return `${name}.${key}.sessions.${session}`;
 }
@@ -4995,7 +4994,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
       return stylers.length === 0 ? undefined : others;
     const styled = (props) => {
       const pieces = reader(props.text, renderOf);
-      if (pieces.every((piece) => ("text" in piece)))
+      if (pieces.every((piece) => "text" in piece))
         return others(props);
       const scope = props.key ?? unkeyedScope();
       const laterKey = laterKeys(props.key);
@@ -5007,7 +5006,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
   };
   const markdownDrawing = (text, at) => {
     const pieces = read === undefined ? [] : read(text, renderOf);
-    if (pieces.every((piece) => ("text" in piece)))
+    if (pieces.every((piece) => "text" in piece))
       return Markdown({ text });
     return drawnAs(at.surface === "terminal" ? drawnIn() : plainTerminal, () => drawPieces(pieces.map((piece, index) => ({ drawing: drawnBlock(piece, at, Markdown, `${index}:`), isClaudesRow: false })), "pane"));
   };
@@ -5020,7 +5019,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
       if (e.component !== "AssistantMessage")
         return next(e);
       const pieces = reader(e.props.text, renderOf, e.requestId);
-      if (pieces.every((piece) => ("text" in piece)))
+      if (pieces.every((piece) => "text" in piece))
         return next(e);
       const table = claude.ui.resolve(e);
       const nested = markdownIn(table, styledAt(e));
@@ -5051,7 +5050,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
         placed.push(run);
       });
       const claudes = await Promise.all(runs.map((run) => drawClaudes(e.props.text.slice(run.start, run.end), run.isFirst)));
-      const ordered = placed.map((each) => ("drawing" in each) ? each : { drawing: claudes[runs.indexOf(each)], isClaudesRow: true });
+      const ordered = placed.map((each) => "drawing" in each ? each : { drawing: claudes[runs.indexOf(each)], isClaudesRow: true });
       return drawWith(table, () => drawPieces(ordered, e.props.isFirstOfReply ? "opensReply" : "inReply"));
     });
   };
@@ -5489,7 +5488,7 @@ function createUi({ name, claude, router, report, announce, mod, borrowed, nextD
         const asked = input;
         if ("row" in asked)
           return drawRow(asked).then((value) => ({ value }));
-        const drawn = "widget" in asked ? `the ${asked.widget} widget` : ("page" in asked) ? `the ${asked.page} page` : "a markdown style";
+        const drawn = "widget" in asked ? `the ${asked.widget} widget` : "page" in asked ? `the ${asked.page} page` : "a markdown style";
         return Promise.resolve().then(() => ({ value: heldFor(claude.ui, name, `drawing ${drawn}`, () => draw(asked)) }));
       }
       if (method === partMethods.press)
@@ -6497,7 +6496,7 @@ function shownAs(mod, input) {
   return `${mod}\x00${JSON.stringify(part)}`;
 }
 var keptDrawings = 200;
-var treeOf = (data) => data === null || data === undefined ? undefined : ("tree" in data) ? data.tree : data.app;
+var treeOf = (data) => data === null || data === undefined ? undefined : "tree" in data ? data.tree : data.app;
 var refilledParts = 20;
 function remember(kept, key, value) {
   kept.delete(key);
@@ -6611,7 +6610,7 @@ function drawnParts({ claude, report, press }) {
       const stale = [...asked].filter(([key, each]) => each.mod === mod && drawn.get(key)?.generation !== generationOf(mod, partOf(each.input))).map(([, each]) => each);
       if (stale.length === 0)
         return [];
-      if (stale.some(({ input }) => ("markdown" in input)))
+      if (stale.some(({ input }) => "markdown" in input))
         return "everything";
       if (stale.some(({ input }) => input["turn"] !== undefined) || stale.length > refilledParts)
         return componentsOf(stale.map(({ input }) => input));
@@ -6812,7 +6811,7 @@ var ListItem = hostComponent("ListItem", ({ onOpenChange, ...props }) => ({ ...p
 });
 var pillCaps = { start: "", end: "" };
 var fillOf = ({ tone, color }) => color ?? (tone === undefined || tone === "neutral" ? palette().mutedForeground : palette()[toneTokens[tone]]);
-var Badge = hostComponent("Badge", (given) => ("color" in given) ? { color: given.color, children: given.children } : { tone: given.tone ?? "neutral", children: given.children }, (badge) => {
+var Badge = hostComponent("Badge", (given) => "color" in given ? { color: given.color, children: given.children } : { tone: given.tone ?? "neutral", children: given.children }, (badge) => {
   const fill = fillOf(badge);
   const body = { backgroundColor: fill, color: palette().background, bold: true };
   if (!drawnIn().hasNerdFont)
@@ -7173,7 +7172,7 @@ function createLifecycle(definition, permissionRoutes = () => {
     heldListens.clear();
     for (const call of held) {
       const failed = (error) => void toastFailure({ id: `listens:${String(call.caller)}`, message: `${String(call.caller)} hears nothing from this session`, error });
-      activeRouter.dispatch("cmod.call", call, async () => ({ deny: noMethod(definition.name, call.method) })).then((answer) => ("deny" in answer) ? failed(new Error(answer.deny)) : undefined, failed);
+      activeRouter.dispatch("cmod.call", call, async () => ({ deny: noMethod(definition.name, call.method) })).then((answer) => "deny" in answer ? failed(new Error(answer.deny)) : undefined, failed);
     }
     const { claude: engine } = runtime;
     active.area.drawsOnScreen().then((isDrawing) => void (isDrawing && engine.ui.invalidate("ui.render")), report);
@@ -8447,7 +8446,7 @@ function forwarded(read) {
       const value = read()[key];
       return typeof value === "function" ? value.bind(read()) : value;
     },
-    has: (_target, key) => (key in read()),
+    has: (_target, key) => key in read(),
     ownKeys: () => Reflect.ownKeys(read()),
     getOwnPropertyDescriptor: (_target, key) => {
       const described = Reflect.getOwnPropertyDescriptor(read(), key);
@@ -8987,7 +8986,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../cmod-publish-cmod-web-ui-Y1US92/release/src/mod.ts
+// ../../cmod-publish-cmod-web-ui-vnhZXJ/release/src/mod.ts
 var cmodWebUi = defineMod({
   name: "cmod-web-ui",
   setup(mod) {
@@ -8995,7 +8994,7 @@ var cmodWebUi = defineMod({
   }
 });
 
-// ../../cmod-publish-cmod-web-ui-Y1US92/release/hooks/register.ts
+// ../../cmod-publish-cmod-web-ui-vnhZXJ/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, cmodWebUi, options);
 }
