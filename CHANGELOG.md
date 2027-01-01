@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.92.0] - 2027-01-01
+
+### Added
+
+- Pointing at a reaction names who gave it, you first, and holding one on a phone lists each reaction with its names.
+
 ## [1.91.0] - 2026-12-30
 
 ### Fixed
