@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.92.2] - 2027-01-01
+
+### Fixed
+
+- Long threads stay quicker to read and write in, because a post builds its buttons and menus only when you point at it or open them.
+
 ## [1.92.1] - 2027-01-01
 
 ### Fixed
