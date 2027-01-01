@@ -19,7 +19,7 @@ Sees: the next row that way picked. Up goes from the first suggestion to the sec
 Goes to: stays
 
 ## Pick a row, with Return, Tab, or a click
-Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with the cursor right after it and no space added. No chip has an icon. With the cursor inside a typed name, the chip takes the place of the whole name. Every other letter around it stays.
+Sees: its name as a chip, opened by @, by / for a Skill, or by # for a hashtag, with one space after it and the cursor after that space, as in T3 Code and Slack. A space that stood there already is kept, and no second one is added. No chip has an icon. With the cursor inside a typed name, the chip takes the place of the whole name. Every other letter around it stays.
 Goes to: stays
 
 ## Move, select, or delete by word around a chip, with Option on a Mac, or double click it
@@ -95,7 +95,7 @@ Sees: its agents, channels, threads, Skills, and hashtags as chips
 Goes to: stays
 
 ## Paste a file, or drop one on the box
-Sees: a pill at the cursor, or where they drop it, with the picture small and its name, and the file in the list below the text. The cursor is right after the pill, with no space added. The message can be sent at once.
+Sees: a pill at the cursor, or where they drop it, with the picture small and its name, and the file in the list below the text. The pill stands as a word of its own, with a space before it when it lands against a word, one space after it, and the cursor after that space. The message can be sent at once.
 Goes to: stays
 
 ## Drag a file over the app

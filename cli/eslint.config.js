@@ -19,7 +19,7 @@ const shared = ['row-step', 'known', 'near', 'direct', 'walk', 'mentions', 'answ
 const app = ['draft', 'text', 'selected', 'tag', 'tag-words', 'leave-block', 'named-link', 'clipboard', 'reading', 'storage']
 
 /** The message box: each of its files. */
-const editor = ['attached', 'changes', 'content', 'guard', 'look', 'open-box', 'outside', 'paste', 'types', 'keys', 'quote', 'styling', 'suggestions', 'tags']
+const editor = ['as-word', 'attached', 'changes', 'content', 'guard', 'look', 'open-box', 'outside', 'paste', 'types', 'keys', 'quote', 'styling', 'suggestions', 'tags']
 
 /** What a reader may import besides another one: the shapes of what the server sends. */
 const shapes = ['board', 'schemas']

@@ -9,6 +9,7 @@ import type { Picks } from '../../../shared/picks.js'
 import { skillChoices } from '../../../shared/skills.js'
 import { restOfName, typedAt, type Trigger } from '../../../shared/typed.js'
 import { ownLetters, tagOf, type TagAttrs } from '../../lib/tag.js'
+import { placeAsWord } from '../as-word.js'
 import type { Content } from '../content.js'
 import type { Knows, List } from '../types.js'
 
@@ -74,7 +75,7 @@ export function suggestionsOf(content: Content, knows: () => Knows, editor: () =
       .focus()
       .command(({ tr, state }) => {
         const mark = state.schema.marks['tag']!.create(attrs)
-        tr.replaceWith(list.range.from, to, state.schema.text(shown, mark.addToSet(tr.doc.resolve(to).marks())))
+        placeAsWord(tr, list.range.from, to, state.schema.text(shown, mark.addToSet(tr.doc.resolve(to).marks())))
         return true
       })
       .run()
