@@ -25,11 +25,10 @@ import { ThinkingRow, TypingRows } from './rows.js'
 import { AwaitedPosts } from './awaited-posts.js'
 import { ThreadComposer } from './composer.js'
 import { type InActivity, ThreadBar } from './thread-bar.js'
-import { useDrawn } from './use-drawn.js'
 import { useReplyBoxes } from './use-reply-boxes.js'
 import { useHeldQuestion } from './use-held-question.js'
 import { FirstPost } from './first-post.js'
-import { ThreadLines } from './thread-lines.js'
+import { ThreadLines, rowKey, rowSize, type Row } from './thread-lines.js'
 
 export function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriting: boolean; readonly id: string; readonly onClose: () => void; readonly inbox?: InActivity | undefined }) {
   const thread = useThread(id)
@@ -47,8 +46,13 @@ export function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriti
   const isArriving = useArrived(id, isRead ? thread.data.replies : undefined)
   const target = at ?? opened
   const isReady = isRead && (at !== undefined || opened !== undefined)
-  const { toEnd, stay } = useThreadScroll(scroller, place, { isReady, opensAt: target == null ? null : { post: target } })
-  const drawn = useDrawn({ id, place, target, lines, isReady })
+  const list = useRef<HTMLDivElement>(null)
+  const rows = useMemo((): readonly Row[] => [{ kind: 'first' }, ...lines, { kind: 'end' }], [lines])
+  const threadRows = useMemo(() => {
+    const at = new Map(rows.map((row, index) => [row.kind === 'post' ? row.post.id : row.kind === 'first' ? id : '', index]))
+    return { count: rows.length, key: (index: number) => rowKey(rows[index] ?? { kind: 'end' }), size: (index: number) => rowSize(rows[index] ?? { kind: 'end' }), indexOf: (post: string) => at.get(post) ?? -1 }
+  }, [rows, id])
+  const { virtualizer, isPlaced, toEnd, stay } = useThreadScroll(scroller, list, place, threadRows, { isReady, opensAt: target == null ? null : { post: target } })
   useLeaving(id)
   const unread = useMemo(() => new Set(thread.data?.unread ?? []), [thread.data?.unread])
   const isReadOnly = useIsGuest()
@@ -82,16 +86,37 @@ export function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriti
         ref={scroller}
         className="relative min-h-0 flex-1 overflow-y-auto"
       >
-        <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isReady && 'invisible')}>
+        <div className={cn('mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3 md:px-8', !isPlaced && 'invisible')}>
           <div className="-mx-4 md:-mx-8">
-            <FirstPost id={id} thread={thread.data} audience={audience} isHighlighted={message.id === at} isAsking={message.id === asking?.id} level={level} taskItems={taskItems} onReply={writeAtEnd} onQuote={quote} />
-            <ThreadLines id={id} channel={message.channel} lines={lines} drawn={drawn} opened={opened} at={at} askingId={asking?.id} audience={audience} unread={unread} isArriving={isArriving} onTurn={(fold, isOpen) => (stay(), turn(fold, isOpen))} replyUnder={replyUnder} quote={quote} answer={answer} reopen={reopen} onNext={inbox?.onNext} />
-            {isThreadCurrent(id) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
-            <TypingRows thread={id} />
+            <ThreadLines
+              id={id}
+              channel={message.channel}
+              rows={rows}
+              virtualizer={virtualizer}
+              list={list}
+              first={<FirstPost id={id} thread={thread.data} audience={audience} isHighlighted={message.id === at} isAsking={message.id === asking?.id} level={level} taskItems={taskItems} onReply={writeAtEnd} onQuote={quote} />}
+              end={
+                <>
+                  {isThreadCurrent(id) && thinkingIn(thread.data.statuses).map((agent) => <ThinkingRow key={agent} agent={agent} />)}
+                  <TypingRows thread={id} />
+                </>
+              }
+              opened={opened}
+              at={at}
+              askingId={asking?.id}
+              audience={audience}
+              unread={unread}
+              isArriving={isArriving}
+              onTurn={(fold, isOpen) => (stay(), turn(fold, isOpen))}
+              replyUnder={replyUnder}
+              quote={quote}
+              answer={answer}
+              reopen={reopen}
+              onNext={inbox?.onNext}
+            />
           </div>
-          <div id="thread-end" />
         </div>
-        {!isReady && <AwaitedPosts id={id} error={thread.error} className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
+        {!isPlaced && <AwaitedPosts id={id} error={thread.error} className="absolute inset-x-0 top-0 mx-auto max-w-3xl md:px-8" />}
       </div>
       <Part name="the message box of a thread" of={id} plain={() => <PlainComposer draft={`thread:${id}`} label="Reply in the thread" action="Reply" onSend={(text) => (void sendReply({ thread: id, channel: message.channel, to: null, answers: needing?.why === 'question' && asking !== undefined && answersOf(asking).length > 0 ? [asking.id] : undefined, body: { text }, from: { box: `thread:${id}`, draft: text } }), toEnd())} />}><ThreadComposer id={id} closes={message} channel={message.channel} task={task} audience={audience} asking={asking} isQuestion={needing?.why === 'question'} isWriting={isWriting} onSend={toEnd} onAnswer={(post) => (post === id ? toEnd() : (stay(), answered(post)))} onNext={inbox?.onNext} /></Part>
     </div>
