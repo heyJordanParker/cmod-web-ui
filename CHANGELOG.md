@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.92.1] - 2027-01-01
+
+### Fixed
+
+- A picked tag, Skill, or file is followed by a space, so the next word is never sent glued to it.
+
 ## [1.92.0] - 2027-01-01
 
 ### Added
