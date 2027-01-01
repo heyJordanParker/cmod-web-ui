@@ -12,10 +12,12 @@ export const youFirst = (actors: readonly string[]): readonly string[] => [...ac
 
 const shown = 5
 
-/** The line Slack shows over a reaction: "You, Antigravity, and Neon reacted with :thumbs_up:". */
-export function reactedLine(names: readonly string[], emoji: string): string {
+/** Who gave a reaction, as Slack names them: "You, Antigravity, and Neon", and after five names how many others. */
+export function reactorsLine(names: readonly string[]): string {
   const named = names.length > shown ? [...names.slice(0, shown - 1), `${names.length - shown + 1} others`] : names
   const last = named.at(-1) ?? ''
-  const all = named.length <= 1 ? last : named.length === 2 ? `${named[0]} and ${last}` : `${named.slice(0, -1).join(', ')}, and ${last}`
-  return `${all} reacted with :${emoji}:`
+  return named.length <= 1 ? last : named.length === 2 ? `${named[0]} and ${last}` : `${named.slice(0, -1).join(', ')}, and ${last}`
 }
+
+/** The line Slack shows over a reaction: "You, Antigravity, and Neon reacted with :thumbs_up:". */
+export const reactedLine = (names: readonly string[], emoji: string): string => `${reactorsLine(names)} reacted with :${emoji}:`

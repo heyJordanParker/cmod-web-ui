@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { AlarmClock, Bookmark, Check, Copy, CircleDot, Forward, Link2, MessageSquareText, Paperclip, Pencil, Quote, SmilePlus } from 'lucide-react'
-import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { PostFiles, sizeOf } from '../lib/files.js'
 import { attachmentHref, many, unplaced } from '../../shared/pictures.js'
 import { PictureCarousel, PictureViewer } from './pictures.js'
@@ -20,7 +20,7 @@ import { AgentCard } from './agent-card.js'
 import { AgentTile } from './agent-look.js'
 import { useNames } from '../lib/names.js'
 import { useAgentNames } from '../lib/directs.js'
-import { actorsOf, agentOfActor, isYou, reactedLine, youFirst } from '../../shared/reactions.js'
+import { actorsOf, agentOfActor, isYou, reactedLine, reactorsLine, youFirst } from '../../shared/reactions.js'
 import { askForward } from '../lib/forward.js'
 import { inboxAct, notifyAboutThread, react } from '../lib/thread-acts.js'
 import { plainOf, withoutFrontMatter } from '../lib/text.js'
@@ -163,6 +163,9 @@ export function MessageActions({ message, actions, level, isOwn, isSheetOpen, on
   return (
     <>
       <div className="absolute -top-4 right-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-popover p-0.5 shadow-md group-hover:flex has-[[data-popup-open]]:flex">
+        {quickReactions.map((emoji) => (
+          <Fragment key={emoji}>{action(`React with :${emoji}:`, <span className="text-base leading-none">{glyphs[emoji]}</span>, () => react.mutate({ emoji, remove: false }))}</Fragment>
+        ))}
         <DropdownMenu>
           <Tooltip>
             <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost-muted" size="icon-sm" aria-label="React" />} />}>
@@ -350,6 +353,9 @@ function useReact(message: BoardMessage) {
 
 export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', heart: '❤️', party: '🎉' }
 
+/** The reactions the bar over a post gives in one press, as Slack's bar does. */
+const quickReactions = ['thumbs_up', 'check'] as const
+
 export function Reactions({ message }: { readonly message: BoardMessage }) {
   const react = useReact(message)
   const nameOf = useAgentNames()
@@ -361,10 +367,11 @@ export function Reactions({ message }: { readonly message: BoardMessage }) {
   if (entries.length === 0) return null
   const namesOf = (actors: readonly string[]) => actors.map((actor) => (isYou(actor) ? 'You' : nameOf(agentOfActor(actor))))
   return (
-    <div className="mt-1 flex items-center gap-1">
+    <div className="mt-1 flex flex-wrap items-center gap-1">
       {entries.map(({ emoji, actors }) => (
-        <ReactionButton key={emoji} emoji={emoji} count={actors.length} isMine={actors.some(isYou)} line={reactedLine(namesOf(actors), emoji)} onToggle={() => react.mutate({ emoji, remove: actors.some(isYou) })} onHold={() => setSheetOpen(emoji)} />
+        <ReactionButton key={emoji} emoji={emoji} count={actors.length} isMine={actors.some(isYou)} names={namesOf(actors)} onToggle={() => react.mutate({ emoji, remove: actors.some(isYou) })} onHold={() => setSheetOpen(emoji)} />
       ))}
+      <AddReaction given={entries.filter(({ actors }) => actors.some(isYou)).map(({ emoji }) => emoji)} onPick={(emoji) => react.mutate({ emoji, remove: false })} />
       <ReactorsSheet entries={entries} namesOf={namesOf} open={isSheetOpen} onPick={setSheetOpen} />
     </div>
   )
@@ -372,23 +379,71 @@ export function Reactions({ message }: { readonly message: BoardMessage }) {
 
 const glyphOf = (emoji: string) => glyphs[emoji] ?? `:${emoji}:`
 
-/** A reaction, which names who gave it when pointed at, and on a phone when held. */
-function ReactionButton({ emoji, count, isMine, line, onToggle, onHold }: { readonly emoji: string; readonly count: number; readonly isMine: boolean; readonly line: string; readonly onToggle: () => void; readonly onHold: () => void }) {
+/** A reaction as Slack draws it: a press adds yours or takes it back, and pointing at it, or holding it on a phone, names who gave it. */
+function ReactionButton({ emoji, count, isMine, names, onToggle, onHold }: { readonly emoji: string; readonly count: number; readonly isMine: boolean; readonly names: readonly string[]; readonly onToggle: () => void; readonly onHold: () => void }) {
   const hold = useLongPress(onHold)
+  const said = reactedLine(names, emoji)
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<button type="button" aria-label={line} {...hold.handlers} onClick={() => !hold.wasPressed() && onToggle()} className={cn('rounded-full border px-1.5 text-xs', pressable, isMine ? 'border-primary/50 bg-primary/10' : 'border-border')} />}
+        delay={300}
+        render={
+          <button
+            type="button"
+            aria-label={said}
+            aria-pressed={isMine}
+            {...hold.handlers}
+            onClick={(event) => {
+              event.stopPropagation()
+              if (!hold.wasPressed()) onToggle()
+            }}
+            className={cn(reactionPill, pressable, isMine ? 'border-primary/50 bg-primary/15 hover:bg-primary/20' : 'border-transparent bg-foreground/6 hover:border-border hover:bg-foreground/10')}
+          />
+        }
       >
-        {glyphOf(emoji)} {count}
+        <span className="text-sm leading-none">{glyphOf(emoji)}</span>
+        <span className={isMine ? 'font-medium text-primary' : 'text-muted-foreground'}>{count}</span>
       </TooltipTrigger>
       <TooltipPopup className="max-w-56">
         <span className="flex flex-col items-center gap-1.5 py-1.5 text-center">
           <span className="text-3xl leading-none">{glyphOf(emoji)}</span>
-          {line}
+          <span>
+            <span className="font-medium text-foreground">{reactorsLine(names)}</span>
+            <span className="text-muted-foreground"> reacted with :{emoji}:</span>
+          </span>
         </span>
       </TooltipPopup>
     </Tooltip>
+  )
+}
+
+const reactionPill = 'inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition-colors'
+
+/** Slack's button after the reactions, which adds one more. */
+function AddReaction({ given, onPick }: { readonly given: readonly string[]; readonly onPick: (emoji: string) => void }) {
+  const left = Object.entries(glyphs).filter(([emoji]) => !given.includes(emoji))
+  if (left.length === 0) return null
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          delay={300}
+          render={<DropdownMenuTrigger render={<button type="button" aria-label="Add reaction" onClick={(event) => event.stopPropagation()} className={cn(reactionPill, 'border-transparent bg-foreground/6 text-muted-foreground hover:border-border hover:bg-foreground/10 hover:text-foreground')} />} />}
+        >
+          <SmilePlus className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipPopup>Add reaction</TooltipPopup>
+      </Tooltip>
+      <DropdownMenuContent align="start" className="flex-row">
+        <div className="flex gap-0.5">
+          {left.map(([emoji, glyph]) => (
+              <DropdownMenuItem key={emoji} onClick={() => onPick(emoji)} className="justify-center px-1.5 text-base">
+                {glyph}
+              </DropdownMenuItem>
+            ))}
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -409,19 +464,21 @@ function ReactorsSheet({ entries, namesOf, open, onPick }: { readonly entries: r
       >
         <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
         <DialogTitle className="sr-only">Reactions</DialogTitle>
-        <div className="flex gap-2 px-2 pb-2">
+        <div className="flex gap-2 overflow-x-auto px-2 pb-2">
           {entries.map(({ emoji, actors }) => (
             <button key={emoji} type="button" aria-pressed={emoji === picked?.emoji} onClick={() => onPick(emoji)} className={cn('rounded-full border px-3 py-1 text-[15px]', emoji === picked?.emoji ? 'border-primary/50 bg-primary/10' : 'border-border')}>
               {glyphOf(emoji)} {actors.length}
             </button>
           ))}
         </div>
-        {picked?.actors.map((actor, at) => (
-          <div key={actor} className="flex items-center gap-3 px-3 py-2.5 text-[15px]">
-            {isYou(actor) ? <Initial name="Jordan" isPerson size="small" /> : <AgentTile id={agentOfActor(actor)} size="small" />}
-            {names[at]}
-          </div>
-        ))}
+        <div className="max-h-[50dvh] overflow-y-auto">
+          {picked?.actors.map((actor, at) => (
+            <div key={actor} className="flex items-center gap-3 px-3 py-2.5 text-[15px]">
+              {isYou(actor) ? <Initial name="Jordan" isPerson size="small" /> : <AgentTile id={agentOfActor(actor)} size="small" />}
+              {names[at]}
+            </div>
+          ))}
+        </div>
       </DialogPopup>
     </Dialog>
   )

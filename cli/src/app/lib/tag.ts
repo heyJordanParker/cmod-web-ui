@@ -93,6 +93,6 @@ export const TagMark = Mark.create({
   inclusive: false,
   addAttributes: () => ({ kind: { default: '' }, id: { default: '' }, label: { default: '' }, written: { default: '' } }),
   parseHTML: () => [{ tag: 'span[data-tag]' }],
-  renderHTML: ({ mark }) => ['span', mergeAttributes({ 'data-tag': mark.attrs['kind'], role: 'mark', class: 'message-tag' }), 0],
+  renderHTML: ({ mark }) => ['span', mergeAttributes({ 'data-tag': mark.attrs['kind'], role: 'mark', class: 'message-tag', draggable: 'true' }), 0],
   addProseMirrorPlugins: () => [keepOwnLetters, new Plugin({ appendTransaction: (changes, _, state) => (changes.some((change) => change.docChanged) ? freeEdited(state) : null) })],
 })

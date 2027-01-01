@@ -17,9 +17,12 @@
   transition: background-color 120ms, box-shadow 120ms, scale 120ms var(--ease-out-smooth);
   animation: pill-in 140ms var(--ease-out-smooth);
 }
+/* A picture sits 2px inside the pill, so its 4px corners and the pill's 6px share one center. */
+.attachment-pill:has(> img) {
+  padding: 2px 7px 2px 2px;
+}
 .attachment-pill > img {
   width: 16px;
-  margin-left: -4px;
   height: 16px;
   flex-shrink: 0;
   align-self: center;
@@ -39,7 +42,8 @@
   scale: 0.97;
 }
 .attachment-pill.is-selected {
-  box-shadow: 0 0 0 2px var(--primary);
+  background: color-mix(in oklab, var(--primary) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent);
 }
 .attachment-pill[data-missing] {
   color: var(--destructive);

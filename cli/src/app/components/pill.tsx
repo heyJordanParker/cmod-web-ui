@@ -55,10 +55,11 @@ export function Pill({ id, name, isSelected = false }: { readonly id: string; re
         <Tooltip>
           <TooltipTrigger
             render={
-              <button type="button" tabIndex={-1} onClick={open} aria-label={`Open ${file.name}`} data-missing={file.error === undefined ? undefined : ''} className={cn('attachment-pill', isSelected && 'is-selected')}>
+              // A span, because Tiptap hands no press on a button to ProseMirror, and so a pill could not be dragged by its edge.
+              <span role="button" tabIndex={-1} onClick={open} aria-label={`Open ${file.name}`} data-missing={file.error === undefined ? undefined : ''} className={cn('attachment-pill', isSelected && 'is-selected')}>
                 {isPicture(file) && <img src={file.href} alt="" draggable={false} />}
                 <span>{shortOf(file.name)}</span>
-              </button>
+              </span>
             }
           />
           <TooltipPopup side="top" className="max-w-80 text-[13px]">
@@ -76,7 +77,7 @@ export function Pill({ id, name, isSelected = false }: { readonly id: string; re
 
 function PillView({ node, selected }: ReactNodeViewProps) {
   return (
-    <NodeViewWrapper as="span">
+    <NodeViewWrapper as="span" data-drag-handle="">
       <Pill id={String(node.attrs['id'])} name={String(node.attrs['name'])} isSelected={selected} />
     </NodeViewWrapper>
   )
@@ -90,6 +91,7 @@ export const AttachmentNode = Node.create({
   group: 'inline',
   inline: true,
   atom: true,
+  draggable: true,
   addAttributes: () => ({ id: { default: '' }, name: { default: '' } }),
   parseHTML: () => [],
   renderHTML: ({ HTMLAttributes }) => ['span', mergeAttributes(HTMLAttributes)],
