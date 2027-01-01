@@ -4,6 +4,13 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.94.0] - 2027-01-01
+
+### Changed
+
+- Pressing or pointing at the picture, name, or tag of any agent or person opens one card, as Slack's profile card does: the roles on top, a large picture with the name and whether it runs, and Message, Open session, and Instructions under it.
+- Changing an agent's picture lives in Settings, under Agents, and no longer on its card.
+
 ## [1.93.0] - 2027-01-01
 
 ### Added
