@@ -1,6 +1,6 @@
 import { RoleBadges } from '../../components/role-badges.js'
 import { AgentTile } from '../../components/agent-look.js'
-import { AgentCard } from '../../components/agent-card.js'
+import { ActorCard } from '../../components/actor-card.js'
 import { useAgentName } from '../../lib/directs.js'
 import { Ellipsis } from 'lucide-react'
 import { Button } from '../../components/ui/button.js'
@@ -10,10 +10,10 @@ import { MenuActions, type Action } from '../../components/ui/context-menu.js'
 export function DirectTitle({ agent }: { readonly agent: string }) {
   return (
     <>
-      <AgentCard id={agent} render={<span className="flex shrink-0" />}>
+      <ActorCard actor={{ kind: 'agent', id: agent }} render={<span className="flex shrink-0" />}>
         <AgentTile id={agent} size="small" className="rounded-md" />
-      </AgentCard>
-      <AgentCard id={agent} render={<span className="truncate hover:underline" />}>{useAgentName(agent)}</AgentCard>
+      </ActorCard>
+      <ActorCard actor={{ kind: 'agent', id: agent }} render={<span className="truncate hover:underline" />}>{useAgentName(agent)}</ActorCard>
       <span className="max-sm:hidden"><RoleBadges id={agent} /></span>
     </>
   )

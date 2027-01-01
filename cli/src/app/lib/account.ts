@@ -5,6 +5,9 @@ import { browserStore } from './storage.js'
 /** Who this browser is signed in as, or undefined for a guest. Every tab reads the one cookie. */
 const accountNow = (): string | undefined => (typeof document === 'undefined' ? person : accountIn(document.cookie))
 
+/** Whether an account of the Board is the one this browser is signed in as. */
+export const isYours = (account: string): boolean => account === accountNow()
+
 export const isGuest = (): boolean => accountNow() === undefined
 
 /** Whether what a page does by itself, such as marking a session as read, may change what is real. */

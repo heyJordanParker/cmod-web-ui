@@ -8,7 +8,7 @@ import { Button } from './ui/button.js'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { Toggle, ToggleGroup } from './ui/toggle-group.js'
 
-const sizes = { large: 'size-8 rounded-lg [&>svg]:size-[18px]', small: 'size-6 rounded-full [&>svg]:size-3.5', tiny: 'size-4 rounded-full [&>svg]:size-2.5', row: 'size-5 rounded-md [&>svg]:size-3', chip: 'size-3.5 rounded-[4px] [&>svg]:size-2.5', preview: 'size-14 rounded-xl [&>svg]:size-7' } as const
+const sizes = { large: 'size-8 rounded-lg [&>svg]:size-[18px]', small: 'size-6 rounded-full [&>svg]:size-3.5', tiny: 'size-4 rounded-full [&>svg]:size-2.5', row: 'size-5 rounded-md [&>svg]:size-3', chip: 'size-3.5 rounded-[4px] [&>svg]:size-2.5', preview: 'size-14 rounded-xl [&>svg]:size-7', card: 'size-[72px] rounded-xl [&>svg]:size-9' } as const
 
 /** An agent's picture, or its icon on its color. An agent with a color alone shows the robot on it, and one whose look is on its way shows its place. */
 export function LookTile({ look, size, className }: { readonly look: Look | undefined; readonly size: keyof typeof sizes; readonly className?: string }) {
@@ -21,6 +21,18 @@ export function LookTile({ look, size, className }: { readonly look: Look | unde
       <Icon strokeWidth={2.25} />
     </span>
   )
+}
+
+/** A writer on the Board: an agent by the id of its session, its Board author, or the Board's agent, or a person by the account that writes. */
+export type Actor = { readonly kind: 'agent'; readonly id: string } | { readonly kind: 'person'; readonly account: string; readonly name: string }
+
+/** A person's look until the Board keeps one: the person icon on grey. */
+const personLook: Look = { color: null, icon: 'user', picture: null }
+
+/** The tile of any writer, an agent's look or a person's. */
+export function ActorTile({ actor, size, className }: { readonly actor: Actor; readonly size: keyof typeof sizes; readonly className?: string }) {
+  if (actor.kind === 'agent') return <AgentTile id={actor.id} size={size} {...(className === undefined ? {} : { className })} />
+  return <LookTile look={personLook} size={size} {...(className === undefined ? {} : { className })} />
 }
 
 /** The tile of the agent a session or an author runs as. */

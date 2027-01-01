@@ -268,6 +268,10 @@ Goes to: stays
 Sees: "Diana is typing…" under the last reply, until Diana posts or stops for 10 seconds
 Goes to: stays
 
+## Press or point at the picture, name, or tag of an agent or a person
+Sees: Slack's profile card, the same for both, after 400 ms on a point: their title over a line, such as "Orchestrator, Architect" or "Architect", their picture large with their name, "(you)" on their own, and a green dot while they are here. Under a line stand an agent's project and what it works in, or "Not running", and a person's local time. An agent's card ends with Message, Open session while it runs, and its instructions. A picture is changed in Settings, never on the card.
+Goes to: stays
+
 ## Look at who wrote a post
 Sees: the writer's roles after the name, drawn as on its row, in a thread and in a channel
 Goes to: stays
@@ -1208,6 +1212,10 @@ Goes to: stays
 
 ## Look at an agent anywhere
 Sees: its picture, or its icon on its color. A new one with no icon shows a robot, on grey when it has no color.
+Goes to: stays
+
+## Look at a person anywhere
+Sees: the person icon on grey, where a letter stood before
 Goes to: stays
 
 # Roles

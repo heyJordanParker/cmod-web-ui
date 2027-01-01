@@ -23,7 +23,7 @@ import { isPickingAgent } from './direct-messages.js'
 import { useDirectory } from './mention.js'
 import { SendButton } from './part.js'
 import { RoleBadges } from './role-badges.js'
-import { AgentCard } from './agent-card.js'
+import { ActorCard } from './actor-card.js'
 import { useActivity } from '../data/inbox.js'
 import { useShownPost } from '../data/posts.js'
 
@@ -33,11 +33,11 @@ export function DirectStart({ agent }: { readonly agent: string }) {
   return (
     <div className="flex flex-col gap-2 px-4 pt-10 pb-4 md:px-5">
       <div className="flex items-center gap-3">
-        <AgentCard id={agent} render={<span className="flex" />}>
+        <ActorCard actor={{ kind: 'agent', id: agent }} render={<span className="flex" />}>
           <AgentTile id={agent} size="preview" />
-        </AgentCard>
+        </ActorCard>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <AgentCard id={agent} render={<span className="text-lg font-bold hover:underline" />}>{name}</AgentCard>
+          <ActorCard actor={{ kind: 'agent', id: agent }} render={<span className="text-lg font-bold hover:underline" />}>{name}</ActorCard>
           <RoleBadges id={agent} />
         </span>
       </div>

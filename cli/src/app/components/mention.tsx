@@ -13,7 +13,7 @@ import { TimeLabel } from './time.js'
 import { Tooltip, TooltipPopup, TooltipTrigger } from './ui/tooltip.js'
 import { cn } from '../lib/utils.js'
 import { Loading } from './loading.js'
-import { AgentCard } from './agent-card.js'
+import { ActorCard } from './actor-card.js'
 
 const noSessions: readonly Session[] = []
 
@@ -125,7 +125,12 @@ function ThreadChip({ id, label }: { readonly id: string; readonly label?: strin
 export function Reference({ kind, id, label }: Ref) {
   const sessions = useNames()
   if (kind === 'time') return <TimeLabel at={id} written={`@time:${id}`} className={chip} />
-  if (kind === 'person') return <span data-written="@[person]" className={chip}>@{label ?? id}</span>
+  if (kind === 'person')
+    return (
+      <ActorCard actor={{ kind: 'person', account: 'person', name: label ?? 'Jordan' }} render={<span data-written="@[person]" className={chip} />}>
+        @{label ?? id}
+      </ActorCard>
+    )
   if (kind === 'thread') return <ThreadChip id={id} label={label} />
   if (kind === 'channel')
     return (
@@ -144,8 +149,8 @@ export function Reference({ kind, id, label }: Ref) {
   }
   const session = sessionOf(id, sessions)
   return (
-    <AgentCard id={id} render={<span data-written={`@[person+${id}]`} className={chip} />}>
+    <ActorCard actor={{ kind: 'agent', id }} render={<span data-written={`@[person+${id}]`} className={chip} />}>
       @{session === undefined ? (label ?? nameOf(id, sessions)) : plainOf(session.title, [])}
-    </AgentCard>
+    </ActorCard>
   )
 }

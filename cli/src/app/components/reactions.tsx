@@ -3,9 +3,9 @@ import { type BoardMessage } from '../../shared/board.js'
 import { actorsOf, agentOfActor, isYou, reactedLine, reactorsLine, youFirst } from '../../shared/reactions.js'
 import { useAgentNames } from '../lib/directs.js'
 import { cn } from '../lib/utils.js'
-import { AgentTile } from './agent-look.js'
+import { ActorTile } from './agent-look.js'
 import { glyphs, sheetPopup, useReact } from './message-actions.js'
-import { Initial, pressable, useLongPress } from './post.js'
+import { pressable, useLongPress } from './post.js'
 import { SmilePlus } from 'lucide-react'
 import { Dialog, DialogPopup, DialogTitle } from './ui/dialog.js'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/menu.js'
@@ -129,7 +129,7 @@ function ReactorsSheet({ entries, namesOf, open, onPick }: { readonly entries: r
         <div className="max-h-[50dvh] overflow-y-auto">
           {picked?.actors.map((actor, at) => (
             <div key={actor} className="flex items-center gap-3 px-3 py-2.5 text-[15px]">
-              {isYou(actor) ? <Initial name="Jordan" isPerson size="small" /> : <AgentTile id={agentOfActor(actor)} size="small" />}
+              <ActorTile actor={isYou(actor) ? { kind: 'person', account: actor, name: 'Jordan' } : { kind: 'agent', id: agentOfActor(actor) }} size="small" />
               {names[at]}
             </div>
           ))}

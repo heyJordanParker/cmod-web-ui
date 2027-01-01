@@ -1,6 +1,5 @@
-import { AgentTile } from '../../components/agent-look.js'
+import { ActorTile } from '../../components/agent-look.js'
 import { cn } from '../../lib/utils.js'
-import { Initial } from '../../components/post.js'
 import { nameOf } from '../../../shared/mentions.js'
 import { useTyping } from '../../lib/typing.js'
 import { useNames } from '../../lib/names.js'
@@ -16,7 +15,7 @@ export function WorkingRow({ agent, name, does }: { readonly agent?: string; rea
   return (
     <div role="status" className="thinking-row flex items-center gap-2 px-4 py-2 md:px-5">
       <span className="w-9 shrink-0">
-        {agent === undefined ? <Initial name={name} isPerson size="large" /> : <AgentTile id={agent} size="large" />}
+        <ActorTile actor={agent === undefined ? { kind: 'person', account: 'person', name } : { kind: 'agent', id: agent }} size="large" />
       </span>
       <span className="min-w-0 truncate text-[15px] font-bold text-foreground">{name}</span>
       <span className="shrink-0 text-[15px] text-muted-foreground">is {does}…</span>

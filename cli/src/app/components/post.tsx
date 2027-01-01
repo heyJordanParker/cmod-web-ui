@@ -6,8 +6,8 @@ import { sizeOf } from '../lib/files.js'
 import { useNames } from '../lib/names.js'
 import { plainOf } from '../lib/text.js'
 import { cn } from '../lib/utils.js'
-import { AgentCard } from './agent-card.js'
-import { AgentTile } from './agent-look.js'
+import { ActorCard } from './actor-card.js'
+import { ActorTile, type Actor } from './agent-look.js'
 import { PictureCarousel, PictureViewer } from './pictures.js'
 import { ArtifactAttachment, Picture } from './rich.js'
 
@@ -29,36 +29,21 @@ export function useAuthor(message: BoardMessage): string {
 
 const isPersonAuthor = (message: BoardMessage) => message.author.kind === 'person' || message.author.handle === 'person'
 
-const hues = [20, 60, 100, 150, 200, 250, 290, 330]
-
-const authorOf = (message: BoardMessage) => String(message.by.profile ?? message.author.handle)
+/** Who wrote a post, as the card and the tile take them. */
+export const actorOf = (message: BoardMessage, name: string): Actor => (isPersonAuthor(message) ? { kind: 'person', account: String(message.by.actor), name } : { kind: 'agent', id: String(message.by.profile ?? message.author.handle) })
 
 export function Avatar({ message, name, size }: { readonly message: BoardMessage; readonly name: string; readonly size: 'tiny' | 'small' | 'large' }) {
-  if (isPersonAuthor(message)) return <Initial name={name} isPerson size={size} />
+  const actor = actorOf(message, name)
   return (
-    <AgentCard id={authorOf(message)} render={<span className="flex" />}>
-      <AgentTile id={authorOf(message)} size={size} />
-    </AgentCard>
+    <ActorCard actor={actor} render={<span className="flex" />}>
+      <ActorTile actor={actor} size={size} />
+    </ActorCard>
   )
 }
 
-/** The writer's name over a post, which opens the card of an agent. */
+/** The writer's name over a post, which opens the writer's card. */
 export function AuthorName({ message, name }: { readonly message: BoardMessage; readonly name: string }) {
-  const className = 'max-w-full truncate text-[15px] font-bold text-foreground'
-  if (isPersonAuthor(message)) return <span className={className}>{name}</span>
-  return <AgentCard id={authorOf(message)} render={<span className={`${className} hover:underline`} />}>{name}</AgentCard>
-}
-
-export function Initial({ name, isPerson, size }: { readonly name: string; readonly isPerson: boolean; readonly size: 'tiny' | 'small' | 'large' }) {
-  const hue = hues[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7) % hues.length] ?? 250
-  return (
-    <span
-      className={cn('flex shrink-0 items-center justify-center font-semibold uppercase', size === 'large' ? 'size-8 rounded-lg text-[13px]' : size === 'tiny' ? 'size-4 rounded-full text-[9px]' : 'size-6 rounded-full text-[11px]', isPerson ? 'bg-primary text-primary-foreground' : 'text-white/90')}
-      style={isPerson ? undefined : { backgroundColor: `oklch(0.42 0.09 ${hue})` }}
-    >
-      {name.slice(0, 1)}
-    </span>
-  )
+  return <ActorCard actor={actorOf(message, name)} render={<span className="max-w-full truncate text-[15px] font-bold text-foreground hover:underline" />}>{name}</ActorCard>
 }
 
 export function useLongPress(onPress: () => void) {
