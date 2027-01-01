@@ -10,9 +10,14 @@ import { plainOf } from './text.js'
 
 /** An agent's name in the Board's directory, or its session's title until the directory is there. */
 export function useAgentName(agent: string): string {
-  const named = useDirectory().find(({ id }) => id === agent)?.name
+  return useAgentNames()(agent)
+}
+
+/** The same name for any agent, for a list of them. */
+export function useAgentNames(): (agent: string) => string {
+  const directory = useDirectory()
   const names = useNames()
-  return plainOf(named ?? nameOf(agent, names), [])
+  return (agent) => plainOf(directory.find(({ id }) => id === agent)?.name ?? nameOf(agent, names), [])
 }
 
 const never = new Date(0).toISOString()

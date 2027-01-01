@@ -1,5 +1,6 @@
 import type { ActivityItem, BoardMessage, BoardThread, BoardThreads, ReadMark, Task } from './board.js'
 import type { ActivityView } from './activity.js'
+import { actorsOf } from './reactions.js'
 
 /** What each press sets in the answers a page holds. An answer that already shows it comes back as the same object. */
 
@@ -88,8 +89,6 @@ export const inWork = (id: string, change: OnMessage) => <Shown extends Work>(wo
 function sameParts<Whole extends object>(whole: Whole, to: Partial<Whole>): Whole {
   return Object.entries(to).every(([key, value]) => whole[key as keyof Whole] === value) ? whole : { ...whole, ...to }
 }
-
-const actorsOf = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((each) => typeof each === 'string') : [])
 
 /** The person's reaction to a post is on, or it is off. */
 export const reacted = (emoji: string, isOn: boolean): OnMessage => (message) => {

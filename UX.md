@@ -488,6 +488,14 @@ Goes to: stays
 Sees: it under the post with a count. A press on it takes theirs back or adds it.
 Goes to: stays
 
+## Point at a reaction, on a Mac
+Sees: the emoji large, over who gave it: "You, Antigravity, and Neon reacted with :thumbs_up:", with "You" first, and after five names how many others
+Goes to: stays
+
+## Hold a reaction, on a phone
+Sees: a sheet from the bottom with each reaction of the post, and under the one held, each who gave it with their picture and name. A press on another reaction lists its own.
+Goes to: stays
+
 ## Look under a task's title
 Sees: its stage, priority, due date, verdict, goal, and owner as labels, a late due date in red
 Goes to: stays
