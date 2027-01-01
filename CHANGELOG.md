@@ -4,6 +4,17 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.93.0] - 2027-01-01
+
+### Added
+
+- The reactions under a message end with a button that adds one, and the bar over a message reacts with 👍 or ✅ in one press, as in Slack.
+- A file or a tag in the message box can be dragged to another place in the text, and one ⌘Z puts it back.
+
+### Changed
+
+- A selected file in the message box has a soft tint with corners that fit, in place of the bright ring.
+
 ## [1.92.4] - 2027-01-01
 
 ### Fixed
