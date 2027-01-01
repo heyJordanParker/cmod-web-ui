@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { z } from 'zod'
 import { isWaiting } from './panes.js'
+import { tabStore } from './storage.js'
 
 /** Where a thread stands: at its end, or with a post this far under the top edge. */
 const placeSchema = z.union([z.literal('end'), z.object({ post: z.string(), from: z.number() })])
@@ -13,7 +14,7 @@ const nearEnd = 48
 
 /** Where a thread stood when the person left it or refreshed the page. */
 export function placeIn(place: string): Place | undefined {
-  const kept = sessionStorage.getItem(prefix + place)
+  const kept = tabStore.getItem(prefix + place)
   return kept === null ? undefined : placeSchema.safeParse(JSON.parse(kept)).data
 }
 
@@ -66,7 +67,7 @@ export function useThreadScroll(ref: RefObject<HTMLElement | null>, place: strin
     }
     const keep = () => {
       const kept = isAtEnd(element) ? 'end' : placeOf(element)
-      if (kept !== undefined) sessionStorage.setItem(prefix + place, JSON.stringify(kept))
+      if (kept !== undefined) tabStore.setItem(prefix + place, JSON.stringify(kept))
     }
     const watcher = new ResizeObserver(follow)
     watcher.observe(element)
@@ -98,7 +99,7 @@ export const foldsKey = (place: string) => `cmod-web-ui:folds:${place}`
 
 /** Forgets where a person stood in a thread, and what they opened there. */
 export function forgetThread(thread: string): void {
-  for (const key of Object.keys(sessionStorage)) if (key.startsWith(`${prefix}${thread} `) || key.startsWith(foldsKey(`${thread} `))) sessionStorage.removeItem(key)
+  for (const key of tabStore.keys()) if (key.startsWith(`${prefix}${thread} `) || key.startsWith(foldsKey(`${thread} `))) tabStore.removeItem(key)
 }
 
 /** A thread that waits under a pane keeps its place, and any other one starts fresh. */

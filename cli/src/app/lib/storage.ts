@@ -8,6 +8,14 @@ export const browserStore = {
   keys: (): string[] => Object.keys(localStorage),
 }
 
+/** This tab's `sessionStorage`. Every read and write of the app goes through here. */
+export const tabStore = {
+  getItem: (key: string): string | null => sessionStorage.getItem(key),
+  setItem: (key: string, value: string): void => sessionStorage.setItem(key, value),
+  removeItem: (key: string): void => sessionStorage.removeItem(key),
+  keys: (): string[] => Object.keys(sessionStorage),
+}
+
 /** One thing the browser keeps, under a name it keeps for good: a browser holds what was written under it. */
 export type Kept<Value> = { readonly read: () => Value | null; readonly write: (value: Value) => void; readonly remove: () => void }
 

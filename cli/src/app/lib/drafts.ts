@@ -3,6 +3,7 @@ import { ahead, bothAnswers, closed, draftsIn, edited, isPageDraft, keptAs, kept
 import { withChanged } from '../../shared/page-answers.js'
 import { isGuest, ownStorage } from './account.js'
 import { api, read } from './api.js'
+import { tabStore } from './storage.js'
 
 type DraftStore = {
   readonly drafts: Drafts
@@ -111,7 +112,7 @@ export function openDrafts(): void {
   const { state } = JSON.parse(ownStorage.getItem(together) ?? '{}') as { readonly state?: { readonly drafts?: Drafts } }
   for (const [key, draft] of Object.entries(state?.drafts ?? {})) browser.keep(key, draft)
   ownStorage.removeItem(together)
-  for (const [key, draft] of Object.entries(keptInTab(sessionStorage, Object.keys(sessionStorage), Date.now()))) browser.keep(key, draft)
+  for (const [key, draft] of Object.entries(keptInTab(tabStore, tabStore.keys(), Date.now()))) browser.keep(key, draft)
   useDrafts.setState({ drafts: browser.read(ownStorage.keys()) })
 }
 

@@ -20,6 +20,7 @@ import { useIsGuest } from '../../lib/account.js'
 import { sendReply } from '../../lib/send.js'
 import { isThreadCurrent, listedOf, useThread } from '../../data/board.js'
 import { useFolds } from '../../lib/folds.js'
+import { tabStore } from '../../lib/storage.js'
 import { ThinkingRow, TypingRows } from './rows.js'
 import { AwaitedPosts } from './awaited-posts.js'
 import { ThreadComposer } from './composer.js'
@@ -39,7 +40,7 @@ export function ThreadPane({ id, onClose, inbox, isWriting }: { readonly isWriti
   const [opened, setOpened] = useState<string | null>()
   if (opened === undefined && isRead) setOpened(newIn(thread.data)[0] ?? null)
   const unblock = useMutation({ mutationFn: () => unblockTask(id) })
-  const { folds, turn } = useFolds(foldsKey(place), { store: sessionStorage })
+  const { folds, turn } = useFolds(foldsKey(place), { store: tabStore })
   const [answering, setAnswering] = useState<string>()
   const scroller = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => (isRead ? linesOf(thread.data, { folds, linked: at, answering }) : []), [isRead, thread.data, folds, at, answering])

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { tabStore } from './storage.js'
 
 const keyOf = (place: string) => `cmod-web-ui:scroll:${place}`
 
@@ -8,7 +9,7 @@ const drawingTakes = 5000
 
 const handled = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
-export const keptScroll = (place: string): string | null => sessionStorage.getItem(keyOf(place))
+export const keptScroll = (place: string): string | null => tabStore.getItem(keyOf(place))
 
 export function useKeptScroll(
   ref: RefObject<HTMLElement | null>,
@@ -16,7 +17,7 @@ export function useKeptScroll(
   { isReady, isSaving = true, isLasting = false, endsAtBottom = true, start }: { readonly isReady: boolean; readonly isSaving?: boolean; readonly isLasting?: boolean; readonly endsAtBottom?: boolean; readonly start?: (element: HTMLElement) => void },
 ): void {
   useEffect(() => {
-    if (!isLasting) return () => sessionStorage.removeItem(keyOf(place))
+    if (!isLasting) return () => tabStore.removeItem(keyOf(place))
   }, [place, isLasting])
   useLayoutEffect(() => {
     const element = ref.current
@@ -26,7 +27,7 @@ export function useKeptScroll(
       if (saved === null) start?.(element)
       else element.scrollTop = saved === 'end' ? element.scrollHeight : Number(saved)
     }
-    const keep = () => sessionStorage.setItem(keyOf(place), endsAtBottom && element.scrollHeight - element.scrollTop - element.clientHeight < nearEnd ? 'end' : String(element.scrollTop))
+    const keep = () => tabStore.setItem(keyOf(place), endsAtBottom && element.scrollHeight - element.scrollTop - element.clientHeight < nearEnd ? 'end' : String(element.scrollTop))
     settle()
     const watcher = new ResizeObserver(settle)
     for (const child of element.children) watcher.observe(child)
@@ -45,7 +46,7 @@ export function useKeptScroll(
 
 export function useKeptNumber(name: string, initial: number): readonly [number, (value: number) => void] {
   const key = `cmod-web-ui:kept:${name}`
-  const [value, setValue] = useState(() => Number(sessionStorage.getItem(key) ?? initial))
-  useEffect(() => () => sessionStorage.removeItem(key), [key])
-  return [value, (next) => (sessionStorage.setItem(key, String(next)), setValue(next))]
+  const [value, setValue] = useState(() => Number(tabStore.getItem(key) ?? initial))
+  useEffect(() => () => tabStore.removeItem(key), [key])
+  return [value, (next) => (tabStore.setItem(key, String(next)), setValue(next))]
 }

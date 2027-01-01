@@ -44,8 +44,8 @@ export default [
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/app/lib/storage.ts'],
     rules: {
-      'no-restricted-globals': ['error', { name: 'localStorage', message: storage }],
-      'no-restricted-properties': ['error', ...['window', 'globalThis'].map((object) => ({ object, property: 'localStorage', message: storage }))],
+      'no-restricted-globals': ['error', { name: 'localStorage', message: storage }, { name: 'sessionStorage', message: storage }],
+      'no-restricted-properties': ['error', ...['window', 'globalThis'].flatMap((object) => ['localStorage', 'sessionStorage'].map((property) => ({ object, property, message: storage })))],
     },
   },
   { files: ['src/app/{screens,components,features}/**/*.{ts,tsx}'], rules: { 'no-restricted-imports': ['error', { patterns: [throughData] }] } },

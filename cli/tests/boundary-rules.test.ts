@@ -8,7 +8,14 @@ const refusedBy = async (code: string, filePath: string) => {
 }
 
 test('the browser storage is reached through one module', async () => {
-  for (const [code, rule] of [["localStorage.getItem('a')", 'no-restricted-globals'], ["window.localStorage.getItem('a')", 'no-restricted-properties'], ['globalThis.localStorage.clear()', 'no-restricted-properties']] as const) {
+  for (const [code, rule] of [
+    ["localStorage.getItem('a')", 'no-restricted-globals'],
+    ["sessionStorage.getItem('a')", 'no-restricted-globals'],
+    ["window.localStorage.getItem('a')", 'no-restricted-properties'],
+    ["window.sessionStorage.getItem('a')", 'no-restricted-properties'],
+    ['globalThis.localStorage.clear()', 'no-restricted-properties'],
+    ['globalThis.sessionStorage.clear()', 'no-restricted-properties'],
+  ] as const) {
     for (const file of ['src/app/features/board/stream.tsx', 'src/app/lib/drafts.ts', 'src/app/editor/keys.ts', 'src/server/app.ts']) expect(await refusedBy(code, file)).toEqual([rule])
     expect(await refusedBy(code, 'src/app/lib/storage.ts')).toEqual([])
   }

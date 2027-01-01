@@ -2,19 +2,20 @@ import { create } from 'zustand'
 import type { BoardMessage } from '../../shared/board.js'
 import { closed as closedIn, forgot, opened as openedIn, openedOver, raised, steppedBack, type Overlay, type PaneStack } from '../../shared/overlay.js'
 import { useOverlay } from './overlay.js'
+import { tabStore } from './storage.js'
 
 export type PaneName = 'thread' | 'search'
 
 const key = 'cmod-web-ui:panes'
 
-useOverlay.setState({ before: JSON.parse(sessionStorage.getItem(key) ?? '[]') as PaneStack })
+useOverlay.setState({ before: JSON.parse(tabStore.getItem(key) ?? '[]') as PaneStack })
 
 /** Where the panes stand in the page. */
 export const usePanePlace = create<{ readonly place: HTMLElement | null }>(() => ({ place: null }))
 
 const now = () => useOverlay.getState()
 
-const setPanes = (next: Overlay<BoardMessage>) => (sessionStorage.setItem(key, JSON.stringify(next.stack)), useOverlay.setState(next))
+const setPanes = (next: Overlay<BoardMessage>) => (tabStore.setItem(key, JSON.stringify(next.stack)), useOverlay.setState(next))
 
 /** Brings a pane on top. */
 export const raise = (name: PaneName): void => setPanes(raised(now(), name))
