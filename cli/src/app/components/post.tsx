@@ -19,6 +19,8 @@ import { copyLinkTo } from '../lib/link.js'
 import { AgentCard } from './agent-card.js'
 import { AgentTile } from './agent-look.js'
 import { useNames } from '../lib/names.js'
+import { useAgentNames } from '../lib/directs.js'
+import { actorsOf, agentOfActor, isYou, reactedLine, youFirst } from '../../shared/reactions.js'
 import { askForward } from '../lib/forward.js'
 import { inboxAct, notifyAboutThread, react } from '../lib/thread-acts.js'
 import { plainOf, withoutFrontMatter } from '../lib/text.js'
@@ -123,7 +125,9 @@ export function useLongPress(onPress: () => void) {
     },
     handlers: {
       onPointerDown: (event: PointerEvent) => {
-        if (event.pointerType !== 'touch' || (event.target as HTMLElement).closest('[data-quotable]') !== null || (event.target as HTMLElement).closest('a, button, input, textarea, [contenteditable=true]') !== null) return
+        const target = event.target as HTMLElement
+        const control = target.closest('a, button, input, textarea, [contenteditable=true]')
+        if (event.pointerType !== 'touch' || target.closest('[data-quotable]') !== null || (control !== null && control !== event.currentTarget)) return
         isFired.current = false
         start.current = { x: event.clientX, y: event.clientY }
         cancel()
@@ -206,6 +210,9 @@ export function MessageActions({ message, actions, level, isOwn, isSheetOpen, on
   )
 }
 
+/** A sheet that rises from the bottom of a phone. */
+const sheetPopup = "fixed inset-x-0 bottom-0 gap-1 rounded-t-2xl rounded-b-none border-x-0 border-b-0 bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full data-ending-style:scale-100 data-starting-style:scale-100 data-ending-style:opacity-100 data-starting-style:opacity-100"
+
 const sheetItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[15px] active:bg-accent'
 
 type SheetProps = { readonly onQuote?: (() => void) | undefined; readonly replyName: string; readonly message: BoardMessage; readonly level?: ThreadLevel | undefined; readonly isOwn: boolean; readonly actions: Pick<ReturnType<typeof useMessageActions>, 'react' | 'mark' | 'reminders' | 'copyLink'>; readonly onClose: () => void; readonly onReply?: (() => void) | undefined; readonly onEdit?: (() => void) | undefined }
@@ -218,7 +225,7 @@ function ActionSheet({ isOpen, ...props }: SheetProps & { readonly isOpen: boole
         showCloseButton={false}
         bottomStickOnMobile={false}
         initialFocus={false}
-        className="fixed inset-x-0 bottom-0 gap-1 rounded-t-2xl rounded-b-none border-x-0 border-b-0 bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full data-ending-style:scale-100 data-starting-style:scale-100 data-ending-style:opacity-100 data-starting-style:opacity-100"
+        className={sheetPopup}
       >
         <SheetRows {...props} />
       </DialogPopup>
@@ -343,19 +350,79 @@ function useReact(message: BoardMessage) {
 
 export const glyphs: Readonly<Record<string, string>> = { thumbs_up: '👍', check: '✅', heart: '❤️', party: '🎉' }
 
-const isMine = (value: unknown) => Array.isArray(value) && value.includes('person')
-
 export function Reactions({ message }: { readonly message: BoardMessage }) {
   const react = useReact(message)
-  const entries = Object.entries(message.reactions).filter(([emoji]) => emoji !== 'eyes')
+  const nameOf = useAgentNames()
+  const [isSheetOpen, setSheetOpen] = useState<string>()
+  const entries = Object.entries(message.reactions)
+    .filter(([emoji]) => emoji !== 'eyes')
+    .map(([emoji, value]) => ({ emoji, actors: youFirst(actorsOf(value)) }))
+    .filter(({ actors }) => actors.length > 0)
   if (entries.length === 0) return null
+  const namesOf = (actors: readonly string[]) => actors.map((actor) => (isYou(actor) ? 'You' : nameOf(agentOfActor(actor))))
   return (
     <div className="mt-1 flex items-center gap-1">
-      {entries.map(([emoji, value]) => (
-        <button key={emoji} type="button" onClick={() => react.mutate({ emoji, remove: isMine(value) })} className={cn('rounded-full border px-1.5 text-xs', isMine(value) ? 'border-primary/50 bg-primary/10' : 'border-border')}>
-          {glyphs[emoji] ?? `:${emoji}:`} {Array.isArray(value) ? value.length : ''}
-        </button>
+      {entries.map(({ emoji, actors }) => (
+        <ReactionButton key={emoji} emoji={emoji} count={actors.length} isMine={actors.some(isYou)} line={reactedLine(namesOf(actors), emoji)} onToggle={() => react.mutate({ emoji, remove: actors.some(isYou) })} onHold={() => setSheetOpen(emoji)} />
       ))}
+      <ReactorsSheet entries={entries} namesOf={namesOf} open={isSheetOpen} onPick={setSheetOpen} />
     </div>
+  )
+}
+
+const glyphOf = (emoji: string) => glyphs[emoji] ?? `:${emoji}:`
+
+/** A reaction, which names who gave it when pointed at, and on a phone when held. */
+function ReactionButton({ emoji, count, isMine, line, onToggle, onHold }: { readonly emoji: string; readonly count: number; readonly isMine: boolean; readonly line: string; readonly onToggle: () => void; readonly onHold: () => void }) {
+  const hold = useLongPress(onHold)
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<button type="button" aria-label={line} {...hold.handlers} onClick={() => !hold.wasPressed() && onToggle()} className={cn('rounded-full border px-1.5 text-xs', pressable, isMine ? 'border-primary/50 bg-primary/10' : 'border-border')} />}
+      >
+        {glyphOf(emoji)} {count}
+      </TooltipTrigger>
+      <TooltipPopup className="max-w-56">
+        <span className="flex flex-col items-center gap-1.5 py-1.5 text-center">
+          <span className="text-3xl leading-none">{glyphOf(emoji)}</span>
+          {line}
+        </span>
+      </TooltipPopup>
+    </Tooltip>
+  )
+}
+
+type Reacted = { readonly emoji: string; readonly actors: readonly string[] }
+
+/** Slack's sheet on a phone: each reaction on top, and who gave the one picked under it. */
+function ReactorsSheet({ entries, namesOf, open, onPick }: { readonly entries: readonly Reacted[]; readonly namesOf: (actors: readonly string[]) => readonly string[]; readonly open: string | undefined; readonly onPick: (emoji: string | undefined) => void }) {
+  const picked = entries.find(({ emoji }) => emoji === open) ?? entries[0]
+  const names = picked === undefined ? [] : namesOf(picked.actors)
+  return (
+    <Dialog open={open !== undefined} onOpenChange={(isOpen) => !isOpen && onPick(undefined)}>
+      <DialogPopup
+        variant="solid"
+        showCloseButton={false}
+        bottomStickOnMobile={false}
+        initialFocus={false}
+        className={sheetPopup}
+      >
+        <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-muted-foreground/30" aria-hidden />
+        <DialogTitle className="sr-only">Reactions</DialogTitle>
+        <div className="flex gap-2 px-2 pb-2">
+          {entries.map(({ emoji, actors }) => (
+            <button key={emoji} type="button" aria-pressed={emoji === picked?.emoji} onClick={() => onPick(emoji)} className={cn('rounded-full border px-3 py-1 text-[15px]', emoji === picked?.emoji ? 'border-primary/50 bg-primary/10' : 'border-border')}>
+              {glyphOf(emoji)} {actors.length}
+            </button>
+          ))}
+        </div>
+        {picked?.actors.map((actor, at) => (
+          <div key={actor} className="flex items-center gap-3 px-3 py-2.5 text-[15px]">
+            {isYou(actor) ? <Initial name="Jordan" isPerson size="small" /> : <AgentTile id={agentOfActor(actor)} size="small" />}
+            {names[at]}
+          </div>
+        ))}
+      </DialogPopup>
+    </Dialog>
   )
 }
