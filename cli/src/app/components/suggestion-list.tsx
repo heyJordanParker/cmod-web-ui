@@ -41,9 +41,14 @@ const least = 144
 export const SuggestionList = memo(function SuggestionList({ box, knows }: { readonly box: Box; readonly knows: Knows }) {
   const id = useId()
   const now = useStore(box.look, ({ list, isFocused }) => (isFocused ? list : null))
-  /** What the list held last stays in it while it closes. */
+  /** What the list held last stays in it while it closes, then unmounts so closed choices hold no DOM. */
   const [last, setLast] = useState(now)
   if (now !== null && now !== last) setLast(now)
+  useEffect(() => {
+    if (now !== null || last === null) return
+    const timer = window.setTimeout(() => setLast(null), 200)
+    return () => window.clearTimeout(timer)
+  }, [now, last])
   const listed = useDeferredValue(last)
   const choices = useMemo(() => (listed === null ? [] : box.rowsOf(listed)), [box, listed, knows])
   const isOpen = now !== null && choices.length > 0

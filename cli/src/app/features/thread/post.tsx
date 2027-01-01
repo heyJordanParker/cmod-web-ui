@@ -24,8 +24,10 @@ import { LabelPills, useBoardPress } from '../../components/label.js'
 import { QuoteBar } from '../../components/quote-bar.js'
 import { bothHandlers, useSwipe } from '../../lib/useSwipe.js'
 import { sourceOf } from '../../lib/quoted.js'
-import { Textarea } from '../../components/ui/textarea.js'
-import { useEdit } from '../../lib/drafts.js'
+import { encodeMentions } from '../../../shared/mentions.js'
+import { MessageBox } from '../../components/message-box.js'
+import { useDirectory } from '../../components/mention.js'
+import { draftText, useEdit } from '../../lib/drafts.js'
 import { editPost } from '../../lib/thread-acts.js'
 import { indents } from './indents.js'
 
@@ -41,7 +43,9 @@ export const MessageView = memo(function MessageView(props: Parameters<typeof Po
 })
 
 function PostView({ message, thread, audience, isHighlighted = false, isArriving = false, isAsking = false, level, taskItems = noActions, about, depth = 0, to, onReply, onQuote }: { readonly onQuote: (post: string, text: string) => void; /** The list on the message box holds this post's answers. */ readonly isAsking?: boolean; readonly level?: ThreadLevel; readonly depth?: number; readonly to?: BoardMessage | undefined; readonly onReply?: ((id: string) => void) | undefined; readonly message: BoardMessage; readonly thread: string; readonly audience: Audience; readonly isHighlighted?: boolean; readonly isArriving?: boolean; readonly taskItems?: readonly Action[]; readonly about?: ReactNode }) {
-  const { text: editing, setText: setEditing, close: closeEdit } = useEdit(`edit ${message.id}`)
+  const editKey = `edit ${message.id}`
+  const { text: editing, setText: setEditing, close: closeEdit } = useEdit(editKey)
+  const directory = useDirectory()
   const edit = useMutation({
     mutationFn: (text: string) => editPost(message.id, text),
     onMutate: closeEdit,
@@ -86,13 +90,23 @@ function PostView({ message, thread, audience, isHighlighted = false, isArriving
         {about}
         {editing !== null ? (
           <form
+            data-draft={editKey}
             className="flex flex-col gap-2"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && (event.target as HTMLElement).getAttribute('aria-expanded') !== 'true') {
+                event.preventDefault()
+                closeEdit()
+              }
+            }}
             onSubmit={(event) => {
               event.preventDefault()
-              edit.mutate(editing)
+              const next = draftText(editKey)
+              if (next.trim() !== '') edit.mutate(encodeMentions(next, directory))
             }}
           >
-            <Textarea value={editing} onChange={(event) => setEditing(event.target.value)} rows={4} />
+            <div data-message-card className="rounded-xl border border-border bg-card px-2 py-1.5 focus-within:border-foreground/25">
+              <MessageBox draft={editKey} placeholder="Edit message" audience={audience} isFocusedFirst />
+            </div>
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={edit.isPending}>
                 Save
