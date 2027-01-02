@@ -1150,10 +1150,31 @@ Goes to: stays
 Sees: what the pool did in the last 7 days, the newest first, each with its time
 Goes to: stays
 
+# Machines
+
+## Open Machines from the sidebar
+Sees: each machine with its system, whether it is reached or when it was last seen, and how many sessions it runs. Where Infinity measures it, its CPU, memory used and disk free stand over the past hour, with 24h, 7d and 30d, and its running Subagents under them. Machines shows only while anyhost is on.
+Goes to: stays
+
+## Press or point at a graph
+Sees: the value at that time, and the time
+Goes to: stays
+
+## Press a Subagent
+Goes to: its session in v2
+
+## Press "Add a machine"
+Sees: the machines of the tailnet with Add, a field for an ssh address, and "Make an invite link" for one outside it
+Goes to: stays
+
+## Press Remove on a machine
+Sees: what leaves with it, with Remove and "Keep it"
+Goes to: stays
+
 # Settings
 
 ## Open Settings
-Sees: Mods, Agents, Skills, Machines, Roles, Notifications, and Log. Machines shows only while anyhost is on.
+Sees: Mods, Agents, Skills, Roles, Notifications, and Log
 Goes to: Mods
 
 ## Open Mods
@@ -1178,18 +1199,6 @@ Goes to: the Skill
 
 ## Press "Save and commit" on an agent or a Skill
 Sees: the commit it made, and what the save changed as a diff. Text not saved yet is kept.
-Goes to: stays
-
-## Open Machines
-Sees: each machine with its system, whether it is reached or when it was last seen, and how many sessions it runs
-Goes to: stays
-
-## Press "Add a machine"
-Sees: the machines of the tailnet with Add, a field for an ssh address, and "Make an invite link" for one outside it
-Goes to: stays
-
-## Press Remove on a machine
-Sees: what leaves with it, with Remove and "Keep it"
 Goes to: stays
 
 ## Open Log

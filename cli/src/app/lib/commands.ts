@@ -87,7 +87,7 @@ export function useCommands(thread: string | undefined, query: string): Command[
     place('skills', 'Skills', 'Pages', 'Settings', () => navigate({ to: '/settings/skills' })),
     place('roles', 'Roles', 'Pages', 'Settings', () => navigate({ to: '/settings/roles' })),
     place('notifications', 'Notifications', 'Pages', 'Settings', () => navigate({ to: '/settings/notifications' })),
-    ...(meta?.sections.includes('machines') === true ? [place('machines', 'Machines', 'Pages', 'Settings', () => navigate({ to: '/settings/machines' }))] : []),
+    ...(meta?.sections.includes('machines') === true ? [place('machines', 'Machines', 'Pages', 'Page', () => navigate({ to: '/machines' }))] : []),
     place('log', 'Log', 'Pages', 'Settings', () => navigate({ to: '/settings/log' })),
     ...(meta?.mods ?? []).map((mod) => place(`mod:${mod.name}`, mod.name, 'Mods', 'Mod', () => navigate({ to: '/settings/mods/$mod', params: { mod: mod.name } }))),
   ]

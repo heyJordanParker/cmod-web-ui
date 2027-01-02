@@ -10,6 +10,7 @@ import { api, read, Unanswered } from './api.js'
 import { heldOptions, keepBeside, wholeList } from './lists.js'
 import { numbered, numberOf, shared } from './number.js'
 import { postIn, readPost } from './posts.js'
+import type { Range } from '../../shared/telemetry.js'
 
 /** A read the server did not answer is asked again until it does, so no screen draws that as an error. The notice of a lost connection says it once. */
 export const untilAnswered = (_failed: number, error: Error): boolean => error instanceof Unanswered
@@ -84,6 +85,8 @@ export const queries = {
   instructions: () => queryOptions({ queryKey: ['instructions', 'skills'], queryFn: () => read(api.instructions.skills.$get()) }),
   instruction: (kind: 'agents' | 'skills', name: string, project: string | undefined) => queryOptions({ queryKey: ['instructions', kind, name, project ?? ''], queryFn: () => read(api.instructions[':kind'][':name'].$get({ param: { kind, name }, query: { project } })), staleTime: 0 }),
   machines: () => queryOptions({ queryKey: ['machines'], queryFn: () => read(api.machines.$get()) }),
+  telemetry: () => queryOptions({ queryKey: ['machines', 'telemetry'], queryFn: () => read(api.machines.telemetry.$get()), refetchInterval: 15_000, retry: false }),
+  history: (machine: string, range: Range) => queryOptions({ queryKey: ['machines', 'history', machine, range], queryFn: () => read(api.machines[':machine'].history.$get({ param: { machine }, query: { range } })), refetchInterval: range === '1h' ? 15_000 : 300_000 }),
   candidates: () => queryOptions({ queryKey: ['machines', 'candidates'], queryFn: () => read(api.machines.candidates.$get()) }),
   usage: () => queryOptions({ queryKey: ['usage'], queryFn: () => read(api.usage.$get()) }),
   usageTable: (query: { readonly period: 'quarter' | 'month' | 'week' | 'yesterday' | 'today'; readonly by: 'account' | 'model' | 'agent' | 'project' | 'worktree' | 'time'; readonly units: 'cost' | 'tokens'; readonly project?: string | undefined }) =>

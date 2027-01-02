@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
-import { Bell, BookOpen, Bot, ChevronLeft, ChevronRight, Cpu, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
+import { Bell, BookOpen, Bot, ChevronLeft, ChevronRight, Drama, LogOut, Puzzle, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMeta, useModOptions, useRemoveMod, useSaveOption, useTurnMod, type ModName } from '../data/settings.js'
 import type { OptionSpec } from '../../shared/schemas.js'
@@ -19,7 +19,6 @@ const sections = [
   { to: '/settings/mods', label: 'Mods', icon: Puzzle, needs: undefined },
   { to: '/settings/agents', label: 'Agents', icon: Bot, needs: undefined },
   { to: '/settings/skills', label: 'Skills', icon: BookOpen, needs: undefined },
-  { to: '/settings/machines', label: 'Machines', icon: Cpu, needs: 'machines' },
   { to: '/settings/roles', label: 'Roles', icon: Drama, needs: undefined },
   { to: '/settings/notifications', label: 'Notifications', icon: Bell, needs: undefined },
   { to: '/settings/log', label: 'Log', icon: ScrollText, needs: undefined },

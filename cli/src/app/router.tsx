@@ -100,13 +100,13 @@ const skillsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'sk
 
 const skillRoute = createRoute({ getParentRoute: () => skillsRoute, path: '$name', loader: ({ params }) => void queryClient.prefetchQuery(queries.instruction('skills', params.name, undefined)) })
 
-const machinesRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'machines', loader: () => void queryClient.prefetchQuery(queries.machines()), component: MachinesScreen })
+const machinesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/machines', loader: () => void queryClient.prefetchQuery(queries.machines()), component: MachinesScreen })
 
 const notificationsRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'notifications', component: NotificationsScreen })
 
 export const logRoute = createRoute({ getParentRoute: () => settingsRoute, path: 'log', validateSearch: z.object({ mod: z.string().optional() }), loader: () => void queryClient.prefetchQuery(queries.log()), component: LogScreen })
 
-const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute.addChildren([modSettingsRoute]), agentsRoute.addChildren([agentRoute]), skillsRoute.addChildren([skillRoute]), machinesRoute, rolesRoute, notificationsRoute, logRoute])])
+const routeTree = rootRoute.addChildren([newRoute, sessionRoute, boardRoute, projectRoute, projectBoardRoute, usageRoute, machinesRoute, settingsRoute.addChildren([settingsIndexRoute, modsRoute.addChildren([modSettingsRoute]), agentsRoute.addChildren([agentRoute]), skillsRoute.addChildren([skillRoute]), rolesRoute, notificationsRoute, logRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', defaultErrorComponent: PlainScreen })
 

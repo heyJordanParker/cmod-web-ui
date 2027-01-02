@@ -4,6 +4,10 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+### Added
+
+- Machines has its own place in the sidebar. Where Infinity measures a machine, its CPU, memory and disk show over 1h, 24h, 7d and 30d, with the Subagents running on it.
+
 ## [1.95.0] - 2027-01-02
 
 ### Added

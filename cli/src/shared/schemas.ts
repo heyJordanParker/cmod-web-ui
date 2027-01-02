@@ -112,6 +112,19 @@ export const machineSchema = z.looseObject({ id: z.string(), name: z.string(), o
 
 export type Machine = z.infer<typeof machineSchema>
 
+/** What Infinity last measured of a machine, named by its host name. */
+export const readingsSchema = z.looseObject({ id: z.string(), status: z.string(), cpuPct: z.number(), memTotalBytes: z.number(), memAvailBytes: z.number(), disks: z.array(z.looseObject({ mount: z.string(), totalBytes: z.number(), freeBytes: z.number() })) })
+
+export type Readings = z.infer<typeof readingsSchema>
+
+export const pointSchema = z.looseObject({ at: z.number(), cpuPct: z.number(), memAvailBytes: z.number(), diskFreeBytes: z.number() })
+
+export type Point = z.infer<typeof pointSchema>
+
+export const subagentSchema = z.looseObject({ id: z.string(), name: z.string(), parent: z.string(), adapter: z.string(), isBusy: z.boolean(), machine: z.string() })
+
+export type Subagent = z.infer<typeof subagentSchema>
+
 export const candidateSchema = z.looseObject({ target: z.string(), os: z.string(), isOnline: z.boolean() })
 
 export const addingSchema = z.looseObject({ target: z.string(), error: z.string().optional() })

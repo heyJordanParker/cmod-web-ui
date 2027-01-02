@@ -25,7 +25,7 @@ function boardLines(search: Search): PlainLine[] {
 /** What the server answered for each address with no plain form of its own. */
 const answersAt: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^\/usage/, ['usage']],
-  [/^\/settings\/machines/, ['machines']],
+  [/^\/machines/, ['machines']],
   [/^\/settings\/roles/, ['looks', 'roles']],
   [/^\/settings\/agents/, ['looks']],
   [/^\/settings\/skills/, ['instructions']],

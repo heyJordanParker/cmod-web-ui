@@ -1,12 +1,15 @@
 import { timeLabel } from '@cmodjs/core/references.js'
-import { useAddMachine, useCandidates, useInviteMachine, useMachines, useRemoveMachine } from '../data/machines.js'
+import { useAddMachine, useCandidates, useInviteMachine, useMachines, useRemoveMachine, useTelemetry } from '../data/machines.js'
+import { useMeta } from '../data/settings.js'
+import { MachineGraphs } from '../components/machine-graphs.js'
+import { Header } from '../features/shell/header.js'
+import { ranges, withTelemetry, type Measured, type Range } from '../../shared/telemetry.js'
 import { useServerSessions } from '../data/sessions.js'
 import { Cpu, Plus } from 'lucide-react'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import type { Machine } from '../../shared/schemas.js'
 import { Dialog, DialogClose, DialogPopup, DialogTitle, DialogTrigger } from '../components/ui/dialog.js'
 import { Input } from '../components/ui/input.js'
-import { SettingsPage } from './settings.js'
 import { cn } from '../lib/utils.js'
 import { Age } from '../components/time.js'
 import { Loading } from '../components/loading.js'
@@ -124,43 +127,99 @@ function RemoveMachine({ machine }: { readonly machine: Machine }) {
   )
 }
 
+/** The Subagents running on one machine. Each opens in v2 of this app, which serves Infinity's sessions. */
+function Subagents({ subagents }: { readonly subagents: Measured['subagents'] }) {
+  const meta = useMeta()
+  const row = 'flex items-center gap-2 rounded-control px-2 py-1 text-[13px]'
+  return (
+    <ul className="flex flex-col">
+      {subagents.map((subagent) => {
+        const words = (
+          <>
+            <span className={cn('size-1.5 shrink-0 rounded-full', subagent.isBusy ? 'bg-working' : 'bg-muted-foreground/70')} />
+            <span className="truncate">{subagent.name}</span>
+            <span className="ml-auto text-xs text-muted-foreground/70">{subagent.isBusy ? 'Working' : 'Waiting'} · {subagent.adapter}</span>
+          </>
+        )
+        return (
+          <li key={subagent.id}>
+            {meta.data?.v2 === true ? (
+              <a href={`${location.protocol}//${location.hostname}:47381/sessions/${subagent.id}`} className={cn(row, 'hover:bg-accent')}>
+                {words}
+              </a>
+            ) : (
+              <span className={row}>{words}</span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function MachinesScreen() {
   const machines = useMachines()
+  const telemetry = useTelemetry()
   const sessions = useServerSessions()
+  const [range, setRange] = useState<Range>('1h')
   const counts = new Map<string, number>()
   for (const session of sessions.data ?? []) if (session.device !== undefined) counts.set(session.device.id, (counts.get(session.device.id) ?? 0) + 1)
+  const shown = withTelemetry(machines.data?.machines ?? [], telemetry.data?.readings ?? [], telemetry.data?.subagents ?? [])
   return (
-    <SettingsPage title="Machines" description="The machines anyhost joined. A session runs on any of them, and moves between them." actions={<AddMachine />}>
-      {machines.isPending && <Loading rows={3} />}
-      {machines.isError && <p className="text-destructive">{machines.error.message}</p>}
-      {machines.data?.adding.map((each) => (
-        <div key={each.target} className={cn('rounded-lg border px-4 py-2.5 text-[13px]', each.error === undefined ? 'border-border text-muted-foreground' : 'border-destructive/40 text-destructive')}>
-          {each.error === undefined ? `Adding ${each.target}…` : `${each.target} could not join: ${each.error}`}
-        </div>
-      ))}
-      {machines.data?.machines.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
-          <Cpu className="size-6 text-muted-foreground/70" />
-          No machine joined yet.
-        </div>
-      )}
-      <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-        {machines.data?.machines.map((machine) => (
-          <li key={machine.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <span className={cn('size-2 shrink-0 rounded-full', machine.isReached ? 'bg-working' : 'bg-muted-foreground/70')} title={machine.isReached ? 'Reached' : 'Not reached'} />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="flex items-center gap-2 font-medium">
-                {machine.name}
-                {machine.isHere && <span className="rounded-full bg-primary/15 px-1.5 text-xs font-normal text-primary">This machine</span>}
-              </span>
-              <span className="text-xs text-muted-foreground/70">
-                {machine.os} {machine.arch} · {machine.isReached ? 'reached' : <>last seen <Age at={machine.seenAt} /></>} · {counts.get(machine.id) ?? 0} running sessions
-              </span>
+    <div className="flex h-full flex-col">
+      <Header actions={<AddMachine />}>
+        <h1 className="font-semibold">Machines</h1>
+      </Header>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6">
+          {telemetry.data?.isMeasured === true && (
+            <div className="flex gap-1 self-end" role="group" aria-label="Time range">
+              {(Object.keys(ranges) as Range[]).map((each) => (
+                <button key={each} type="button" aria-pressed={each === range} onClick={() => setRange(each)} className={cn('rounded-control px-2.5 py-1 text-xs', each === range ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent')}>
+                  {each}
+                </button>
+              ))}
             </div>
-            {!machine.isHere && <RemoveMachine machine={machine} />}
-          </li>
-        ))}
-      </ul>
-    </SettingsPage>
+          )}
+          {telemetry.isError && <p className="text-[13px] text-muted-foreground">{telemetry.error.message}</p>}
+          {machines.isPending && <Loading rows={3} />}
+          {machines.isError && <p className="text-destructive">{machines.error.message}</p>}
+          {machines.data?.adding.map((each) => (
+            <div key={each.target} className={cn('rounded-lg border px-4 py-2.5 text-[13px]', each.error === undefined ? 'border-border text-muted-foreground' : 'border-destructive/40 text-destructive')}>
+              {each.error === undefined ? `Adding ${each.target}…` : `${each.target} could not join: ${each.error}`}
+            </div>
+          ))}
+          {machines.data !== undefined && shown.length === 0 && (
+            <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
+              <Cpu className="size-6 text-muted-foreground/70" />
+              No machine joined yet.
+            </div>
+          )}
+          <ul className="flex flex-col gap-3">
+            {shown.map(({ name, machine, readings, subagents }) => (
+              <li key={machine?.id ?? name} className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className={cn('size-2 shrink-0 rounded-full', (machine?.isReached ?? readings?.status !== 'offline') ? 'bg-working' : 'bg-muted-foreground/70')} />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex items-center gap-2 font-medium">
+                      {name}
+                      {machine?.isHere === true && <span className="rounded-full bg-primary/15 px-1.5 text-xs font-normal text-primary">This machine</span>}
+                    </span>
+                    {machine !== undefined && (
+                      <span className="text-xs text-muted-foreground/70">
+                        {machine.os} {machine.arch} · {machine.isReached ? 'reached' : <>last seen <Age at={machine.seenAt} /></>} · {counts.get(machine.id) ?? 0} running sessions
+                      </span>
+                    )}
+                  </div>
+                  {machine !== undefined && !machine.isHere && <RemoveMachine machine={machine} />}
+                </div>
+                {readings !== undefined && <MachineGraphs readings={readings} range={range} />}
+                {readings !== undefined && subagents.length > 0 && <Subagents subagents={subagents} />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
   )
 }

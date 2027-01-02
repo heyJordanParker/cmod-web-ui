@@ -105,3 +105,4 @@
 - A person sees each project's roles and the role each session works in.
 - A person can see an agent's roles beside its name, on its row and on each post.
 - A person sees every machine anyhost joined, adds one from the tailnet, by ssh, or with an invite link, removes one, and moves a session to another.
+- A person sees each machine's CPU, memory and disk over time, and the Subagents running on it, where Infinity measures it.
