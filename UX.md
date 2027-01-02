@@ -904,6 +904,10 @@ Goes to: stays
 Sees: "Update ready" with "Refresh", in a box that floats over the end of the list. The list scrolls under it and ends at the line above Pool and Settings, and its last row can be scrolled clear of the box. It stays until they press it. On a phone, it is in the sidebar the menu button opens.
 Goes to: stays
 
+## Look at the foot of the sidebar while Infinity's v2 of the app runs
+Sees: "Switch to v2" above Settings. A press opens the same page in v2, at the same address with port 47381. Without v2, the row is not there.
+Goes to: v2
+
 ## Press "Refresh"
 Sees: the page on the new version, at the same place, with what they were writing still in its box
 Goes to: stays

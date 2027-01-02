@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Search, Settings2, SquarePen } from 'lucide-react'
+import { ArrowLeftRight, Search, Settings2, SquarePen } from 'lucide-react'
 import { openCommandMenu } from '../../components/command-menu.js'
 import { PoolMeter } from '../../components/pool-meter.js'
 import { useSidebar } from '../../components/ui/sidebar.js'
@@ -58,6 +58,12 @@ export function Sidebar() {
       </div>
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
         {sections.has('usage') && <PoolMeter onNavigate={onNavigate} />}
+        {meta.data?.v2 === true && (
+          <a href={`${location.protocol}//${location.hostname}:47381${location.pathname}${location.search}${location.hash}`} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+            <ArrowLeftRight className="size-4" />
+            Switch to v2
+          </a>
+        )}
         <Link to="/settings" onClick={onNavigate} className="flex items-center gap-2 rounded-control px-2.5 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" activeProps={{ className: 'bg-accent !text-foreground' }}>
           <Settings2 className="size-4" />
           Settings

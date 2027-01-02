@@ -7,9 +7,16 @@ import { modsNow, optionsOf, ourModSchema, readLog, removeMod, setOption, turnMo
 
 const named = zValidator('param', z.object({ name: ourModSchema }))
 
+/** Answers whether Infinity's v2 of this app answers on this computer, for the link that switches to it. */
+const isV2Up = (): Promise<boolean> =>
+  fetch('http://127.0.0.1:47381/', { signal: AbortSignal.timeout(500) }).then(
+    () => true,
+    () => false,
+  )
+
 export const meta = new Hono().get('/', async (c) => {
-  const [{ mods, sections }, device, address] = await Promise.all([modsNow(), here(), addressNow()])
-  return c.json({ mods, sections, device, address })
+  const [{ mods, sections }, device, address, isV2] = await Promise.all([modsNow(), here(), addressNow(), isV2Up()])
+  return c.json({ mods, sections, device, address, ...(isV2 && { v2: true as const }) })
 })
 
 export const mods = new Hono()
