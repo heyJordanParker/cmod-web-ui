@@ -4,6 +4,12 @@ What changed in each version of cmod-web-ui, for the people who use it. cmod pub
 
 ## [Unreleased]
 
+## [1.95.0] - 2027-01-02
+
+### Added
+
+- While Infinity's v2 of the app runs on this computer, "Switch to v2" in the sidebar opens the same page there.
+
 ## [1.94.1] - 2027-01-01
 
 ### Fixed
